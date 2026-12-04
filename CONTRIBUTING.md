@@ -26,25 +26,62 @@ On WSL2, keep the SDK inside WSL. Android Studio on Windows is only used for the
 ```sh
 pre-commit install          # formatting and commit message hooks
 uv sync                     # Python environment in .venv
+cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 ```
 
 ## Everyday commands
 
-| Task                    | Command                                                   |
-| ----------------------- | --------------------------------------------------------- |
-| Integration tests       | `uv run pytest`                                           |
-| App build and unit test | `cd android && ./gradlew assembleDebug testDebugUnitTest` |
-| Format and lint         | `pre-commit run --all-files`                              |
-| Dev stack               | `docker compose -f dev/compose.yaml up -d`                |
-| Stop dev stack          | `docker compose -f dev/compose.yaml down`                 |
+`dev/dev.py` wraps the repeated steps; run it from the repository root. `dev/dev.py --help` lists everything, `dev/dev.py <command> --help` explains a command.
+
+| Task                                   | Command                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Everything CI runs                     | `dev/dev.py check`                                                                    |
+| Start / stop the dev stack             | `dev/dev.py up` / `dev/dev.py down`                                                   |
+| Restart Home Assistant after changes   | `dev/dev.py restart`                                                                  |
+| Home Assistant log lines about Avertly | `dev/dev.py ha-logs`                                                                  |
+| Build, install and start the app       | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
+| App logs (received pushes, crashes)    | `dev/dev.py logs`                                                                     |
+| Trigger / end an alarm through HA      | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
+| Send a test push straight to the app   | `dev/dev.py push <kind>`                                                              |
+
+Settings in `dev/.env`:
+
+| Variable           | For                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `AVERTLY_HA_URL`   | `trigger`, `end`; defaults to <http://localhost:8123>                                |
+| `AVERTLY_HA_TOKEN` | `trigger`, `end`; long-lived access token from Home Assistant → Profile → Security   |
+| `AVERTLY_KEY`      | `push`; the `avk1.…` key pasted into the app                                         |
+| `AVERTLY_ADB`      | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows |
+| `AVERTLY_DEVICE`   | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model         |
+
+`logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
+
+With several devices connected, `install`, `logs` and `push` take `-d phone`, `-d emulator`, or part of a serial or model from `dev/dev.py devices` (e.g. `-d SM_S938`). `AVERTLY_DEVICE` in `dev/.env` sets the default; `ANDROID_SERIAL` still works for any adb call. A phone on wireless debugging may be listed twice, by IP and by its stable mDNS name (`adb-<serial>-….\_adb-tls-connect.\_tcp`); `-d` treats both as one device. After pairing, Windows' adb usually finds the phone by itself, so `connect` is only needed when it doesn't.
+
+`push` builds encrypted envelopes with the integration's crypto module and broadcasts them over adb, bypassing Home Assistant, the Companion app and FCM. That separates "does the app react correctly?" from "does the push arrive?"; each kind (`alarm`, `info`, `delayed`, `old`, `ended`, `after-ended`, `replay`, `future`, `tampered`, `wrong-key`) checks one rule from [protocol.md](docs/technical/protocol.md). Ignored pushes appear in `dev/dev.py logs` with their reason.
 
 The dev stack serves:
 
-- Home Assistant at <http://localhost:8123> with `custom_components/avertly` mounted; restart the container after code changes
+- Home Assistant at <http://localhost:8123> with `custom_components/avertly` mounted
 - Scalar (API docs for `spec/openapi.yaml`) at <http://localhost:8080>
 - Prism (mock API) at <http://localhost:4010>
 
 Scalar and Prism read the spec only at start: after changing `spec/openapi.yaml`, run `docker compose -f dev/compose.yaml up -d --force-recreate scalar prism`.
+
+## Testing on a phone
+
+The phone reaches the dev Home Assistant through the PC's address on the local network; Docker Desktop publishes the container ports there.
+
+1. `dev/dev.py up` and finish Home Assistant's onboarding at <http://localhost:8123> once.
+2. Find the PC's address on the local network (Windows: `ipconfig`, the Wi-Fi or Ethernet IPv4 address). A fixed DHCP lease in the router keeps it stable.
+3. On the phone (same network), add the dev instance as an additional server in the Companion app: `http://<pc-address>:8123`.
+4. Connect for installing and logs: on the phone, enable Developer options (tap Build number 7 times) and Wireless debugging; Xiaomi additionally needs "Install via USB" and "USB debugging (Security settings)". Then `dev/dev.py pair <ip:pairing-port>` with the shown code, and `dev/dev.py connect <ip:port>`.
+5. `dev/dev.py install`.
+6. In Home Assistant, add the Avertly integration, pick the phone's Companion device and copy the key. Opening Home Assistant on the phone itself makes copying easy. Put the key into `dev/.env` as `AVERTLY_KEY` for `push`.
+7. In the Avertly app, paste the key and fix every item in the permission list.
+8. Trigger an alarm: `dev/dev.py trigger "Fire"`, or Developer tools → Actions → `avertly.trigger`.
+
+The emulator only shows alarms full screen while locked: press its power button (`Ctrl+P`) and set a screen lock if there is none.
 
 ## Commits
 

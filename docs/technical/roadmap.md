@@ -84,7 +84,7 @@ Test in the prototype:
 - [ ] Does starting the foreground service through the battery exemption work reliably on Samsung and Xiaomi?
 - [ ] How does the sound behave during a phone call?
 - [ ] Can HA reach the integration's own client ID page (hairpin)?
-- [ ] Do Android builds and device connection work from WSL2 (wireless debugging)?
+- [x] Do Android builds and device connection work from WSL2 (wireless debugging)? Builds yes. Devices through Windows' `adb.exe` (`AVERTLY_ADB`): WSL's adb cannot reach the Windows emulator; phones pair over wireless debugging.
 
 Clarify during setup:
 

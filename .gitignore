@@ -25,3 +25,7 @@ Thumbs.db
 # Dev HA instance: keep only the config file
 dev/ha-config/*
 !dev/ha-config/configuration.yaml
+
+# dev/dev.py settings and state
+dev/.env
+dev/.last-alarm-id

@@ -15,12 +15,16 @@ Current state and next steps: [docs/technical/roadmap.md](docs/technical/roadmap
 
 ## Commands
 
+`dev/dev.py --help` lists all helpers (see [CONTRIBUTING.md](CONTRIBUTING.md)). Most used:
+
 ```sh
-uv sync && uv run pytest                                   # integration tests
-cd android && ./gradlew assembleDebug testDebugUnitTest    # app build and unit tests
-docker compose -f dev/compose.yaml up -d                   # HA test instance, Scalar, Prism
-pre-commit run --all-files                                 # formatting (needs Java for ktfmt)
+dev/dev.py check                 # everything CI runs: pre-commit, pytest, Android tests and build
+dev/dev.py up                    # HA test instance, Scalar, Prism
+dev/dev.py install               # build, install and start the app
+dev/dev.py push alarm            # encrypted test push straight to the app, without HA
 ```
+
+Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$PATH` for pre-commit (ktfmt). `pre-commit` skips untracked files; run `git add -N .` first.
 
 ## Working rules
 

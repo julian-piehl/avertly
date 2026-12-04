@@ -1,0 +1,422 @@
+#!/usr/bin/env -S uv run python
+"""Development helper for Avertly; run from the repository root, see CONTRIBUTING.md.
+
+Settings come from the environment or `dev/.env` (see `dev/.env.example`). Tokens and keys are never printed.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = ROOT / "android"
+APK = ANDROID / "app/build/outputs/apk/debug/app-debug.apk"
+COMPOSE = ["docker", "compose", "-f", str(ROOT / "dev/compose.yaml")]
+ENV_FILE = ROOT / "dev/.env"
+
+PACKAGE = "de.rimuru.avertly"
+LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
+RECEIVER = f"{PACKAGE}/.push.PushReceiver"
+PUSH_ACTION = f"{PACKAGE}.action.PUSH"
+LOG_TAGS = ["PushReceiver:*", "AndroidRuntime:E", "*:S"]
+
+PUSH_KINDS = {
+    "alarm": "emergency alarm, rings",
+    "info": "info alarm, normal notification",
+    "delayed": "alarm sent 10 minutes ago, rings and shows the delay",
+    "old": "alarm sent 2 hours ago, only a notification",
+    "ended": "ends the alarm of the last `push alarm`",
+    "after-ended": "ended, then the same alarm: stays silent",
+    "replay": "the same alarm twice: the second is ignored",
+    "future": "timestamp 10 minutes ahead: ignored",
+    "tampered": "modified ciphertext: ignored (auth_failed)",
+    "wrong-key": "right key ID, wrong key: ignored (auth_failed)",
+}
+LAST_ALARM_FILE = ROOT / "dev/.last-alarm-id"
+
+
+class DevError(Exception):
+    """A user-facing error without traceback."""
+
+
+def load_env() -> None:
+    """Read `dev/.env` into the environment without overriding variables that are already set."""
+    if not ENV_FILE.exists():
+        return
+    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            name, value = line.split("=", 1)
+            os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
+def setting(name: str, default: str | None = None) -> str:
+    value = os.environ.get(name, default)
+    if not value:
+        raise DevError(f"{name} is not set; add it to dev/.env (see dev/.env.example)")
+    return value
+
+
+def tool_env() -> dict[str, str]:
+    """Environment with Java and the Android SDK, also in shells that skip ~/.bashrc."""
+    env = dict(os.environ)
+    if "JAVA_HOME" not in env and (jdks := sorted(Path.home().glob(".local/jdks/jdk-21*"))):
+        env["JAVA_HOME"] = str(jdks[-1])
+    if "JAVA_HOME" in env:
+        # ktfmt in pre-commit calls `java` from PATH
+        env["PATH"] = f"{env['JAVA_HOME']}/bin{os.pathsep}{env.get('PATH', '')}"
+    env.setdefault("ANDROID_HOME", str(Path.home() / "Android/Sdk"))
+    return env
+
+
+def adb_path() -> str:
+    if configured := os.environ.get("AVERTLY_ADB"):
+        return configured
+    adb = Path(tool_env()["ANDROID_HOME"]) / "platform-tools/adb"
+    if adb.exists():
+        return str(adb)
+    if found := shutil.which("adb"):
+        return found
+    raise DevError("adb not found; install platform-tools (see CONTRIBUTING.md)")
+
+
+def run(command: Sequence[str], *, cwd: Path = ROOT) -> None:
+    print("$", " ".join(command), file=sys.stderr)
+    if subprocess.run(command, cwd=cwd, env=tool_env(), check=False).returncode:
+        raise DevError(f"{command[0]} failed")
+
+
+def adb_command(*args: str) -> list[str]:
+    """adb with the selected device; passed as -s because Windows' adb.exe doesn't see Linux variables."""
+    serial = os.environ.get("ANDROID_SERIAL")
+    return [adb_path(), *(["-s", serial] if serial else []), *args]
+
+
+def adb(*args: str) -> None:
+    run(adb_command(*args))
+
+
+def adb_file(path: Path) -> str:
+    """Path as the configured adb sees it: Windows' adb.exe needs a Windows path."""
+    if adb_path().endswith(".exe"):
+        return subprocess.run(["wslpath", "-w", str(path)], capture_output=True, text=True, check=True).stdout.strip()
+    return str(path)
+
+
+def select_device(wanted: str) -> None:
+    """Point adb at a device: `phone`, `emulator`, or part of a serial or model from `devices`."""
+    listing = subprocess.run(
+        [adb_path(), "devices", "-l"], capture_output=True, text=True, env=tool_env(), check=True
+    ).stdout
+    devices = {}
+    for line in listing.splitlines()[1:]:
+        if len(fields := line.split()) >= 2 and fields[1] == "device":
+            devices[fields[0]] = " ".join(f for f in fields[2:] if not f.startswith("transport_id:"))
+    if wanted == "emulator":
+        matches = {s: d for s, d in devices.items() if s.startswith("emulator-")}
+    elif wanted == "phone":
+        matches = {s: d for s, d in devices.items() if not s.startswith("emulator-")}
+    else:
+        matches = {s: d for s, d in devices.items() if wanted.lower() in f"{s} {d}".lower()}
+    if not matches:
+        raise DevError(f"no connected device matches {wanted!r}; see `dev/dev.py devices`")
+    # A phone on wireless debugging is often listed twice: by IP and by its stable mDNS name
+    if len(set(matches.values())) > 1:
+        raise DevError(f"{wanted!r} matches several devices: {', '.join(matches)}; be more specific")
+    serial = sorted(matches, key=lambda s: "_adb-tls-connect" not in s)[0]
+    model = re.search(r"model:(\S+)", matches[serial])
+    print(f"Device: {serial}" + (f" ({model[1]})" if model else ""), file=sys.stderr)
+    os.environ["ANDROID_SERIAL"] = serial
+
+
+# App
+
+
+def cmd_build(_: argparse.Namespace) -> None:
+    run(["./gradlew", "assembleDebug"], cwd=ANDROID)
+
+
+def cmd_install(args: argparse.Namespace) -> None:
+    if not args.no_build:
+        cmd_build(args)
+    if args.fresh:
+        # Uninstalling also drops special permissions (full screen, battery exemption) that `pm clear` keeps
+        print("$ adb uninstall", PACKAGE, file=sys.stderr)
+        subprocess.run(adb_command("uninstall", PACKAGE), env=tool_env(), check=False)
+    adb("install", "-r", adb_file(APK))
+    adb("shell", "am", "start", "-n", LAUNCH_ACTIVITY)
+
+
+def stream(command: Sequence[str], *, follow: bool, keep: Callable[[str], bool] = lambda _: True) -> None:
+    """Print a command's output line by line; with `follow`, until Ctrl+C.
+
+    The command never gets the terminal: Windows programs like adb.exe would switch it to raw mode through WSL
+    interop and swallow Ctrl+C.
+    """
+    if follow:
+        print("Following the log; stop with Ctrl+C (not available in Claude Code's ! prompt).", file=sys.stderr)
+    process = subprocess.Popen(
+        command,
+        cwd=ROOT,
+        env=tool_env(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+    )
+    assert process.stdout
+    try:
+        for line in process.stdout:
+            if keep(line):
+                print(line.rstrip("\r\n"), flush=True)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def cmd_logs(args: argparse.Namespace) -> None:
+    stream(adb_command("logcat", *([] if args.follow else ["-d"]), *LOG_TAGS), follow=args.follow)
+
+
+def cmd_pair(args: argparse.Namespace) -> None:
+    adb("pair", args.address)
+
+
+def cmd_connect(args: argparse.Namespace) -> None:
+    adb("connect", args.address)
+
+
+def cmd_devices(_: argparse.Namespace) -> None:
+    adb("devices", "-l")
+
+
+# Dev stack
+
+
+def cmd_up(_: argparse.Namespace) -> None:
+    run([*COMPOSE, "up", "-d"])
+
+
+def cmd_down(_: argparse.Namespace) -> None:
+    run([*COMPOSE, "down"])
+
+
+def cmd_restart(_: argparse.Namespace) -> None:
+    run([*COMPOSE, "restart", "homeassistant"])
+
+
+def cmd_ha_logs(args: argparse.Namespace) -> None:
+    command = [*COMPOSE, "logs", *(["--follow"] if args.follow else []), "--since", "10m", "homeassistant"]
+    stream(command, follow=args.follow, keep=lambda line: "avertly" in line.lower())
+
+
+def call_action(action: str, data: dict, *, response: bool = False) -> dict | None:
+    url = setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
+    query = "?return_response" if response else ""
+    request = urllib.request.Request(
+        f"{url}/api/services/avertly/{action}{query}",
+        data=json.dumps(data).encode(),
+        headers={"Authorization": f"Bearer {setting('AVERTLY_HA_TOKEN')}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            body = json.load(reply)
+    except urllib.error.HTTPError as err:
+        raise DevError(f"avertly.{action} failed: HTTP {err.code} {err.read().decode(errors='replace')}") from None
+    except urllib.error.URLError as err:
+        raise DevError(f"Home Assistant not reachable at {url}: {err.reason}") from None
+    return body.get("service_response") if response else None
+
+
+def cmd_trigger(args: argparse.Namespace) -> None:
+    data = {"title": args.title, "level": args.level}
+    if args.text:
+        data["text"] = args.text
+    if args.auto_end:
+        data["auto_end_after"] = args.auto_end
+    response = call_action("trigger", data, response=True) or {}
+    print(response.get("alarm_id"))
+
+
+def cmd_end(args: argparse.Namespace) -> None:
+    call_action("end", {"alarm_id": args.alarm_id} if args.alarm_id else {})
+
+
+# Direct pushes, bypassing Home Assistant and the Companion app
+
+
+def cmd_push(args: argparse.Namespace) -> None:
+    sys.path.insert(0, str(ROOT))
+    from custom_components.avertly.const import KEY_EXPORT_PREFIX, Level
+    from custom_components.avertly.crypto import Key, b64decode, encrypt
+    from custom_components.avertly.messages import (
+        AlarmContent,
+        PushMessage,
+        alarm_message,
+        ended_message,
+        new_id,
+    )
+
+    prefix, kid, secret = setting("AVERTLY_KEY").split(".")
+    if prefix != KEY_EXPORT_PREFIX:
+        raise DevError(f"AVERTLY_KEY must be the {KEY_EXPORT_PREFIX}.… key pasted into the app")
+    key = Key(kid, b64decode(secret))
+    now = int(time.time())
+    kind = args.kind
+
+    def alarm(level: Level = Level.EMERGENCY, age: int = 0, alarm_id: str | None = None) -> PushMessage:
+        ts = now - age
+        content = AlarmContent(
+            alarm_id=alarm_id or new_id(),
+            alarm_type="dev",
+            level=level,
+            title=args.title or f"Test: {kind}",
+            text=PUSH_KINDS[kind],
+            started=ts,
+        )
+        return alarm_message(content, ts=ts)
+
+    def send(message: PushMessage, *, with_key: Key = key, tamper: bool = False) -> None:
+        envelope = encrypt(with_key, message.encode())
+        p = envelope.p
+        if tamper:
+            p = p[:-1] + ("A" if p[-1] != "A" else "B")
+        extras = ["--es", "v", envelope.v, "--es", "kid", envelope.kid, "--es", "p", p]
+        adb("shell", "am", "broadcast", "-a", PUSH_ACTION, "-n", RECEIVER, *extras)
+
+    match kind:
+        case "alarm":
+            message = alarm()
+            LAST_ALARM_FILE.write_text(message.data["alarm_id"], encoding="utf-8")
+            send(message)
+        case "info":
+            send(alarm(Level.INFO))
+        case "delayed":
+            send(alarm(age=10 * 60))
+        case "old":
+            send(alarm(age=2 * 60 * 60))
+        case "ended":
+            if not LAST_ALARM_FILE.exists():
+                raise DevError("no alarm to end; run `dev/dev.py push alarm` first")
+            send(ended_message(LAST_ALARM_FILE.read_text(encoding="utf-8")))
+        case "after-ended":
+            alarm_id = new_id()
+            send(ended_message(alarm_id))
+            send(alarm(alarm_id=alarm_id))
+        case "replay":
+            message = alarm()
+            send(message)
+            send(message)
+        case "future":
+            send(alarm(age=-10 * 60))
+        case "tampered":
+            send(alarm(), tamper=True)
+        case "wrong-key":
+            # Same kid, different secret: the app finds the key but the tag check fails
+            send(alarm(), with_key=Key(key.kid, Key.generate().secret))
+    print("Check the result with `dev/dev.py logs`", file=sys.stderr)
+
+
+# Checks
+
+
+def cmd_check(_: argparse.Namespace) -> None:
+    """What CI runs. New files must be known to git for pre-commit to check them."""
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    if untracked:
+        print(f"Note: {len(untracked)} untracked files are skipped by pre-commit; `git add -N .` includes them")
+    run(["pre-commit", "run", "--all-files"])
+    run(["uv", "run", "pytest"])
+    run(["./gradlew", "testDebugUnitTest", "assembleDebug"], cwd=ANDROID)
+
+
+def parser() -> argparse.ArgumentParser:
+    root = argparse.ArgumentParser(prog="dev/dev.py", description=__doc__.splitlines()[0])
+    commands = root.add_subparsers(dest="command", required=True, metavar="command")
+
+    device = argparse.ArgumentParser(add_help=False)
+    device.add_argument(
+        "-d",
+        "--device",
+        default=os.environ.get("AVERTLY_DEVICE"),
+        help="phone, emulator, or part of a serial or model (default: AVERTLY_DEVICE)",
+    )
+
+    def add(name: str, handler, help_: str, *, uses_device: bool = False) -> argparse.ArgumentParser:
+        sub = commands.add_parser(name, help=help_, description=help_, parents=[device] if uses_device else [])
+        sub.set_defaults(handler=handler)
+        return sub
+
+    add("build", cmd_build, "build the debug APK")
+    install = add("install", cmd_install, "build, install and start the app", uses_device=True)
+    install.add_argument("--no-build", action="store_true", help="install the last build")
+    install.add_argument(
+        "--fresh",
+        action="store_true",
+        help="uninstall first: removes the key, data and all permissions, like a first install",
+    )
+    add("logs", cmd_logs, "app logs: received pushes and crashes", uses_device=True).add_argument(
+        "--follow", action="store_true", help="keep following the log until Ctrl+C"
+    )
+    add("pair", cmd_pair, "pair with a phone for wireless debugging").add_argument("address", help="ip:pairing-port")
+    add("connect", cmd_connect, "connect to a paired phone").add_argument("address", help="ip:port")
+    add("devices", cmd_devices, "list connected devices")
+
+    add("up", cmd_up, "start the dev stack")
+    add("down", cmd_down, "stop the dev stack")
+    add("restart", cmd_restart, "restart Home Assistant, e.g. after integration changes")
+    add("ha-logs", cmd_ha_logs, "Home Assistant log lines about Avertly from the last 10 minutes").add_argument(
+        "--follow", action="store_true", help="keep following the log until Ctrl+C"
+    )
+
+    trigger = add("trigger", cmd_trigger, "trigger an alarm through Home Assistant; prints the alarm ID")
+    trigger.add_argument("title", nargs="?", default="Test alarm")
+    trigger.add_argument("--text")
+    trigger.add_argument("--level", choices=["emergency", "info"], default="emergency")
+    trigger.add_argument("--auto-end", type=int, metavar="SECONDS")
+    add("end", cmd_end, "end an alarm, or all active alarms").add_argument("alarm_id", nargs="?")
+
+    push = add("push", cmd_push, "send a push straight to the app over adb, without Home Assistant", uses_device=True)
+    push.formatter_class = argparse.RawDescriptionHelpFormatter
+    push.epilog = "kinds:\n" + "\n".join(f"  {k:<12} {v}" for k, v in PUSH_KINDS.items())
+    push.add_argument("kind", choices=PUSH_KINDS, metavar="kind", help="what to send, see below")
+    push.add_argument("--title")
+
+    add("check", cmd_check, "run everything CI runs")
+    return root
+
+
+def main() -> int:
+    load_env()
+    args = parser().parse_args()
+    try:
+        if getattr(args, "device", None):
+            select_device(args.device)
+        args.handler(args)
+    except DevError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
