@@ -1,0 +1,107 @@
+package de.rimuru.avertly.data.protocol
+
+import kotlin.reflect.KClass
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/**
+ * Models against spec/fixtures/examples.json, which the Python tests validate against the spec.
+ * Strict parsing plus re-encoding catches missing, extra and renamed fields.
+ */
+@RunWith(Parameterized::class)
+class ProtocolExamplesTest(
+    private val name: String,
+    private val schema: String,
+    private val value: JsonElement,
+) {
+
+    @Test
+    fun roundTrip() {
+        val serializer = checkNotNull(serializers[schema]) { "No model for schema $schema ($name)" }
+        val decoded = strict.decodeFromJsonElement(serializer, value)
+        pushTypes[schema]?.let { assertTrue("$name decodes to $it", it.isInstance(decoded)) }
+        assertEquals(value, strict.encodeToJsonElement(serializer, decoded))
+    }
+
+    companion object {
+        private val strict = Json
+
+        @Suppress("UNCHECKED_CAST")
+        private val serializers: Map<String, KSerializer<Any>> =
+            mapOf(
+                    "InstallationRegistration" to InstallationRegistration.serializer(),
+                    "Installation" to Installation.serializer(),
+                    "PairingConfirmation" to PairingConfirmation.serializer(),
+                    "KeySet" to KeySet.serializer(),
+                    "KeyConfirmation" to KeyConfirmation.serializer(),
+                    "SelfTestReport" to SelfTestReport.serializer(),
+                    "Alarm" to Alarm.serializer(),
+                    "AlarmList" to AlarmList.serializer(),
+                    "StatusReport" to StatusReport.serializer(),
+                    "EndRequest" to EndRequest.serializer(),
+                    "Error" to ApiError.serializer(),
+                    "PushEnvelope" to PushEnvelope.serializer(),
+                    "PushPayload" to PushMessage.serializer(),
+                    "AlarmMessage" to PushMessage.serializer(),
+                    "EndedMessage" to PushMessage.serializer(),
+                    "KeyRotationMessage" to PushMessage.serializer(),
+                    "PairingMessage" to PushMessage.serializer(),
+                )
+                .mapValues { it.value as KSerializer<Any> }
+
+        private val pushTypes: Map<String, KClass<*>> =
+            mapOf(
+                "AlarmMessage" to PushMessage.Alarm::class,
+                "EndedMessage" to PushMessage.Ended::class,
+                "KeyRotationMessage" to PushMessage.KeyRotation::class,
+                "PairingMessage" to PushMessage.Pairing::class,
+            )
+
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun examples(): List<Array<Any>> {
+            val examples =
+                fixture("examples.json").getValue("examples").jsonArray.map {
+                    val example = it.jsonObject
+                    arrayOf<Any>(
+                        example.string("name"),
+                        example.string("schema"),
+                        example.getValue("value"),
+                    )
+                }
+            val payloads =
+                fixture("envelope.json")
+                    .getValue("vectors")
+                    .jsonArray
+                    .map { it.jsonObject }
+                    .filter { it.string("expect") == "ok" }
+                    .map {
+                        arrayOf<Any>(
+                            "vector_${it.string("name")}",
+                            "PushPayload",
+                            Json.parseToJsonElement(it.string("plaintext")),
+                        )
+                    }
+            return examples + payloads
+        }
+
+        private fun fixture(file: String): JsonObject {
+            val text =
+                checkNotNull(ProtocolExamplesTest::class.java.classLoader?.getResource(file))
+                    .readText()
+            return Json.parseToJsonElement(text).jsonObject
+        }
+
+        private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
+    }
+}

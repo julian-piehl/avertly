@@ -1,0 +1,78 @@
+package de.rimuru.avertly.data.protocol
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// HTTP API bodies, written by hand after spec/openapi.yaml and checked against
+// spec/fixtures/examples.json.
+
+@Serializable
+enum class Level {
+    @SerialName("emergency") EMERGENCY,
+    @SerialName("alert") ALERT,
+    @SerialName("info") INFO,
+}
+
+@Serializable data class ApiError(val error: String, val message: String)
+
+@Serializable
+data class InstallationRegistration(
+    val name: String,
+    @SerialName("app_version") val appVersion: String,
+    @SerialName("device_model") val deviceModel: String,
+    @SerialName("sdk_int") val sdkInt: Int,
+)
+
+@Serializable
+data class Installation(
+    @SerialName("installation_id") val installationId: String,
+    val name: String,
+    val paired: Boolean,
+)
+
+@Serializable data class PairingConfirmation(val code: String)
+
+@Serializable data class SelfTestReport(val ts: Long, val checks: List<SelfTestCheck>)
+
+@Serializable data class SelfTestCheck(val name: String, val ok: Boolean)
+
+@Serializable
+data class InstallationKey(val kid: String, val key: String) {
+    override fun toString() = "InstallationKey(kid=$kid, key=<redacted>)"
+}
+
+@Serializable data class KeySet(val current: InstallationKey, val pending: InstallationKey? = null)
+
+@Serializable data class KeyConfirmation(val kid: String)
+
+@Serializable
+data class Alarm(
+    @SerialName("alarm_id") val alarmId: String,
+    @SerialName("alarm_type") val alarmType: String,
+    val level: Level,
+    val title: String,
+    val text: String? = null,
+    val started: Long,
+    @SerialName("auto_end_after") val autoEndAfter: Int? = null,
+    val ended: Long?,
+    @SerialName("can_end") val canEnd: Boolean,
+    val acknowledged: Boolean,
+)
+
+@Serializable data class AlarmList(val alarms: List<Alarm>)
+
+@Serializable
+enum class AlarmStatus {
+    @SerialName("delivered") DELIVERED,
+    @SerialName("displayed") DISPLAYED,
+    @SerialName("acknowledged") ACKNOWLEDGED,
+}
+
+@Serializable
+data class StatusReport(
+    @SerialName("installation_id") val installationId: String,
+    val status: AlarmStatus,
+    val ts: Long,
+)
+
+@Serializable data class EndRequest(@SerialName("installation_id") val installationId: String)

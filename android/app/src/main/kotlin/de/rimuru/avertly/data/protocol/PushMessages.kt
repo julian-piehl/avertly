@@ -1,0 +1,56 @@
+package de.rimuru.avertly.data.protocol
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Push messages, written by hand after spec/openapi.yaml and checked against spec/fixtures/.
+
+/** Intent extras of a broadcast. */
+@Serializable data class PushEnvelope(val v: String, val kid: String, val p: String)
+
+/** Decrypted payload; the JSON `type` selects the subclass. */
+@Serializable
+sealed interface PushMessage {
+    val id: String
+    val ts: Long
+
+    @Serializable
+    @SerialName("alarm")
+    data class Alarm(override val id: String, override val ts: Long, val data: AlarmContent) :
+        PushMessage
+
+    @Serializable
+    @SerialName("ended")
+    data class Ended(override val id: String, override val ts: Long, val data: EndedData) :
+        PushMessage
+
+    @Serializable
+    @SerialName("key_rotation")
+    data class KeyRotation(
+        override val id: String,
+        override val ts: Long,
+        val data: KeyRotationData,
+    ) : PushMessage
+
+    @Serializable
+    @SerialName("pairing")
+    data class Pairing(override val id: String, override val ts: Long, val data: PairingData) :
+        PushMessage
+}
+
+@Serializable
+data class AlarmContent(
+    @SerialName("alarm_id") val alarmId: String,
+    @SerialName("alarm_type") val alarmType: String,
+    val level: Level,
+    val title: String,
+    val text: String? = null,
+    val started: Long,
+    @SerialName("auto_end_after") val autoEndAfter: Int? = null,
+)
+
+@Serializable data class EndedData(@SerialName("alarm_id") val alarmId: String)
+
+@Serializable data class KeyRotationData(val kid: String)
+
+@Serializable data class PairingData(val code: String)
