@@ -1,0 +1,82 @@
+# Architecture
+
+Avertly turns Home Assistant (HA) alarms into real full-screen alarms on Android: shown above the lock screen like an incoming call, with actions, and ringing through silent mode when the alarm is critical.
+
+It consists of two parts in this repository:
+
+- **Integration** (`custom_components/avertly/`): manages alarm types, recipients and devices in HA and sends alarms.
+- **Android app** (`android/`, package `de.rimuru.avertly`): receives alarms and shows them.
+
+## Principles
+
+- **No server of ours is required.** Every user runs only their own HA and the official HA Companion app.
+- **Reliability comes first.** An alarm may save lives; every path has a fallback (see [Reliability](#reliability)).
+- **Near-zero battery use.** The app has no permanent background service; it only wakes up when a push arrives.
+- **Native in HA.** Everything is exposed as devices, entities, actions and events (see [integration.md](integration.md)).
+- **Encrypted end to end.** Push services only see that something is sent to Avertly (see [protocol.md](protocol.md)).
+
+## Transport
+
+Alarms travel through the official HA Companion app. The integration calls `notify.mobile_app_*` with a `command_broadcast_intent` addressed to the package `de.rimuru.avertly`. A dedicated relay may be added later as a second channel.
+
+Alarm flow (two stages):
+
+1. The integration sends a small encrypted broadcast through the Companion app.
+2. The app starts ringing as soon as the broadcast arrives.
+3. The app then fetches the details from the integration's HTTP API.
+4. If fetching fails, the alarm stays a simple alarm with acknowledge.
+5. The app reports status back: delivered, displayed, acknowledged.
+
+**Pairing app ↔ Companion device:** automatic. The integration sends a test broadcast with a one-time code; the app confirms it through the API.
+
+**Acknowledge vs. end:**
+
+- _Acknowledge_ applies to one person only; the alarm keeps ringing for everyone else.
+- _End_ applies to everyone. For fire or burglary it is a deliberate action, not a side effect of acknowledging.
+
+## Levels
+
+Levels are configurable sets of properties and can be extended later. Three levels ship first:
+
+| Level       | Purpose                                        | Silent / Do Not Disturb                             | Display                       |
+| ----------- | ---------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| `emergency` | Alert everyone immediately, e.g. fire          | Always bypassed                                     | Full screen, sound, vibration |
+| `alert`     | Needs interaction, carries info, e.g. doorbell | Follows the phone profile: sound, vibrate or silent | Full screen anyway            |
+| `info`      | Notice without urgency                         | Follows the phone profile                           | Normal notification           |
+
+Sound and vibration:
+
+- The app plays sound and vibration itself through a short-lived foreground service. Starting it from the background is allowed because the app holds the battery optimization exemption.
+- Fallback if the service cannot start: a notification on a channel with a looping sound.
+- The sound ramps up briefly (to avoid a shock); vibration always runs.
+- During a phone call the app alerts the user, but discreetly.
+- Sound and channel settings stay changeable afterwards.
+- Auto-ending without reaction is configurable per alarm type.
+- Different sounds per alarm type are planned, not required for version 1.
+- The alarm screen must protect against accidental touches in a pocket.
+
+## Reliability
+
+Four safeguards work together:
+
+1. **In-app fallback:** if the sound/vibration service fails, the looping notification channel takes over.
+2. **App self-test:** checks permissions and the battery exemption, reports its status to HA (shown as a repair issue) and shows a notification on the phone with a guided repair, like the initial setup.
+3. **Escalation from HA:** if no "delivered" status arrives, the integration escalates, among others with a regular critical Companion notification.
+4. **Weekly silent end-to-end test** through the real path.
+
+In addition, every device has a test-alarm button that uses the normal path.
+
+## Login
+
+The app signs in to HA with OAuth, like the Companion app. Login is part of version 1, not of the prototype.
+
+- **Client ID page:** served by the integration itself, e.g. at `/api/avertly/client`, containing `<link rel="redirect_uri">`. HA fetches it itself (5 s timeout, max. 10 KB). No external website is needed.
+- **Addresses:** internal and external, behaving like the HA Companion app. Entered manually in version 1; discovery comes later.
+  - The internal address is used only on the home network, otherwise the external one.
+  - Home network = configured Wi-Fi networks (SSID, optionally BSSID for multiple access points) and, if enabled, VPN or Ethernet.
+  - During setup the app suggests the current Wi-Fi as home network.
+  - Reading the SSID requires the location permission on Android; the self-test checks it once a Wi-Fi is set as home network.
+  - If only one address is set, the app always uses it.
+- **Plain http:** like the Companion app, a choice between "http only on the home network" and "always allow http". The latter shows a clear warning that must be confirmed.
+- **Token lifetime:** access tokens last 30 minutes. Refresh tokens expire after 90 days without use; every use extends the period, and the daily self-test keeps them fresh. Re-login should practically never be needed.
+- **Multiple HA instances:** not for now; maybe later (e.g. as an emergency contact at friends' homes).

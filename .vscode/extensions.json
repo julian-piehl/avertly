@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "esbenp.prettier-vscode",
+    "tombi-toml.tombi",
+    "foxundermoon.shell-format",
+    "redhat.vscode-yaml"
+  ]
+}
