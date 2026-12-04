@@ -205,6 +205,23 @@ def cmd_devices(_: argparse.Namespace) -> None:
     adb("devices", "-l")
 
 
+def cmd_doze(args: argparse.Namespace) -> None:
+    if args.state == "on":
+        # Doze needs the screen off and no charger
+        adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+        adb("shell", "dumpsys", "battery", "unplug")
+        adb("shell", "dumpsys", "deviceidle", "force-idle")
+    elif args.state == "off":
+        adb("shell", "dumpsys", "deviceidle", "unforce")
+        adb("shell", "dumpsys", "battery", "reset")
+        # unforce alone leaves the device idle; toggling deep Doze resets it
+        adb("shell", "dumpsys", "deviceidle", "disable", "deep")
+        adb("shell", "dumpsys", "deviceidle", "enable", "deep")
+        adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    else:
+        adb("shell", "dumpsys", "deviceidle", "get", "deep")
+
+
 # Dev stack
 
 
@@ -378,6 +395,9 @@ def parser() -> argparse.ArgumentParser:
     add("pair", cmd_pair, "pair with a phone for wireless debugging").add_argument("address", help="ip:pairing-port")
     add("connect", cmd_connect, "connect to a paired phone").add_argument("address", help="ip:port")
     add("devices", cmd_devices, "list connected devices")
+    add(
+        "doze", cmd_doze, "force Doze like after a long idle time, e.g. to test push priority", uses_device=True
+    ).add_argument("state", choices=["on", "off", "status"])
 
     add("up", cmd_up, "start the dev stack")
     add("down", cmd_down, "stop the dev stack")

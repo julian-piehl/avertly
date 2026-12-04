@@ -33,16 +33,17 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 `dev/dev.py` wraps the repeated steps; run it from the repository root. `dev/dev.py --help` lists everything, `dev/dev.py <command> --help` explains a command.
 
-| Task                                   | Command                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| Everything CI runs                     | `dev/dev.py check`                                                                    |
-| Start / stop the dev stack             | `dev/dev.py up` / `dev/dev.py down`                                                   |
-| Restart Home Assistant after changes   | `dev/dev.py restart`                                                                  |
-| Home Assistant log lines about Avertly | `dev/dev.py ha-logs`                                                                  |
-| Build, install and start the app       | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
-| App logs (received pushes, crashes)    | `dev/dev.py logs`                                                                     |
-| Trigger / end an alarm through HA      | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
-| Send a test push straight to the app   | `dev/dev.py push <kind>`                                                              |
+| Task                                    | Command                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Everything CI runs                      | `dev/dev.py check`                                                                    |
+| Start / stop the dev stack              | `dev/dev.py up` / `dev/dev.py down`                                                   |
+| Restart Home Assistant after changes    | `dev/dev.py restart`                                                                  |
+| Home Assistant log lines about Avertly  | `dev/dev.py ha-logs`                                                                  |
+| Build, install and start the app        | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
+| App logs (received pushes, crashes)     | `dev/dev.py logs`                                                                     |
+| Trigger / end an alarm through HA       | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
+| Send a test push straight to the app    | `dev/dev.py push <kind>`                                                              |
+| Force Doze, as after hours of idle time | `dev/dev.py doze on` / `dev/dev.py doze off`                                          |
 
 Settings in `dev/.env`:
 
