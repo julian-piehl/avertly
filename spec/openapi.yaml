@@ -1,0 +1,28 @@
+# Stub so Scalar and Prism start; filled in Phase 1.
+openapi: 3.1.1
+info:
+  title: Avertly API
+  version: 0.0.0
+  description: HTTP API served by the Avertly Home Assistant integration.
+  license:
+    name: GPL-3.0-only
+    identifier: GPL-3.0-only
+servers:
+  - url: http://localhost:8123/api/avertly
+paths:
+  /health:
+    get:
+      summary: Placeholder until Phase 1
+      operationId: getHealth
+      responses:
+        "200":
+          description: The integration is reachable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
