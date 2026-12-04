@@ -27,10 +27,10 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 1 – Spec first
 
-- [ ] `spec/openapi.yaml` with endpoints and message schemas (Alarm, Ended, Key rotation, Pairing)
-- [ ] Test vectors in `spec/fixtures/`: key, plaintext, finished envelope
-- [ ] Kotlin models generated from the spec
-- [ ] Crypto module in Python and Kotlin, both tested against the same vectors
+- [x] `spec/openapi.yaml` with endpoints and message schemas (Alarm, Ended, Key rotation, Pairing)
+- [x] Test vectors in `spec/fixtures/`: key, plaintext, finished envelope
+- [x] Kotlin models written after the spec and checked against shared examples (generators cannot express the push message union)
+- [x] Crypto module in Python and Kotlin, both tested against the same vectors
 
 **Done when** both sides encrypt and decrypt the test vectors identically.
 
