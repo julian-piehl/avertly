@@ -1,0 +1,73 @@
+package de.rimuru.avertly.domain.push
+
+import de.rimuru.avertly.data.crypto.EnvelopeCrypto
+import de.rimuru.avertly.data.crypto.EnvelopeException
+import de.rimuru.avertly.data.keys.KeyRing
+import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.PushMessage
+import javax.inject.Inject
+
+sealed interface PushDecision {
+    data class Ring(val alarm: AlarmContent, val delaySeconds: Long) : PushDecision
+
+    /** A normal notification: level info, or an alarm too old to ring. */
+    data class Notify(val alarm: AlarmContent, val delaySeconds: Long) : PushDecision
+
+    data class End(val alarmId: String) : PushDecision
+
+    data class Ignore(val reason: String) : PushDecision
+}
+
+/** Turns a received broadcast into a decision, following docs/technical/protocol.md. */
+class PushHandler
+@Inject
+constructor(private val keyRing: KeyRing, private val state: PushState, private val clock: Clock) {
+
+    suspend fun handle(extras: Map<String, String?>): PushDecision {
+        val plaintext =
+            try {
+                EnvelopeCrypto.decrypt(extras, keyRing.keys())
+            } catch (e: EnvelopeException) {
+                return PushDecision.Ignore(e.error.code)
+            }
+        val message =
+            try {
+                ProtocolJson.decodeFromString(PushMessage.serializer(), plaintext.decodeToString())
+            } catch (_: IllegalArgumentException) {
+                return PushDecision.Ignore("unsupported_payload")
+            }
+        val now = clock.now()
+        if (message.ts > now + MAX_CLOCK_SKEW) return PushDecision.Ignore("expired")
+        if (!state.markSeen(message.id, now)) return PushDecision.Ignore("replayed")
+        return when (message) {
+            is PushMessage.Alarm -> alarm(message, now)
+            is PushMessage.Ended -> {
+                state.markEnded(message.data.alarmId, now)
+                PushDecision.End(message.data.alarmId)
+            }
+            // Key rotation and pairing come with version 1
+            else -> PushDecision.Ignore("unsupported_type")
+        }
+    }
+
+    private suspend fun alarm(message: PushMessage.Alarm, now: Long): PushDecision {
+        val alarm = message.data
+        if (state.isEnded(alarm.alarmId, now)) return PushDecision.Ignore("already_ended")
+        val delay = maxOf(0, now - message.ts)
+        return when {
+            delay > MAX_AGE -> PushDecision.Notify(alarm, delay)
+            alarm.level == Level.INFO -> PushDecision.Notify(alarm, delay)
+            else -> PushDecision.Ring(alarm, delay)
+        }
+    }
+
+    companion object {
+        const val MAX_CLOCK_SKEW = 5 * 60L
+        const val MAX_AGE = 60 * 60L
+
+        /** From this delay on, the alarm screen shows how late the alarm is. */
+        const val DELAYED_AFTER = 2 * 60L
+    }
+}

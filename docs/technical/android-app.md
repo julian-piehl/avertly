@@ -14,8 +14,29 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 | Data models          | Written by hand after `spec/openapi.yaml`, checked against `spec/fixtures/examples.json`; API calls by hand |
 
 - **Languages:** English and German, more later.
+- **Dark mode** follows the system setting, without a manual switch; Android 12+ uses the system's dynamic colors.
 - **No alarm history** in version 1.
 - Behavior of levels, sound, vibration and login: see [architecture.md](architecture.md).
+
+## Receiving and alarming
+
+- **Receiver:** `de.rimuru.avertly.push.PushReceiver`, exported, action `de.rimuru.avertly.action.PUSH`. It decrypts, applies the payload checks and stale-alarm rules from [protocol.md](protocol.md), then starts the alarm. Anyone may send to it; only valid envelopes have an effect.
+- **Full screen:** a notification with a full-screen intent opens the alarm activity above the lock screen and turns the screen on. Since Android 14 this needs the full-screen intent permission (`canUseFullScreenIntent`), which the user can revoke; setup links to its settings page.
+- **Screen off:** while the phone is in use, Android shows the alarm only as a banner. Like an incoming call, it becomes the full-screen alarm once the screen turns off: the service posts the alarm again as a new notification, because Android evaluates full-screen intents only for new notifications, not for updates.
+- **Sound and vibration:** a foreground service of type `mediaPlayback` plays on the alarm stream (`USAGE_ALARM`), so silent mode does not mute it. Volume ramps up over about 10 seconds; vibration runs from the start. Starting it from the background relies on the battery optimization exemption.
+- **Without notification permission:** Android still lets the service ring but hides its notification, so neither the full-screen intent nor the stop action exist. Opening the app while an alarm rings shows the alarm screen with its stop button; the test alarm opens it directly the same way. Setup lists the permission as missing.
+- **Fallback:** if the service cannot start, a notification on a channel with a looping alarm sound takes over.
+- **Stopped state:** Android delivers no broadcasts to an app that was never opened or was force-stopped. Setup opens the app anyway; after a force stop, alarms stay silent until the app is opened again. The self-test checks for this later.
+- **Manufacturer restrictions:** Xiaomi needs Autostart enabled, Samsung must not put the app to sleep. Setup points to both.
+
+## Prototype
+
+- Setup screen: paste the key (`avk1.<kid>.<key>`), permission checklist with links to the settings pages, local test alarm.
+- Levels `emergency` (full screen, sound, vibration) and `info` (normal notification). An `alert` is treated as `emergency` until phase 4.
+- Acknowledge and end act locally only.
+- One alarm rings at a time; a new alarm replaces the ringing one.
+- `emergency` raises the alarm stream to its maximum while ringing and restores the previous volume afterwards; the ramp avoids a shock.
+- Already uses Hilt and DataStore with Tink and the Android Keystore for the key, so version 1 builds on it.
 
 ## Tests
 

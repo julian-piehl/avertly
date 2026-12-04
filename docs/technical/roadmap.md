@@ -37,8 +37,8 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 ### Phase 2 – Prototype
 
 - [x] **Integration:** minimal config flow creates the key and shows it as text; one Companion device as target; `avertly.trigger` sends Alarm and Ended encrypted.
-- [ ] **App:** paste the key; receiver decrypts; full screen above the lock screen; ramping sound and vibration through the foreground service; fallback channel; permissions and battery exemption set up by hand; acknowledge and end locally.
-- [ ] **Test** on Samsung and Xiaomi; answer the prototype checks below and record the results in `docs/technical/`.
+- [x] **App:** paste the key; receiver decrypts; full screen above the lock screen; ramping sound and vibration through the foreground service; fallback channel; permissions and battery exemption set up by hand; acknowledge and end locally.
+- [ ] **Test** on Samsung and Xiaomi; answer the prototype checks below and record the results in `docs/technical/`. Samsung works, including alarms through Home Assistant while locked; Xiaomi gets tested only once problems show up.
 
 **Done when** the alarm arrives reliably and without noticeable delay on both phones while locked and silenced.
 
@@ -60,6 +60,8 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Alarm screen with levels, pocket protection, fetching details
 - [ ] Report status, sync alarms, key rotation
 - [ ] Self-test with notification and guided repair
+- [ ] Test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
+- [ ] Maximum ring time per alarm level, e.g. 5 minutes: whoever doesn't hear it by then won't later; until then an alarm rings until stopped or `auto_end_after`
 - [ ] English and German
 
 **Done when** the app can be played through against the Prism mock and the HA test instance, and emulator tests pass.

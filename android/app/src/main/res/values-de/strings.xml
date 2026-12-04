@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_alarm">Alarme</string>
+    <string name="channel_fallback">Alarme (Rückfall)</string>
+    <string name="channel_info">Informationen</string>
+
+    <string name="alarm_acknowledge">Bestätigen</string>
+    <string name="alarm_end">Alarm beenden</string>
+    <string name="alarm_close">Schließen</string>
+    <string name="alarm_delayed">%1$d Min. verspätet</string>
+
+    <string name="setup_key_title">Schlüssel</string>
+    <string name="setup_key_label">Schlüssel aus Home Assistant</string>
+    <string name="setup_key_save">Schlüssel speichern</string>
+    <string name="setup_key_saved">Schlüssel gespeichert.</string>
+    <string name="setup_key_replace">Schlüssel ersetzen</string>
+    <string name="setup_key_invalid">Kein gültiger Avertly-Schlüssel. Kopiere ihn erneut aus Home Assistant.</string>
+    <string name="setup_permissions_title">Berechtigungen</string>
+    <string name="setup_fix">Beheben</string>
+    <string name="setup_open_app_settings">App-Einstellungen öffnen</string>
+    <string name="setup_test_alarm">Testalarm</string>
+
+    <string name="permission_notifications">Benachrichtigungen</string>
+    <string name="permission_full_screen">Vollbild-Alarme</string>
+    <string name="permission_battery">Keine Akku-Optimierung</string>
+    <string name="hint_xiaomi">Xiaomi: Aktiviere Autostart für Avertly in den App-Einstellungen, sonst können Alarme die App nicht wecken.</string>
+    <string name="hint_samsung">Samsung: Stelle sicher, dass Avertly nicht unter den inaktiven oder tief inaktiven Apps ist.</string>
+
+    <string name="test_alarm_title">Testalarm</string>
+    <string name="test_alarm_text">Wenn du das hörst und siehst, funktionieren Alarme.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme until Compose draws; values-night holds the dark variant -->
+    <style name="Theme.Avertly" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

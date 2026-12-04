@@ -4,37 +4,42 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import de.rimuru.avertly.alarm.ActiveAlarmState
+import de.rimuru.avertly.ui.alarm.AlarmActivity
+import de.rimuru.avertly.ui.setup.SetupScreen
+import de.rimuru.avertly.ui.theme.AvertlyTheme
+import javax.inject.Inject
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var activeAlarm: ActiveAlarmState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MaterialTheme { HomeScreen() } }
+        setContent { AvertlyTheme { SetupScreen() } }
+        showRingingAlarm()
     }
-}
 
-@Composable
-private fun HomeScreen() {
-    Scaffold { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+    /**
+     * Opens the alarm screen while an alarm rings: the test alarm, and the way to stop an alarm
+     * whose notification Android hides because notifications are not allowed.
+     */
+    private fun showRingingAlarm() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                activeAlarm.current.filterNotNull().collect {
+                    startActivity(
+                        AlarmActivity.intent(this@MainActivity, it.alarm, it.delaySeconds, true)
+                    )
+                }
+            }
         }
     }
-}
-
-@Preview
-@Composable
-private fun HomeScreenPreview() {
-    MaterialTheme { HomeScreen() }
 }
