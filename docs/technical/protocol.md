@@ -73,7 +73,7 @@ Checks after decryption, failing with:
 ### Late and stale alarms
 
 - **Maximum age:** an `alarm` older than 1 hour is not rung; it is shown as a normal notification only. `ended` is always accepted.
-- **Delayed:** an `alarm` between 2 minutes and 1 hour old rings and shows the delay.
+- **Delayed:** an `alarm` between 30 seconds and 1 hour old rings and shows the delay. Normal pushes arrive within seconds; with an alarm, even a short delay is worth knowing.
 - **Already ended:** the app remembers ended `alarm_id`s for at least the maximum age. An `alarm` arriving after its `ended` (push order is not guaranteed) stays silent.
 - **Check before ringing (version 1):** an `alarm` older than 2 minutes is checked against the API first (3 second timeout). If it has ended, it is dropped; if the check fails, it rings anyway.
 

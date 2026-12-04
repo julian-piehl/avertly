@@ -8,6 +8,7 @@
     <string name="alarm_end">Alarm beenden</string>
     <string name="alarm_close">Schließen</string>
     <string name="alarm_delayed">%1$d Min. verspätet</string>
+    <string name="alarm_delayed_seconds">%1$d Sek. verspätet</string>
 
     <string name="setup_key_title">Schlüssel</string>
     <string name="setup_key_label">Schlüssel aus Home Assistant</string>

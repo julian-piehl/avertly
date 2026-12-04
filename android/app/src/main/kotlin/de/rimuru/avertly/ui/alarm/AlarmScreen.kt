@@ -21,9 +21,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
+import de.rimuru.avertly.alarm.delayHint
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
-import de.rimuru.avertly.domain.push.PushHandler
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 
 @Composable
@@ -49,10 +49,10 @@ fun AlarmScreen(
                 Spacer(Modifier.height(16.dp))
                 Text(it, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             }
-            if (delaySeconds >= PushHandler.DELAYED_AFTER) {
+            delayHint(delaySeconds)?.let { (hint, amount) ->
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    stringResource(R.string.alarm_delayed, delaySeconds / 60),
+                    stringResource(hint, amount),
                     color = MaterialTheme.colorScheme.error,
                 )
             }

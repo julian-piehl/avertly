@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.protocol.AlarmContent
-import de.rimuru.avertly.domain.push.PushHandler
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -105,9 +104,8 @@ constructor(@param:ApplicationContext private val context: Context) {
             .setContentIntent(alarmScreen(alarm, delaySeconds, ringing = channel != CHANNEL_INFO))
 
     private fun text(alarm: AlarmContent, delaySeconds: Long): String? {
-        if (delaySeconds < PushHandler.DELAYED_AFTER) return alarm.text
-        val delayed = context.getString(R.string.alarm_delayed, delaySeconds / 60)
-        return listOfNotNull(alarm.text, delayed).joinToString(" · ")
+        val (hint, amount) = delayHint(delaySeconds) ?: return alarm.text
+        return listOfNotNull(alarm.text, context.getString(hint, amount)).joinToString(" · ")
     }
 
     private fun alarmScreen(

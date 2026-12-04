@@ -68,6 +68,6 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
         const val MAX_AGE = 60 * 60L
 
         /** From this delay on, the alarm screen shows how late the alarm is. */
-        const val DELAYED_AFTER = 2 * 60L
+        const val DELAYED_AFTER = 30L
     }
 }
