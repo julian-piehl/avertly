@@ -16,12 +16,12 @@ Six phases in order; each ends with a verifiable result. Phase 2 is the prototyp
 
 Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier, Tombi, Ruff (`pyproject.toml`), pre-commit, VS Code settings, `.gitignore`.
 
-- [ ] Python environment for integration and tests (pytest-homeassistant-custom-component)
-- [ ] Gradle project with version catalog; an empty Compose app starts
-- [ ] Kotlin formatter chosen and added to pre-commit (see [open checks](#open-checks))
+- [x] Python environment for integration and tests (pytest-homeassistant-custom-component)
+- [x] Gradle project with version catalog; an empty Compose app starts
+- [x] Kotlin formatter chosen and added to pre-commit: ktfmt
 - [ ] Gitea CI: lint, Python tests, Android build and unit tests
-- [ ] `dev/`: Docker Compose with HA test instance, Scalar and Prism
-- [ ] `README.md` filled, `CONTRIBUTING.md` if needed
+- [x] `dev/`: Docker Compose with HA test instance, Scalar and Prism (against a stub `spec/openapi.yaml`)
+- [x] `README.md` filled, `CONTRIBUTING.md` with the development setup
 
 **Done when** pre-commit, tests and build pass locally and in CI from a fresh clone.
 
@@ -86,6 +86,6 @@ Test in the prototype:
 
 Clarify during setup:
 
-- [ ] Kotlin formatter (e.g. ktlint or ktfmt) and how it runs in pre-commit
+- [x] Kotlin formatter: ktfmt with kotlinlang style, as a pre-commit hook that downloads a pinned, checksummed jar
 - [ ] Confirm that release-please cannot work with Gitea PRs (otherwise keep git-cliff)
 - [ ] Is there an official way to visibly link devices of different integrations?

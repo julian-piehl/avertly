@@ -1,6 +1,6 @@
 # Android app
 
-Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (minSdk 26). One Gradle module, MVVM, packages `ui`, `domain` and `data`.
+Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (minSdk 26), compileSdk 37.2 (the Compose BOM requires 37.1+), targetSdk 37. One Gradle module, MVVM, packages `ui`, `domain` and `data`.
 
 | Area                 | Choice                                                |
 | -------------------- | ----------------------------------------------------- |

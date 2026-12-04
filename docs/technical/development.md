@@ -13,13 +13,29 @@ avertly/
 ├─ docs/                        # user docs
 │  └─ technical/                # architecture, protocol, decisions
 ├─ dev/                         # local dev env (HA test instance, Scalar, Prism)
+├─ .gitea/workflows/           # CI
 ├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
-└─ hacs.json, pyproject.toml, .editorconfig
+└─ hacs.json, pyproject.toml, uv.lock, .editorconfig
 ```
 
 Everything in the repository is written in English: code, comments, docs.
 
 Development happens in VS Code on WSL2.
+
+## Local environment
+
+| Part        | Setup                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Python      | uv; test dependencies in the `test` dependency group, locked in `uv.lock`. `uv sync`, then `uv run pytest`                       |
+| Java        | JDK 21 (Temurin) in WSL; needed by Gradle and the ktfmt hook                                                                     |
+| Android SDK | Command-line tools in WSL under `~/Android/Sdk` (`ANDROID_HOME`); Gradle installs platforms and build tools on demand            |
+| Android app | `cd android && ./gradlew assembleDebug testDebugUnitTest`                                                                        |
+| Devices     | Android Studio on Windows only for emulator, device connection and previews; the Windows SDK is not shared with WSL              |
+| Dev stack   | `docker compose -f dev/compose.yaml up -d`: HA at `:8123` with the integration mounted, Scalar at `:8080`, Prism mock at `:4010` |
+
+Builds run in WSL because the Windows SDK ships Windows binaries and Gradle over `\\wsl.localhost` is slow.
+
+Android: AGP 9 with built-in Kotlin, versions in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
 
 ## Formatting
 
@@ -31,8 +47,8 @@ pre-commit hooks plus format-on-save in VS Code (recommended extensions in `.vsc
 | YAML, Markdown, JSON | Prettier                           | `printWidth: 120`, `proseWrap: preserve`                                                                                              |
 | TOML                 | Tombi                              | only explicitly listed schemas, no Schemastore catalog                                                                                |
 | Shell                | shfmt                              | reads `.editorconfig`                                                                                                                 |
-| Kotlin               | not decided yet                    | see [roadmap.md](roadmap.md#open-checks)                                                                                              |
-| All                  | `.editorconfig`                    | UTF-8, LF, indent 2; Python, Kotlin, Gradle and XML 4; Markdown keeps trailing whitespace                                             |
+| Kotlin               | ktfmt (`--kotlinlang-style`)       | fixed style, no configuration; pinned version and jar checksum in `.pre-commit-config.yaml`; needs Java                               |
+| All                  | `.editorconfig`                    | UTF-8, LF (CRLF for `.bat`), indent 2; Python, Kotlin, Gradle and XML 4; Markdown keeps trailing whitespace                           |
 
 `gradle/libs.versions.toml` has no schema; that is fine.
 
@@ -59,7 +75,7 @@ Short and to the point. Never explain what the code already shows.
 
 ## Distribution and CI
 
-- Development and all CI run on a private Gitea instance with its own runner.
+- Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). `.gitea/workflows/ci.yaml` runs pre-commit, the Python tests and the Android build with unit tests; JDK and SDK are installed per job.
 - GitHub is only a public push mirror plus the place for releases. No CI runs on GitHub.
 - The Gitea CI creates GitHub releases through the API, with the APK and the integration ZIP.
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.

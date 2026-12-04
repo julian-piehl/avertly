@@ -13,6 +13,15 @@ Avertly shows Home Assistant alarms as real full-screen alarms on Android. The r
 
 Current state and next steps: [docs/technical/roadmap.md](docs/technical/roadmap.md).
 
+## Commands
+
+```sh
+uv sync && uv run pytest                                   # integration tests
+cd android && ./gradlew assembleDebug testDebugUnitTest    # app build and unit tests
+docker compose -f dev/compose.yaml up -d                   # HA test instance, Scalar, Prism
+pre-commit run --all-files                                 # formatting (needs Java for ktfmt)
+```
+
 ## Working rules
 
 - **Discuss before building.** Propose the approach and agree on it with the maintainer before larger or hard-to-reverse changes. Do not decide open questions alone.
