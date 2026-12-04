@@ -19,7 +19,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] Python environment for integration and tests (pytest-homeassistant-custom-component)
 - [x] Gradle project with version catalog; an empty Compose app starts
 - [x] Kotlin formatter chosen and added to pre-commit: ktfmt
-- [ ] Gitea CI: lint, Python tests, Android build and unit tests
+- [x] Gitea CI: lint, Python tests, Android build and unit tests
 - [x] `dev/`: Docker Compose with HA test instance, Scalar and Prism (against a stub `spec/openapi.yaml`)
 - [x] `README.md` filled, `CONTRIBUTING.md` with the development setup
 
