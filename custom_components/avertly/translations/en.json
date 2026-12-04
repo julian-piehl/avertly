@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose the phone",
+        "description": "Pick the phone's Home Assistant Companion app device. Alarms reach the Avertly app through it.",
+        "data": {
+          "device_id": "Phone"
+        }
+      },
+      "key": {
+        "title": "Copy the key",
+        "description": "Paste this key into the Avertly app on the phone:\n\n`{key}`\n\nYou can show it again later in the options.",
+        "data": {
+          "copied": "I copied the key"
+        }
+      }
+    },
+    "error": {
+      "not_copied": "Copy the key before continuing."
+    },
+    "abort": {
+      "already_configured": "This phone is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Key",
+        "description": "Key for the Avertly app on this phone:\n\n`{key}`"
+      }
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "emergency": "Emergency",
+        "alert": "Alert",
+        "info": "Info"
+      }
+    }
+  },
+  "services": {
+    "trigger": {
+      "name": "Trigger alarm",
+      "description": "Sends an alarm to all phones set up in Avertly.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Shown large on the alarm screen."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Details below the title; shortened if too long."
+        },
+        "level": {
+          "name": "Level",
+          "description": "Emergency rings through silent mode; info is a normal notification."
+        },
+        "auto_end_after": {
+          "name": "Auto end after",
+          "description": "Ends the alarm on the phone if nobody reacts."
+        }
+      }
+    },
+    "end": {
+      "name": "End alarm",
+      "description": "Ends an alarm for everyone.",
+      "fields": {
+        "alarm_id": {
+          "name": "Alarm ID",
+          "description": "Returned by the trigger action. Leave empty to end all active alarms."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_targets": {
+      "message": "No phone is set up in Avertly."
+    },
+    "target_unavailable": {
+      "message": "The Companion app of {device} cannot be reached through a notify action."
+    }
+  }
+}

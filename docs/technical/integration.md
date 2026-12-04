@@ -19,3 +19,26 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 - **Alarm screen in the long run:** details such as the triggering sensor, quick actions, a link to a detail page or dashboard, later a camera image.
 - **Translations:** English and German.
 - **HTTP API:** served by the integration, authenticated with HA tokens (see [protocol.md](protocol.md)).
+
+## Actions
+
+| Action            | Fields                                                       | Effect                                                                     |
+| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `avertly.trigger` | `title`, optional `text`, `level`, optional `auto_end_after` | Sends an Alarm; returns the `alarm_id` as response data                    |
+| `avertly.end`     | optional `alarm_id`                                          | Sends Ended for this alarm, or for all active alarms without an `alarm_id` |
+
+`avertly.end` stays after the siren entities arrive; it is the general way to end alarms from automations and may later drive end notifications and logging.
+
+## Sending
+
+- The target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. Renaming the phone therefore breaks nothing, and `mobile_app` internals are not imported.
+- Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit.
+
+## Prototype
+
+Replaced in phase 3 by registration, pairing and subentries.
+
+- **Config flow:** one entry per target phone. Step 1 picks the Companion device; step 2 shows the generated key as `avk1.<kid>.<key>` and creates the entry only after the user confirms they copied it. The options flow can show the key again.
+- **Key** stored in the config entry; diagnostics redact it.
+- **Levels:** `emergency` and `info`; `alert` comes with phase 4.
+- **Active alarms** are kept in memory only.

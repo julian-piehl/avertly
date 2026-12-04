@@ -10,6 +10,8 @@ from enum import StrEnum
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .const import KEY_EXPORT_PREFIX
+
 ENVELOPE_VERSION = "1"
 KEY_SIZE = 32
 KID_SIZE = 8
@@ -60,6 +62,10 @@ class Key:
     def generate(cls) -> Key:
         """Create a random key with a random ID."""
         return cls(b64encode(secrets.token_bytes(KID_SIZE)), secrets.token_bytes(KEY_SIZE))
+
+    def export(self) -> str:
+        """Paste format for the prototype app: `avk1.<kid>.<key>`."""
+        return f"{KEY_EXPORT_PREFIX}.{self.kid}.{b64encode(self.secret)}"
 
 
 @dataclass(frozen=True, slots=True)

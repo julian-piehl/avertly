@@ -65,10 +65,10 @@ UTF-8 JSON:
 
 Checks after decryption, failing with:
 
-| Code       | Rule                                                                     |
-| ---------- | ------------------------------------------------------------------------ |
-| `replayed` | The `id` was seen before; seen IDs are kept for 2 hours                  |
-| `expired`  | `ts` is more than 5 minutes in the future, or older than the maximum age |
+| Code       | Rule                                                                           |
+| ---------- | ------------------------------------------------------------------------------ |
+| `replayed` | The `id` was seen before; seen IDs are kept for 2 hours                        |
+| `expired`  | `ts` is more than 5 minutes in the future; old messages follow the rules below |
 
 ### Late and stale alarms
 

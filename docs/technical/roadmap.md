@@ -36,7 +36,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 2 – Prototype
 
-- [ ] **Integration:** minimal config flow creates the key and shows it as text; one Companion device as target; `avertly.trigger` sends Alarm and Ended encrypted.
+- [x] **Integration:** minimal config flow creates the key and shows it as text; one Companion device as target; `avertly.trigger` sends Alarm and Ended encrypted.
 - [ ] **App:** paste the key; receiver decrypts; full screen above the lock screen; ramping sound and vibration through the foreground service; fallback channel; permissions and battery exemption set up by hand; acknowledge and end locally.
 - [ ] **Test** on Samsung and Xiaomi; answer the prototype checks below and record the results in `docs/technical/`.
 

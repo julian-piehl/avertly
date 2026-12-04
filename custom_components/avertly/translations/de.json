@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Handy auswählen",
+        "description": "Wähle das Gerät der Home Assistant Companion App auf dem Handy. Darüber erreichen Alarme die Avertly-App.",
+        "data": {
+          "device_id": "Handy"
+        }
+      },
+      "key": {
+        "title": "Schlüssel kopieren",
+        "description": "Füge diesen Schlüssel in der Avertly-App auf dem Handy ein:\n\n`{key}`\n\nDu kannst ihn später in den Optionen erneut anzeigen.",
+        "data": {
+          "copied": "Ich habe den Schlüssel kopiert"
+        }
+      }
+    },
+    "error": {
+      "not_copied": "Kopiere zuerst den Schlüssel."
+    },
+    "abort": {
+      "already_configured": "Dieses Handy ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schlüssel",
+        "description": "Schlüssel für die Avertly-App auf diesem Handy:\n\n`{key}`"
+      }
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "emergency": "Notfall",
+        "alert": "Warnung",
+        "info": "Info"
+      }
+    }
+  },
+  "services": {
+    "trigger": {
+      "name": "Alarm auslösen",
+      "description": "Sendet einen Alarm an alle in Avertly eingerichteten Handys.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Groß auf dem Alarmbildschirm angezeigt."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Details unter dem Titel; wird bei Bedarf gekürzt."
+        },
+        "level": {
+          "name": "Stufe",
+          "description": "Notfall klingelt auch im Lautlos-Modus; Info ist eine normale Benachrichtigung."
+        },
+        "auto_end_after": {
+          "name": "Automatisch beenden nach",
+          "description": "Beendet den Alarm auf dem Handy, wenn niemand reagiert."
+        }
+      }
+    },
+    "end": {
+      "name": "Alarm beenden",
+      "description": "Beendet einen Alarm für alle.",
+      "fields": {
+        "alarm_id": {
+          "name": "Alarm-ID",
+          "description": "Wird von der Auslöse-Aktion zurückgegeben. Leer lassen, um alle aktiven Alarme zu beenden."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_targets": {
+      "message": "In Avertly ist kein Handy eingerichtet."
+    },
+    "target_unavailable": {
+      "message": "Die Companion App von {device} ist über keine Benachrichtigungsaktion erreichbar."
+    }
+  }
+}

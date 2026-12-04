@@ -1,0 +1,33 @@
+trigger:
+  fields:
+    title:
+      required: true
+      example: Fire alarm
+      selector:
+        text:
+    text:
+      example: Smoke detected in the kitchen
+      selector:
+        text:
+          multiline: true
+    level:
+      default: emergency
+      selector:
+        select:
+          translation_key: level
+          options:
+            - emergency
+            - info
+    auto_end_after:
+      selector:
+        number:
+          min: 1
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+
+end:
+  fields:
+    alarm_id:
+      selector:
+        text:
