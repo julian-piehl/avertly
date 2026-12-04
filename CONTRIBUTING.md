@@ -44,6 +44,8 @@ The dev stack serves:
 - Scalar (API docs for `spec/openapi.yaml`) at <http://localhost:8080>
 - Prism (mock API) at <http://localhost:4010>
 
+Scalar and Prism read the spec only at start: after changing `spec/openapi.yaml`, run `docker compose -f dev/compose.yaml up -d --force-recreate scalar prism`.
+
 ## Commits
 
 Conventional Commits with fixed scopes (`app`, `integration`, `protocol`, `ci`, `deps`, `dev`); the commit-msg hook checks them. See [docs/technical/development.md](docs/technical/development.md#commits).
