@@ -1,0 +1,221 @@
+{
+  "description": "Examples for every API body and push message, see docs/technical/protocol.md. Validated against spec/openapi.yaml; parsed strictly by the app.",
+  "examples": [
+    {
+      "name": "installation_registration",
+      "schema": "InstallationRegistration",
+      "value": {
+        "name": "Pixel 9",
+        "app_version": "1.0.0",
+        "device_model": "Google Pixel 9",
+        "sdk_int": 36
+      }
+    },
+    {
+      "name": "installation_unpaired",
+      "schema": "Installation",
+      "value": {
+        "installation_id": "EBESExQVFhcYGRobHB0eHw",
+        "name": "Pixel 9",
+        "paired": false
+      }
+    },
+    {
+      "name": "pairing_confirmation",
+      "schema": "PairingConfirmation",
+      "value": {
+        "code": "QEFCQ0RFRkdISUpLTE1OTw"
+      }
+    },
+    {
+      "name": "key_set",
+      "schema": "KeySet",
+      "value": {
+        "current": {
+          "kid": "AAECAwQFBgc",
+          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        }
+      }
+    },
+    {
+      "name": "key_set_rotating",
+      "schema": "KeySet",
+      "value": {
+        "current": {
+          "kid": "AAECAwQFBgc",
+          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        },
+        "pending": {
+          "kid": "CAkKCwwNDg8",
+          "key": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+        }
+      }
+    },
+    {
+      "name": "key_confirmation",
+      "schema": "KeyConfirmation",
+      "value": {
+        "kid": "CAkKCwwNDg8"
+      }
+    },
+    {
+      "name": "self_test_report",
+      "schema": "SelfTestReport",
+      "value": {
+        "ts": 1765000000,
+        "checks": [
+          {
+            "name": "notifications",
+            "ok": true
+          },
+          {
+            "name": "battery_optimization",
+            "ok": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "alarm_active",
+      "schema": "Alarm",
+      "value": {
+        "alarm_id": "AAECAwQFBgcICQoLDA0ODw",
+        "alarm_type": "01JDX0Z6H4T1Q8K3M5N7P9R2S4",
+        "level": "emergency",
+        "title": "Fire alarm",
+        "started": 1765000000,
+        "ended": null,
+        "can_end": true,
+        "acknowledged": false
+      }
+    },
+    {
+      "name": "alarm_ended",
+      "schema": "Alarm",
+      "value": {
+        "alarm_id": "ICEiIyQlJicoKSorLC0uLw",
+        "alarm_type": "doorbell",
+        "level": "alert",
+        "title": "Doorbell",
+        "text": "Someone is at the front door",
+        "started": 1765000000,
+        "auto_end_after": 60,
+        "ended": 1765000060,
+        "can_end": false,
+        "acknowledged": true
+      }
+    },
+    {
+      "name": "alarm_list",
+      "schema": "AlarmList",
+      "value": {
+        "alarms": [
+          {
+            "alarm_id": "AAECAwQFBgcICQoLDA0ODw",
+            "alarm_type": "01JDX0Z6H4T1Q8K3M5N7P9R2S4",
+            "level": "emergency",
+            "title": "Fire alarm",
+            "started": 1765000000,
+            "ended": null,
+            "can_end": true,
+            "acknowledged": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "alarm_list_empty",
+      "schema": "AlarmList",
+      "value": {
+        "alarms": []
+      }
+    },
+    {
+      "name": "status_report",
+      "schema": "StatusReport",
+      "value": {
+        "installation_id": "EBESExQVFhcYGRobHB0eHw",
+        "status": "delivered",
+        "ts": 1765000001
+      }
+    },
+    {
+      "name": "end_request",
+      "schema": "EndRequest",
+      "value": {
+        "installation_id": "EBESExQVFhcYGRobHB0eHw"
+      }
+    },
+    {
+      "name": "error",
+      "schema": "Error",
+      "value": {
+        "error": "invalid_code",
+        "message": "The pairing code is unknown or expired."
+      }
+    },
+    {
+      "name": "push_envelope",
+      "schema": "PushEnvelope",
+      "value": {
+        "v": "1",
+        "kid": "pbgFw8thKIM",
+        "p": "s_moLwsEMB0vwy7Q_hoGJb2b0VYVHu2-TFDKVFNHI87q9LZIYkZq8_QSAUWX-bVWNKt3Oa2mYQUjbgO-IX8OhiqHdN6CdTT_FNA6vS4zys1Qtihxw073P1QwcAKzzZLqKYBXpRwBjTmM2rgZD-QhBttDqqLYM7TzRbdgKp7dN_bA4okt4fQf9Gr2RpEvOEl0I8CKfiQQC4STzz6R5LYR-1tHJymaBBcOJaeUx7a_ZNi-pfhK0d4Vnu7Ehr7MKXLl5Y3OGTj6Dv-ueu39DLcbK1t3cOIT_6Qqt_geBRiO4UTNeXopWa_U2HfWf0aXv2OAeZKVZ6eZSks3K7cqFmylkWT6LmM1aw6ht4y5Y2JcvfmRUXVLgPI"
+      }
+    },
+    {
+      "name": "push_alarm",
+      "schema": "AlarmMessage",
+      "value": {
+        "type": "alarm",
+        "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+        "ts": 1765000000,
+        "data": {
+          "alarm_id": "AAECAwQFBgcICQoLDA0ODw",
+          "alarm_type": "01JDX0Z6H4T1Q8K3M5N7P9R2S4",
+          "level": "emergency",
+          "title": "Fire alarm",
+          "started": 1765000000,
+          "text": "Smoke detected in the kitchen",
+          "auto_end_after": 600
+        }
+      }
+    },
+    {
+      "name": "push_ended",
+      "schema": "EndedMessage",
+      "value": {
+        "type": "ended",
+        "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+        "ts": 1765000000,
+        "data": {
+          "alarm_id": "AAECAwQFBgcICQoLDA0ODw"
+        }
+      }
+    },
+    {
+      "name": "push_key_rotation",
+      "schema": "KeyRotationMessage",
+      "value": {
+        "type": "key_rotation",
+        "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+        "ts": 1765000000,
+        "data": {
+          "kid": "CAkKCwwNDg8"
+        }
+      }
+    },
+    {
+      "name": "push_pairing",
+      "schema": "PairingMessage",
+      "value": {
+        "type": "pairing",
+        "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+        "ts": 1765000000,
+        "data": {
+          "code": "QEFCQ0RFRkdISUpLTE1OTw"
+        }
+      }
+    }
+  ]
+}

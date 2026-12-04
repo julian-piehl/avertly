@@ -3,43 +3,118 @@
 App and integration talk over two channels:
 
 - **Push** (integration → app): broadcast intents through the HA Companion app. Always encrypted.
-- **HTTP API** (app → integration): authenticated with HA tokens. Specified in [`spec/openapi.yaml`](../../spec/openapi.yaml), which is written first; Kotlin models are generated from it, API calls are written by hand.
+- **HTTP API** (app → integration): authenticated with HA tokens. Specified in [`spec/openapi.yaml`](../../spec/openapi.yaml), which is written first. Models and API calls are written by hand on both sides and checked against the spec through [shared fixtures](#shared-fixtures).
+
+## Broadcast
+
+The integration calls the Companion app's notify action for the target device:
+
+```yaml
+action: notify.mobile_app_<device>
+data:
+  message: command_broadcast_intent
+  data:
+    intent_package_name: de.rimuru.avertly
+    intent_class_name: de.rimuru.avertly.push.PushReceiver
+    intent_action: de.rimuru.avertly.action.PUSH
+    intent_extras: "v:1:String,kid:<kid>:String,p:<payload>:String"
+```
+
+- `intent_extras` is a comma-separated list of `name:value:type`. Every extra is typed `String` explicitly; untyped numbers would arrive as integers.
+- All values are base64url, which contains none of the delimiters `,`, `:` and `;`, so no URL encoding is needed.
+- The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts.
 
 ## Envelope
 
-Every broadcast carries the same three intent extras:
+| Extra | Meaning                                                      |
+| ----- | ------------------------------------------------------------ |
+| `v`   | Envelope version, currently `1`                              |
+| `kid` | Key ID: 8 random bytes, base64url without padding (11 chars) |
+| `p`   | Base64url without padding of `nonce ‖ ciphertext ‖ tag`      |
 
-```text
-v:1:String,kid:<key id>:String,p:<payload>:String
-```
-
-| Extra | Meaning                                          |
-| ----- | ------------------------------------------------ |
-| `v`   | Envelope version                                 |
-| `kid` | Key ID: random (about 8 bytes), never sequential |
-| `p`   | Base64url of nonce + ciphertext + tag            |
-
-- Encryption is AES-GCM (AEAD). `v` and `kid` are bound to the ciphertext as additional authenticated data.
+- Encryption is AES-256-GCM with a 12-byte random nonce and a 16-byte tag.
+- Additional authenticated data is the UTF-8 string `avertly:<v>:<kid>`; the prefix separates it from any other use of the key.
 - There is a single broadcast type. The message type lives inside the encrypted payload.
+
+Decryption fails with exactly one of these codes, also used by the test vectors. Checks run in this order; the first failing one wins:
+
+| Code                  | Meaning                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `unsupported_version` | `v` is missing or not a known envelope version                                            |
+| `malformed`           | `kid` or `p` missing or not base64url of the right length, `p` shorter than nonce and tag |
+| `unknown_kid`         | No key with this ID is known                                                              |
+| `auth_failed`         | Tag check failed: wrong key, AAD or tampering                                             |
 
 ## Payload
 
-JSON with `type`, `id`, `ts`, `data`.
+UTF-8 JSON:
 
-- Size budget: about 2 KB, because FCM limits messages to 4096 bytes.
-- Replay protection: known message IDs and timestamps that are too old are rejected.
+```json
+{ "type": "alarm", "id": "3q2-7wAAAAAAAAAAAAAAAA", "ts": 1765000000, "data": {} }
+```
+
+| Field  | Meaning                                               |
+| ------ | ----------------------------------------------------- |
+| `type` | Message type, see [Messages](#messages)               |
+| `id`   | 16 random bytes, base64url without padding (22 chars) |
+| `ts`   | Creation time in Unix seconds                         |
+| `data` | Type-specific content                                 |
+
+- **Size:** the plaintext is at most 1536 bytes, so `p` stays at about 2.1 KB and the FCM message below 4096 bytes. The integration shortens `text` to fit, never `title`.
+- **Unknown types** are ignored, so new message types stay backward compatible.
+
+Checks after decryption, failing with:
+
+| Code       | Rule                                                                     |
+| ---------- | ------------------------------------------------------------------------ |
+| `replayed` | The `id` was seen before; seen IDs are kept for 2 hours                  |
+| `expired`  | `ts` is more than 5 minutes in the future, or older than the maximum age |
+
+### Late and stale alarms
+
+- **Maximum age:** an `alarm` older than 1 hour is not rung; it is shown as a normal notification only. `ended` is always accepted.
+- **Delayed:** an `alarm` between 2 minutes and 1 hour old rings and shows the delay.
+- **Already ended:** the app remembers ended `alarm_id`s for at least the maximum age. An `alarm` arriving after its `ended` (push order is not guaranteed) stays silent.
+- **Check before ringing (version 1):** an `alarm` older than 2 minutes is checked against the API first (3 second timeout). If it has ended, it is dropped; if the check fails, it rings anyway.
 
 ## Messages
 
-| Direction                | Messages                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Integration → app (push) | Alarm, Ended, Key rotation, Pairing (one-time code); later Update (e.g. "Julian acknowledged")        |
-| App → integration (API)  | Register, Confirm pairing, Fetch key, Report status (delivered, displayed, acknowledged), Sync alarms |
+Push (integration → app):
+
+| `type`         | `data`                                                                                                      | From      |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | --------- |
+| `alarm`        | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds) | Prototype |
+| `ended`        | `alarm_id`                                                                                                  | Prototype |
+| `key_rotation` | `kid` of the new key                                                                                        | Version 1 |
+| `pairing`      | `code`: one-time code to confirm through the API                                                            | Version 1 |
+| `update`       | e.g. "Julian acknowledged"                                                                                  | Later     |
+
+An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.
+
+API (app → integration), base path `/api/avertly`:
+
+| Endpoint                               | Purpose                                                    |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `GET /client`                          | Client ID page for the OAuth login, unauthenticated        |
+| `POST /installations`                  | Register the app installation                              |
+| `POST /installations/{id}/pairing`     | Confirm the pairing code; links the Companion device       |
+| `GET /installations/{id}/key`          | Current key, and the pending one during a rotation         |
+| `POST /installations/{id}/key/confirm` | Confirm the new key                                        |
+| `POST /installations/{id}/self-test`   | Report the self-test result                                |
+| `GET /alarms`                          | Sync alarms (`?active=true`)                               |
+| `GET /alarms/{alarm_id}`               | Alarm details                                              |
+| `POST /alarms/{alarm_id}/status`       | Report delivered, displayed or acknowledged                |
+| `POST /alarms/{alarm_id}/end`          | End for everyone; allowed unless the alarm type forbids it |
+
+- An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
+- Errors share one body: `{"error": "<code>", "message": "…"}`.
+- Push messages have no endpoint; the spec defines them under `components/schemas`.
 
 ## Keys
 
+- **One key per installation.** Rotation and revocation work per device, and a leaked key affects only that device.
 - Keys are exchanged only through the authenticated API, never through push.
-- **Prototype exception:** without login there is no API yet. The integration shows the key as text during setup and the user pastes it into the app. This is removed with version 1.
+- **Prototype exception:** without login there is no API yet. The integration shows the key during setup and the user pastes it into the app as `avk1.<kid>.<key>` (both base64url). This is removed with version 1.
 
 Key rotation:
 
@@ -48,9 +123,18 @@ Key rotation:
 3. The app fetches the new key through the API. As a safeguard it also detects the rotation from an unknown `kid`.
 4. The old key stays valid until the new one is confirmed.
 
-## Shared test vectors
+## Shared fixtures
 
-`spec/fixtures/` contains test vectors (key, plaintext, finished envelope). The Python and Kotlin crypto modules are both tested against them, so both sides stay compatible.
+`spec/fixtures/` keeps both sides compatible with the spec and with each other:
+
+| File            | Content                                                                               | Checked by                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `envelope.json` | Test vectors: key ring, envelope, expected result; for valid ones nonce and plaintext | Both crypto modules: decrypt to exactly the plaintext or error code, encrypt with the fixed nonce to exactly `p`                       |
+| `examples.json` | At least one example per API body and push message                                    | Python: every example validates against the spec, every body has one. Kotlin: every example parses strictly and re-encodes identically |
+
+- `envelope.json` is produced once by `generate.py` with fixed nonces; it does not use either crypto module.
+- Models are hand-written instead of generated: OpenAPI generators cannot express the push message union cleanly, and one mechanism for all models is simpler. The chain spec ↔ examples ↔ models catches drift on both sides.
+- Production parsing ignores unknown fields so optional additions stay compatible; the tests parse strictly.
 
 ## Debugging
 

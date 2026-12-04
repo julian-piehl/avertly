@@ -1,28 +1,610 @@
-# Stub so Scalar and Prism start; filled in Phase 1.
 openapi: 3.1.1
 info:
   title: Avertly API
   version: 0.0.0
-  description: HTTP API served by the Avertly Home Assistant integration.
+  summary: HTTP API served by the Avertly Home Assistant integration, plus the push message schemas.
+  description: |
+    The app calls this API with a Home Assistant access token. Push messages travel the other way
+    through the Home Assistant Companion app; they have no endpoint and are defined under
+    `components/schemas` (`PushEnvelope`, `PushPayload`). See `docs/technical/protocol.md`.
+
+    Typical setup flow:
+
+    1. `POST /installations` registers the app.
+    2. `GET /installations/{installation_id}/key` fetches its key.
+    3. The integration sends a `pairing` push to the user's Companion devices.
+    4. The app that can decrypt it confirms the code with `POST /installations/{installation_id}/pairing`.
+
+    Timestamps are Unix seconds everywhere.
   license:
     name: GPL-3.0-only
     identifier: GPL-3.0-only
+
 servers:
-  - url: http://localhost:8123/api/avertly
+  - url: /api/avertly
+
+security:
+  - homeAssistant: []
+
+tags:
+  - name: Login
+  - name: Installations
+  - name: Keys
+  - name: Alarms
+
 paths:
-  /health:
+  /client:
     get:
-      summary: Placeholder until Phase 1
-      operationId: getHealth
+      tags: [Login]
+      operationId: getClientPage
+      summary: OAuth client ID page
+      description: Fetched by Home Assistant during the login. Contains `<link rel="redirect_uri">`.
+      security: []
       responses:
         "200":
-          description: The integration is reachable.
+          description: Client ID page.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /installations:
+    post:
+      tags: [Installations]
+      operationId: registerInstallation
+      summary: Register an app installation
+      description: The installation belongs to the user of the access token. Registering creates its key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstallationRegistration"
+      responses:
+        "201":
+          description: Installation created.
           content:
             application/json:
               schema:
-                type: object
-                required: [status]
-                properties:
-                  status:
-                    type: string
-                    const: ok
+                $ref: "#/components/schemas/Installation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /installations/{installation_id}/pairing:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Installations]
+      operationId: confirmPairing
+      summary: Confirm the pairing code
+      description: Links the installation to the Companion device that delivered the `pairing` push.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairingConfirmation"
+      responses:
+        "200":
+          description: Paired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /installations/{installation_id}/key:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    get:
+      tags: [Keys]
+      operationId: getKey
+      summary: Fetch the installation's key
+      description: During a rotation the response also contains the pending key.
+      responses:
+        "200":
+          description: Current key and, during a rotation, the pending one.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeySet"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /installations/{installation_id}/key/confirm:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Keys]
+      operationId: confirmKey
+      summary: Confirm the pending key
+      description: The pending key becomes current; the old key is removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyConfirmation"
+      responses:
+        "204":
+          description: Confirmed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /installations/{installation_id}/self-test:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Installations]
+      operationId: reportSelfTest
+      summary: Report the self-test result
+      description: Failed checks show up as repair issues in Home Assistant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfTestReport"
+      responses:
+        "204":
+          description: Stored.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /alarms:
+    get:
+      tags: [Alarms]
+      operationId: listAlarms
+      summary: Sync alarms
+      description: Alarms addressed to the installation.
+      parameters:
+        - name: installation_id
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/InstallationIdValue"
+        - name: active
+          in: query
+          description: Only alarms that have not ended.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Alarms, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /alarms/{alarm_id}:
+    parameters:
+      - $ref: "#/components/parameters/AlarmId"
+    get:
+      tags: [Alarms]
+      operationId: getAlarm
+      summary: Alarm details
+      responses:
+        "200":
+          description: The alarm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alarm"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /alarms/{alarm_id}/status:
+    parameters:
+      - $ref: "#/components/parameters/AlarmId"
+    post:
+      tags: [Alarms]
+      operationId: reportAlarmStatus
+      summary: Report delivered, displayed or acknowledged
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusReport"
+      responses:
+        "204":
+          description: Stored.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /alarms/{alarm_id}/end:
+    parameters:
+      - $ref: "#/components/parameters/AlarmId"
+    post:
+      tags: [Alarms]
+      operationId: endAlarm
+      summary: End the alarm for everyone
+      description: Allowed unless the alarm type forbids ending from the app (`can_end` in `Alarm`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EndRequest"
+      responses:
+        "204":
+          description: Ended, or already ended.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    homeAssistant:
+      type: http
+      scheme: bearer
+      description: Home Assistant access token from the OAuth login.
+
+  parameters:
+    InstallationId:
+      name: installation_id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/InstallationIdValue"
+    AlarmId:
+      name: alarm_id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/AlarmIdValue"
+
+  responses:
+    BadRequest:
+      description: Invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Missing or invalid access token.
+    Forbidden:
+      description: Not allowed for this installation or alarm.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Unknown installation or alarm, or not visible to this user.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    # Value types
+
+    RandomId:
+      type: string
+      description: 16 random bytes, base64url without padding.
+      pattern: "^[A-Za-z0-9_-]+$"
+      minLength: 22
+      maxLength: 22
+    InstallationIdValue:
+      $ref: "#/components/schemas/RandomId"
+    AlarmIdValue:
+      $ref: "#/components/schemas/RandomId"
+    KeyId:
+      type: string
+      description: 8 random bytes, base64url without padding.
+      pattern: "^[A-Za-z0-9_-]+$"
+      minLength: 11
+      maxLength: 11
+    Timestamp:
+      type: integer
+      description: Unix seconds.
+      minimum: 0
+      format: int64
+    Level:
+      type: string
+      enum: [emergency, alert, info]
+      description: |
+        - `emergency`: always bypasses silent and Do Not Disturb, full screen
+        - `alert`: full screen, sound follows the phone profile
+        - `info`: normal notification
+
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Machine-readable code.
+          examples: [invalid_code]
+        message:
+          type: string
+          description: Human-readable explanation, English.
+
+    # Installations
+
+    InstallationRegistration:
+      type: object
+      required: [name, app_version, device_model, sdk_int]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Device name shown in Home Assistant.
+          examples: [Pixel 9]
+        app_version:
+          type: string
+          examples: [1.0.0]
+        device_model:
+          type: string
+          examples: [Google Pixel 9]
+        sdk_int:
+          type: integer
+          minimum: 26
+          description: Android API level.
+          examples: [36]
+    Installation:
+      type: object
+      required: [installation_id, name, paired]
+      properties:
+        installation_id:
+          $ref: "#/components/schemas/InstallationIdValue"
+        name:
+          type: string
+        paired:
+          type: boolean
+          description: Whether a Companion device is linked.
+    PairingConfirmation:
+      type: object
+      required: [code]
+      properties:
+        code:
+          $ref: "#/components/schemas/RandomId"
+
+    SelfTestReport:
+      type: object
+      required: [ts, checks]
+      properties:
+        ts:
+          $ref: "#/components/schemas/Timestamp"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelfTestCheck"
+    SelfTestCheck:
+      type: object
+      required: [name, ok]
+      properties:
+        name:
+          type: string
+          description: Check name; unknown names are shown as they are.
+          examples: [notifications, full_screen_intent, battery_optimization, location]
+        ok:
+          type: boolean
+
+    # Keys
+
+    Key:
+      type: object
+      required: [kid, key]
+      properties:
+        kid:
+          $ref: "#/components/schemas/KeyId"
+        key:
+          type: string
+          description: 32-byte AES key, base64url without padding.
+          pattern: "^[A-Za-z0-9_-]+$"
+          minLength: 43
+          maxLength: 43
+    KeySet:
+      type: object
+      required: [current]
+      properties:
+        current:
+          $ref: "#/components/schemas/Key"
+        pending:
+          $ref: "#/components/schemas/Key"
+    KeyConfirmation:
+      type: object
+      required: [kid]
+      properties:
+        kid:
+          $ref: "#/components/schemas/KeyId"
+
+    # Alarms
+
+    AlarmContent:
+      type: object
+      description: Fields shared by the `alarm` push message and the API.
+      required: [alarm_id, alarm_type, level, title, started]
+      properties:
+        alarm_id:
+          $ref: "#/components/schemas/AlarmIdValue"
+        alarm_type:
+          type: string
+          description: ID of the alarm type (config subentry).
+        level:
+          $ref: "#/components/schemas/Level"
+        title:
+          type: string
+          minLength: 1
+          examples: [Fire alarm]
+        text:
+          type: string
+          examples: [Smoke detected in the kitchen]
+        started:
+          $ref: "#/components/schemas/Timestamp"
+        auto_end_after:
+          type: integer
+          minimum: 1
+          description: Seconds without reaction after which the alarm ends itself.
+    Alarm:
+      allOf:
+        - $ref: "#/components/schemas/AlarmContent"
+        - type: object
+          required: [ended, can_end, acknowledged]
+          properties:
+            ended:
+              oneOf:
+                - $ref: "#/components/schemas/Timestamp"
+                - type: "null"
+              description: When the alarm ended, `null` while active.
+            can_end:
+              type: boolean
+              description: Whether this installation may end the alarm for everyone.
+            acknowledged:
+              type: boolean
+              description: Whether this installation has acknowledged.
+    AlarmList:
+      type: object
+      required: [alarms]
+      properties:
+        alarms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alarm"
+    StatusReport:
+      type: object
+      required: [installation_id, status, ts]
+      properties:
+        installation_id:
+          $ref: "#/components/schemas/InstallationIdValue"
+        status:
+          type: string
+          enum: [delivered, displayed, acknowledged]
+        ts:
+          $ref: "#/components/schemas/Timestamp"
+    EndRequest:
+      type: object
+      required: [installation_id]
+      properties:
+        installation_id:
+          $ref: "#/components/schemas/InstallationIdValue"
+
+    # Push messages (integration → app through the Companion app)
+
+    PushEnvelope:
+      type: object
+      description: |
+        Intent extras of every broadcast, sent as `v:1:String,kid:<kid>:String,p:<p>:String`.
+        `p` is `nonce (12) ‖ ciphertext ‖ tag (16)` of the UTF-8 JSON `PushPayload`, encrypted with
+        AES-256-GCM; the additional authenticated data is `avertly:<v>:<kid>`.
+      required: [v, kid, p]
+      properties:
+        v:
+          type: string
+          const: "1"
+        kid:
+          $ref: "#/components/schemas/KeyId"
+        p:
+          type: string
+          description: Base64url without padding.
+          pattern: "^[A-Za-z0-9_-]+$"
+          minLength: 38
+    PushPayload:
+      description: Decrypted content of `p`, at most 1536 bytes. Unknown types are ignored.
+      oneOf:
+        - $ref: "#/components/schemas/AlarmMessage"
+        - $ref: "#/components/schemas/EndedMessage"
+        - $ref: "#/components/schemas/KeyRotationMessage"
+        - $ref: "#/components/schemas/PairingMessage"
+      discriminator:
+        propertyName: type
+        mapping:
+          alarm: "#/components/schemas/AlarmMessage"
+          ended: "#/components/schemas/EndedMessage"
+          key_rotation: "#/components/schemas/KeyRotationMessage"
+          pairing: "#/components/schemas/PairingMessage"
+    PushHeader:
+      type: object
+      required: [type, id, ts]
+      properties:
+        type:
+          type: string
+        id:
+          $ref: "#/components/schemas/RandomId"
+        ts:
+          $ref: "#/components/schemas/Timestamp"
+    AlarmMessage:
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: alarm
+            data:
+              $ref: "#/components/schemas/AlarmContent"
+    EndedMessage:
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: ended
+            data:
+              type: object
+              required: [alarm_id]
+              properties:
+                alarm_id:
+                  $ref: "#/components/schemas/AlarmIdValue"
+    KeyRotationMessage:
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: key_rotation
+            data:
+              type: object
+              required: [kid]
+              properties:
+                kid:
+                  $ref: "#/components/schemas/KeyId"
+    PairingMessage:
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: pairing
+            data:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  $ref: "#/components/schemas/RandomId"

@@ -1,0 +1,64 @@
+"""Shared fixtures conform to spec/openapi.yaml."""
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
+from referencing import Registry
+from referencing.jsonschema import DRAFT202012
+
+ROOT = Path(__file__).parents[1]
+SPEC = yaml.safe_load((ROOT / "spec/openapi.yaml").read_text(encoding="utf-8"))
+REGISTRY = Registry().with_resource("spec", DRAFT202012.create_resource(SPEC))
+SCHEMA_REF = "#/components/schemas/"
+
+
+def load(name: str) -> list[dict]:
+    data = json.loads((ROOT / "spec/fixtures" / name).read_text(encoding="utf-8"))
+    return data["vectors" if "vectors" in data else "examples"]
+
+
+VALID_VECTORS = [v for v in load("envelope.json") if v["expect"] == "ok"]
+EXAMPLES = load("examples.json")
+
+
+def validator(name: str) -> Draft202012Validator:
+    return Draft202012Validator({"$ref": f"spec{SCHEMA_REF}{name}"}, registry=REGISTRY)
+
+
+def body_schemas() -> set[str]:
+    """Schemas used as request or response bodies, plus the push messages."""
+    names = {"PushEnvelope"} | {
+        ref["$ref"].removeprefix(SCHEMA_REF) for ref in SPEC["components"]["schemas"]["PushPayload"]["oneOf"]
+    }
+    responses = SPEC["components"]["responses"]
+    for path in SPEC["paths"].values():
+        for operation in path.values():
+            if not isinstance(operation, dict):
+                continue
+            bodies = [operation.get("requestBody", {}), *operation.get("responses", {}).values()]
+            for body in bodies:
+                if "$ref" in body:
+                    body = responses[body["$ref"].rsplit("/", 1)[1]]
+                for media in body.get("content", {}).values():
+                    ref = media["schema"].get("$ref", "")
+                    if ref.startswith(SCHEMA_REF):
+                        names.add(ref.removeprefix(SCHEMA_REF))
+    return names
+
+
+@pytest.mark.parametrize("vector", VALID_VECTORS, ids=lambda v: v["name"])
+def test_vectors_match_spec(vector: dict) -> None:
+    validator("PushEnvelope").validate(vector["envelope"])
+    validator("PushPayload").validate(json.loads(vector["plaintext"]))
+
+
+@pytest.mark.parametrize("example", EXAMPLES, ids=lambda e: e["name"])
+def test_examples_match_spec(example: dict) -> None:
+    validator(example["schema"]).validate(example["value"])
+
+
+def test_every_body_has_an_example() -> None:
+    assert body_schemas() - {e["schema"] for e in EXAMPLES} == set()
