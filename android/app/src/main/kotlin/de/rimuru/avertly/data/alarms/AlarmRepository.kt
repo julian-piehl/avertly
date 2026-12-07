@@ -1,0 +1,61 @@
+package de.rimuru.avertly.data.alarms
+
+import de.rimuru.avertly.data.api.AvertlyApi
+import de.rimuru.avertly.data.auth.InvalidGrantException
+import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.protocol.Alarm
+import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.EndRequest
+import de.rimuru.avertly.data.protocol.StatusReport
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+import retrofit2.HttpException
+
+/** How an alarm API call went, as far as the caller needs to know. */
+sealed interface AlarmCall<out T> {
+    data class Done<T>(val value: T) : AlarmCall<T>
+
+    /** HA rejected it for good, e.g. the alarm is unknown or may not be ended from the app. */
+    data class Refused(val code: Int) : AlarmCall<Nothing>
+
+    /** Network, address or server trouble: worth trying again later. */
+    data object Retry : AlarmCall<Nothing>
+
+    /** No login any more, or not registered: retrying will not help. */
+    data object SignedOut : AlarmCall<Nothing>
+}
+
+/** The alarm endpoints of the integration, for this installation. */
+@Singleton
+class AlarmRepository
+@Inject
+constructor(private val api: AvertlyApi, private val installation: InstallationRepository) {
+
+    suspend fun active(): AlarmCall<List<Alarm>> = call { api.alarms(it, active = true).alarms }
+
+    suspend fun details(alarmId: String): AlarmCall<Alarm> = call { api.alarm(alarmId, it) }
+
+    suspend fun report(alarmId: String, status: AlarmStatus, ts: Long): AlarmCall<Unit> = call {
+        api.reportStatus(alarmId, StatusReport(it, status, ts))
+    }
+
+    suspend fun end(alarmId: String): AlarmCall<Unit> = call { api.end(alarmId, EndRequest(it)) }
+
+    private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {
+        val id = installation.local.first().id ?: return AlarmCall.SignedOut
+        return try {
+            AlarmCall.Done(block(id))
+        } catch (e: HttpException) {
+            if (e.code() in 400..499 && e.code() != 408 && e.code() != 429)
+                AlarmCall.Refused(e.code())
+            else AlarmCall.Retry
+        } catch (_: InvalidGrantException) {
+            AlarmCall.SignedOut
+        } catch (_: IOException) {
+            // Includes NoAddress: the phone may reach HA again on another network
+            AlarmCall.Retry
+        }
+    }
+}

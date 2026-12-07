@@ -2,15 +2,25 @@
 <resources>
     <string name="app_name" translatable="false">Avertly</string>
 
-    <string name="channel_alarm">Alarms</string>
+    <string name="channel_alarm">Emergencies</string>
     <string name="channel_fallback">Alarms (fallback)</string>
     <string name="channel_info">Information</string>
 
     <string name="alarm_acknowledge">Acknowledge</string>
-    <string name="alarm_end">End alarm</string>
+    <string name="alarm_end">End for everyone</string>
     <string name="alarm_close">Close</string>
     <string name="alarm_delayed">Delayed by %1$d min</string>
     <string name="alarm_delayed_seconds">Delayed by %1$d s</string>
+    <string name="channel_alert">Alerts</string>
+    <string name="channel_active">Active alarms</string>
+    <string name="alarm_acknowledge_all">Acknowledge all</string>
+    <string name="alarm_end_confirm">End %1$s for everyone?</string>
+    <string name="alarm_end_confirm_text">The alarm stops on every phone that received it.</string>
+    <string name="alarm_position">Alarm %1$d of %2$d</string>
+    <string name="alarm_new">New alarm</string>
+    <string name="alarm_acknowledged_by">Acknowledged by %1$s</string>
+    <string name="alarm_acknowledged_by_you">Acknowledged by you</string>
+    <string name="alarm_started">Since %1$s</string>
     <string name="hint_xiaomi">Xiaomi: enable Autostart for Avertly in the app settings, otherwise alarms cannot wake the app.</string>
     <string name="hint_samsung">Samsung: make sure Avertly is not in the sleeping or deep sleeping apps.</string>
 

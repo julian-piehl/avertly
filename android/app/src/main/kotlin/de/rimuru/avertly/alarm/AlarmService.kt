@@ -1,5 +1,6 @@
 package de.rimuru.avertly.alarm
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,128 +9,181 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import de.rimuru.avertly.data.protocol.AlarmContent
-import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.R
+import de.rimuru.avertly.data.alarms.ActiveAlarms
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.push.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/** Short-lived foreground service that rings: ramping alarm sound and vibration until stopped. */
+/**
+ * Foreground service that rings while an alarm has ring time left: one sound for all alarms, never
+ * restarted by a new one. It follows the active alarms and stops once nothing rings.
+ */
 @AndroidEntryPoint
 class AlarmService : LifecycleService() {
     @Inject lateinit var notifications: AlarmNotifications
-    @Inject lateinit var activeAlarm: ActiveAlarmState
+    @Inject lateinit var alarms: ActiveAlarms
+    @Inject lateinit var controller: AlarmController
+    @Inject lateinit var clock: Clock
 
+    /** The level whose sound plays, or null while silent. */
+    private var sound: Level? = null
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
-    private var timers: Job? = null
+    private var ramp: Job? = null
+    private var watching = false
+    private var ringingId: String? = null
 
     /** Like an incoming call: a banner becomes the full-screen alarm once the screen turns off. */
     private val screenOff =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                activeAlarm.current.value?.let {
-                    notifications.showAlarmScreen(it.alarm, it.delaySeconds)
-                }
+                ringingId?.let(alarms::get)?.let(notifications::showAlarmScreen)
             }
         }
-    private var screenOffRegistered = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        when (intent?.action) {
-            ACTION_RING -> {
-                val alarm =
-                    ProtocolJson.decodeFromString(
-                        AlarmContent.serializer(),
-                        intent.getStringExtra(EXTRA_ALARM)!!,
-                    )
-                ring(alarm, intent.getLongExtra(EXTRA_DELAY, 0))
-            }
-            ACTION_STOP -> {
-                val alarmId = intent.getStringExtra(EXTRA_ALARM_ID)
-                if (alarmId == null || alarmId == activeAlarm.current.value?.alarm?.alarmId)
-                    stopSelf()
-            }
-        }
-        return START_NOT_STICKY
-    }
-
-    private fun ring(alarm: AlarmContent, delaySeconds: Long) {
-        val type =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            else 0
-        // Set before the notification so the alarm screen finds it when the full-screen intent
-        // fires
-        activeAlarm.set(ActiveAlarm(alarm, delaySeconds))
-        try {
-            ServiceCompat.startForeground(
-                this,
-                FOREGROUND_ID,
-                notifications.alarm(alarm, delaySeconds),
-                type,
-            )
-        } catch (_: RuntimeException) {
-            notifications.showFallback(alarm, delaySeconds)
-            stopSelf()
-            return
-        }
-        stopRinging()
-        if (!screenOffRegistered) {
+        // Android requires the foreground notification right away
+        val ringing = AlarmPolicy.ringing(alarms.entries.value, clock.now())
+        if (!goForeground(ringing)) return START_NOT_STICKY
+        if (!watching) {
+            watching = true
             ContextCompat.registerReceiver(
                 this,
                 screenOff,
                 IntentFilter(Intent.ACTION_SCREEN_OFF),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
-            screenOffRegistered = true
-        }
-        startSound()
-        startVibration()
-        timers = lifecycleScope.launch {
-            launch { rampVolume() }
-            alarm.autoEndAfter?.let {
-                delay(it * 1000L)
-                stopSelf()
+            lifecycleScope.launch {
+                alarms.load()
+                alarms.entries.collectLatest { entries ->
+                    while (true) {
+                        val wait = update(entries) ?: break
+                        delay(wait)
+                    }
+                }
             }
+        }
+        return START_NOT_STICKY
+    }
+
+    /** Rings for the current state; returns milliseconds until the next check, null when done. */
+    private fun update(entries: List<AlarmEntry>): Long? {
+        val now = clock.now()
+        AlarmPolicy.autoEnded(entries, now).forEach {
+            lifecycleScope.launch { controller.ended(it.alarmId) }
+        }
+        val ringing = AlarmPolicy.ringing(entries, now)
+        notifications.render(entries, now)
+        if (ringing == null || !goForeground(ringing)) {
+            stopRinging()
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return null
+        }
+        if (sound != ringing.level) {
+            stopRinging()
+            startRinging(ringing.level)
+        }
+        val next = AlarmPolicy.nextChange(entries, now) ?: return IDLE_CHECK_MILLIS
+        return (next - now).coerceAtLeast(1) * 1000
+    }
+
+    private fun goForeground(ringing: AlarmEntry?): Boolean {
+        val type =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            else 0
+        val notification =
+            ringing?.let(notifications::ringing)
+                ?: NotificationCompat.Builder(this, AlarmNotifications.CHANNEL_ACTIVE)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .build()
+        return try {
+            ServiceCompat.startForeground(this, FOREGROUND_ID, notification, type)
+            ringingId = ringing?.alarmId
+            ringing != null
+        } catch (_: RuntimeException) {
+            ringing?.let(notifications::showFallback)
+            stopSelf()
+            false
         }
     }
 
-    private fun startSound() {
-        val audio = getSystemService(AudioManager::class.java)
-        // Emergency rings through silent mode: the alarm stream must not be muted
-        val stream = AudioManager.STREAM_ALARM
-        restoreAlarmVolume = restoreAlarmVolume ?: audio.getStreamVolume(stream)
-        setAlarmVolume(audio.getStreamMaxVolume(stream))
+    private fun startRinging(level: Level) {
+        sound = level
+        when (level) {
+            // Rings through silent mode and Do Not Disturb, at full alarm volume
+            Level.EMERGENCY -> {
+                val audio = getSystemService(AudioManager::class.java)
+                restoreAlarmVolume =
+                    restoreAlarmVolume ?: audio.getStreamVolume(AudioManager.STREAM_ALARM)
+                setAlarmVolume(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+                startSound(AudioAttributes.USAGE_ALARM, AlarmNotifications.alarmSound(this))
+                startVibration(alarm = true)
+            }
+            // Follows the phone profile: ringer volume, vibrate, silent, Do Not Disturb
+            Level.ALERT -> {
+                val dnd =
+                    getSystemService(NotificationManager::class.java).currentInterruptionFilter >
+                        NotificationManager.INTERRUPTION_FILTER_ALL
+                if (dnd) return
+                when (getSystemService(AudioManager::class.java).ringerMode) {
+                    AudioManager.RINGER_MODE_NORMAL -> {
+                        startSound(
+                            AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
+                            RingtoneManager.getActualDefaultRingtoneUri(
+                                this,
+                                RingtoneManager.TYPE_RINGTONE,
+                            ) ?: AlarmNotifications.alarmSound(this),
+                        )
+                        startVibration(alarm = false)
+                    }
+                    AudioManager.RINGER_MODE_VIBRATE -> startVibration(alarm = false)
+                }
+            }
+            Level.INFO -> Unit
+        }
+    }
+
+    private fun startSound(usage: Int, uri: android.net.Uri) {
         player =
             MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(usage)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                 )
-                setDataSource(this@AlarmService, AlarmNotifications.alarmSound(this@AlarmService))
+                setDataSource(this@AlarmService, uri)
                 setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
                 isLooping = true
                 setVolume(RAMP_START, RAMP_START)
                 prepare()
                 start()
             }
+        ramp = lifecycleScope.launch { rampVolume() }
     }
 
     private fun setAlarmVolume(volume: Int) {
@@ -151,7 +205,7 @@ class AlarmService : LifecycleService() {
         }
     }
 
-    private fun startVibration() {
+    private fun startVibration(alarm: Boolean) {
         val vibrator =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java).defaultVibrator
@@ -160,60 +214,45 @@ class AlarmService : LifecycleService() {
             }
         val effect = VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            vibrator.vibrate(
-                effect,
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-            )
+            val usage =
+                if (alarm) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(usage))
         } else {
+            val usage =
+                if (alarm) AudioAttributes.USAGE_ALARM
+                else AudioAttributes.USAGE_NOTIFICATION_RINGTONE
             @Suppress("DEPRECATION")
-            vibrator.vibrate(
-                effect,
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-            )
+            vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(usage).build())
         }
         this.vibrator = vibrator
     }
 
     private fun stopRinging() {
-        timers?.cancel()
+        sound = null
+        ramp?.cancel()
         player?.release()
         player = null
         vibrator?.cancel()
         vibrator = null
+        restoreAlarmVolume?.let(::setAlarmVolume)
+        restoreAlarmVolume = null
     }
 
     override fun onDestroy() {
-        if (screenOffRegistered) unregisterReceiver(screenOff)
+        if (watching) unregisterReceiver(screenOff)
         stopRinging()
-        restoreAlarmVolume?.let(::setAlarmVolume)
-        activeAlarm.set(null)
         super.onDestroy()
     }
 
     companion object {
-        private const val ACTION_RING = "de.rimuru.avertly.action.RING"
-        private const val ACTION_STOP = "de.rimuru.avertly.action.STOP"
-        private const val EXTRA_ALARM = "alarm"
-        private const val EXTRA_DELAY = "delay"
-        private const val EXTRA_ALARM_ID = "alarm_id"
         private const val FOREGROUND_ID = 1
         private const val RAMP_START = 0.1f
         private const val RAMP_MILLIS = 10_000L
         private const val RAMP_STEP_MILLIS = 250L
+        /** Nothing will change on its own; a safety check now and then. */
+        private const val IDLE_CHECK_MILLIS = 60_000L
         private val VIBRATION_PATTERN = longArrayOf(0, 800, 400)
 
-        fun ringIntent(context: Context, alarm: AlarmContent, delaySeconds: Long): Intent =
-            Intent(context, AlarmService::class.java)
-                .setAction(ACTION_RING)
-                .putExtra(
-                    EXTRA_ALARM,
-                    ProtocolJson.encodeToString(AlarmContent.serializer(), alarm),
-                )
-                .putExtra(EXTRA_DELAY, delaySeconds)
-
-        fun stopIntent(context: Context, alarmId: String?): Intent =
-            Intent(context, AlarmService::class.java)
-                .setAction(ACTION_STOP)
-                .putExtra(EXTRA_ALARM_ID, alarmId)
+        fun intent(context: Context): Intent = Intent(context, AlarmService::class.java)
     }
 }

@@ -1,0 +1,82 @@
+package de.rimuru.avertly.ui.alarm
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.alarms.ActiveAlarms
+import de.rimuru.avertly.di.ApplicationScope
+import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * The alarm screen's pages and actions; actions run in the app scope so they outlive the screen.
+ */
+@HiltViewModel
+class AlarmViewModel
+@Inject
+constructor(
+    savedState: SavedStateHandle,
+    private val alarms: ActiveAlarms,
+    private val controller: AlarmController,
+    @param:ApplicationScope private val appScope: CoroutineScope,
+) : ViewModel() {
+    /** The alarm the screen was opened for, e.g. an acknowledged one from its notification. */
+    private val focus = MutableStateFlow(savedState.get<String>(AlarmActivity.EXTRA_ALARM_ID))
+    private val loaded = MutableStateFlow(false)
+
+    /** Null until the stored alarms are loaded. */
+    val pages: StateFlow<List<AlarmEntry>?> =
+        combine(alarms.entries, focus, loaded) { entries, focusId, isLoaded ->
+                if (!isLoaded) null else pages(entries, focusId)
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            alarms.load()
+            loaded.value = true
+        }
+    }
+
+    fun focus(alarmId: String?) {
+        focus.value = alarmId
+    }
+
+    fun acknowledge(alarmId: String) = appScope.launch { controller.acknowledge(alarmId) }
+
+    fun acknowledgeAll() = appScope.launch { controller.acknowledgeAll() }
+
+    fun endForEveryone(alarmId: String) = appScope.launch { controller.endForEveryone(alarmId) }
+
+    fun displayed(alarmId: String) = appScope.launch { controller.displayed(alarmId) }
+
+    /** Refreshes the details while the screen is visible; HA sends no updates (yet). */
+    suspend fun refreshWhileVisible() {
+        while (true) {
+            pages.value?.forEach { controller.refresh(it.alarmId) }
+            delay(REFRESH_MILLIS)
+        }
+    }
+
+    companion object {
+        const val REFRESH_MILLIS = 15_000L
+
+        /** Unacknowledged alarms in screen order, plus the focused one if it was acknowledged. */
+        fun pages(entries: List<AlarmEntry>, focusId: String?): List<AlarmEntry> {
+            val shown = AlarmPolicy.shown(entries)
+            val focused = entries.find { it.alarmId == focusId && it.acknowledged }
+            return shown + listOfNotNull(focused)
+        }
+    }
+}

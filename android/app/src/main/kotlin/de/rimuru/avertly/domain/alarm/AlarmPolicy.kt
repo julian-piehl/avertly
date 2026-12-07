@@ -1,0 +1,51 @@
+package de.rimuru.avertly.domain.alarm
+
+import de.rimuru.avertly.data.protocol.Level
+
+/** Which alarms show, in which order, and which one rings; see docs/technical/architecture.md. */
+object AlarmPolicy {
+    const val EMERGENCY_RING_SECONDS = 5 * 60L
+    const val ALERT_RING_SECONDS = 60L
+
+    fun maxRingSeconds(level: Level): Long =
+        when (level) {
+            Level.EMERGENCY -> EMERGENCY_RING_SECONDS
+            Level.ALERT -> ALERT_RING_SECONDS
+            Level.INFO -> 0
+        }
+
+    private fun rank(level: Level) =
+        when (level) {
+            Level.EMERGENCY -> 2
+            Level.ALERT -> 1
+            Level.INFO -> 0
+        }
+
+    /**
+     * The alarm screen's pages: unacknowledged alarms, the highest level first and the newest first
+     * within a level. A new alarm of the same or a higher level therefore comes to the front.
+     */
+    fun shown(entries: List<AlarmEntry>): List<AlarmEntry> =
+        entries
+            .filterNot { it.acknowledged }
+            .sortedWith(
+                compareByDescending<AlarmEntry> { rank(it.level) }
+                    .thenByDescending { it.receivedAt }
+            )
+
+    /** The alarm whose sound plays; null when nothing rings. */
+    fun ringing(entries: List<AlarmEntry>, now: Long): AlarmEntry? =
+        shown(entries).firstOrNull { it.rings(now) }
+
+    /** Alarms whose auto-end time has passed. */
+    fun autoEnded(entries: List<AlarmEntry>, now: Long): List<AlarmEntry> = entries.filter {
+        (it.autoEndsAt ?: Long.MAX_VALUE) <= now
+    }
+
+    /** The next moment something changes on its own: a ring time runs out or an alarm auto-ends. */
+    fun nextChange(entries: List<AlarmEntry>, now: Long): Long? =
+        entries
+            .flatMap { listOfNotNull(it.ringsUntil.takeIf { _ -> it.rings(now) }, it.autoEndsAt) }
+            .filter { it > now }
+            .minOrNull()
+}

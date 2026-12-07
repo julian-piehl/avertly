@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_alarm">Alarme</string>
+    <string name="channel_alarm">Notfälle</string>
     <string name="channel_fallback">Alarme (Rückfall)</string>
     <string name="channel_info">Informationen</string>
 
     <string name="alarm_acknowledge">Bestätigen</string>
-    <string name="alarm_end">Alarm beenden</string>
+    <string name="alarm_end">Für alle beenden</string>
     <string name="alarm_close">Schließen</string>
     <string name="alarm_delayed">%1$d Min. verspätet</string>
     <string name="alarm_delayed_seconds">%1$d Sek. verspätet</string>
+    <string name="channel_alert">Warnungen</string>
+    <string name="channel_active">Aktive Alarme</string>
+    <string name="alarm_acknowledge_all">Alle bestätigen</string>
+    <string name="alarm_end_confirm">%1$s für alle beenden?</string>
+    <string name="alarm_end_confirm_text">Der Alarm hört auf jedem Handy auf, das ihn bekommen hat.</string>
+    <string name="alarm_position">Alarm %1$d von %2$d</string>
+    <string name="alarm_new">Neuer Alarm</string>
+    <string name="alarm_acknowledged_by">Bestätigt von %1$s</string>
+    <string name="alarm_acknowledged_by_you">Von dir bestätigt</string>
+    <string name="alarm_started">Seit %1$s</string>
     <string name="hint_xiaomi">Xiaomi: Aktiviere Autostart für Avertly in den App-Einstellungen, sonst können Alarme die App nicht wecken.</string>
     <string name="hint_samsung">Samsung: Stelle sicher, dass Avertly nicht unter den inaktiven oder tief inaktiven Apps ist.</string>
 

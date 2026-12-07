@@ -76,7 +76,10 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.viewmodel.compose)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
     ksp(libs.hilt.compiler)
+    ksp(libs.androidx.hilt.compiler)
     // Hilt 2.61 bundles a kotlin-metadata-jvm that cannot read Kotlin 2.5 metadata
     ksp(libs.kotlin.metadata.jvm)
     implementation(platform(libs.compose.bom))

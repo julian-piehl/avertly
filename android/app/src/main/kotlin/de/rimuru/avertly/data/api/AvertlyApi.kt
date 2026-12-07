@@ -1,12 +1,16 @@
 package de.rimuru.avertly.data.api
 
 import de.rimuru.avertly.data.auth.Session
+import de.rimuru.avertly.data.protocol.Alarm
+import de.rimuru.avertly.data.protocol.AlarmList
 import de.rimuru.avertly.data.protocol.ApiError
+import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeySet
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.server.AddressSource
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
@@ -18,6 +22,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.Url
 
 /** The integration's API, written after spec/openapi.yaml. */
@@ -35,6 +40,23 @@ interface AvertlyApi {
         @Path("id") id: String,
         @Body body: PairingConfirmation,
     ): Installation
+
+    @GET("alarms")
+    suspend fun alarms(
+        @Query("installation_id") installationId: String,
+        @Query("active") active: Boolean,
+    ): AlarmList
+
+    @GET("alarms/{id}")
+    suspend fun alarm(
+        @Path("id") id: String,
+        @Query("installation_id") installationId: String,
+    ): Alarm
+
+    @POST("alarms/{id}/status")
+    suspend fun reportStatus(@Path("id") id: String, @Body body: StatusReport)
+
+    @POST("alarms/{id}/end") suspend fun end(@Path("id") id: String, @Body body: EndRequest)
 
     /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
     @GET suspend fun download(@Url path: String): okhttp3.ResponseBody

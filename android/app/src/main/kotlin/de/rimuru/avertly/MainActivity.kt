@@ -14,22 +14,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import de.rimuru.avertly.alarm.ActiveAlarmState
+import de.rimuru.avertly.data.alarms.ActiveAlarms
+import de.rimuru.avertly.data.alarms.AlarmWork
 import de.rimuru.avertly.data.auth.LoginCoordinator
 import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import de.rimuru.avertly.ui.home.HomeScreen
 import de.rimuru.avertly.ui.home.HomeViewModel
 import de.rimuru.avertly.ui.setup.SetupScreen
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var activeAlarm: ActiveAlarmState
+    @Inject lateinit var alarms: ActiveAlarms
+    @Inject lateinit var work: AlarmWork
+    @Inject lateinit var clock: Clock
     @Inject lateinit var login: LoginCoordinator
     @Inject lateinit var installation: InstallationRepository
 
@@ -39,6 +45,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleLoginCallback(intent)
         setContent { AvertlyTheme { AppRoot() } }
         showRingingAlarm()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Alarms may have started or ended while the app was not running
+        work.sync()
     }
 
     /** singleTask: the login callback arrives here and closes the Custom Tab above. */
@@ -76,11 +88,11 @@ class MainActivity : ComponentActivity() {
     private fun showRingingAlarm() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                activeAlarm.current.filterNotNull().collect {
-                    startActivity(
-                        AlarmActivity.intent(this@MainActivity, it.alarm, it.delaySeconds, true)
-                    )
-                }
+                alarms.entries
+                    .map { AlarmPolicy.ringing(it, clock.now())?.alarmId }
+                    .distinctUntilChanged()
+                    .filterNotNull()
+                    .collect { startActivity(AlarmActivity.intent(this@MainActivity, it)) }
             }
         }
     }

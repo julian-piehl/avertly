@@ -308,5 +308,5 @@ constructor(
 /** Rings locally through the same path as a received alarm. */
 fun ringTest(controller: AlarmController, clock: Clock, title: String, text: String) {
     val id = Base64Url.encode(ByteArray(16).also(SecureRandom()::nextBytes))
-    controller.ring(AlarmContent(id, "test", Level.EMERGENCY, title, text, clock.now()), 0)
+    controller.ringTest(AlarmContent(id, "test", Level.EMERGENCY, title, text, clock.now()))
 }

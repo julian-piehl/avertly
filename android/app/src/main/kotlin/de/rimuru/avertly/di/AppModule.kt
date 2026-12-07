@@ -15,6 +15,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.alarms.AlarmSync
 import de.rimuru.avertly.data.keys.KeyRing
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.server.AddressResolver
@@ -40,11 +42,14 @@ import kotlinx.coroutines.SupervisorJob
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class InstallationStore
 
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class AlarmStore
+
 private val Context.keyStore by preferencesDataStore("keys")
 private val Context.pushStore by preferencesDataStore("push_state")
 private val Context.authStore by preferencesDataStore("auth")
 private val Context.serverStore by preferencesDataStore("server")
 private val Context.installationStore by preferencesDataStore("installation")
+private val Context.alarmStore by preferencesDataStore("alarms")
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -78,6 +83,12 @@ object AppModule {
 
     @Provides
     @Singleton
+    @AlarmStore
+    fun alarmStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.alarmStore
+
+    @Provides
+    @Singleton
     fun aead(@ApplicationContext context: Context): Aead {
         AeadConfig.register()
         return AndroidKeysetManager.Builder()
@@ -105,4 +116,6 @@ abstract class BindingsModule {
     @Binds abstract fun pushState(store: PushStateStore): PushState
 
     @Binds abstract fun addressSource(resolver: AddressResolver): AddressSource
+
+    @Binds abstract fun alarmSync(controller: AlarmController): AlarmSync
 }

@@ -1,53 +1,197 @@
 package de.rimuru.avertly.alarm
 
 import android.content.Context
-import android.content.Intent
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.data.alarms.ActiveAlarms
+import de.rimuru.avertly.data.alarms.AlarmCall
+import de.rimuru.avertly.data.alarms.AlarmRepository
+import de.rimuru.avertly.data.alarms.AlarmSync
+import de.rimuru.avertly.data.alarms.AlarmWork
+import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.di.ApplicationScope
+import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
+import de.rimuru.avertly.domain.push.PushHandler
+import de.rimuru.avertly.domain.push.PushState
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-/** Carries out push decisions: ring through the service, fall back to the notification channel. */
+/**
+ * Owns the active alarms: receives, acknowledges and ends them, reports to HA and keeps the
+ * notifications and the ringing service in step. See docs/technical/android-app.md#alarms.
+ */
 @Singleton
 class AlarmController
 @Inject
 constructor(
     @param:ApplicationContext private val context: Context,
     private val notifications: AlarmNotifications,
-    private val activeAlarm: ActiveAlarmState,
-) {
-    fun apply(decision: PushDecision) {
+    private val alarms: ActiveAlarms,
+    private val work: AlarmWork,
+    private val repository: AlarmRepository,
+    private val pushState: PushState,
+    private val clock: Clock,
+    @param:ApplicationScope private val scope: CoroutineScope,
+) : AlarmSync {
+
+    suspend fun apply(decision: PushDecision) {
         when (decision) {
-            is PushDecision.Ring -> ring(decision.alarm, decision.delaySeconds)
-            is PushDecision.Notify -> notifications.showInfo(decision.alarm, decision.delaySeconds)
-            is PushDecision.End -> stop(decision.alarmId)
+            is PushDecision.Ring -> receive(decision.alarm, decision.delaySeconds)
+            is PushDecision.Notify -> {
+                notifications.showInfo(decision.alarm, decision.delaySeconds)
+                work.report(decision.alarm.alarmId, AlarmStatus.DELIVERED, clock.now())
+            }
+            is PushDecision.End -> ended(decision.alarmId)
             is PushDecision.Ignore,
             is PushDecision.PairingCode -> Unit
         }
     }
 
-    fun ring(alarm: AlarmContent, delaySeconds: Long) {
-        try {
-            ContextCompat.startForegroundService(
-                context,
-                AlarmService.ringIntent(context, alarm, delaySeconds),
+    /** Starts ringing; a [local] alarm (the app's test alarm) is never reported to HA. */
+    suspend fun receive(content: AlarmContent, delaySeconds: Long, local: Boolean = false) {
+        val now = clock.now()
+        var added = false
+        alarms.update { list ->
+            if (list.any { it.alarmId == content.alarmId }) list
+            else list + AlarmEntry(content, now, delaySeconds, local = local).also { added = true }
+        }
+        if (!added) return
+        if (!local) {
+            work.report(content.alarmId, AlarmStatus.DELIVERED, now)
+            scope.launch { refresh(content.alarmId) }
+            // A late alarm hints at missed messages: other alarms may have ended meanwhile
+            if (delaySeconds >= PushHandler.DELAYED_AFTER) work.sync()
+        }
+        changed()
+    }
+
+    fun ringTest(content: AlarmContent) {
+        scope.launch { receive(content, 0, local = true) }
+    }
+
+    suspend fun acknowledge(alarmId: String) {
+        val entry = alarms.get(alarmId) ?: return
+        if (entry.acknowledged) return
+        alarms.change(alarmId) { it.copy(acknowledged = true) }
+        if (!entry.local) work.report(alarmId, AlarmStatus.ACKNOWLEDGED, clock.now())
+        changed()
+    }
+
+    suspend fun acknowledgeAll() {
+        AlarmPolicy.shown(alarms.entries.value).forEach { acknowledge(it.alarmId) }
+    }
+
+    /** Ends the alarm for everyone, if its type allows it; HA confirms with an Ended message. */
+    suspend fun endForEveryone(alarmId: String) {
+        val entry = alarms.get(alarmId) ?: return
+        if (!entry.canEnd) return
+        if (!entry.local) work.end(alarmId)
+        ended(alarmId)
+    }
+
+    /** The alarm ended for everyone: by HA, auto-end, or on this phone. */
+    suspend fun ended(alarmId: String) {
+        alarms.update { list -> list.filterNot { it.alarmId == alarmId } }
+        pushState.markEnded(alarmId, clock.now())
+        notifications.cancel(alarmId)
+        changed()
+    }
+
+    /** The alarm screen showed it. */
+    suspend fun displayed(alarmId: String) {
+        val entry = alarms.get(alarmId) ?: return
+        if (entry.displayed) return
+        alarms.change(alarmId) { it.copy(displayed = true) }
+        if (!entry.local) work.report(alarmId, AlarmStatus.DISPLAYED, clock.now())
+    }
+
+    /** Fetches the details: type name, who acknowledged, whether the app may end it. */
+    suspend fun refresh(alarmId: String) {
+        val entry = alarms.get(alarmId) ?: return
+        if (entry.local) return
+        // Without details it stays a simple alarm; the sync ends alarms HA does not list
+        (repository.details(alarmId) as? AlarmCall.Done)?.let { applyDetails(it.value) }
+    }
+
+    private suspend fun applyDetails(details: Alarm) {
+        if (details.ended != null) return ended(details.alarmId)
+        alarms.change(details.alarmId) {
+            it.copy(details = details, acknowledged = it.acknowledged || details.acknowledged)
+        }
+        changed()
+    }
+
+    /** Brings the active alarms in line with HA; missed alarms follow the stale-alarm rules. */
+    override suspend fun sync(): AlarmCall<Unit> {
+        val call =
+            when (val result = repository.active()) {
+                is AlarmCall.Done -> result
+                is AlarmCall.Refused -> return result
+                AlarmCall.Retry -> return AlarmCall.Retry
+                AlarmCall.SignedOut -> return AlarmCall.SignedOut
+            }
+        val active = call.value.associateBy { it.alarmId }
+        alarms.entries.value
+            .filter { !it.local && it.alarmId !in active }
+            .forEach { ended(it.alarmId) }
+        val now = clock.now()
+        for (alarm in call.value) {
+            if (alarms.get(alarm.alarmId) == null) missed(alarm, now)
+            applyDetails(alarm)
+        }
+        return AlarmCall.Done(Unit)
+    }
+
+    private suspend fun missed(alarm: Alarm, now: Long) {
+        val content =
+            AlarmContent(
+                alarm.alarmId,
+                alarm.alarmType,
+                alarm.level,
+                alarm.title,
+                alarm.text,
+                alarm.started,
+                alarm.autoEndAfter,
             )
-        } catch (_: IllegalStateException) {
-            // Includes ForegroundServiceStartNotAllowedException
-            activeAlarm.set(ActiveAlarm(alarm, delaySeconds))
-            notifications.showFallback(alarm, delaySeconds)
+        val delay = maxOf(0, now - alarm.started)
+        when {
+            alarm.level == Level.INFO || delay > PushHandler.MAX_AGE -> {
+                // Shown once, like a late push
+                if (pushState.markSeen("sync:${alarm.alarmId}", now)) {
+                    notifications.showInfo(content, delay)
+                }
+            }
+            else -> receive(content, delay)
         }
     }
 
-    /** Ends the alarm locally: service, fallback notification and alarm screen. */
-    fun stop(alarmId: String) {
-        val active = activeAlarm.current.value
-        if (active?.alarm?.alarmId == alarmId) {
-            context.stopService(Intent(context, AlarmService::class.java))
-            activeAlarm.set(null)
+    /** Called when the app starts: restores notifications and ringing after the process died. */
+    suspend fun restore() {
+        alarms.load()
+        changed()
+    }
+
+    private fun changed() {
+        val entries = alarms.entries.value
+        val now = clock.now()
+        notifications.render(entries, now)
+        AlarmPolicy.ringing(entries, now)?.let(::startService)
+    }
+
+    private fun startService(ringing: AlarmEntry) {
+        try {
+            ContextCompat.startForegroundService(context, AlarmService.intent(context))
+        } catch (_: IllegalStateException) {
+            // Includes ForegroundServiceStartNotAllowedException
+            notifications.showFallback(ringing)
         }
-        notifications.cancel(alarmId)
     }
 }

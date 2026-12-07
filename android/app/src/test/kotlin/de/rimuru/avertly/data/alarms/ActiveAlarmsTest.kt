@@ -1,0 +1,73 @@
+package de.rimuru.avertly.data.alarms
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.google.crypto.tink.Aead
+import com.google.crypto.tink.KeyTemplates
+import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.RegistryConfiguration
+import com.google.crypto.tink.aead.AeadConfig
+import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.domain.alarm.AlarmEntry
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+
+/** docs/technical/android-app.md#alarms, docs/technical/security.md */
+class ActiveAlarmsTest {
+    private val dir: File = Files.createTempDirectory("alarms").toFile()
+    private val file = File(dir, "alarms.preferences_pb")
+    private val aead: Aead =
+        AeadConfig.register().let {
+            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
+                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+        }
+    private val scopes = mutableListOf<CoroutineScope>()
+
+    /** A new store on the same file, like the app after its process was killed. */
+    private fun store(key: Aead = aead): ActiveAlarms {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also(scopes::add)
+        return ActiveAlarms(PreferenceDataStoreFactory.create(scope = scope) { file }, key)
+    }
+
+    private val fire =
+        AlarmEntry(
+            AlarmContent("fire", "type", Level.EMERGENCY, "Fire in the kitchen", null, 0),
+            10,
+        )
+
+    @After
+    fun tearDown() {
+        scopes.forEach { it.cancel() }
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `alarms survive the process, encrypted on disk`() = runTest {
+        val first = store()
+        first.update { it + fire }
+        first.change("fire") { it.copy(acknowledged = true) }
+        scopes.removeFirst().cancel()
+
+        assertEquals(listOf(fire.copy(acknowledged = true)), store().load())
+        assertFalse("Fire in the kitchen" in file.readBytes().decodeToString())
+    }
+
+    @Test
+    fun `an unreadable store starts empty`() = runTest {
+        store().update { it + fire }
+        scopes.removeFirst().cancel()
+        val otherKey =
+            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
+                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+        assertEquals(emptyList<AlarmEntry>(), store(otherKey).load())
+    }
+}
