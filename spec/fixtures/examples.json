@@ -99,7 +99,9 @@
         "started": 1765000000,
         "ended": null,
         "can_end": true,
-        "acknowledged": false
+        "acknowledged": false,
+        "alarm_type_name": "Fire",
+        "acknowledged_by": ["Julian"]
       }
     },
     {
@@ -115,7 +117,11 @@
         "auto_end_after": 60,
         "ended": 1765000060,
         "can_end": false,
-        "acknowledged": true
+        "acknowledged": true,
+        "alarm_type_name": "Doorbell",
+        "acknowledged_by": ["Julian", "Anna"],
+        "end_reason": "app",
+        "ended_by": "Anna"
       }
     },
     {
@@ -131,7 +137,9 @@
             "started": 1765000000,
             "ended": null,
             "can_end": true,
-            "acknowledged": false
+            "acknowledged": false,
+            "alarm_type_name": "Fire",
+            "acknowledged_by": []
           }
         ]
       }

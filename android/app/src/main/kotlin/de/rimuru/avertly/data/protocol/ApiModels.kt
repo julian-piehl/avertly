@@ -61,7 +61,19 @@ data class Alarm(
     val ended: Long?,
     @SerialName("can_end") val canEnd: Boolean,
     val acknowledged: Boolean,
+    @SerialName("alarm_type_name") val alarmTypeName: String? = null,
+    @SerialName("acknowledged_by") val acknowledgedBy: List<String>,
+    @SerialName("end_reason") val endReason: EndReason? = null,
+    @SerialName("ended_by") val endedBy: String? = null,
 )
+
+@Serializable
+enum class EndReason {
+    @SerialName("app") APP,
+    @SerialName("action") ACTION,
+    @SerialName("siren") SIREN,
+    @SerialName("auto_end") AUTO_END,
+}
 
 @Serializable data class AlarmList(val alarms: List<Alarm>)
 

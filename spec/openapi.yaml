@@ -254,11 +254,7 @@ paths:
       summary: Sync alarms
       description: Alarms addressed to the installation.
       parameters:
-        - name: installation_id
-          in: query
-          required: true
-          schema:
-            $ref: "#/components/schemas/InstallationIdValue"
+        - $ref: "#/components/parameters/InstallationIdQuery"
         - name: active
           in: query
           description: Only alarms that have not ended.
@@ -284,6 +280,9 @@ paths:
       tags: [Alarms]
       operationId: getAlarm
       summary: Alarm details
+      description: As seen by the installation, which must be a recipient.
+      parameters:
+        - $ref: "#/components/parameters/InstallationIdQuery"
       responses:
         "200":
           description: The alarm.
@@ -363,6 +362,13 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/AlarmIdValue"
+    InstallationIdQuery:
+      name: installation_id
+      in: query
+      required: true
+      description: The asking installation; it only sees alarms addressed to it.
+      schema:
+        $ref: "#/components/schemas/InstallationIdValue"
 
   responses:
     BadRequest:
@@ -572,7 +578,7 @@ components:
           $ref: "#/components/schemas/AlarmIdValue"
         alarm_type:
           type: string
-          description: ID of the alarm type (config subentry).
+          description: ID of the alarm type (config subentry), `custom` for an ad-hoc alarm, `test` for the test button.
         level:
           $ref: "#/components/schemas/Level"
         title:
@@ -592,7 +598,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/AlarmContent"
         - type: object
-          required: [ended, can_end, acknowledged]
+          required: [ended, can_end, acknowledged, acknowledged_by]
           properties:
             ended:
               oneOf:
@@ -605,6 +611,22 @@ components:
             acknowledged:
               type: boolean
               description: Whether this installation has acknowledged.
+            alarm_type_name:
+              type: string
+              description: Name of the alarm type; missing for ad-hoc and test alarms.
+              examples: [Fire]
+            acknowledged_by:
+              type: array
+              description: Who acknowledged so far, oldest first, empty if nobody; a person's name, or the phone's for an installation without a person.
+              items:
+                type: string
+            end_reason:
+              type: string
+              enum: [app, action, siren, auto_end]
+              description: How the alarm ended; only once ended.
+            ended_by:
+              type: string
+              description: Who ended it from the app; only with `end_reason` `app`.
     AlarmList:
       type: object
       required: [alarms]
