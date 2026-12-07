@@ -38,7 +38,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [x] **Integration:** minimal config flow creates the key and shows it as text; one Companion device as target; `avertly.trigger` sends Alarm and Ended encrypted.
 - [x] **App:** paste the key; receiver decrypts; full screen above the lock screen; ramping sound and vibration through the foreground service; fallback channel; permissions and battery exemption set up by hand; acknowledge and end locally.
-- [ ] **Test** on Samsung: locked; after long idle time and in Doze (`dev/dev.py doze on`); in silent mode, vibrate only and Do Not Disturb; not put to sleep by Samsung's battery management after days of use; during a phone call; after a restart without opening the app. Answer the prototype checks below and record the results in `docs/technical/`. Xiaomi follows in phase 5: it is not a test device.
+- [x] **Test** on Samsung, results below under open checks: alarms arrive locked, in Doze, in silent mode, vibrate only and Do Not Disturb, and ring, vibrate and show full screen in all of them. Battery management after days of use, phone calls, restarts and Xiaomi follow in phase 5.
 
 **Done when** the alarm arrives reliably and without noticeable delay on the Samsung while locked and silenced.
 
@@ -69,7 +69,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 ### Phase 5 – Harden and release
 
 - [ ] Escalation in HA, weekly silent test
-- [ ] End-to-end test on real phones: Samsung and Xiaomi (Autostart, battery saver), before daily use
+- [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with `hacs.json`, GitHub release via API, push mirror
 - [ ] User docs in `docs/` and `README.md`
 - [ ] Trademark check of "Avertly" at TMview
@@ -82,8 +82,8 @@ Test in the prototype:
 
 - [x] Does `priority: high` take effect for `command_broadcast_intent`? Yes: on the Samsung, alarms arrive immediately in forced deep Doze (`dev/dev.py doze on`).
 - [x] Does `ttl: 0` take effect, i.e. does an alarm sent while the phone is offline stay undelivered instead of arriving later? No: it arrives once the phone is back online. The Companion docs promise only immediate delivery for `ttl: 0`, so the app's stale-alarm rules are the only protection against late alarms.
-- [ ] Does starting the foreground service through the battery exemption work reliably? Samsung in phase 2, Xiaomi in phase 5.
-- [ ] How does the sound behave during a phone call?
+- [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi in phase 5.
+- [ ] How does the sound behave during a phone call? Tested in phase 5.
 - [ ] Can HA reach the integration's own client ID page (hairpin)?
 - [x] Do Android builds and device connection work from WSL2 (wireless debugging)? Builds yes. Devices through Windows' `adb.exe` (`AVERTLY_ADB`): WSL's adb cannot reach the Windows emulator; phones pair over wireless debugging.
 
