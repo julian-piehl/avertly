@@ -42,6 +42,8 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 
 - **Storage:** installations and their keys live in `.storage/avertly.installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
 - **Device:** each installation is a device of the Avertly entry with a _Test alarm_ button, available once paired. It sends a normal `alarm` of type `test` through the Companion app.
+- **Name:** the app registers with the phone's name from the Android settings, which the Companion app also uses as default. Once paired, the device's name follows the linked Companion device, including later renames. A name the user gives the Avertly device in HA wins and is never overwritten.
+- **Device information:** "Connected via" links to the Companion device (`via_device_id`, clickable in HA). Manufacturer and model come from the Companion device, software version is the app version, hardware version the Android version, serial number the installation ID (also shown in the app's debug mode). App and Android version are updated by the self-test report (phase 5); until then they show the values from registration.
 - **Pairing:** every Companion device of the user gets its own code, so the confirmed code tells which device the app runs on.
 - **Until recipients exist (phase 4):** `avertly.trigger` and `avertly.end` reach every paired installation.
 

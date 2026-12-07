@@ -6,6 +6,7 @@ Single source of truth for how Avertly is designed and built.
 | ---------------------------------- | ------------------------------------------------- |
 | [architecture.md](architecture.md) | Principles, transport, levels, reliability, login |
 | [protocol.md](protocol.md)         | Envelope, encryption, messages, keys              |
+| [security.md](security.md)         | Binding security rules for app and integration    |
 | [integration.md](integration.md)   | How Avertly maps onto Home Assistant              |
 | [android-app.md](android-app.md)   | App stack, structure and tests                    |
 | [development.md](development.md)   | Repository, tooling, commits, CI, releases, docs  |

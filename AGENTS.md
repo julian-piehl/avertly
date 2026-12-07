@@ -34,7 +34,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 - **Stay consistent.** Reuse constants, prefixes and helpers instead of writing values out again.
 - **Spec first.** Change `spec/openapi.yaml` before changing API code on either side.
 - **Docs are the source of truth.** Update `docs/technical/` in the same commit as the decision or code it describes. Tick off roadmap items when done.
-- **Security.** Never log or expose keys or tokens; diagnostics redact them. Keys travel only over the authenticated API (prototype exception: manual paste).
+- **Security.** Follow [docs/technical/security.md](docs/technical/security.md) for every change; it is binding. Never log or expose keys or tokens.
 
 ## Code style
 

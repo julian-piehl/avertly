@@ -45,7 +45,12 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 ### Phase 3 – Login and pairing
 
 - [ ] **Integration:** single config entry, client ID page, HTTP API with HA auth; registration, key endpoint, pairing by one-time code; installation as device with test button
-- [ ] **App:** OAuth login with internal and external address and the http choice; token handling; registration, pairing confirmation, key from the API
+- [ ] **App:** OAuth login in a Custom Tab with PKCE; token handling; registration, pairing confirmation, key from the API
+- [ ] **Addresses like the Companion app:** internal address only on the home Wi-Fi (suggested during setup, needs location while using the app), otherwise external; http only on the home Wi-Fi unless always allowed after a warning
+- [ ] **Setup flow** after the Companion app's onboarding: welcome, server address with connection test, login, home network, pairing with progress and status line, permission checklist with fix buttons, test alarm
+- [ ] **Settings** with the same permission checklist, current state and fix buttons
+- [ ] **Debug mode,** unlocked by tapping the version 7 times: identifiers and state, never secrets ([security.md](security.md#logging-and-debug-mode))
+- [ ] Keys and tokens excluded from Android backups
 - [ ] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
 - [ ] `dev/dev.py api`: calls the API like the app, for quick tests
 
@@ -64,7 +69,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Key rotation: button in HA, Key rotation message, confirmation
 - [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
 - [ ] Event entities, sensors, counters, logbook entries
-- [ ] Initial setup with guided permissions; home network rules (Wi-Fi, VPN, Ethernet)
+- [ ] Home network beyond Wi-Fi: VPN and Ethernet
 - [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
 - [ ] Push budget: count pushes per Companion device and day; above 80% of the relay's daily quota only alarms are sent, and a repair issue explains why
 - [ ] Diagnostics; English and German on both sides
@@ -73,6 +78,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 6 – Harden and release
 
+- [ ] Security review of app and integration against [security.md](security.md)
 - [ ] Escalation in HA, weekly silent test
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with `hacs.json`, GitHub release via API, push mirror
@@ -96,4 +102,4 @@ Clarify during setup:
 
 - [x] Kotlin formatter: ktfmt with kotlinlang style, as a pre-commit hook that downloads a pinned, checksummed jar
 - [ ] Confirm that release-please cannot work with Gitea PRs (otherwise keep git-cliff)
-- [ ] Is there an official way to visibly link devices of different integrations?
+- [x] Is there an official way to visibly link devices of different integrations? Yes: `via_device_id` may point to another integration's device and shows as a clickable "Connected via" (only the old `via_device` parameter is deprecated).
