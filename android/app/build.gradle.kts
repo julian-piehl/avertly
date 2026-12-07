@@ -14,6 +14,20 @@ android {
     // The app is translated into English and German only; drops libraries' other translations
     androidResources { localeFilters += listOf("en", "de") }
 
+    buildTypes {
+        release {
+            // R8: drops unused code and resources; libraries ship their own keep rules
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Only for testing on a phone (dev/dev.py install --release); real releases are signed
+            // with the release key in the release pipeline, never with the debug key
+            if (providers.gradleProperty("avertly.debugSigned").isPresent) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "de.rimuru.avertly"
         // Public mirror; the source code the GPL notice on the About page points to

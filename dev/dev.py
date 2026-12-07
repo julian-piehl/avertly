@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "android"
 APK = ANDROID / "app/build/outputs/apk/debug/app-debug.apk"
+RELEASE_APK = ANDROID / "app/build/outputs/apk/release/app-release.apk"
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "dev/compose.yaml")]
 ENV_FILE = ROOT / "dev/.env"
 
@@ -141,8 +142,12 @@ def select_device(wanted: str) -> None:
 # App
 
 
-def cmd_build(_: argparse.Namespace) -> None:
-    run(["./gradlew", "assembleDebug"], cwd=ANDROID)
+def cmd_build(args: argparse.Namespace) -> None:
+    if args.release:
+        # Shrunk with R8 like a real release, but signed with the debug key so it installs over a debug build
+        run(["./gradlew", "assembleRelease", "-Pavertly.debugSigned"], cwd=ANDROID)
+    else:
+        run(["./gradlew", "assembleDebug"], cwd=ANDROID)
 
 
 def cmd_install(args: argparse.Namespace) -> None:
@@ -152,7 +157,7 @@ def cmd_install(args: argparse.Namespace) -> None:
         # Uninstalling also drops special permissions (full screen, battery exemption) that `pm clear` keeps
         print("$ adb uninstall", PACKAGE, file=sys.stderr)
         subprocess.run(adb_command("uninstall", PACKAGE), env=tool_env(), check=False)
-    adb("install", "-r", adb_file(APK))
+    adb("install", "-r", adb_file(RELEASE_APK if args.release else APK))
     adb("shell", "am", "start", "-n", LAUNCH_ACTIVITY)
 
 
@@ -361,7 +366,8 @@ def cmd_check(_: argparse.Namespace) -> None:
         print(f"Note: {len(untracked)} untracked files are skipped by pre-commit; `git add -N .` includes them")
     run(["pre-commit", "run", "--all-files"])
     run(["uv", "run", "pytest"])
-    run(["./gradlew", "testDebugUnitTest", "assembleDebug"], cwd=ANDROID)
+    # The release build runs R8, which fails on missing keep rules
+    run(["./gradlew", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -376,13 +382,21 @@ def parser() -> argparse.ArgumentParser:
         help="phone, emulator, or part of a serial or model (default: AVERTLY_DEVICE)",
     )
 
-    def add(name: str, handler, help_: str, *, uses_device: bool = False) -> argparse.ArgumentParser:
-        sub = commands.add_parser(name, help=help_, description=help_, parents=[device] if uses_device else [])
+    def add(
+        name: str, handler, help_: str, *, uses_device: bool = False, parents: Sequence[argparse.ArgumentParser] = ()
+    ) -> argparse.ArgumentParser:
+        sub = commands.add_parser(
+            name, help=help_, description=help_, parents=[*([device] if uses_device else []), *parents]
+        )
         sub.set_defaults(handler=handler)
         return sub
 
-    add("build", cmd_build, "build the debug APK")
-    install = add("install", cmd_install, "build, install and start the app", uses_device=True)
+    release = argparse.ArgumentParser(add_help=False)
+    release.add_argument(
+        "--release", action="store_true", help="release build shrunk with R8, signed with the debug key for testing"
+    )
+    add("build", cmd_build, "build the debug APK", parents=[release])
+    install = add("install", cmd_install, "build, install and start the app", uses_device=True, parents=[release])
     install.add_argument("--no-build", action="store_true", help="install the last build")
     install.add_argument(
         "--fresh",
