@@ -14,6 +14,7 @@ import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
 import de.rimuru.avertly.domain.push.PushHandler
+import de.rimuru.avertly.domain.push.logLine
 import de.rimuru.avertly.domain.setup.PairingCodes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -47,7 +48,7 @@ class PushReceiver : BroadcastReceiver() {
                 val decision = deps.handler().handle(extras)
                 // Never log message contents
                 deps.pushLog().add(deps.clock().now(), decision)
-                if (decision is PushDecision.Ignore) Log.i(TAG, "Ignored push: ${decision.reason}")
+                Log.i(TAG, decision.logLine())
                 if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
                 deps.controller().apply(decision)
             } finally {

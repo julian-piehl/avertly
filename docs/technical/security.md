@@ -40,7 +40,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 - AES-256-GCM with a random 12-byte nonce per message and the AAD `avertly:<v>:<kid>` ([protocol.md](protocol.md#envelope)).
 - The receiver is exported because the Companion app must reach it; only envelopes that decrypt with a known key have an effect. Replays, messages from the future and stale alarms are handled as in [protocol.md](protocol.md#payload).
-- Logs name only the reason a push was ignored, never its content.
+- Logs name only the outcome of a push (rings, notification, ended, pairing code received) or the reason it was ignored, never its content.
 
 ## Transport
 

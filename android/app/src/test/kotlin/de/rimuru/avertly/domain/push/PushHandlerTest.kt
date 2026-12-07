@@ -127,6 +127,7 @@ class PushHandlerTest {
         val decision = handle(PushMessage.Pairing(id(), now, PairingData("secret-code")))
         assertEquals("secret-code", (decision as PushDecision.PairingCode).code)
         assertFalse("secret-code" in decision.toString())
+        assertFalse("secret-code" in decision.logLine())
         assertFalse("secret-code" in PairingData("secret-code").toString())
     }
 

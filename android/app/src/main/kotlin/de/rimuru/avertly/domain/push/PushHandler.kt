@@ -25,6 +25,16 @@ sealed interface PushDecision {
     data class Ignore(val reason: String) : PushDecision
 }
 
+/** What happened to a push, for the log: the outcome only, never the content. */
+fun PushDecision.logLine(): String =
+    when (this) {
+        is PushDecision.Ring -> "Push: alarm rings"
+        is PushDecision.Notify -> "Push: shown as notification"
+        is PushDecision.End -> "Push: alarm ended"
+        is PushDecision.PairingCode -> "Push: pairing code received"
+        is PushDecision.Ignore -> "Push ignored: $reason"
+    }
+
 /** Turns a received broadcast into a decision, following docs/technical/protocol.md. */
 class PushHandler
 @Inject
