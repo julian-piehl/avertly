@@ -451,13 +451,15 @@ components:
 
     InstallationRegistration:
       type: object
-      required: [name, app_version, device_model, sdk_int]
+      required: [name, app_version, device_model, android_version, sdk_int]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 64
-          description: Device name shown in Home Assistant.
+          description: |
+            The phone's name from the Android settings, the Companion app's default too. Once paired,
+            Home Assistant shows the name of the linked Companion device instead.
           examples: [Pixel 9]
         app_version:
           type: string
@@ -465,6 +467,12 @@ components:
         device_model:
           type: string
           examples: [Google Pixel 9]
+        android_version:
+          type: string
+          minLength: 1
+          maxLength: 16
+          description: Android release shown in Home Assistant (`Build.VERSION.RELEASE`).
+          examples: ["16"]
         sdk_int:
           type: integer
           minimum: 26

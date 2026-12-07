@@ -20,6 +20,7 @@ data class InstallationRegistration(
     val name: String,
     @SerialName("app_version") val appVersion: String,
     @SerialName("device_model") val deviceModel: String,
+    @SerialName("android_version") val androidVersion: String,
     @SerialName("sdk_int") val sdkInt: Int,
 )
 
