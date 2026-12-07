@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.loader import async_get_integration
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager
@@ -19,9 +20,11 @@ MANUFACTURER = "Avertly"
 async def async_setup_entry(
     hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
+    version = str((await async_get_integration(hass, DOMAIN)).version)
     for alarm_type in alarm_types(entry):
         async_add_entities(
-            [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type)], config_subentry_id=alarm_type.alarm_type_id
+            [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type, version)],
+            config_subentry_id=alarm_type.alarm_type_id,
         )
 
 
@@ -32,7 +35,7 @@ class AlarmTypeSiren(SirenEntity):
     _attr_name = None
     _attr_supported_features = SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF | SirenEntityFeature.DURATION
 
-    def __init__(self, alarms: AlarmManager, alarm_type: AlarmType) -> None:
+    def __init__(self, alarms: AlarmManager, alarm_type: AlarmType, version: str) -> None:
         self._alarms = alarms
         self._type = alarm_type
         self._attr_unique_id = f"{alarm_type.alarm_type_id}_siren"
@@ -42,6 +45,9 @@ class AlarmTypeSiren(SirenEntity):
             name=alarm_type.name,
             manufacturer=MANUFACTURER,
             model="Alarm type",
+            sw_version=version,
+            # The ID that events carry as alarm_type, to copy for automations
+            serial_number=alarm_type.alarm_type_id,
             entry_type=DeviceEntryType.SERVICE,
         )
 

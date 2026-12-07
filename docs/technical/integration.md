@@ -29,7 +29,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 Optional templates for recurring situations; ad-hoc alarms through `avertly.trigger` need none.
 
 - **Subentry** "Alarm type", added and changed in the HA UI (`user` and `reconfigure` steps): name, level, title (defaults to the name), optional text, recipients ("all people", people, phones), optional auto-end, and whether the app may end it for everyone.
-- **Device:** one per alarm type, as HA requires one device per subentry. It is a service device (manufacturer Avertly, model "Alarm type") named after the type, so it is clearly told apart from the phones, which carry the real phone's manufacturer and model and link to their Companion device. Child devices cannot group the types: a child must share its parent's subentry.
+- **Device:** one per alarm type, as HA requires one device per subentry. It is a service device named after the type (manufacturer Avertly, model "Alarm type" in English like the models of HA's own integrations, software version the integration version, serial number the alarm type ID that events carry as `alarm_type`), so it is clearly told apart from the phones, which carry the real phone's manufacturer and model and link to their Companion device. Child devices cannot group the types: a child must share its parent's subentry.
 - **Changes** to alarm types reload the entry through an update listener; active alarms are stored, so nothing is lost.
 
 ## Actions

@@ -32,12 +32,14 @@ async def test_service_device_apart_from_phones(
 ) -> None:
     alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
     device = device_registry.async_get_device_by_identifier((DOMAIN, alarm_type_id), avertly_entry.entry_id)
-    assert (device.name, device.model, device.entry_type, device.config_subentry_id) == (
+    assert (device.name, device.model, device.entry_type, device.config_subentry_id, device.serial_number) == (
         "Fire",
         "Alarm type",
         dr.DeviceEntryType.SERVICE,
         alarm_type_id,
+        alarm_type_id,
     )
+    assert device.sw_version == "0.0.0"
     assert hass.states.get(SIREN).state == STATE_OFF
 
 
