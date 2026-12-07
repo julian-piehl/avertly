@@ -11,6 +11,9 @@ android {
     namespace = "de.rimuru.avertly"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
+    // The app is translated into English and German only; drops libraries' other translations
+    androidResources { localeFilters += listOf("en", "de") }
+
     defaultConfig {
         applicationId = "de.rimuru.avertly"
         // Public mirror; the source code the GPL notice on the About page points to
