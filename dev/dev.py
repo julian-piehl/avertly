@@ -316,7 +316,7 @@ def cmd_end(args: argparse.Namespace) -> None:
 
 def cmd_push(args: argparse.Namespace) -> None:
     sys.path.insert(0, str(ROOT))
-    from custom_components.avertly.const import KEY_EXPORT_PREFIX, Level
+    from custom_components.avertly.const import Level
     from custom_components.avertly.crypto import Key, b64decode, encrypt
     from custom_components.avertly.messages import (
         AlarmContent,
@@ -326,10 +326,12 @@ def cmd_push(args: argparse.Namespace) -> None:
         new_id,
     )
 
-    prefix, kid, secret = setting("AVERTLY_KEY").split(".")
-    if prefix != KEY_EXPORT_PREFIX:
-        raise DevError(f"AVERTLY_KEY must be the {KEY_EXPORT_PREFIX}.… key pasted into the app")
-    key = Key(kid, b64decode(secret))
+    # The key the phone got through pairing, fetched like the app does; only kept in memory
+    installation = args.installation or setting("AVERTLY_INSTALLATION")
+    status, body = ha_request("GET", f"/api/avertly/installations/{installation}/key")
+    if status != 200 or not isinstance(body, dict):
+        raise DevError(f"Key of installation {installation} not available: HTTP {status} {redacted(body)}")
+    key = Key(body["current"]["kid"], b64decode(body["current"]["key"]))
     now = int(time.time())
     kind = args.kind
 
@@ -468,6 +470,9 @@ def parser() -> argparse.ArgumentParser:
     push.epilog = "kinds:\n" + "\n".join(f"  {k:<12} {v}" for k, v in PUSH_KINDS.items())
     push.add_argument("kind", choices=PUSH_KINDS, metavar="kind", help="what to send, see below")
     push.add_argument("--title")
+    push.add_argument(
+        "--installation", help="installation ID from the app's debug screen (default: AVERTLY_INSTALLATION)"
+    )
 
     add("check", cmd_check, "run everything CI runs")
     return root

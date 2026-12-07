@@ -51,13 +51,13 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 Settings in `dev/.env`:
 
-| Variable           | For                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `AVERTLY_HA_URL`   | `trigger`, `end`; defaults to <http://localhost:8123>                                |
-| `AVERTLY_HA_TOKEN` | `trigger`, `end`; long-lived access token from Home Assistant → Profile → Security   |
-| `AVERTLY_KEY`      | `push`; the `avk1.…` key pasted into the app                                         |
-| `AVERTLY_ADB`      | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows |
-| `AVERTLY_DEVICE`   | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model         |
+| Variable               | For                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AVERTLY_HA_URL`       | `trigger`, `end`; defaults to <http://localhost:8123>                                                                                             |
+| `AVERTLY_HA_TOKEN`     | `trigger`, `end`, `api`, `push`; long-lived access token from Home Assistant → Profile → Security; must belong to the user the phone signed in as |
+| `AVERTLY_INSTALLATION` | `push`; the installation ID from the app's debug screen (About → tap the version 7 times); the key is fetched through the API                     |
+| `AVERTLY_ADB`          | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                              |
+| `AVERTLY_DEVICE`       | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                      |
 
 `logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
 
@@ -82,8 +82,8 @@ The phone reaches the dev Home Assistant through the PC's address on the local n
 3. On the phone (same network), add the dev instance as an additional server in the Companion app: `http://<pc-address>:8123`.
 4. Connect for installing and logs: on the phone, enable Developer options (tap Build number 7 times) and Wireless debugging; Xiaomi additionally needs "Install via USB" and "USB debugging (Security settings)". Then `dev/dev.py pair <ip:pairing-port>` with the shown code, and `dev/dev.py connect <ip:port>`.
 5. `dev/dev.py install`.
-6. In Home Assistant, add the Avertly integration, pick the phone's Companion device and copy the key. Opening Home Assistant on the phone itself makes copying easy. Put the key into `dev/.env` as `AVERTLY_KEY` for `push`.
-7. In the Avertly app, paste the key and fix every item in the permission list.
+6. In Home Assistant, add the Avertly integration (Settings → Devices & services).
+7. In the Avertly app, go through the setup with `http://<pc-address>:8123`: sign in, pair and fix every item in the permission list. For `push`, put the installation ID from the debug screen into `dev/.env` as `AVERTLY_INSTALLATION`.
 8. Trigger an alarm: `dev/dev.py trigger "Fire"`, or Developer tools → Actions → `avertly.trigger`.
 
 The emulator only shows alarms full screen while locked: press its power button (`Ctrl+P`) and set a screen lock if there is none.
