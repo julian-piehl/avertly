@@ -31,7 +31,7 @@ async def test_test_button(
 
 
 async def test_button_unavailable_until_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
-    installation = manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", 36)
+    installation = manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", "16", 36)
     await hass.async_block_till_done()
     assert hass.states.get(BUTTON).state == STATE_UNAVAILABLE
     assert installation.paired is False
@@ -76,7 +76,7 @@ async def test_installations_survive_a_restart(
 async def test_hourly_cleanup(
     hass: HomeAssistant, manager: InstallationManager, freezer: FrozenDateTimeFactory
 ) -> None:
-    manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", 36)
+    manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", "16", 36)
     freezer.tick(timedelta(seconds=UNPAIRED_TTL + 3600))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
@@ -93,3 +93,40 @@ async def test_prototype_entry_is_not_migrated(hass: HomeAssistant) -> None:
 @pytest.mark.usefixtures("installation")
 async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     assert await hass.config_entries.async_unload(avertly_entry.entry_id)
+
+
+async def test_device_follows_the_companion_device(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    manager: InstallationManager,
+    companion_device: dr.DeviceEntry,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """Name, manufacturer and model come from the Companion device; a name set by the user wins."""
+    device_registry.async_update_device(companion_device.id, manufacturer="Samsung", model="SM-S938B")
+    installation = manager.async_register("user", "Galaxy S25 Ultra", "1.0.0", "samsung SM-S938B", "16", 36)
+
+    def device() -> dr.DeviceEntry:
+        return device_registry.async_get_device_by_identifier(
+            (DOMAIN, installation.installation_id), avertly_entry.entry_id
+        )
+
+    assert (device().name, device().model, device().via_device_id) == ("Galaxy S25 Ultra", "samsung SM-S938B", None)
+    manager._async_link(installation, companion_device.id)
+    manager._async_update_device(installation)
+    assert (device().name, device().manufacturer, device().model) == ("Pixel 9", "Samsung", "SM-S938B")
+    assert (device().sw_version, device().hw_version, device().serial_number) == (
+        "1.0.0",
+        "Android 16",
+        installation.installation_id,
+    )
+    assert device().via_device_id == companion_device.id
+
+    device_registry.async_update_device(companion_device.id, name_by_user="Julian's phone")
+    await hass.async_block_till_done()
+    assert device().name == "Julian's phone"
+
+    device_registry.async_update_device(device().id, name_by_user="Alarm phone")
+    device_registry.async_update_device(companion_device.id, name_by_user="Renamed again")
+    await hass.async_block_till_done()
+    assert (device().name, device().name_by_user) == ("Renamed again", "Alarm phone")

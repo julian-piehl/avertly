@@ -26,6 +26,7 @@ REGISTRATION_SCHEMA = probatio.Schema(
         probatio.Required("name"): probatio.All(str, probatio.Length(min=1, max=64)),
         probatio.Required("app_version"): str,
         probatio.Required("device_model"): str,
+        probatio.Required("android_version"): probatio.All(str, probatio.Length(min=1, max=16)),
         probatio.Required("sdk_int"): probatio.All(int, probatio.Range(min=26)),
     },
     extra=probatio.REMOVE_EXTRA,

@@ -27,7 +27,13 @@ from custom_components.avertly.installations import InstallationManager
 from .conftest import add_companion_device, received
 
 BASE = "/api/avertly"
-REGISTRATION = {"name": "Pixel 9", "app_version": "1.0.0", "device_model": "Google Pixel 9", "sdk_int": 36}
+REGISTRATION = {
+    "name": "Pixel 9",
+    "app_version": "1.0.0",
+    "device_model": "Google Pixel 9",
+    "android_version": "16",
+    "sdk_int": 36,
+}
 
 type Api = Callable[..., Awaitable[ClientResponse]]
 

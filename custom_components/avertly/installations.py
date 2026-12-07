@@ -8,7 +8,7 @@ from http import HTTPStatus
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -66,6 +66,7 @@ class Installation:
     key: Key
     app_version: str | None = None
     device_model: str | None = None
+    android_version: str | None = None
     sdk_int: int | None = None
     companion_device_id: str | None = None
     # Created in HA with a pasted key, the bridge until login works (phase 3)
@@ -88,6 +89,7 @@ class Installation:
             "key": b64encode(self.key.secret),
             "app_version": self.app_version,
             "device_model": self.device_model,
+            "android_version": self.android_version,
             "sdk_int": self.sdk_int,
             "companion_device_id": self.companion_device_id,
             "manual": self.manual,
@@ -133,6 +135,9 @@ class InstallationManager:
         for installation in self._installations.values():
             self._async_update_device(installation)
         self.async_remove_expired()
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_companion_updated)
+        )
 
     def _data(self) -> dict[str, Any]:
         return {"installations": [i.to_store() for i in self._installations.values()]}
@@ -168,7 +173,7 @@ class InstallationManager:
 
     @callback
     def async_register(
-        self, user_id: str, name: str, app_version: str, device_model: str, sdk_int: int
+        self, user_id: str, name: str, app_version: str, device_model: str, android_version: str, sdk_int: int
     ) -> Installation:
         self.async_remove_expired()
         unpaired = sorted(
@@ -185,6 +190,7 @@ class InstallationManager:
             key=Key.generate(),
             app_version=app_version,
             device_model=device_model,
+            android_version=android_version,
             sdk_int=sdk_int,
         )
         self._async_add(installation)
@@ -246,13 +252,27 @@ class InstallationManager:
 
     @callback
     def _async_update_device(self, installation: Installation) -> None:
-        dr.async_get(self.hass).async_get_or_create(
+        """Device information; once paired, name, manufacturer and model follow the Companion device."""
+        registry = dr.async_get(self.hass)
+        companion = registry.async_get(installation.companion_device_id) if installation.companion_device_id else None
+        registry.async_get_or_create(
             config_entry_id=self.entry.entry_id,
             identifiers={(DOMAIN, installation.installation_id)},
-            name=installation.name,
-            model=installation.device_model,
+            name=(companion.name_by_user or companion.name) if companion else installation.name,
+            manufacturer=companion.manufacturer if companion else None,
+            model=companion.model if companion else installation.device_model,
             sw_version=installation.app_version,
+            hw_version=f"Android {installation.android_version}" if installation.android_version else None,
+            serial_number=installation.installation_id,
+            via_device_id=companion.id if companion else None,
         )
+
+    @callback
+    def _async_companion_updated(self, event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+        if event.data["action"] != "update":
+            return
+        if installation := self.by_companion_device(event.data["device_id"]):
+            self._async_update_device(installation)
 
     # Pairing
 
@@ -306,6 +326,7 @@ class InstallationManager:
             raise _invalid_code()
         del self._pairings[installation_id]
         self._async_link(installation, device_id)
+        self._async_update_device(installation)
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
         return installation
