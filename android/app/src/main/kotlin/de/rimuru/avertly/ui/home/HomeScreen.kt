@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -52,8 +53,8 @@ import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
-import de.rimuru.avertly.ui.alarms.HistoryRow
 import de.rimuru.avertly.ui.alarms.HistoryScreen
+import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
@@ -89,12 +90,20 @@ private enum class Screen {
     DEBUG,
     LICENSES,
     HISTORY,
+    SETTINGS,
 }
 
-/** After setup: a status overview with the essentials, details on separate pages. */
+/**
+ * After setup: alarms first (status, active and recent alarms, test alarm), settings behind the
+ * gear icon. Back returns to wherever a page was opened from.
+ */
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
-    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
+    var stack by rememberSaveable { mutableStateOf(listOf(Screen.MAIN)) }
+    val screen = stack.last()
+    val open = { target: Screen -> stack = stack + target }
+    // The alarm the history opens with, when opened from the home screen
+    var historyFocus by rememberSaveable { mutableStateOf<String?>(null) }
     // Section the Connection page scrolls to when opened from a status card fix
     var focus by rememberSaveable { mutableStateOf<ConnectionFocus?>(null) }
     // A setup step reused to fix a problem that needs explanation, e.g. location or pairing
@@ -110,24 +119,29 @@ fun HomeScreen(viewModel: HomeViewModel) {
         return
     }
     val fixStep = { step: Step -> repair = step }
-    val back = {
-        screen =
-            if (screen == Screen.DEBUG || screen == Screen.LICENSES) Screen.ABOUT else Screen.MAIN
-    }
+    val back = { stack = stack.dropLast(1) }
     BackHandler(enabled = screen != Screen.MAIN, onBack = back)
     when (screen) {
         Screen.MAIN ->
-            MainPage(viewModel, fixStep) { target, section ->
+            MainPage(
+                viewModel,
+                fixStep,
+                openHistory = {
+                    historyFocus = it
+                    open(Screen.HISTORY)
+                },
+            ) { target, section ->
                 focus = section
-                screen = target
+                open(target)
             }
+        Screen.SETTINGS -> SettingsPage(viewModel, back, open)
         Screen.CONNECTION -> ConnectionPage(viewModel, back, focus, fixStep)
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
         Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
-        Screen.ABOUT -> AboutPage(viewModel, back, open = { screen = it })
+        Screen.ABOUT -> AboutPage(viewModel, back, open = open)
         Screen.DEBUG -> DebugScreen(viewModel, back)
         Screen.LICENSES -> LicensesScreen(back)
-        Screen.HISTORY -> HistoryScreen(hiltViewModel(), back)
+        Screen.HISTORY -> HistoryScreen(hiltViewModel(), back, historyFocus)
     }
 }
 
@@ -292,6 +306,7 @@ private fun locationText(access: LocationAccess, locationOn: Boolean) =
 private fun MainPage(
     viewModel: HomeViewModel,
     fixStep: (Step) -> Unit,
+    openHistory: (String?) -> Unit,
     navigate: (Screen, ConnectionFocus?) -> Unit,
 ) {
     val open = { screen: Screen -> navigate(screen, null) }
@@ -305,15 +320,20 @@ private fun MainPage(
     val companion = remember { CompanionApp.installedPackage(context) }
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
-    var permissions by remember { mutableStateOf(Permissions.read(context)) }
-    LifecycleResumeEffect(Unit) {
-        permissions = Permissions.read(context)
-        onPauseOrDispose {}
-    }
+    LaunchedEffect(Unit) { alarms.refreshHistory() }
 
-    Page(stringResource(R.string.app_name), null) {
+    Page(
+        stringResource(R.string.app_name),
+        null,
+        actions = {
+            IconButton(onClick = { open(Screen.SETTINGS) }) {
+                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+            }
+        },
+    ) {
         StatusCard(issues, remote.checking && signedIn == true, addressText(choice))
         ActiveAlarmsCard(alarms)
+        RecentAlarmsCard(alarms, openHistory)
         // Stacked full width: side by side, a larger font wraps one label onto two lines
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -341,8 +361,24 @@ private fun MainPage(
                 }
             }
         }
+    }
+}
+
+/** Connection, reliability, account and about: only needed for setup or when something is wrong. */
+@Composable
+private fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val choice by viewModel.choice.collectAsStateWithLifecycle()
+    val remote by viewModel.remote.collectAsStateWithLifecycle()
+    val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    var permissions by remember { mutableStateOf(Permissions.read(context)) }
+    LifecycleResumeEffect(Unit) {
+        permissions = Permissions.read(context)
+        onPauseOrDispose {}
+    }
+    Page(stringResource(R.string.settings), onBack) {
         InfoCard {
-            HistoryRow(alarms) { open(Screen.HISTORY) }
             NavigationRow(
                 R.drawable.ic_language,
                 stringResource(R.string.section_connection),

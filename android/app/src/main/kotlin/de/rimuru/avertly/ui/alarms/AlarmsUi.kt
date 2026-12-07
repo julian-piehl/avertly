@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +42,6 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import de.rimuru.avertly.ui.common.InfoCard
-import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.PageScaffold
 import de.rimuru.avertly.ui.common.SectionTitle
 import de.rimuru.avertly.ui.common.ValueRow
@@ -106,18 +105,39 @@ fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
     }
 }
 
-/** The entry to the history on the home screen. */
+/**
+ * The last alarms on the home screen; a tap opens the history at that alarm, "show all" at the top.
+ */
 @Composable
-fun HistoryRow(viewModel: AlarmsViewModel, onClick: () -> Unit) {
+fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Unit) {
     val history by viewModel.historyEntries.collectAsStateWithLifecycle()
-    NavigationRow(
-        R.drawable.ic_alarm,
-        stringResource(R.string.history),
-        if (history.isEmpty()) stringResource(R.string.history_empty)
-        else pluralStringResource(R.plurals.history_count, history.size, history.size),
-        onClick,
-    )
+    InfoCard {
+        SectionTitle(stringResource(R.string.history_recent))
+        if (history.isEmpty()) Text(stringResource(R.string.history_empty))
+        history.take(RECENT).forEach { entry ->
+            AlarmRow(
+                level = entry.content.level,
+                title = entry.content.title,
+                subtitle =
+                    listOfNotNull(
+                            entry.details?.alarmTypeName
+                                ?: stringResource(R.string.history_test).takeIf { entry.local },
+                            dateTime(entry.content.started),
+                        )
+                        .joinToString(" · "),
+            ) {
+                open(entry.alarmId)
+            }
+        }
+        if (history.isNotEmpty()) {
+            TextButton(onClick = { open(null) }, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.history_show_all, history.size))
+            }
+        }
+    }
 }
+
+private const val RECENT = 3
 
 @Composable
 private fun AlarmRow(level: Level, title: String, subtitle: String, onClick: () -> Unit) {
@@ -135,12 +155,12 @@ private fun AlarmRow(level: Level, title: String, subtitle: String, onClick: () 
 
 /** Ended alarms of the last 7 days, newest first; a tap shows the details. */
 @Composable
-fun HistoryScreen(viewModel: AlarmsViewModel, onBack: () -> Unit) {
+fun HistoryScreen(viewModel: AlarmsViewModel, onBack: () -> Unit, focus: String? = null) {
     val history by viewModel.historyEntries.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val failed by viewModel.refreshFailed.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refreshHistory() }
-    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(focus) }
 
     PageScaffold(stringResource(R.string.history), onBack) { padding ->
         LazyColumn(

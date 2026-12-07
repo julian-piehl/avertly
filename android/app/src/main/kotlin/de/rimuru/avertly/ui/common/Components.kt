@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -187,8 +188,13 @@ fun InfoCard(
 
 /** A settings page with a top bar and back arrow. */
 @Composable
-fun Page(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
-    PageScaffold(title, onBack) { padding ->
+fun Page(
+    title: String,
+    onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    PageScaffold(title, onBack, actions) { padding ->
         Column(
             Modifier.fillMaxSize()
                 .padding(padding)
@@ -208,12 +214,14 @@ fun Page(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.
 fun PageScaffold(
     title: String,
     onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
+                actions = actions,
                 navigationIcon = {
                     onBack?.let {
                         IconButton(onClick = it) {
