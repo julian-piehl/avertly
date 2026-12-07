@@ -3,12 +3,6 @@
     integration: avertly
     domain: siren
 
-.include_ad_hoc: &include_ad_hoc
-  required: true
-  default: false
-  selector:
-    boolean:
-
 .people: &people
   selector:
     entity:
@@ -18,19 +12,15 @@
 
 alarm_triggered:
   target: *alarm_types
-  fields:
-    include_ad_hoc: *include_ad_hoc
 
 alarm_acknowledged:
   target: *alarm_types
   fields:
-    include_ad_hoc: *include_ad_hoc
     people: *people
 
 alarm_status:
   target: *alarm_types
   fields:
-    include_ad_hoc: *include_ad_hoc
     people: *people
     status:
       required: true
@@ -48,7 +38,6 @@ alarm_status:
 alarm_ended:
   target: *alarm_types
   fields:
-    include_ad_hoc: *include_ad_hoc
     reason:
       required: true
       default:

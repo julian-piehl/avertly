@@ -10,27 +10,26 @@ from homeassistant.helpers.target import TargetSelection, async_extract_referenc
 from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerConfig, TriggerNotTriggeredReporter
 from homeassistant.helpers.typing import ConfigType
 
-from .const import ATTR_PEOPLE, CUSTOM_ALARM_TYPE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
+from .const import ATTR_PEOPLE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
 
-ATTR_INCLUDE_AD_HOC = "include_ad_hoc"
 ATTR_STATUS = "status"
 ATTR_REASON = "reason"
 
-INCLUDE_AD_HOC = {probatio.Required(ATTR_INCLUDE_AD_HOC, default=False): cv.boolean}
 PEOPLE = {probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids}
 
 
 def _options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
     return probatio.Schema(
         {
-            probatio.Optional(CONF_TARGET): cv.TARGET_FIELDS,
-            probatio.Required(CONF_OPTIONS, default=dict): {**INCLUDE_AD_HOC, **options},
+            # Required like the targets of HA's own triggers; a label or area selects several types
+            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
+            probatio.Required(CONF_OPTIONS, default=dict): options,
         }
     )
 
 
 class AlarmTrigger(Trigger):
-    """Fires on one of Avertly's events for the chosen alarm types; the event's data become trigger variables."""
+    """Fires on one of Avertly's events for the targeted alarm types; the event's data become trigger variables."""
 
     _event: ClassVar[str]
     _schema: ClassVar[probatio.Schema] = _options_schema({})
@@ -43,16 +42,14 @@ class AlarmTrigger(Trigger):
 
     def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
         super().__init__(hass, config)
-        self._target = TargetSelection(config.target or {})
+        assert config.target is not None
+        self._target = TargetSelection(config.target)
         self._options: dict[str, Any] = config.options or {}
 
     def _matches_type(self, data: dict[str, Any]) -> bool:
-        entity_id = data.get("entity_id")
-        if entity_id is None:
-            # Ad-hoc alarms have no siren; test alarms never trigger automations
-            return data["alarm_type"] == CUSTOM_ALARM_TYPE and self._options[ATTR_INCLUDE_AD_HOC]
-        if not self._target.has_any_target:
-            return True
+        # Alarms without type and test alarms have no siren and are left to YAML and the bus events
+        if (entity_id := data.get("entity_id")) is None:
+            return False
         # Resolved on every event, so changed areas and labels count at once
         selected = async_extract_referenced_entity_ids(self._hass, self._target)
         return entity_id in selected.referenced | selected.indirectly_referenced

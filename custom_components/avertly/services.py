@@ -119,7 +119,7 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
 
 
 async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict) -> str:
-    """Trigger an alarm type with overrides, or an ad-hoc alarm; returns the alarm ID."""
+    """Trigger an alarm type with overrides, or an alarm without alarm type; returns the alarm ID."""
     alarms = entry.runtime_data.alarms
     recipients = _recipients(data)
     if (types := _targeted_types(hass, entry, data)) is not None:

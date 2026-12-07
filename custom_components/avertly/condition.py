@@ -9,29 +9,25 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.condition import Condition, ConditionCheckParams, ConditionConfig
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.target import TargetSelection
 from homeassistant.helpers.typing import ConfigType
 
 from .alarm_types import alarm_types_of_target
 from .alarms import SIGNAL_ALARMS_CHANGED, Alarm, person_of_user
-from .const import ATTR_PEOPLE, CUSTOM_ALARM_TYPE, Status
+from .const import ATTR_PEOPLE, Status
 from .runtime import loaded_entry
-from .trigger import ATTR_INCLUDE_AD_HOC
-
-INCLUDE_AD_HOC = {probatio.Required(ATTR_INCLUDE_AD_HOC, default=False): cv.boolean}
 
 
 def _options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
     return probatio.Schema(
         {
-            probatio.Optional(CONF_TARGET): cv.TARGET_FIELDS,
-            probatio.Required(CONF_OPTIONS, default=dict): {**INCLUDE_AD_HOC, **options},
+            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
+            probatio.Required(CONF_OPTIONS, default=dict): options,
         }
     )
 
 
 class AlarmCondition(Condition):
-    """True while an active alarm of the chosen alarm types matches; no target means every type."""
+    """True while an active alarm of the targeted alarm types matches."""
 
     _schema: ClassVar[probatio.Schema] = _options_schema({})
 
@@ -42,7 +38,8 @@ class AlarmCondition(Condition):
 
     def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
         super().__init__(hass, config)
-        self._target: dict[str, Any] = config.target or {}
+        assert config.target is not None
+        self._target: dict[str, Any] = config.target
         self._options: dict[str, Any] = config.options or {}
 
     def _matches(self, alarm: Alarm) -> bool:
@@ -53,22 +50,8 @@ class AlarmCondition(Condition):
         if (entry := loaded_entry(self._hass)) is None:
             return False
         # Resolved on every check, so changed areas and labels count at once
-        type_ids = (
-            {t.alarm_type_id for t in alarm_types_of_target(self._hass, entry, self._target)}
-            if TargetSelection(self._target).has_any_target
-            else None
-        )
-
-        def selected(alarm: Alarm) -> bool:
-            alarm_type = alarm.content.alarm_type
-            if alarm_type == CUSTOM_ALARM_TYPE:
-                return self._options[ATTR_INCLUDE_AD_HOC]
-            if type_ids is None:
-                # Every alarm type, but never test alarms
-                return entry.subentries.get(alarm_type) is not None
-            return alarm_type in type_ids
-
-        return any(selected(a) and self._matches(a) for a in entry.runtime_data.alarms.active)
+        type_ids = {t.alarm_type_id for t in alarm_types_of_target(self._hass, entry, self._target)}
+        return any(a.content.alarm_type in type_ids and self._matches(a) for a in entry.runtime_data.alarms.active)
 
     @property
     @override

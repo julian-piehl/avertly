@@ -114,11 +114,11 @@
   "services": {
     "trigger": {
       "name": "Alarm auslösen",
-      "description": "Sendet einen Alarm: einen Alarmtyp als Ziel mit optionalen Änderungen oder ohne Ziel einen freien Alarm mit eigenem Titel und eigener Stufe.",
+      "description": "Sendet einen Alarm: einen Alarmtyp als Ziel mit optionalen Änderungen oder ohne Ziel einen Alarm ohne Alarmtyp mit eigenem Titel und eigener Stufe.",
       "fields": {
         "title": {
           "name": "Titel",
-          "description": "Groß auf dem Alarmbildschirm angezeigt; für freie Alarme erforderlich."
+          "description": "Groß auf dem Alarmbildschirm angezeigt; für Alarme ohne Alarmtyp erforderlich."
         },
         "text": {
           "name": "Text",
@@ -126,7 +126,7 @@
         },
         "level": {
           "name": "Stufe",
-          "description": "Nur für freie Alarme. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
+          "description": "Nur für Alarme ohne Alarmtyp. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
         },
         "all_people": {
           "name": "Alle Personen",
@@ -174,7 +174,7 @@
       "message": "Der Alarm erreicht kein gekoppeltes Handy."
     },
     "level_with_alarm_type": {
-      "message": "Die Stufe eines Alarmtyps lässt sich nicht ändern; löse stattdessen einen freien Alarm aus."
+      "message": "Die Stufe eines Alarmtyps lässt sich nicht ändern; löse stattdessen einen Alarm ohne Alarmtyp aus."
     },
     "title_required": {
       "message": "Ein Alarm ohne Alarmtyp braucht einen Titel."
@@ -204,22 +204,12 @@
   "triggers": {
     "alarm_triggered": {
       "name": "Alarm ausgelöst",
-      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen gesendet wird. Ohne Alarmtypen zählt jeder Typ.",
-      "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        }
-      }
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen gesendet wird."
     },
     "alarm_acknowledged": {
       "name": "Alarm bestätigt",
       "description": "Löst aus, wenn jemand einen Alarm der gewählten Alarmtypen auf dem Handy bestätigt.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        },
         "people": {
           "name": "Personen",
           "description": "Nur für diese Personen; leer bedeutet alle."
@@ -230,10 +220,6 @@
       "name": "Alarmstatus geändert",
       "description": "Löst aus, wenn ein Handy meldet, dass ein Alarm der gewählten Alarmtypen zugestellt oder angezeigt wurde.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        },
         "people": {
           "name": "Personen",
           "description": "Nur für diese Personen; leer bedeutet alle."
@@ -248,10 +234,6 @@
       "name": "Alarm beendet",
       "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen endet.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        },
         "reason": {
           "name": "Grund",
           "description": "Wie der Alarm beendet wurde."
@@ -262,22 +244,12 @@
   "conditions": {
     "alarm_active": {
       "name": "Alarm aktiv",
-      "description": "Erfüllt, solange ein Alarm der gewählten Alarmtypen aktiv ist. Ohne Alarmtypen zählt jeder Typ.",
-      "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        }
-      }
+      "description": "Erfüllt, solange ein Alarm der gewählten Alarmtypen aktiv ist."
     },
     "alarm_acknowledged": {
       "name": "Alarm bestätigt",
       "description": "Erfüllt, solange ein aktiver Alarm der gewählten Alarmtypen bestätigt wurde, von irgendwem oder von den gewählten Personen.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Freie Alarme einbeziehen",
-          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
-        },
         "people": {
           "name": "Personen",
           "description": "Nur Bestätigungen dieser Personen; leer bedeutet irgendwer."

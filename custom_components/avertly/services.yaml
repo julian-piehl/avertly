@@ -71,6 +71,5 @@ end:
       selector:
         text:
     all_alarms:
-      default: false
       selector:
         boolean:

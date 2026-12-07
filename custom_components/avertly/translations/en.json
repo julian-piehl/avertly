@@ -114,11 +114,11 @@
   "services": {
     "trigger": {
       "name": "Trigger alarm",
-      "description": "Sends an alarm: an alarm type as target with optional changes, or without target an ad-hoc alarm with its own title and level.",
+      "description": "Sends an alarm: an alarm type as target with optional changes, or without target an alarm without alarm type, with its own title and level.",
       "fields": {
         "title": {
           "name": "Title",
-          "description": "Shown large on the alarm screen; required for ad-hoc alarms."
+          "description": "Shown large on the alarm screen; required for alarms without alarm type."
         },
         "text": {
           "name": "Text",
@@ -126,7 +126,7 @@
         },
         "level": {
           "name": "Level",
-          "description": "Only for ad-hoc alarms. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
+          "description": "Only for alarms without alarm type. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
         },
         "all_people": {
           "name": "All people",
@@ -174,7 +174,7 @@
       "message": "The alarm reaches no paired phone."
     },
     "level_with_alarm_type": {
-      "message": "The level of an alarm type cannot be changed; trigger an ad-hoc alarm instead."
+      "message": "The level of an alarm type cannot be changed; trigger an alarm without alarm type instead."
     },
     "title_required": {
       "message": "An alarm without an alarm type needs a title."
@@ -204,22 +204,12 @@
   "triggers": {
     "alarm_triggered": {
       "name": "Alarm triggered",
-      "description": "Triggers when an alarm of the chosen alarm types is sent. Without alarm types, every type counts.",
-      "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        }
-      }
+      "description": "Triggers when an alarm of the chosen alarm types is sent."
     },
     "alarm_acknowledged": {
       "name": "Alarm acknowledged",
       "description": "Triggers when someone acknowledges an alarm of the chosen alarm types on their phone.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        },
         "people": {
           "name": "People",
           "description": "Only for these people; empty means everyone."
@@ -230,10 +220,6 @@
       "name": "Alarm status changed",
       "description": "Triggers when a phone reports that an alarm of the chosen alarm types was delivered or displayed.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        },
         "people": {
           "name": "People",
           "description": "Only for these people; empty means everyone."
@@ -248,10 +234,6 @@
       "name": "Alarm ended",
       "description": "Triggers when an alarm of the chosen alarm types ends.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        },
         "reason": {
           "name": "Reason",
           "description": "How the alarm ended."
@@ -262,22 +244,12 @@
   "conditions": {
     "alarm_active": {
       "name": "Alarm active",
-      "description": "True while an alarm of the chosen alarm types is active. Without alarm types, every type counts.",
-      "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        }
-      }
+      "description": "True while an alarm of the chosen alarm types is active."
     },
     "alarm_acknowledged": {
       "name": "Alarm acknowledged",
       "description": "True while an active alarm of the chosen alarm types has been acknowledged, by anyone or by the chosen people.",
       "fields": {
-        "include_ad_hoc": {
-          "name": "Include ad-hoc alarms",
-          "description": "Also alarms sent with avertly.trigger without an alarm type."
-        },
         "people": {
           "name": "People",
           "description": "Only acknowledgements of these people; empty means anyone."

@@ -26,13 +26,13 @@ async def test_alarm_active(hass: HomeAssistant, avertly_entry: MockConfigEntry)
     await add_alarm_type(hass, avertly_entry, name="Fire")
     await add_alarm_type(hass, avertly_entry, name="Doorbell")
     fire = {"condition": "avertly.alarm_active", "target": {"entity_id": "siren.fire"}}
-    any_type = {"condition": "avertly.alarm_active"}
-    ad_hoc = {"condition": "avertly.alarm_active", "options": {"include_ad_hoc": True}}
+    both = {"condition": "avertly.alarm_active", "target": {"entity_id": ["siren.fire", "siren.doorbell"]}}
 
-    await trigger(hass, title="Ad hoc")
-    assert (await check(hass, fire), await check(hass, any_type), await check(hass, ad_hoc)) == (False, False, True)
+    # Alarms without type never count
+    await trigger(hass, title="Without type")
+    assert (await check(hass, fire), await check(hass, both)) == (False, False)
     await trigger(hass, entity_id="siren.doorbell")
-    assert (await check(hass, fire), await check(hass, any_type)) == (False, True)
+    assert (await check(hass, fire), await check(hass, both)) == (False, True)
     await trigger(hass, entity_id="siren.fire")
     assert await check(hass, fire)
 
