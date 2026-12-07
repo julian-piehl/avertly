@@ -58,9 +58,10 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 4 – Alarm types and alarms
 
-- [ ] **Integration:** alarm types as subentries with level, texts and recipients (people and installations); siren entity per type; `avertly.trigger` with recipients; alarm endpoints (sync, details, status, end); active alarms survive restarts
-- [ ] **App:** alarm screen with all three levels and details; status reports (delivered, displayed, acknowledged); end for everyone; sync of active alarms
-- [ ] Maximum ring time per alarm level, e.g. 5 minutes: whoever doesn't hear it by then won't later; until then an alarm rings until stopped or `auto_end_after`
+- [ ] **Spec:** alarm details per installation (`installation_id`), type name, who acknowledged and who ended
+- [ ] **Integration:** alarm types as subentries (level, texts, recipients incl. "all people", auto-end, may the app end it), one service device with a siren each; `avertly.trigger` with alarm type and overrides or ad hoc; recipients resolved to paired installations; alarm storage with cleanup (7 days, at most 100) that survives restarts; alarm endpoints (sync, details, status, end); events `avertly_alarm_triggered`, `_status` and `_ended`; siren attributes
+- [ ] **App:** levels `emergency`, `alert` and `info`; alarm screen with details, acknowledge and end for everyone; several alarms at once without confusion; status reports and ending through WorkManager; sync of active alarms
+- [ ] Maximum ring time per level (`emergency` 5 minutes, `alert` 1 minute); until then an alarm rings until stopped or `auto_end_after`
 
 **Done when** alarm types triggered through siren and action ring the right phones, and acknowledging and ending show up in HA.
 

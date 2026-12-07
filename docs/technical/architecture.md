@@ -54,6 +54,9 @@ Sound and vibration:
 - Auto-ending without reaction is configurable per alarm type.
 - Different sounds per alarm type are planned, not required for version 1.
 - The alarm screen must protect against accidental touches in a pocket.
+- **Maximum ring time:** `emergency` rings for at most 5 minutes, `alert` for 1 minute; whoever does not hear it by then will not later. The alarm then stays on screen and in its notification, silent, until acknowledged or ended. Fixed in the app for now, per alarm type later.
+- **Several alarms:** every active alarm is kept, with its own notification. Only one sound plays, and a new alarm never restarts it. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice and "Alarm 1 of 2" in the header; a lower one only shows as "+1 more". "Acknowledge" applies to the shown alarm, "Acknowledge all" appears with more than one; the next alarm then rings only if its maximum ring time is not used up.
+- **Status reports and ending** from the phone must not get lost: they are queued with WorkManager and retried once the network is back, also after the app process was killed or the phone restarted. On app start and for a delayed alarm the app syncs the active alarms from the API.
 
 ## Reliability
 
