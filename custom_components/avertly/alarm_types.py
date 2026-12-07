@@ -1,0 +1,88 @@
+"""Alarm types: templates stored as config subentries, see docs/technical/integration.md#alarm-types."""
+
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+
+from .alarms import AlarmManager, Recipients
+from .const import (
+    ATTR_ALL_PEOPLE,
+    ATTR_AUTO_END_AFTER,
+    ATTR_CAN_END,
+    ATTR_LEVEL,
+    ATTR_PEOPLE,
+    ATTR_PHONES,
+    ATTR_TEXT,
+    ATTR_TITLE,
+    SUBENTRY_ALARM_TYPE,
+    Level,
+)
+from .messages import AlarmContent, new_id
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AlarmType:
+    alarm_type_id: str
+    name: str
+    level: Level
+    title: str
+    text: str | None
+    recipients: Recipients
+    auto_end_after: int | None
+    can_end: bool
+
+    @classmethod
+    def from_subentry(cls, subentry: ConfigSubentry) -> AlarmType:
+        data: dict[str, Any] = dict(subentry.data)
+        return cls(
+            alarm_type_id=subentry.subentry_id,
+            name=subentry.title,
+            level=Level(data[ATTR_LEVEL]),
+            title=data.get(ATTR_TITLE) or subentry.title,
+            text=data.get(ATTR_TEXT),
+            recipients=Recipients(
+                all_people=data[ATTR_ALL_PEOPLE],
+                people=tuple(data.get(ATTR_PEOPLE, ())),
+                phones=tuple(data.get(ATTR_PHONES, ())),
+            ),
+            auto_end_after=data.get(ATTR_AUTO_END_AFTER),
+            can_end=data[ATTR_CAN_END],
+        )
+
+
+def alarm_types(entry: ConfigEntry) -> list[AlarmType]:
+    return [AlarmType.from_subentry(s) for s in entry.get_subentries_of_type(SUBENTRY_ALARM_TYPE)]
+
+
+def alarm_type(entry: ConfigEntry, alarm_type_id: str) -> AlarmType | None:
+    subentry = entry.subentries.get(alarm_type_id)
+    if subentry is None or subentry.subentry_type != SUBENTRY_ALARM_TYPE:
+        return None
+    return AlarmType.from_subentry(subentry)
+
+
+async def async_trigger_type(
+    alarms: AlarmManager,
+    alarm_type: AlarmType,
+    *,
+    title: str | None = None,
+    text: str | None = None,
+    recipients: Recipients | None = None,
+    auto_end_after: int | None = None,
+) -> str:
+    """Trigger the type as configured; level and whether the app may end it cannot be overridden."""
+    started = int(time.time())
+    content = AlarmContent(
+        alarm_id=new_id(),
+        alarm_type=alarm_type.alarm_type_id,
+        level=alarm_type.level,
+        title=title or alarm_type.title,
+        text=text if text is not None else alarm_type.text,
+        started=started,
+        auto_end_after=auto_end_after if auto_end_after is not None else alarm_type.auto_end_after,
+    )
+    targets = alarms.resolve(recipients if recipients is not None else alarm_type.recipients)
+    alarm = await alarms.async_trigger(content, targets, alarm_type_name=alarm_type.name, can_end=alarm_type.can_end)
+    return alarm.alarm_id

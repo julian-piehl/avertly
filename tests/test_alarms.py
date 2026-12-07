@@ -1,0 +1,151 @@
+"""Alarms: recipients, storage across restarts, auto end and cleanup."""
+
+import time
+from datetime import timedelta
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.auth.models import User
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr
+from homeassistant.util import slugify
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+    async_mock_service,
+)
+
+from custom_components.avertly.alarms import AlarmManager, Recipients
+from custom_components.avertly.const import (
+    ALARM_RETENTION,
+    DOMAIN,
+    EVENT_ENDED,
+    MAX_STORED_ALARMS,
+    TEST_ALARM_TYPE,
+    EndReason,
+    Level,
+)
+from custom_components.avertly.installations import Installation, InstallationManager
+from custom_components.avertly.messages import AlarmContent, new_id
+
+from .conftest import add_companion_device, received
+
+
+async def pair(hass: HomeAssistant, manager: InstallationManager, user: User, name: str) -> Installation:
+    """Another user's phone, registered and paired like the app does it."""
+    add_companion_device(hass, user, name, f"{name}-id")
+    calls = async_mock_service(hass, "notify", slugify(f"mobile_app_{name}"))
+    installation = manager.async_register(user.id, name, "1.0.0", name, "16", 36)
+    await manager.async_request_pairing(user.id, installation.installation_id)
+    manager.async_confirm_pairing(
+        user.id, installation.installation_id, received(calls[0], installation.key)["data"]["code"]
+    )
+    await hass.async_block_till_done()
+    return installation
+
+
+@pytest.fixture
+def alarms(avertly_entry: MockConfigEntry) -> AlarmManager:
+    return avertly_entry.runtime_data.alarms
+
+
+def content(**changes) -> AlarmContent:
+    return AlarmContent(
+        alarm_id=new_id(),
+        alarm_type=TEST_ALARM_TYPE,
+        level=Level.EMERGENCY,
+        title="Fire",
+        started=int(time.time()),
+        **changes,
+    )
+
+
+async def test_recipients(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+    hass_read_only_user: User,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """People stand for their paired phones; phones add to them; nobody twice, unpaired never."""
+    other = await pair(hass, manager, hass_read_only_user, "Tablet")
+    manager.async_register(hass_admin_user.id, "Unpaired", "1.0.0", "x", "16", 36)
+    hass.states.async_set("person.admin", "home", {"user_id": hass_admin_user.id})
+    other_device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, other.installation_id), manager.entry.entry_id
+    )
+
+    def ids(recipients: Recipients) -> set[str]:
+        return {i.installation_id for i in alarms.resolve(recipients)}
+
+    assert ids(Recipients(all_people=True)) == {installation.installation_id, other.installation_id}
+    assert ids(Recipients(people=("person.admin",))) == {installation.installation_id}
+    assert ids(Recipients(people=("person.admin",), phones=(other_device.id,))) == {
+        installation.installation_id,
+        other.installation_id,
+    }
+    assert ids(Recipients(people=("person.unknown",))) == set()
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_alarms_survive_a_restart(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation, freezer: FrozenDateTimeFactory
+) -> None:
+    """Active alarms and their auto end come back after a reload."""
+    alarm = await avertly_entry.runtime_data.alarms.async_trigger(
+        content(auto_end_after=60), [installation], alarm_type_name=None, can_end=True
+    )
+    assert await hass.config_entries.async_reload(avertly_entry.entry_id)
+    await hass.async_block_till_done()
+    restored = avertly_entry.runtime_data.alarms.get(alarm.alarm_id)
+    assert restored.active
+    assert restored.to_store() == alarm.to_store()
+
+    ended = async_capture_events(hass, EVENT_ENDED)
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert (ended[0].data["alarm_id"], ended[0].data["reason"]) == (alarm.alarm_id, "auto_end")
+    assert not restored.active
+
+
+async def test_cleanup(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    installation: Installation,
+    notify_calls: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Ended alarms go after the retention time or beyond the limit; active ones stay."""
+    old = await alarms.async_trigger(content(), [installation], alarm_type_name=None, can_end=True)
+    await alarms.async_end(old, EndReason.ACTION)
+    active = await alarms.async_trigger(content(), [installation], alarm_type_name=None, can_end=True)
+    freezer.tick(timedelta(seconds=ALARM_RETENTION + 1))
+    alarms.async_cleanup()
+    assert alarms.get(old.alarm_id) is None
+    assert alarms.get(active.alarm_id) is not None
+
+    for _ in range(MAX_STORED_ALARMS + 5):
+        alarm = await alarms.async_trigger(content(), [installation], alarm_type_name=None, can_end=True)
+        await alarms.async_end(alarm, EndReason.ACTION)
+    assert len(alarms.for_installation(installation.user_id, installation.installation_id)) == MAX_STORED_ALARMS
+    assert alarms.get(active.alarm_id) is not None
+
+
+async def test_unreachable_phone_does_not_stop_the_alarm(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_read_only_user: User,
+    notify_calls: list[ServiceCall],
+) -> None:
+    """Phones that cannot be reached are left out; the others ring."""
+    other = await pair(hass, manager, hass_read_only_user, "Tablet")
+    hass.services.async_remove("notify", "mobile_app_tablet")
+    alarm = await alarms.async_trigger(content(), [installation, other], alarm_type_name=None, can_end=True)
+    assert list(alarm.progress) == [installation.installation_id]
+    assert len(notify_calls) == 1

@@ -10,6 +10,71 @@
       "single_instance_allowed": "Avertly is already set up."
     }
   },
+  "config_subentries": {
+    "alarm_type": {
+      "entry_type": "Alarm type",
+      "initiate_flow": {
+        "user": "Add alarm type",
+        "reconfigure": "Change alarm type"
+      },
+      "step": {
+        "user": {
+          "title": "Add alarm type",
+          "description": "A template for a recurring alarm such as fire, burglary or the doorbell. It gets a siren: turning it on triggers the alarm, turning it off ends it for everyone.",
+          "data": {
+            "name": "Name",
+            "level": "Level",
+            "title": "Title",
+            "text": "Text",
+            "all_people": "All people",
+            "people": "People",
+            "phones": "Phones",
+            "auto_end_after": "Auto end after",
+            "can_end": "May be ended from the app"
+          },
+          "data_description": {
+            "name": "Shown in Home Assistant and on the alarm screen, e.g. Fire.",
+            "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
+            "title": "Shown large on the alarm screen; the name if empty.",
+            "text": "Details below the title.",
+            "all_people": "Every paired phone, also those added later.",
+            "people": "Every paired phone of these people.",
+            "phones": "Individual phones, in addition to the people.",
+            "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+            "can_end": "Anyone who receives the alarm may end it for everyone."
+          }
+        },
+        "reconfigure": {
+          "title": "Change alarm type",
+          "data": {
+            "name": "Name",
+            "level": "Level",
+            "title": "Title",
+            "text": "Text",
+            "all_people": "All people",
+            "people": "People",
+            "phones": "Phones",
+            "auto_end_after": "Auto end after",
+            "can_end": "May be ended from the app"
+          },
+          "data_description": {
+            "name": "Shown in Home Assistant and on the alarm screen, e.g. Fire.",
+            "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
+            "title": "Shown large on the alarm screen; the name if empty.",
+            "text": "Details below the title.",
+            "all_people": "Every paired phone, also those added later.",
+            "people": "Every paired phone of these people.",
+            "phones": "Individual phones, in addition to the people.",
+            "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+            "can_end": "Anyone who receives the alarm may end it for everyone."
+          }
+        }
+      },
+      "error": {
+        "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone."
+      }
+    }
+  },
   "entity": {
     "button": {
       "test_alarm": {
@@ -29,11 +94,15 @@
   "services": {
     "trigger": {
       "name": "Trigger alarm",
-      "description": "Sends an alarm to all paired phones.",
+      "description": "Sends an alarm: an alarm type with optional changes, or an ad-hoc alarm with its own title and level.",
       "fields": {
+        "alarm_type": {
+          "name": "Alarm type",
+          "description": "Its siren; title, text, recipients and auto end default to the type's settings. The level of a type cannot be changed."
+        },
         "title": {
           "name": "Title",
-          "description": "Shown large on the alarm screen."
+          "description": "Shown large on the alarm screen; required without an alarm type."
         },
         "text": {
           "name": "Text",
@@ -41,11 +110,23 @@
         },
         "level": {
           "name": "Level",
-          "description": "Emergency rings through silent mode; info is a normal notification."
+          "description": "Only without an alarm type. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
+        },
+        "all_people": {
+          "name": "All people",
+          "description": "Every paired phone."
+        },
+        "people": {
+          "name": "People",
+          "description": "Every paired phone of these people."
+        },
+        "phones": {
+          "name": "Phones",
+          "description": "Individual phones."
         },
         "auto_end_after": {
           "name": "Auto end after",
-          "description": "Ends the alarm on the phone if nobody reacts."
+          "description": "Ends the alarm for everyone if nobody ends it."
         }
       }
     },
@@ -61,8 +142,23 @@
     }
   },
   "exceptions": {
-    "no_targets": {
-      "message": "No phone is paired with Avertly."
+    "no_recipients": {
+      "message": "The alarm reaches no paired phone."
+    },
+    "unknown_alarm_type": {
+      "message": "{entity} is not an Avertly alarm type."
+    },
+    "level_with_alarm_type": {
+      "message": "The level of an alarm type cannot be changed; trigger an ad-hoc alarm instead."
+    },
+    "title_required": {
+      "message": "An alarm without an alarm type needs a title."
+    },
+    "unknown_alarm": {
+      "message": "Unknown alarm."
+    },
+    "not_loaded": {
+      "message": "Avertly is not set up."
     },
     "target_unavailable": {
       "message": "The Companion app of {device} cannot be reached through a notify action."

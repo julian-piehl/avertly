@@ -26,9 +26,24 @@ ATTR_LEVEL = "level"
 ATTR_TEXT = "text"
 ATTR_TITLE = "title"
 
-# Alarm type until subentries arrive in phase 4
-PROTOTYPE_ALARM_TYPE = "prototype"
+ATTR_ALARM_TYPE = "alarm_type"
+ATTR_ALL_PEOPLE = "all_people"
+ATTR_PEOPLE = "people"
+ATTR_PHONES = "phones"
+ATTR_CAN_END = "can_end"
+
+# Alarm types are config subentries; alarms without one carry these instead of a subentry ID
+SUBENTRY_ALARM_TYPE = "alarm_type"
+CUSTOM_ALARM_TYPE = "custom"
 TEST_ALARM_TYPE = "test"
+
+# Stored alarms, see docs/technical/integration.md#alarms
+ALARM_RETENTION = 7 * 24 * 60 * 60
+MAX_STORED_ALARMS = 100
+
+EVENT_TRIGGERED = f"{DOMAIN}_alarm_triggered"
+EVENT_STATUS = f"{DOMAIN}_alarm_status"
+EVENT_ENDED = f"{DOMAIN}_alarm_ended"
 
 # Limits, see docs/technical/protocol.md: pushes count against the Companion relay's daily quota
 MAX_UNPAIRED = 3
@@ -47,7 +62,20 @@ class Level(StrEnum):
     INFO = "info"
 
 
-PROTOTYPE_LEVELS = [Level.EMERGENCY, Level.INFO]
+class Status(StrEnum):
+    """Progress an installation reports for an alarm, in this order."""
+
+    DELIVERED = "delivered"
+    DISPLAYED = "displayed"
+    ACKNOWLEDGED = "acknowledged"
+
+
+class EndReason(StrEnum):
+    APP = "app"
+    ACTION = "action"
+    SIREN = "siren"
+    AUTO_END = "auto_end"
+
 
 # Person entities link a user and carry its profile picture; read through states only
 PERSON_DOMAIN = "person"

@@ -59,7 +59,7 @@ async def test_deleting_the_device_removes_the_installation(
         }
     )
     assert (await client.receive_json())["success"]
-    assert avertly_entry.runtime_data.installations == []
+    assert avertly_entry.runtime_data.installations.installations == []
     assert device_registry.async_get(device.id) is None
     assert entity_registry.async_get(BUTTON) is None
 
@@ -69,7 +69,7 @@ async def test_installations_survive_a_restart(
 ) -> None:
     assert await hass.config_entries.async_reload(avertly_entry.entry_id)
     await hass.async_block_till_done()
-    (restored,) = avertly_entry.runtime_data.installations
+    (restored,) = avertly_entry.runtime_data.installations.installations
     assert restored == installation
 
 

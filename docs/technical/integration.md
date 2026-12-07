@@ -47,6 +47,7 @@ Optional templates for recurring situations; ad-hoc alarms through `avertly.trig
 
 - **Storage:** `.storage/avertly.alarms` keeps every alarm with its content, recipients, per installation the times it was delivered, displayed and acknowledged, and when and by whom it ended. Active alarms and auto-end timers survive restarts.
 - **Cleanup:** ended alarms are removed after 7 days, at most 100 are kept; it runs at startup and daily. Long-term numbers come from sensors with statistics (phase 5), not from stored alarms.
+- **Sending:** a phone that cannot be reached is left out and logged; the alarm fails only if it reaches none. Ending is sent to every phone that received the alarm, also on a best-effort basis: a phone that misses it stops at its maximum ring time.
 - **Ending:** by the app ("end for everyone"), `avertly.end`, the siren or auto-end; every phone that received the alarm gets `ended`.
 - **API access:** an installation sees, reports and ends only alarms addressed to it; ending also needs the alarm type to allow it.
 

@@ -1,7 +1,12 @@
 trigger:
   fields:
+    alarm_type:
+      selector:
+        entity:
+          filter:
+            integration: avertly
+            domain: siren
     title:
-      required: true
       example: Fire alarm
       selector:
         text:
@@ -11,13 +16,31 @@ trigger:
         text:
           multiline: true
     level:
-      default: emergency
       selector:
         select:
           translation_key: level
           options:
             - emergency
+            - alert
             - info
+    all_people:
+      selector:
+        boolean:
+    people:
+      selector:
+        entity:
+          filter:
+            domain: person
+          multiple: true
+    phones:
+      selector:
+        device:
+          filter:
+            integration: avertly
+          entity:
+            integration: avertly
+            domain: button
+          multiple: true
     auto_end_after:
       selector:
         number:

@@ -1,0 +1,74 @@
+"""A siren per alarm type: on triggers the type, off ends its alarms, the state shows an active alarm."""
+
+from typing import Any
+
+from homeassistant.components.siren import ATTR_DURATION, SirenEntity, SirenEntityFeature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .alarm_types import AlarmType, alarm_types, async_trigger_type
+from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager
+from .const import DOMAIN, EndReason
+from .runtime import AvertlyConfigEntry
+
+MANUFACTURER = "Avertly"
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    for alarm_type in alarm_types(entry):
+        async_add_entities(
+            [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type)], config_subentry_id=alarm_type.alarm_type_id
+        )
+
+
+class AlarmTypeSiren(SirenEntity):
+    """The alarm type's switch: on while one of its alarms is active."""
+
+    _attr_has_entity_name = True
+    _attr_name = None
+    _attr_supported_features = SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF | SirenEntityFeature.DURATION
+
+    def __init__(self, alarms: AlarmManager, alarm_type: AlarmType) -> None:
+        self._alarms = alarms
+        self._type = alarm_type
+        self._attr_unique_id = f"{alarm_type.alarm_type_id}_siren"
+        # A service device, clearly apart from the phones, which carry the real phone's details
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, alarm_type.alarm_type_id)},
+            name=alarm_type.name,
+            manufacturer=MANUFACTURER,
+            model="Alarm type",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self.async_write_ha_state))
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._alarms.active_of_type(self._type.alarm_type_id))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The newest active alarm of the type."""
+        active = sorted(self._alarms.active_of_type(self._type.alarm_type_id), key=lambda a: a.content.started)
+        if not active:
+            return None
+        alarm = active[-1]
+        return {
+            "alarm_id": alarm.alarm_id,
+            "started": alarm.content.started,
+            "acknowledged_by": self._alarms.acknowledged_by(alarm),
+        }
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        duration = kwargs.get(ATTR_DURATION)
+        await async_trigger_type(self._alarms, self._type, auto_end_after=int(duration) if duration else None)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        for alarm in self._alarms.active_of_type(self._type.alarm_type_id):
+            await self._alarms.async_end(alarm, EndReason.SIREN)

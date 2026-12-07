@@ -1,0 +1,336 @@
+"""Alarms: recipients, storage, progress and ending, see docs/technical/integration.md#alarms."""
+
+import asyncio
+import logging
+import time
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from http import HTTPStatus
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.storage import Store
+
+from .const import (
+    ALARM_RETENTION,
+    DOMAIN,
+    EVENT_ENDED,
+    EVENT_STATUS,
+    EVENT_TRIGGERED,
+    MAX_STORED_ALARMS,
+    PERSON_DOMAIN,
+    PERSON_USER_ID,
+    EndReason,
+    Level,
+    Status,
+)
+from .installations import ApiError, Installation, InstallationManager
+from .messages import AlarmContent, alarm_message, ended_message
+
+_LOGGER = logging.getLogger(__name__)
+
+STORAGE_VERSION = 1
+STORAGE_KEY = f"{DOMAIN}.alarms"
+SAVE_DELAY = 1
+
+# Fired whenever an alarm starts, changes or ends; sirens follow it
+SIGNAL_ALARMS_CHANGED = f"{DOMAIN}_alarms_changed"
+
+
+@dataclass(frozen=True, slots=True)
+class Recipients:
+    """Who an alarm goes to: everyone, people (person entity IDs) and phones (Avertly device IDs)."""
+
+    all_people: bool = False
+    people: tuple[str, ...] = ()
+    phones: tuple[str, ...] = ()
+
+
+@dataclass(slots=True, kw_only=True)
+class Alarm:
+    """A sent alarm and how far each recipient got."""
+
+    content: AlarmContent
+    alarm_type_name: str | None
+    can_end: bool
+    # Installation ID → status → Unix seconds it was first reported
+    progress: dict[str, dict[Status, int]]
+    ended: int | None = None
+    end_reason: EndReason | None = None
+    ended_by: str | None = None
+    # Auto-end timer while active; not stored
+    timer: CALLBACK_TYPE | None = field(default=None, repr=False)
+
+    @property
+    def alarm_id(self) -> str:
+        return self.content.alarm_id
+
+    @property
+    def active(self) -> bool:
+        return self.ended is None
+
+    def to_store(self) -> dict[str, Any]:
+        return {
+            "content": self.content.as_dict(),
+            "alarm_type_name": self.alarm_type_name,
+            "can_end": self.can_end,
+            "progress": {i: {s.value: ts for s, ts in p.items()} for i, p in self.progress.items()},
+            "ended": self.ended,
+            "end_reason": self.end_reason,
+            "ended_by": self.ended_by,
+        }
+
+    @classmethod
+    def from_store(cls, data: dict[str, Any]) -> Alarm:
+        content = dict(data["content"])
+        content["level"] = Level(content["level"])
+        return cls(
+            content=AlarmContent(**content),
+            alarm_type_name=data["alarm_type_name"],
+            can_end=data["can_end"],
+            progress={i: {Status(s): ts for s, ts in p.items()} for i, p in data["progress"].items()},
+            ended=data["ended"],
+            end_reason=EndReason(data["end_reason"]) if data["end_reason"] else None,
+            ended_by=data["ended_by"],
+        )
+
+
+def person_of_user(hass: HomeAssistant, user_id: str) -> tuple[str, str] | None:
+    """Entity ID and name of the person linked to the user."""
+    for state in hass.states.async_all(PERSON_DOMAIN):
+        if state.attributes.get(PERSON_USER_ID) == user_id:
+            return state.entity_id, state.name
+    return None
+
+
+class AlarmManager:
+    """Sends alarms to their recipients and keeps them until they are cleaned up."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, installations: InstallationManager) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.installations = installations
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
+        self._alarms: dict[str, Alarm] = {}
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load() or {}
+        self._alarms = {a.alarm_id: a for a in map(Alarm.from_store, data.get("alarms", []))}
+        self.async_cleanup()
+        for alarm in self.active:
+            self._async_schedule_auto_end(alarm)
+
+    def _data(self) -> dict[str, Any]:
+        return {"alarms": [a.to_store() for a in self._alarms.values()]}
+
+    @callback
+    def _async_changed(self) -> None:
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+        async_dispatcher_send(self.hass, SIGNAL_ALARMS_CHANGED)
+
+    async def async_unload(self) -> None:
+        for alarm in self._alarms.values():
+            if alarm.timer:
+                alarm.timer()
+        await self._store.async_save(self._data())
+
+    # Queries
+
+    @property
+    def active(self) -> list[Alarm]:
+        return [a for a in self._alarms.values() if a.active]
+
+    def active_of_type(self, alarm_type: str) -> list[Alarm]:
+        return [a for a in self.active if a.content.alarm_type == alarm_type]
+
+    def get(self, alarm_id: str) -> Alarm | None:
+        return self._alarms.get(alarm_id)
+
+    def for_installation(self, user_id: str, installation_id: str, *, active_only: bool = False) -> list[Alarm]:
+        """Alarms addressed to the user's installation, newest first."""
+        self.installations.get_for_user(user_id, installation_id)
+        alarms = [a for a in self._alarms.values() if installation_id in a.progress and (a.active or not active_only)]
+        return sorted(alarms, key=lambda a: a.content.started, reverse=True)
+
+    def get_for_installation(self, user_id: str, installation_id: str, alarm_id: str) -> Alarm:
+        """The alarm if it was sent to the user's installation; others are invisible (404)."""
+        self.installations.get_for_user(user_id, installation_id)
+        alarm = self._alarms.get(alarm_id)
+        if alarm is None or installation_id not in alarm.progress:
+            raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown alarm.")
+        return alarm
+
+    def acknowledged_by(self, alarm: Alarm) -> list[str]:
+        """Names of those who acknowledged, oldest first."""
+        acknowledged = sorted(
+            (p[Status.ACKNOWLEDGED], i) for i, p in alarm.progress.items() if Status.ACKNOWLEDGED in p
+        )
+        return [self.name_of(i) for _, i in acknowledged]
+
+    def name_of(self, installation_id: str) -> str:
+        """The person's name, or the phone's for an installation without a person."""
+        installation = self.installations.get(installation_id)
+        if installation is None:
+            return installation_id
+        if person := person_of_user(self.hass, installation.user_id):
+            return person[1]
+        return self.installations.device_name(installation)
+
+    # Recipients
+
+    def resolve(self, recipients: Recipients) -> list[Installation]:
+        """Paired installations the recipients stand for, without duplicates."""
+        paired = [i for i in self.installations.installations if i.paired]
+        if recipients.all_people:
+            return paired
+        users = {
+            state.attributes.get(PERSON_USER_ID)
+            for entity_id in recipients.people
+            if (state := self.hass.states.get(entity_id)) is not None
+        }
+        registry = dr.async_get(self.hass)
+        phones = {
+            installation_id
+            for device_id in recipients.phones
+            if (device := registry.async_get(device_id)) is not None
+            for domain, installation_id in device.identifiers
+            if domain == DOMAIN
+        }
+        return [i for i in paired if i.user_id in users or i.installation_id in phones]
+
+    # Changes
+
+    async def async_trigger(
+        self, content: AlarmContent, targets: Iterable[Installation], *, alarm_type_name: str | None, can_end: bool
+    ) -> Alarm:
+        """Send the alarm to every target; fails only if it reached none."""
+        targets = list(targets)
+        if not targets:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_recipients")
+        message = alarm_message(content, ts=content.started)
+        results = await asyncio.gather(
+            *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
+        )
+        reached = [i for i, r in zip(targets, results, strict=True) if not isinstance(r, Exception)]
+        for installation, result in zip(targets, results, strict=True):
+            if isinstance(result, Exception):
+                _LOGGER.warning("Alarm not sent to %s: %s", installation.name, result)
+        if not reached:
+            error = next(r for r in results if isinstance(r, Exception))
+            if isinstance(error, HomeAssistantError):
+                raise error
+            raise HomeAssistantError(str(error)) from error
+        alarm = Alarm(
+            content=content,
+            alarm_type_name=alarm_type_name,
+            can_end=can_end,
+            progress={i.installation_id: {} for i in reached},
+        )
+        self._alarms[alarm.alarm_id] = alarm
+        self._async_schedule_auto_end(alarm)
+        self._async_fire(EVENT_TRIGGERED, alarm, recipients=[i.installation_id for i in reached])
+        self.async_cleanup()
+        self._async_changed()
+        return alarm
+
+    @callback
+    def async_report(self, user_id: str, installation_id: str, alarm_id: str, status: Status, ts: int) -> None:
+        """Store a status the first time it is reported; an acknowledgement implies the earlier ones."""
+        alarm = self.get_for_installation(user_id, installation_id, alarm_id)
+        progress = alarm.progress[installation_id]
+        # The phone's clock may be off: keep the time between the start and now
+        ts = min(max(ts, alarm.content.started), int(time.time()))
+        reached = list(Status)[: list(Status).index(status) + 1]
+        new = [s for s in reached if s not in progress]
+        if not new:
+            return
+        for reported in new:
+            progress[reported] = ts
+            self._async_fire(EVENT_STATUS, alarm, status=reported, **self._who(installation_id))
+        self._async_changed()
+
+    async def async_end_from_app(self, user_id: str, installation_id: str, alarm_id: str) -> None:
+        alarm = self.get_for_installation(user_id, installation_id, alarm_id)
+        if not alarm.can_end:
+            raise ApiError(HTTPStatus.FORBIDDEN, "forbidden", "This alarm cannot be ended from the app.")
+        await self.async_end(alarm, EndReason.APP, installation_id=installation_id)
+
+    async def async_end(self, alarm: Alarm, reason: EndReason, *, installation_id: str | None = None) -> None:
+        """End for everyone; phones that cannot be reached stop at their maximum ring time."""
+        if not alarm.active:
+            return
+        alarm.ended = int(time.time())
+        alarm.end_reason = reason
+        who = self._who(installation_id) if installation_id else {}
+        alarm.ended_by = self.name_of(installation_id) if installation_id else None
+        if alarm.timer:
+            alarm.timer()
+            alarm.timer = None
+        self._async_fire(EVENT_ENDED, alarm, reason=reason, **who)
+        self._async_changed()
+        message = ended_message(alarm.alarm_id)
+        for installation_id_ in alarm.progress:
+            if (installation := self.installations.get(installation_id_)) is None or not installation.paired:
+                continue
+            try:
+                await self.installations.async_send(installation, message)
+            except HomeAssistantError as err:
+                _LOGGER.warning("End of alarm not sent to %s: %s", installation.name, err)
+
+    @callback
+    def async_cleanup(self) -> None:
+        """Drop ended alarms after the retention time, and the oldest ended ones beyond the limit."""
+        cutoff = time.time() - ALARM_RETENTION
+        ended = sorted((a for a in self._alarms.values() if not a.active), key=lambda a: a.ended or 0)
+        expired = [a for a in ended if (a.ended or 0) < cutoff]
+        keep = max(0, MAX_STORED_ALARMS - len(self.active))
+        excess = ended[: max(0, len(ended) - keep)]
+        for alarm in {a.alarm_id: a for a in expired + excess}.values():
+            del self._alarms[alarm.alarm_id]
+
+    @callback
+    def _async_schedule_auto_end(self, alarm: Alarm) -> None:
+        if not alarm.active or alarm.content.auto_end_after is None:
+            return
+        delay = max(0, alarm.content.started + alarm.content.auto_end_after - time.time())
+
+        @callback
+        def auto_end(_: Any) -> None:
+            alarm.timer = None
+            self.entry.async_create_background_task(
+                self.hass, self.async_end(alarm, EndReason.AUTO_END), f"{DOMAIN} auto end"
+            )
+
+        alarm.timer = async_call_later(self.hass, delay, auto_end)
+
+    def _who(self, installation_id: str) -> dict[str, Any]:
+        """Event data about the phone and person behind an installation."""
+        installation = self.installations.get(installation_id)
+        if installation is None:
+            return {"installation_id": installation_id}
+        person = person_of_user(self.hass, installation.user_id)
+        return {
+            "installation_id": installation_id,
+            "device_id": self.installations.device_id(installation),
+            "user_id": installation.user_id,
+            "person": person[0] if person else None,
+        }
+
+    @callback
+    def _async_fire(self, event: str, alarm: Alarm, **data: Any) -> None:
+        self.hass.bus.async_fire(
+            event,
+            {
+                "alarm_id": alarm.alarm_id,
+                "alarm_type": alarm.content.alarm_type,
+                "alarm_type_name": alarm.alarm_type_name,
+                "level": alarm.content.level,
+                "title": alarm.content.title,
+                **data,
+            },
+        )

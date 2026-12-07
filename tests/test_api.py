@@ -10,11 +10,13 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant_custom_component.common import async_capture_events, async_mock_service
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.avertly.const import (
     DOMAIN,
+    EVENT_ENDED,
+    EVENT_STATUS,
     MAX_UNPAIRED,
     PAIRING_COOLDOWN,
     PAIRING_MAX_ATTEMPTS,
@@ -22,9 +24,9 @@ from custom_components.avertly.const import (
     UNPAIRED_TTL,
 )
 from custom_components.avertly.crypto import Key, b64decode
-from custom_components.avertly.installations import InstallationManager
+from custom_components.avertly.installations import Installation, InstallationManager
 
-from .conftest import add_companion_device, received
+from .conftest import add_alarm_type, add_companion_device, received
 
 BASE = "/api/avertly"
 REGISTRATION = {
@@ -270,3 +272,78 @@ async def test_not_set_up(hass: HomeAssistant, hass_client: ClientSessionGenerat
     await hass.config_entries.async_unload(avertly_entry.entry_id)
     response = await (await hass_client()).post(f"{BASE}/installations", json=REGISTRATION)
     assert (response.status, await error(response)) == (HTTPStatus.SERVICE_UNAVAILABLE, "not_ready")
+
+
+@pytest.fixture
+async def alarm_id(hass: HomeAssistant, installation: Installation, hass_admin_user: User) -> str:
+    """An active alarm for the admin's phone; the admin's person is called Julian."""
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
+    response = await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
+    return response["alarm_id"]
+
+
+async def test_alarm_sync_and_details(api: Api, installation: Installation, alarm_id: str) -> None:
+    query = f"installation_id={installation.installation_id}"
+    alarms = (await (await api("get", f"/alarms?{query}&active=true")).json())["alarms"]
+    assert [a["alarm_id"] for a in alarms] == [alarm_id]
+    details = await (await api("get", f"/alarms/{alarm_id}?{query}")).json()
+    assert details | {"started": 0} == {
+        "alarm_id": alarm_id,
+        "alarm_type": "custom",
+        "level": "emergency",
+        "title": "Fire",
+        "started": 0,
+        "ended": None,
+        "can_end": True,
+        "acknowledged": False,
+        "acknowledged_by": [],
+    }
+    # The installation is required, and an unknown one sees nothing
+    assert (await api("get", f"/alarms/{alarm_id}")).status == HTTPStatus.BAD_REQUEST
+    assert (await api("get", f"/alarms/{alarm_id}?installation_id=other")).status == HTTPStatus.NOT_FOUND
+
+
+async def test_status_reports(
+    hass: HomeAssistant, api: Api, installation: Installation, alarm_id: str, hass_admin_user: User
+) -> None:
+    """Each status is stored and announced once; acknowledging implies the earlier ones."""
+    events = async_capture_events(hass, EVENT_STATUS)
+    report = {"installation_id": installation.installation_id, "status": "acknowledged", "ts": 0}
+    assert (await api("post", f"/alarms/{alarm_id}/status", report)).status == HTTPStatus.NO_CONTENT
+    await api("post", f"/alarms/{alarm_id}/status", report | {"status": "delivered"})
+    assert [e.data["status"] for e in events] == ["delivered", "displayed", "acknowledged"]
+    assert {k: events[0].data[k] for k in ("installation_id", "user_id", "person")} == {
+        "installation_id": installation.installation_id,
+        "user_id": hass_admin_user.id,
+        "person": "person.julian",
+    }
+    details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
+    assert (details["acknowledged"], details["acknowledged_by"]) == (True, ["Julian"])
+
+
+async def test_end_from_the_app(
+    hass: HomeAssistant, api: Api, installation: Installation, alarm_id: str, notify_calls: list[ServiceCall]
+) -> None:
+    ended = async_capture_events(hass, EVENT_ENDED)
+    body = {"installation_id": installation.installation_id}
+    assert (await api("post", f"/alarms/{alarm_id}/end", body)).status == HTTPStatus.NO_CONTENT
+    assert (ended[0].data["reason"], ended[0].data["person"]) == ("app", "person.julian")
+    details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
+    assert (details["end_reason"], details["ended_by"]) == ("app", "Julian")
+    assert details["ended"] is not None
+    # Ending again changes nothing
+    assert (await api("post", f"/alarms/{alarm_id}/end", body)).status == HTTPStatus.NO_CONTENT
+    assert len(ended) == 1
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_alarm_type_may_forbid_ending(
+    hass: HomeAssistant, api: Api, avertly_entry, installation: Installation
+) -> None:
+    await add_alarm_type(hass, avertly_entry, name="Fire", can_end=False)
+    response = await hass.services.async_call(
+        DOMAIN, "trigger", {"alarm_type": "siren.fire"}, blocking=True, return_response=True
+    )
+    body = {"installation_id": installation.installation_id}
+    response = await api("post", f"/alarms/{response['alarm_id']}/end", body)
+    assert (response.status, await error(response)) == (HTTPStatus.FORBIDDEN, "forbidden")

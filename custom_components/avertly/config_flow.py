@@ -1,10 +1,94 @@
-"""Config flow: one Avertly entry; phones are added from the app."""
+"""Config flow: one Avertly entry; alarm types are its subentries, phones are added from the app."""
 
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+import probatio
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import CONF_NAME
+from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    DeviceSelector,
+    DeviceSelectorConfig,
+    EntityFilterSelectorConfig,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+)
 
-from .const import DOMAIN
+from .const import (
+    ATTR_ALL_PEOPLE,
+    ATTR_AUTO_END_AFTER,
+    ATTR_CAN_END,
+    ATTR_LEVEL,
+    ATTR_PEOPLE,
+    ATTR_PHONES,
+    ATTR_TEXT,
+    ATTR_TITLE,
+    DOMAIN,
+    PERSON_DOMAIN,
+    SUBENTRY_ALARM_TYPE,
+    Level,
+)
+
+MAX_AUTO_END = 24 * 60 * 60
+
+# Phones are the Avertly devices with a test button; alarm types have a siren instead
+PHONE_SELECTOR = DeviceSelector(
+    DeviceSelectorConfig(
+        integration=DOMAIN, entity=EntityFilterSelectorConfig(integration=DOMAIN, domain="button"), multiple=True
+    )
+)
+PEOPLE_SELECTOR = EntitySelector(EntitySelectorConfig(domain=PERSON_DOMAIN, multiple=True))
+LEVEL_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*Level], translation_key=ATTR_LEVEL))
+AUTO_END_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=1, max=MAX_AUTO_END, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
+)
+
+
+def _schema(defaults: dict[str, Any]) -> probatio.Schema:
+    def default(key: str) -> dict[str, Any]:
+        return {"default": defaults[key]} if key in defaults else {}
+
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_NAME, **default(CONF_NAME)): TextSelector(),
+            probatio.Required(ATTR_LEVEL, **default(ATTR_LEVEL)): LEVEL_SELECTOR,
+            probatio.Optional(ATTR_TITLE, **default(ATTR_TITLE)): TextSelector(),
+            probatio.Optional(ATTR_TEXT, **default(ATTR_TEXT)): TextSelector(TextSelectorConfig(multiline=True)),
+            probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
+            probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
+            probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
+            probatio.Optional(ATTR_AUTO_END_AFTER, **default(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
+            probatio.Required(ATTR_CAN_END, **default(ATTR_CAN_END)): BooleanSelector(),
+        }
+    )
+
+
+NEW_TYPE_DEFAULTS = {ATTR_LEVEL: Level.EMERGENCY, ATTR_ALL_PEOPLE: True, ATTR_CAN_END: True}
+
+
+def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, str]]:
+    """Name, subentry data and errors."""
+    data = {k: v for k, v in user_input.items() if k != CONF_NAME and v not in (None, "", [])}
+    if ATTR_AUTO_END_AFTER in data:
+        data[ATTR_AUTO_END_AFTER] = int(data[ATTR_AUTO_END_AFTER])
+    errors = {}
+    if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
+        errors["base"] = "no_recipients"
+    return user_input[CONF_NAME].strip(), data, errors
 
 
 class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -12,7 +96,38 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 2
 
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        return {SUBENTRY_ALARM_TYPE: AlarmTypeFlow}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title="Avertly", data={})
         return self.async_show_form(step_id="user")
+
+
+class AlarmTypeFlow(ConfigSubentryFlow):
+    """Add or change an alarm type: a template with level, texts and recipients."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name, data, errors = _validate(user_input)
+            if not errors:
+                return self.async_create_entry(title=name, data=data)
+        return self.async_show_form(step_id="user", data_schema=_schema(user_input or NEW_TYPE_DEFAULTS), errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        subentry = self._get_reconfigure_subentry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name, data, errors = _validate(user_input)
+            if not errors:
+                # The entry's update listener reloads it, so the siren follows the change
+                return self.async_update_and_abort(self._get_entry(), subentry, title=name, data=data)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_schema(user_input or {CONF_NAME: subentry.title, **subentry.data}),
+            errors=errors,
+        )

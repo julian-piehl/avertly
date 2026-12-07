@@ -167,6 +167,20 @@ class InstallationManager:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
         return installation
 
+    def device_id(self, installation: Installation) -> str | None:
+        """ID of the installation's Avertly device."""
+        device = dr.async_get(self.hass).async_get_device_by_identifier(
+            (DOMAIN, installation.installation_id), self.entry.entry_id
+        )
+        return device.id if device else None
+
+    def device_name(self, installation: Installation) -> str:
+        """The device's current name in HA, which follows the Companion device or was set by the user."""
+        device = dr.async_get(self.hass).async_get_device_by_identifier(
+            (DOMAIN, installation.installation_id), self.entry.entry_id
+        )
+        return (device.name_by_user or device.name or installation.name) if device else installation.name
+
     def by_companion_device(self, device_id: str) -> Installation | None:
         return next((i for i in self._installations.values() if i.companion_device_id == device_id), None)
 

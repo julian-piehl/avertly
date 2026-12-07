@@ -13,9 +13,11 @@ from homeassistant.const import ATTR_ENTITY_PICTURE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID
+from .alarms import Alarm
+from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID, Status
 from .crypto import b64encode
 from .installations import ApiError, Installation, InstallationManager
+from .runtime import AvertlyData
 
 CLIENT_PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Avertly</title>
@@ -34,6 +36,15 @@ REGISTRATION_SCHEMA = probatio.Schema(
     extra=probatio.REMOVE_EXTRA,
 )
 PAIRING_CONFIRMATION_SCHEMA = probatio.Schema({probatio.Required("code"): str}, extra=probatio.REMOVE_EXTRA)
+STATUS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("installation_id"): str,
+        probatio.Required("status"): probatio.Coerce(Status),
+        probatio.Required("ts"): int,
+    },
+    extra=probatio.REMOVE_EXTRA,
+)
+END_SCHEMA = probatio.Schema({probatio.Required("installation_id"): str}, extra=probatio.REMOVE_EXTRA)
 
 
 def async_register_views(hass: HomeAssistant) -> None:
@@ -45,6 +56,10 @@ def async_register_views(hass: HomeAssistant) -> None:
         KeyView,
         PairingView,
         PairingConfirmView,
+        AlarmsView,
+        AlarmView,
+        AlarmStatusView,
+        AlarmEndView,
     ):
         hass.http.register_view(view())
 
@@ -54,12 +69,16 @@ def _error(err: ApiError) -> web.Response:
     return web.json_response({"error": err.code, "message": err.message}, status=err.status, headers=headers)
 
 
-def _manager(request: web.Request) -> InstallationManager:
+def _data(request: web.Request) -> AvertlyData:
     """Views are registered once; the config entry may be missing or not loaded."""
     entries = request.app[KEY_HASS].config_entries.async_loaded_entries(DOMAIN)
     if not entries:
         raise ApiError(HTTPStatus.SERVICE_UNAVAILABLE, "not_ready", "Avertly is not set up.")
     return entries[0].runtime_data
+
+
+def _manager(request: web.Request) -> InstallationManager:
+    return _data(request).installations
 
 
 async def _body(request: web.Request, schema: probatio.Schema) -> dict[str, Any]:
@@ -113,12 +132,7 @@ def _user_picture(hass: HomeAssistant, user_id: str) -> str | None:
 def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
     """The installation as the spec describes it; only its owner ever gets here."""
     registry = dr.async_get(request.app[KEY_HASS])
-    data = installation.as_api()
-    # The device's current name in HA, which follows the Companion device or was set by the user
-    if device := registry.async_get_device_by_identifier(
-        (DOMAIN, installation.installation_id), _manager(request).entry.entry_id
-    ):
-        data["name"] = device.name_by_user or device.name or installation.name
+    data = installation.as_api() | {"name": _manager(request).device_name(installation)}
     user = request[KEY_HASS_USER]
     if user.name:
         data["user_name"] = user.name
@@ -181,3 +195,75 @@ class PairingConfirmView(HomeAssistantView):
         body = await _body(request, PAIRING_CONFIRMATION_SCHEMA)
         installation = manager.async_confirm_pairing(request[KEY_HASS_USER].id, installation_id, body["code"])
         return self.json(_as_api(request, installation))
+
+
+def _installation_query(request: web.Request) -> str:
+    if not (installation_id := request.query.get("installation_id")):
+        raise ApiError(HTTPStatus.BAD_REQUEST, "invalid_request", "installation_id is required.")
+    return installation_id
+
+
+def _alarm_as_api(request: web.Request, alarm: Alarm, installation_id: str) -> dict[str, Any]:
+    """The alarm as the installation sees it."""
+    data = alarm.content.as_dict() | {
+        "ended": alarm.ended,
+        "can_end": alarm.can_end,
+        "acknowledged": Status.ACKNOWLEDGED in alarm.progress[installation_id],
+        "acknowledged_by": _data(request).alarms.acknowledged_by(alarm),
+    }
+    if alarm.alarm_type_name:
+        data["alarm_type_name"] = alarm.alarm_type_name
+    if alarm.end_reason:
+        data["end_reason"] = alarm.end_reason
+    if alarm.ended_by:
+        data["ended_by"] = alarm.ended_by
+    return data
+
+
+class AlarmsView(HomeAssistantView):
+    url = f"{API_BASE}/alarms"
+    name = f"api:{DOMAIN}:alarms"
+
+    @api
+    async def get(self, request: web.Request) -> web.Response:
+        installation_id = _installation_query(request)
+        active_only = request.query.get("active", "false").lower() == "true"
+        alarms = _data(request).alarms.for_installation(
+            request[KEY_HASS_USER].id, installation_id, active_only=active_only
+        )
+        return self.json({"alarms": [_alarm_as_api(request, a, installation_id) for a in alarms]})
+
+
+class AlarmView(HomeAssistantView):
+    url = f"{API_BASE}/alarms/{{alarm_id}}"
+    name = f"api:{DOMAIN}:alarm"
+
+    @api
+    async def get(self, request: web.Request, alarm_id: str) -> web.Response:
+        installation_id = _installation_query(request)
+        alarm = _data(request).alarms.get_for_installation(request[KEY_HASS_USER].id, installation_id, alarm_id)
+        return self.json(_alarm_as_api(request, alarm, installation_id))
+
+
+class AlarmStatusView(HomeAssistantView):
+    url = f"{API_BASE}/alarms/{{alarm_id}}/status"
+    name = f"api:{DOMAIN}:alarm-status"
+
+    @api
+    async def post(self, request: web.Request, alarm_id: str) -> web.Response:
+        body = await _body(request, STATUS_SCHEMA)
+        _data(request).alarms.async_report(
+            request[KEY_HASS_USER].id, body["installation_id"], alarm_id, body["status"], body["ts"]
+        )
+        return web.Response(status=HTTPStatus.NO_CONTENT)
+
+
+class AlarmEndView(HomeAssistantView):
+    url = f"{API_BASE}/alarms/{{alarm_id}}/end"
+    name = f"api:{DOMAIN}:alarm-end"
+
+    @api
+    async def post(self, request: web.Request, alarm_id: str) -> web.Response:
+        body = await _body(request, END_SCHEMA)
+        await _data(request).alarms.async_end_from_app(request[KEY_HASS_USER].id, body["installation_id"], alarm_id)
+        return web.Response(status=HTTPStatus.NO_CONTENT)

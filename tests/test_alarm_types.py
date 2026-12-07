@@ -1,0 +1,81 @@
+"""Alarm types: subentry flow, their device and siren."""
+
+import pytest
+from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
+
+from custom_components.avertly.const import DOMAIN, EVENT_ENDED, SUBENTRY_ALARM_TYPE
+from custom_components.avertly.crypto import Key
+
+from .conftest import add_alarm_type, received
+
+SIREN = "siren.fire"
+
+
+async def test_no_recipients(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Fire", "level": "emergency", "all_people": False, "can_end": True}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_recipients"}
+
+
+async def test_service_device_apart_from_phones(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, device_registry: dr.DeviceRegistry
+) -> None:
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
+    device = device_registry.async_get_device_by_identifier((DOMAIN, alarm_type_id), avertly_entry.entry_id)
+    assert (device.name, device.model, device.entry_type, device.config_subentry_id) == (
+        "Fire",
+        "Alarm type",
+        dr.DeviceEntryType.SERVICE,
+        alarm_type_id,
+    )
+    assert hass.states.get(SIREN).state == STATE_OFF
+
+
+async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """A changed type reloads the entry, so the siren follows its new name."""
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": alarm_type_id},
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"name": "Fire alarm", "level": "alert", "all_people": True, "can_end": False, "text": "Leave the house"},
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    subentry = avertly_entry.subentries[alarm_type_id]
+    assert subentry.title == "Fire alarm"
+    assert subentry.data == {"level": "alert", "all_people": True, "can_end": False, "text": "Leave the house"}
+    assert hass.states.get(SIREN).attributes["friendly_name"] == "Fire alarm"
+
+
+@pytest.mark.usefixtures("installation")
+async def test_siren(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """On triggers the type with the duration as auto end, off ends its alarms for everyone."""
+    ended = async_capture_events(hass, EVENT_ENDED)
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
+
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN, "duration": 120}, blocking=True)
+    data = received(notify_calls[0], key)["data"]
+    assert (data["alarm_type"], data["title"], data["auto_end_after"]) == (alarm_type_id, "Fire", 120)
+    state = hass.states.get(SIREN)
+    assert state.state == STATE_ON
+    assert (state.attributes["alarm_id"], state.attributes["acknowledged_by"]) == (data["alarm_id"], [])
+
+    await hass.services.async_call("siren", "turn_off", {"entity_id": SIREN}, blocking=True)
+    assert received(notify_calls[1], key)["type"] == "ended"
+    assert ended[0].data["reason"] == "siren"
+    assert hass.states.get(SIREN).state == STATE_OFF

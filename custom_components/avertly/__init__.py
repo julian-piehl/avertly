@@ -3,7 +3,6 @@
 import logging
 from datetime import datetime, timedelta
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
@@ -11,18 +10,18 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
+from .alarms import AlarmManager
 from .api import async_register_views
 from .const import DOMAIN
 from .installations import InstallationManager
+from .runtime import AvertlyConfigEntry, AvertlyData
 from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON]
+PLATFORMS = [Platform.BUTTON, Platform.SIREN]
 CLEANUP_INTERVAL = timedelta(hours=1)
-
-type AvertlyConfigEntry = ConfigEntry[InstallationManager]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -33,23 +32,33 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
-    manager = InstallationManager(hass, entry)
-    await manager.async_load()
-    entry.runtime_data = manager
+    installations = InstallationManager(hass, entry)
+    await installations.async_load()
+    alarms = AlarmManager(hass, entry, installations)
+    await alarms.async_load()
+    entry.runtime_data = AvertlyData(installations, alarms)
 
     @callback
-    def remove_expired(_: datetime) -> None:
-        manager.async_remove_expired()
+    def cleanup(_: datetime) -> None:
+        installations.async_remove_expired()
+        alarms.async_cleanup()
 
-    entry.async_on_unload(async_track_time_interval(hass, remove_expired, CLEANUP_INTERVAL))
+    entry.async_on_unload(async_track_time_interval(hass, cleanup, CLEANUP_INTERVAL))
+    # Alarm types are subentries: adding or changing one sets up its siren again
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_reload(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
+    hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
-    await entry.runtime_data.async_unload()
+    await entry.runtime_data.alarms.async_unload()
+    await entry.runtime_data.installations.async_unload()
     return True
 
 
@@ -64,8 +73,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) ->
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: AvertlyConfigEntry, device: dr.DeviceEntry
 ) -> bool:
-    """Deleting an installation's device removes the installation and its key."""
+    """Deleting an installation's device removes the installation and its key.
+
+    An alarm type's device goes with its subentry, so it cannot be deleted on its own.
+    """
+    if device.config_subentry_id is not None:
+        return False
     for domain, installation_id in device.identifiers:
         if domain == DOMAIN:
-            entry.runtime_data.async_remove(installation_id, remove_device=False)
+            entry.runtime_data.installations.async_remove(installation_id, remove_device=False)
     return True

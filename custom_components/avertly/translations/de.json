@@ -10,6 +10,71 @@
       "single_instance_allowed": "Avertly ist bereits eingerichtet."
     }
   },
+  "config_subentries": {
+    "alarm_type": {
+      "entry_type": "Alarmtyp",
+      "initiate_flow": {
+        "user": "Alarmtyp hinzufügen",
+        "reconfigure": "Alarmtyp ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Alarmtyp hinzufügen",
+          "description": "Eine Vorlage für einen wiederkehrenden Alarm wie Feuer, Einbruch oder die Türklingel. Sie bekommt eine Sirene: Einschalten löst den Alarm aus, Ausschalten beendet ihn für alle.",
+          "data": {
+            "name": "Name",
+            "level": "Stufe",
+            "title": "Titel",
+            "text": "Text",
+            "all_people": "Alle Personen",
+            "people": "Personen",
+            "phones": "Handys",
+            "auto_end_after": "Automatisch beenden nach",
+            "can_end": "Darf in der App beendet werden"
+          },
+          "data_description": {
+            "name": "In Home Assistant und auf dem Alarmbildschirm angezeigt, z. B. Feuer.",
+            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
+            "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
+            "text": "Details unter dem Titel.",
+            "all_people": "Jedes gekoppelte Handy, auch später hinzugefügte.",
+            "people": "Jedes gekoppelte Handy dieser Personen.",
+            "phones": "Einzelne Handys, zusätzlich zu den Personen.",
+            "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
+            "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+          }
+        },
+        "reconfigure": {
+          "title": "Alarmtyp ändern",
+          "data": {
+            "name": "Name",
+            "level": "Stufe",
+            "title": "Titel",
+            "text": "Text",
+            "all_people": "Alle Personen",
+            "people": "Personen",
+            "phones": "Handys",
+            "auto_end_after": "Automatisch beenden nach",
+            "can_end": "Darf in der App beendet werden"
+          },
+          "data_description": {
+            "name": "In Home Assistant und auf dem Alarmbildschirm angezeigt, z. B. Feuer.",
+            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
+            "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
+            "text": "Details unter dem Titel.",
+            "all_people": "Jedes gekoppelte Handy, auch später hinzugefügte.",
+            "people": "Jedes gekoppelte Handy dieser Personen.",
+            "phones": "Einzelne Handys, zusätzlich zu den Personen.",
+            "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
+            "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+          }
+        }
+      },
+      "error": {
+        "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy."
+      }
+    }
+  },
   "entity": {
     "button": {
       "test_alarm": {
@@ -29,11 +94,15 @@
   "services": {
     "trigger": {
       "name": "Alarm auslösen",
-      "description": "Sendet einen Alarm an alle gekoppelten Handys.",
+      "description": "Sendet einen Alarm: einen Alarmtyp mit optionalen Änderungen oder einen freien Alarm mit eigenem Titel und eigener Stufe.",
       "fields": {
+        "alarm_type": {
+          "name": "Alarmtyp",
+          "description": "Seine Sirene; Titel, Text, Empfänger und automatisches Beenden kommen aus dem Alarmtyp. Die Stufe eines Alarmtyps lässt sich nicht ändern."
+        },
         "title": {
           "name": "Titel",
-          "description": "Groß auf dem Alarmbildschirm angezeigt."
+          "description": "Groß auf dem Alarmbildschirm angezeigt; ohne Alarmtyp erforderlich."
         },
         "text": {
           "name": "Text",
@@ -41,11 +110,23 @@
         },
         "level": {
           "name": "Stufe",
-          "description": "Notfall klingelt auch im Lautlos-Modus; Info ist eine normale Benachrichtigung."
+          "description": "Nur ohne Alarmtyp. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
+        },
+        "all_people": {
+          "name": "Alle Personen",
+          "description": "Jedes gekoppelte Handy."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Jedes gekoppelte Handy dieser Personen."
+        },
+        "phones": {
+          "name": "Handys",
+          "description": "Einzelne Handys."
         },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
-          "description": "Beendet den Alarm auf dem Handy, wenn niemand reagiert."
+          "description": "Beendet den Alarm für alle, wenn ihn niemand beendet."
         }
       }
     },
@@ -61,8 +142,23 @@
     }
   },
   "exceptions": {
-    "no_targets": {
-      "message": "Kein Handy ist mit Avertly gekoppelt."
+    "no_recipients": {
+      "message": "Der Alarm erreicht kein gekoppeltes Handy."
+    },
+    "unknown_alarm_type": {
+      "message": "{entity} ist kein Avertly-Alarmtyp."
+    },
+    "level_with_alarm_type": {
+      "message": "Die Stufe eines Alarmtyps lässt sich nicht ändern; löse stattdessen einen freien Alarm aus."
+    },
+    "title_required": {
+      "message": "Ein Alarm ohne Alarmtyp braucht einen Titel."
+    },
+    "unknown_alarm": {
+      "message": "Unbekannter Alarm."
+    },
+    "not_loaded": {
+      "message": "Avertly ist nicht eingerichtet."
     },
     "target_unavailable": {
       "message": "Die Companion App von {device} ist über keine Benachrichtigungsaktion erreichbar."
