@@ -33,6 +33,18 @@ class AlarmPolicyTest {
     }
 
     @Test
+    fun `notifications sort like the alarm screen, acknowledged ones last`() {
+        val alert = entry("alert", Level.ALERT, 30)
+        val oldFire = entry("old fire", Level.EMERGENCY, 10)
+        val newFire = entry("new fire", Level.EMERGENCY, 1_000_000_000)
+        val done = entry("done", Level.EMERGENCY, 40, acknowledged = true)
+        assertEquals(
+            listOf("new fire", "old fire", "alert", "done"),
+            listOf(done, alert, oldFire, newFire).sortedBy(AlarmPolicy::sortKey).map { it.alarmId },
+        )
+    }
+
+    @Test
     fun `rings until the maximum ring time, then the next alarm with time left`() {
         val fire = entry("fire", Level.EMERGENCY, 0)
         val door = entry("door", Level.ALERT, 290)

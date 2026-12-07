@@ -33,6 +33,16 @@ object AlarmPolicy {
                     .thenByDescending { it.receivedAt }
             )
 
+    /**
+     * Orders notifications like the alarm screen: unacknowledged first, then by level, the newest
+     * first.
+     */
+    fun sortKey(entry: AlarmEntry): String =
+        "${if (entry.acknowledged) 1 else 0}${2 - rank(entry.level)}" +
+            (MAX_TIME - entry.receivedAt).coerceAtLeast(0).toString().padStart(11, '0')
+
+    private const val MAX_TIME = 99_999_999_999L
+
     /** The alarm whose sound plays; null when nothing rings. */
     fun ringing(entries: List<AlarmEntry>, now: Long): AlarmEntry? =
         shown(entries).firstOrNull { it.rings(now) }

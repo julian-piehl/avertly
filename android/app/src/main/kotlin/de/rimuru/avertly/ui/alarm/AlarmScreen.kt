@@ -54,7 +54,7 @@ import java.util.Date
 @Composable
 fun AlarmScreen(
     pages: List<AlarmEntry>,
-    focusId: String?,
+    request: AlarmRequest?,
     onDisplayed: (String) -> Unit,
     onAcknowledge: (String) -> Unit,
     onAcknowledgeAll: () -> Unit,
@@ -62,7 +62,7 @@ fun AlarmScreen(
     onClose: () -> Unit,
 ) {
     if (pages.isEmpty()) return
-    val initial = pages.indexOfFirst { it.alarmId == focusId }.coerceAtLeast(0)
+    val initial = pages.indexOfFirst { it.alarmId == request?.alarmId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = initial) { pages.size }
     val snackbar = remember { SnackbarHostState() }
     val newAlarm = stringResource(R.string.alarm_new)
@@ -76,6 +76,15 @@ fun AlarmScreen(
             front = first.alarmId
             pager.animateScrollToPage(0)
             snackbar.showSnackbar(newAlarm)
+        }
+    }
+    // A notification tap while the screen is open: its alarm, and the question to end it
+    LaunchedEffect(request) {
+        val index = pages.indexOfFirst { it.alarmId == request?.alarmId }
+        if (index >= 0) {
+            pager.scrollToPage(index)
+            if (request?.confirmEnd == true && pages[index].canEnd)
+                confirmEnd = pages[index].alarmId
         }
     }
     val current = pages.getOrNull(pager.currentPage) ?: pages.first()
@@ -248,7 +257,7 @@ private fun AlarmScreenPreview() {
                     AlarmEntry(fire, receivedAt = 300, delaySeconds = 300, details = details),
                     AlarmEntry(fire.copy(alarmId = "door", level = Level.ALERT), receivedAt = 0),
                 ),
-            focusId = null,
+            request = null,
             onDisplayed = {},
             onAcknowledge = {},
             onAcknowledgeAll = {},

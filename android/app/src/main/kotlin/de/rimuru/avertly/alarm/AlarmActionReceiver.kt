@@ -11,7 +11,7 @@ import de.rimuru.avertly.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** The acknowledge button in alarm notifications; not exported. */
+/** The acknowledge button in alarm notifications and their swiping away; not exported. */
 class AlarmActionReceiver : BroadcastReceiver() {
 
     @EntryPoint
@@ -23,13 +23,22 @@ class AlarmActionReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_ACKNOWLEDGE) return
-        val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: return
+        val alarmId = intent.getStringExtra(EXTRA_ALARM_ID)
+        val action: suspend (AlarmController) -> Unit =
+            when (intent.action) {
+                ACTION_ACKNOWLEDGE -> { controller ->
+                    alarmId?.let { controller.acknowledge(it) }
+                }
+                ACTION_DISMISSED -> { controller ->
+                    controller.dismissed(alarmId)
+                }
+                else -> return
+            }
         val deps = EntryPointAccessors.fromApplication(context, Dependencies::class.java)
         val pending = goAsync()
         deps.scope().launch {
             try {
-                deps.controller().acknowledge(alarmId)
+                action(deps.controller())
             } finally {
                 pending.finish()
             }
@@ -38,11 +47,18 @@ class AlarmActionReceiver : BroadcastReceiver() {
 
     companion object {
         private const val ACTION_ACKNOWLEDGE = "de.rimuru.avertly.action.ACKNOWLEDGE"
+        private const val ACTION_DISMISSED = "de.rimuru.avertly.action.DISMISSED"
         private const val EXTRA_ALARM_ID = "alarm_id"
 
         fun acknowledgeIntent(context: Context, alarmId: String): Intent =
             Intent(context, AlarmActionReceiver::class.java)
                 .setAction(ACTION_ACKNOWLEDGE)
+                .putExtra(EXTRA_ALARM_ID, alarmId)
+
+        /** For an alarm's notification, or the group summary without [alarmId]. */
+        fun dismissedIntent(context: Context, alarmId: String?): Intent =
+            Intent(context, AlarmActionReceiver::class.java)
+                .setAction(ACTION_DISMISSED)
                 .putExtra(EXTRA_ALARM_ID, alarmId)
     }
 }

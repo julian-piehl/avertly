@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,18 +26,20 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class AlarmActivity : ComponentActivity() {
     private val viewModel: AlarmViewModel by viewModels()
+    private var request by mutableStateOf<AlarmRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         showAboveLockScreen()
+        if (savedInstanceState == null) request = AlarmRequest.of(intent)
         setContent {
             AvertlyTheme {
                 val pages by viewModel.pages.collectAsStateWithLifecycle()
                 pages?.let {
                     AlarmScreen(
                         pages = it,
-                        focusId = intent.getStringExtra(EXTRA_ALARM_ID),
+                        request = request,
                         onDisplayed = viewModel::displayed,
                         onAcknowledge = { id -> viewModel.acknowledge(id) },
                         onAcknowledgeAll = { viewModel.acknowledgeAll() },
@@ -63,6 +67,7 @@ class AlarmActivity : ComponentActivity() {
             intent.getStringExtra(EXTRA_ALARM_ID),
             intent.getBooleanExtra(EXTRA_REVIEW, false),
         )
+        request = AlarmRequest.of(intent)
     }
 
     private fun showAboveLockScreen() {
@@ -82,15 +87,34 @@ class AlarmActivity : ComponentActivity() {
     companion object {
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_REVIEW = "review"
+        const val EXTRA_CONFIRM_END = "confirm_end"
 
         /**
          * Opens the alarm screen; [alarmId] picks the page, null shows the front alarm. With
-         * [review], an alarm already acknowledged on this phone is shown too.
+         * [review], an alarm already acknowledged on this phone is shown too; [confirmEnd] asks
+         * right away whether to end it for everyone.
          */
-        fun intent(context: Context, alarmId: String?, review: Boolean = false): Intent =
+        fun intent(
+            context: Context,
+            alarmId: String?,
+            review: Boolean = false,
+            confirmEnd: Boolean = false,
+        ): Intent =
             Intent(context, AlarmActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                 .putExtra(EXTRA_ALARM_ID, alarmId)
                 .putExtra(EXTRA_REVIEW, review)
+                .putExtra(EXTRA_CONFIRM_END, confirmEnd)
+    }
+}
+
+/** What a notification asked the screen for: which alarm to show, whether to ask to end it. */
+data class AlarmRequest(val alarmId: String?, val confirmEnd: Boolean) {
+    companion object {
+        fun of(intent: Intent) =
+            AlarmRequest(
+                intent.getStringExtra(AlarmActivity.EXTRA_ALARM_ID),
+                intent.getBooleanExtra(AlarmActivity.EXTRA_CONFIRM_END, false),
+            )
     }
 }

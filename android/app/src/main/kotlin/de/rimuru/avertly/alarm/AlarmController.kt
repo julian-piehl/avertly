@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.alarms.AlarmWork
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.alarm.AlarmEntry
@@ -94,14 +95,42 @@ constructor(
         val entry = alarms.get(alarmId) ?: return
         if (!entry.canEnd) return
         if (!entry.local) work.end(alarmId)
-        ended(alarmId)
+        ended(alarmId, byMe = true)
     }
 
-    /** The alarm ended for everyone: by HA, auto-end, or on this phone. */
-    suspend fun ended(alarmId: String) {
+    /**
+     * The alarm ended for everyone: by HA, auto-end, or on this phone ([byMe]). A short note tells
+     * how, with [details] if known or else fetched; ending it here needs no note.
+     */
+    suspend fun ended(alarmId: String, byMe: Boolean = false, details: Alarm? = null) {
+        val entry = alarms.get(alarmId)
         alarms.update { list -> list.filterNot { it.alarmId == alarmId } }
         pushState.markEnded(alarmId, clock.now())
         notifications.cancel(alarmId)
+        changed()
+        if (entry == null || byMe || entry.local) return
+        scope.launch { endedNote(entry, details) }
+    }
+
+    private suspend fun endedNote(entry: AlarmEntry, known: Alarm?) {
+        val details =
+            (known ?: (repository.details(entry.alarmId) as? AlarmCall.Done)?.value)?.takeIf {
+                it.ended != null
+            }
+        val now = clock.now()
+        val reason =
+            details?.endReason
+                ?: EndReason.AUTO_END.takeIf { (entry.autoEndsAt ?: Long.MAX_VALUE) <= now }
+        notifications.showEnded(entry, reason, details?.endedBy, details?.ended ?: now)
+    }
+
+    /**
+     * A notification was swiped away: an acknowledged alarm may go, one that still waits for
+     * acknowledgement comes back. Without [alarmId] the group summary was swiped.
+     */
+    suspend fun dismissed(alarmId: String?) {
+        val entry = alarmId?.let(alarms::get)
+        if (entry?.acknowledged == true) alarms.change(entry.alarmId) { it.copy(dismissed = true) }
         changed()
     }
 
@@ -122,7 +151,7 @@ constructor(
     }
 
     private suspend fun applyDetails(details: Alarm) {
-        if (details.ended != null) return ended(details.alarmId)
+        if (details.ended != null) return ended(details.alarmId, details = details)
         alarms.change(details.alarmId) {
             it.copy(details = details, acknowledged = it.acknowledged || details.acknowledged)
         }

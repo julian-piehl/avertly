@@ -13,8 +13,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
@@ -22,7 +24,10 @@ import de.rimuru.avertly.ui.alarm.AlarmActivity
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Notification channels and the notification of every active alarm. */
+/**
+ * Notification channels and the notification of every active alarm: grouped, the most important
+ * first, colored by level. See docs/technical/android-app.md#notifications.
+ */
 @Singleton
 class AlarmNotifications
 @Inject
@@ -76,131 +81,249 @@ constructor(@param:ApplicationContext private val context: Context) {
             enableVibration(false)
         }
 
-    /** The ringing alarm, shown by the alarm service; its full-screen intent opens the screen. */
+    /**
+     * The ringing alarm, shown by the alarm service. As a foreground service notification it may be
+     * colorized; its full-screen intent opens the alarm screen.
+     */
     fun ringing(entry: AlarmEntry): Notification =
-        base(if (entry.level == Level.EMERGENCY) CHANNEL_ALARM else CHANNEL_ALERT, entry)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
+        alarm(if (entry.level == Level.EMERGENCY) CHANNEL_ALARM else CHANNEL_ALERT, entry)
+            .setColorized(true)
             .setFullScreenIntent(alarmScreen(entry.alarmId), true)
-            .addAction(0, context.getString(R.string.alarm_acknowledge), acknowledge(entry))
             .build()
 
     /**
-     * Brings every alarm's own notification in line with its state. The one the service rings is
-     * left to the service's notification, see [ringing].
+     * Brings every alarm's own notification and the group summary in line with the alarms. The one
+     * the service rings is left to the service's notification, see [ringing].
      */
     fun render(entries: List<AlarmEntry>, now: Long) {
+        val visible = entries.filterNot { it.dismissed }
+        // Alone, an alarm needs no summary; removing it may take the group with it, so it goes
+        // first and the alarms are posted again below
+        if (visible.size >= 2) post(SUMMARY_ID, summary(visible)) else manager.cancel(SUMMARY_ID)
         val sounding = AlarmPolicy.ringing(entries, now)?.alarmId
-        for (entry in entries) {
-            if (entry.alarmId == sounding) continue
-            post(entry.alarmId, forState(entry, now))
+        for (entry in visible) {
+            if (entry.alarmId == sounding) {
+                // Shown by the service; its own notification would appear twice
+                manager.cancel(id(entry.alarmId))
+                continue
+            }
+            val channel = if (entry.rings(now)) CHANNEL_ALERT else CHANNEL_ACTIVE
+            post(id(entry.alarmId), alarm(channel, entry).build())
         }
     }
 
-    private fun forState(entry: AlarmEntry, now: Long): Notification =
-        when {
-            entry.rings(now) -> ringing(entry)
-            !entry.acknowledged ->
-                base(CHANNEL_ACTIVE, entry)
-                    .setOngoing(true)
-                    .setOnlyAlertOnce(true)
-                    .addAction(
-                        0,
-                        context.getString(R.string.alarm_acknowledge),
-                        acknowledge(entry),
-                    )
-                    .build()
-            else ->
-                base(CHANNEL_ACTIVE, entry)
-                    .setOngoing(true)
-                    .setOnlyAlertOnce(true)
-                    .setSubText(context.getString(R.string.alarm_acknowledged_by_you))
-                    .build()
+    private fun alarm(channel: String, entry: AlarmEntry): NotificationCompat.Builder {
+        val lines = buildList {
+            if (entry.acknowledged) add(context.getString(R.string.alarm_acknowledged_by_you))
+            entry.content.text?.let(::add)
+            delayHint(entry.delaySeconds)?.let { (hint, amount) ->
+                add(context.getString(hint, amount))
+            }
+            entry.details
+                ?.acknowledgedBy
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { add(context.getString(R.string.alarm_acknowledged_by, it.joinToString())) }
         }
+        val text = lines.joinToString("\n").ifEmpty { null }
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(icon(entry.level))
+            .setColor(color(entry.level))
+            .setContentTitle(entry.content.title)
+            .setContentText(lines.firstOrNull())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSubText(entry.details?.alarmTypeName)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // Counts up from the alarm's start, also for a late alarm
+            .setWhen((entry.receivedAt - entry.delaySeconds) * 1000)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setGroup(GROUP)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setSortKey(AlarmPolicy.sortKey(entry))
+            .setContentIntent(alarmScreen(entry.alarmId, review = entry.acknowledged))
+            .setDeleteIntent(dismissed(entry.alarmId))
+            .apply {
+                if (!entry.acknowledged) {
+                    addAction(
+                        R.drawable.ic_check,
+                        context.getString(R.string.alarm_acknowledge),
+                        acknowledge(entry.alarmId),
+                    )
+                }
+                if (entry.canEnd) {
+                    addAction(
+                        R.drawable.ic_close,
+                        context.getString(R.string.alarm_end),
+                        alarmScreen(entry.alarmId, review = true, confirmEnd = true),
+                    )
+                }
+            }
+    }
+
+    private fun summary(entries: List<AlarmEntry>): Notification {
+        val ordered = entries.sortedBy(AlarmPolicy::sortKey)
+        val first = ordered.first()
+        val style = NotificationCompat.InboxStyle()
+        ordered.forEach { style.addLine(it.content.title) }
+        return NotificationCompat.Builder(context, CHANNEL_ACTIVE)
+            .setSmallIcon(icon(first.level))
+            .setColor(color(first.level))
+            .setContentTitle(
+                context.resources.getQuantityString(
+                    R.plurals.alarm_summary,
+                    entries.size,
+                    entries.size,
+                )
+            )
+            .setContentText(ordered.joinToString { it.content.title })
+            .setStyle(style)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(entries.any { !it.acknowledged })
+            .setGroup(GROUP)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setContentIntent(alarmScreen(null))
+            .setDeleteIntent(dismissed(null))
+            .build()
+    }
+
+    /**
+     * Replaces the alarm's notification with a short, silent note that it ended, which goes away on
+     * its own.
+     */
+    fun showEnded(entry: AlarmEntry, reason: EndReason?, endedBy: String?, endedAt: Long) {
+        val how =
+            when {
+                reason == EndReason.APP && endedBy != null ->
+                    context.getString(R.string.alarm_ended_by, endedBy)
+                reason == EndReason.AUTO_END -> context.getString(R.string.alarm_ended_auto)
+                reason == EndReason.ACTION || reason == EndReason.SIREN ->
+                    context.getString(R.string.alarm_ended_in_ha)
+                else -> null
+            }
+        val notification =
+            NotificationCompat.Builder(context, CHANNEL_ACTIVE)
+                .setSmallIcon(R.drawable.ic_check_circle)
+                .setColor(color(entry.level))
+                .setContentTitle(context.getString(R.string.alarm_ended, entry.content.title))
+                .setContentText(how)
+                .setSubText(entry.details?.alarmTypeName)
+                .setWhen(endedAt * 1000)
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setTimeoutAfter(ENDED_NOTE_MILLIS)
+                .setContentIntent(app())
+                .build()
+        post(id(entry.alarmId), notification)
+    }
 
     /** Looping alarm sound on a notification channel, used when the service cannot start. */
     fun showFallback(entry: AlarmEntry) {
         val notification =
-            base(CHANNEL_FALLBACK, entry)
-                .setOngoing(true)
+            alarm(CHANNEL_FALLBACK, entry)
                 .setFullScreenIntent(alarmScreen(entry.alarmId), true)
-                .addAction(0, context.getString(R.string.alarm_acknowledge), acknowledge(entry))
                 .build()
                 .apply { flags = flags or Notification.FLAG_INSISTENT }
-        post(entry.alarmId, notification)
+        post(id(entry.alarmId), notification)
     }
 
     /** An info alarm, or one too old to ring: a normal notification that opens nothing. */
     fun showInfo(alarm: AlarmContent, delaySeconds: Long) {
+        val text =
+            listOfNotNull(
+                    alarm.text,
+                    delayHint(delaySeconds)?.let { (hint, amount) ->
+                        context.getString(hint, amount)
+                    },
+                )
+                .joinToString("\n")
+                .ifEmpty { null }
         val notification =
             NotificationCompat.Builder(context, CHANNEL_INFO)
-                .setSmallIcon(R.drawable.ic_notification)
+                .setSmallIcon(icon(alarm.level))
+                .setColor(color(alarm.level))
                 .setContentTitle(alarm.title)
-                .setContentText(text(alarm.text, delaySeconds))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text(alarm.text, delaySeconds)))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setWhen(alarm.started * 1000)
+                .setShowWhen(true)
                 .setAutoCancel(true)
                 .build()
-        post(alarm.alarmId, notification)
+        post(id(alarm.alarmId), notification)
     }
 
     /**
      * Posts the ringing alarm as its own, new notification: Android evaluates full-screen intents
      * only for new ones, so with the screen off this opens the alarm screen.
      */
-    fun showAlarmScreen(entry: AlarmEntry) = post(entry.alarmId, ringing(entry))
+    fun showAlarmScreen(entry: AlarmEntry) = post(id(entry.alarmId), ringing(entry))
 
     fun cancel(alarmId: String) = manager.cancel(id(alarmId))
 
     fun id(alarmId: String) = alarmId.hashCode()
 
-    private fun base(channel: String, entry: AlarmEntry): NotificationCompat.Builder {
-        val text = text(entry.content.text, entry.delaySeconds, entry.details?.acknowledgedBy)
-        return NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(entry.content.title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setWhen(entry.receivedAt * 1000)
-            .setShowWhen(true)
-            .setContentIntent(alarmScreen(entry.alarmId, review = entry.acknowledged))
-    }
-
-    private fun text(
-        text: String?,
-        delaySeconds: Long,
-        acknowledgedBy: List<String>? = null,
-    ): String? {
-        val parts = mutableListOf<String>()
-        text?.let(parts::add)
-        delayHint(delaySeconds)?.let { (hint, amount) -> parts += context.getString(hint, amount) }
-        if (!acknowledgedBy.isNullOrEmpty()) {
-            parts +=
-                context.getString(R.string.alarm_acknowledged_by, acknowledgedBy.joinToString())
+    private fun icon(level: Level) =
+        when (level) {
+            Level.EMERGENCY -> R.drawable.ic_error
+            Level.ALERT -> R.drawable.ic_notifications_active
+            Level.INFO -> R.drawable.ic_info
         }
-        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-    }
 
-    private fun alarmScreen(alarmId: String, review: Boolean = false): PendingIntent =
+    private fun color(level: Level) =
+        ContextCompat.getColor(
+            context,
+            when (level) {
+                Level.EMERGENCY -> R.color.level_emergency
+                Level.ALERT -> R.color.level_alert
+                Level.INFO -> R.color.level_info
+            },
+        )
+
+    private fun alarmScreen(
+        alarmId: String?,
+        review: Boolean = false,
+        confirmEnd: Boolean = false,
+    ): PendingIntent =
         PendingIntent.getActivity(
             context,
-            id(alarmId),
-            AlarmActivity.intent(context, alarmId, review),
+            // One per alarm and purpose, so their extras do not overwrite each other
+            31 * (alarmId?.let(::id) ?: SUMMARY_ID) + if (confirmEnd) 1 else 0,
+            AlarmActivity.intent(context, alarmId, review, confirmEnd),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    private fun acknowledge(entry: AlarmEntry): PendingIntent =
+    private fun app(): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: android.content.Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun acknowledge(alarmId: String): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            id(entry.alarmId),
-            AlarmActionReceiver.acknowledgeIntent(context, entry.alarmId),
+            id(alarmId),
+            AlarmActionReceiver.acknowledgeIntent(context, alarmId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    private fun post(alarmId: String, notification: Notification) {
-        if (granted()) manager.notify(id(alarmId), notification)
+    private fun dismissed(alarmId: String?): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            alarmId?.let(::id) ?: SUMMARY_ID,
+            AlarmActionReceiver.dismissedIntent(context, alarmId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun post(id: Int, notification: Notification) {
+        if (granted()) manager.notify(id, notification)
     }
 
     private fun granted() =
@@ -215,6 +338,9 @@ constructor(@param:ApplicationContext private val context: Context) {
         const val CHANNEL_FALLBACK = "alarm_fallback"
         const val CHANNEL_INFO = "info"
         private const val IMPORTANCE_HIGH = NotificationManager.IMPORTANCE_HIGH
+        private const val GROUP = "de.rimuru.avertly.ALARMS"
+        private const val SUMMARY_ID = 2
+        private const val ENDED_NOTE_MILLIS = 10 * 60_000L
 
         fun alarmSound(context: Context) =
             RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)

@@ -19,6 +19,14 @@
     <string name="alarm_acknowledged_by">Bestätigt von %1$s</string>
     <string name="alarm_acknowledged_by_you">Von dir bestätigt</string>
     <string name="alarm_started">Seit %1$s</string>
+    <string name="alarm_ended">%1$s beendet</string>
+    <string name="alarm_ended_by">Beendet von %1$s</string>
+    <string name="alarm_ended_auto">Automatisch beendet</string>
+    <string name="alarm_ended_in_ha">In Home Assistant beendet</string>
+    <plurals name="alarm_summary">
+        <item quantity="one">%d aktiver Alarm</item>
+        <item quantity="other">%d aktive Alarme</item>
+    </plurals>
     <string name="hint_xiaomi">Xiaomi: Aktiviere Autostart für Avertly in den App-Einstellungen, sonst können Alarme die App nicht wecken.</string>
     <string name="hint_samsung">Samsung: Stelle sicher, dass Avertly nicht unter den inaktiven oder tief inaktiven Apps ist.</string>
 

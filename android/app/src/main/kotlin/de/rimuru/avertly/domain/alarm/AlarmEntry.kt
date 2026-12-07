@@ -15,6 +15,8 @@ data class AlarmEntry(
     @SerialName("delay_seconds") val delaySeconds: Long = 0,
     val acknowledged: Boolean = false,
     val displayed: Boolean = false,
+    /** Acknowledged and swiped away: its notification stays gone until the alarm ends. */
+    val dismissed: Boolean = false,
     /** Only on this phone, without HA: the app's own test alarm. Nothing is reported. */
     val local: Boolean = false,
     /** From the API; null until fetched or when fetching failed. */
