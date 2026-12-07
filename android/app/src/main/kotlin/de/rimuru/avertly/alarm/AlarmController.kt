@@ -23,7 +23,8 @@ constructor(
             is PushDecision.Ring -> ring(decision.alarm, decision.delaySeconds)
             is PushDecision.Notify -> notifications.showInfo(decision.alarm, decision.delaySeconds)
             is PushDecision.End -> stop(decision.alarmId)
-            is PushDecision.Ignore -> Unit
+            is PushDecision.Ignore,
+            is PushDecision.PairingCode -> Unit
         }
     }
 

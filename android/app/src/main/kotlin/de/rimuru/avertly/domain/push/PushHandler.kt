@@ -17,6 +17,11 @@ sealed interface PushDecision {
 
     data class End(val alarmId: String) : PushDecision
 
+    /** The one-time code sent to this phone's Companion app after a pairing request. */
+    class PairingCode(val code: String) : PushDecision {
+        override fun toString() = "PairingCode(<redacted>)"
+    }
+
     data class Ignore(val reason: String) : PushDecision
 }
 
@@ -47,8 +52,9 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
                 state.markEnded(message.data.alarmId, now)
                 PushDecision.End(message.data.alarmId)
             }
-            // Key rotation and pairing come with version 1
-            else -> PushDecision.Ignore("unsupported_type")
+            is PushMessage.Pairing -> PushDecision.PairingCode(message.data.code)
+            // Key rotation comes with phase 5
+            is PushMessage.KeyRotation -> PushDecision.Ignore("unsupported_type")
         }
     }
 

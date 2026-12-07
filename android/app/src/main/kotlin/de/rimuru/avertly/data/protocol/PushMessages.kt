@@ -53,4 +53,7 @@ data class AlarmContent(
 
 @Serializable data class KeyRotationData(val kid: String)
 
-@Serializable data class PairingData(val code: String)
+@Serializable
+data class PairingData(val code: String) {
+    override fun toString() = "PairingData(code=<redacted>)"
+}

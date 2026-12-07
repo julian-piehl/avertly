@@ -29,6 +29,9 @@ data class Installation(
     @SerialName("installation_id") val installationId: String,
     val name: String,
     val paired: Boolean,
+    @SerialName("user_name") val userName: String? = null,
+    @SerialName("companion_device_name") val companionDeviceName: String? = null,
+    @SerialName("user_picture") val userPicture: String? = null,
 )
 
 @Serializable data class PairingConfirmation(val code: String)

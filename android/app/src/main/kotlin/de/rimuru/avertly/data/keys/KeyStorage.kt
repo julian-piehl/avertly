@@ -34,6 +34,13 @@ constructor(@param:KeyStore private val store: DataStore<Preferences>, private v
         store.edit { it[SEALED_KEY] = Base64Url.encode(aead.encrypt(plain, ASSOCIATED_DATA)) }
     }
 
+    /** Only the key ID, e.g. for the debug screen. */
+    suspend fun kid(): String? = keys().keys.firstOrNull()
+
+    suspend fun clear() {
+        store.edit { it.remove(SEALED_KEY) }
+    }
+
     override suspend fun keys(): Map<String, ByteArray> {
         val sealed = store.data.first()[SEALED_KEY] ?: return emptyMap()
         val (kid, secret) =

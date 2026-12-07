@@ -1,0 +1,102 @@
+package de.rimuru.avertly.data.api
+
+import de.rimuru.avertly.data.auth.Session
+import de.rimuru.avertly.data.protocol.ApiError
+import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.protocol.InstallationRegistration
+import de.rimuru.avertly.data.protocol.KeySet
+import de.rimuru.avertly.data.protocol.PairingConfirmation
+import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.server.AddressSource
+import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
+import okhttp3.Response
+import retrofit2.HttpException
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Url
+
+/** The integration's API, written after spec/openapi.yaml. */
+interface AvertlyApi {
+    @POST("installations") suspend fun register(@Body body: InstallationRegistration): Installation
+
+    @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
+
+    @GET("installations/{id}/key") suspend fun key(@Path("id") id: String): KeySet
+
+    @POST("installations/{id}/pairing") suspend fun requestPairing(@Path("id") id: String)
+
+    @POST("installations/{id}/pairing/confirm")
+    suspend fun confirmPairing(
+        @Path("id") id: String,
+        @Body body: PairingConfirmation,
+    ): Installation
+
+    /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
+    @GET suspend fun download(@Url path: String): okhttp3.ResponseBody
+
+    /** HA's own configuration endpoint, for its internal and external URL. */
+    @GET("/api/config") suspend fun haConfig(): HaConfig
+
+    companion object {
+        /** Replaced per request by the current address. */
+        const val PLACEHOLDER_BASE = "https://avertly.invalid/api/avertly/"
+    }
+}
+
+@kotlinx.serialization.Serializable
+data class HaConfig(
+    @kotlinx.serialization.SerialName("internal_url") val internalUrl: String? = null,
+    @kotlinx.serialization.SerialName("external_url") val externalUrl: String? = null,
+    @kotlinx.serialization.SerialName("location_name") val locationName: String? = null,
+)
+
+/** Sends each request to the address that is current right now (home Wi-Fi or away). */
+class CurrentAddressInterceptor @Inject constructor(private val addresses: AddressSource) :
+    Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val base = runBlocking { addresses.current().base }.toHttpUrl()
+        val url =
+            chain
+                .request()
+                .url
+                .newBuilder()
+                .scheme(base.scheme)
+                .host(base.host)
+                .port(base.port)
+                .build()
+        return chain.proceed(chain.request().newBuilder().url(url).build())
+    }
+}
+
+/** Adds the access token; after a 401 it refreshes once and retries. */
+class AuthInterceptor @Inject constructor(private val session: Session) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val first = chain.proceed(authorized(chain))
+        if (first.code != 401) return first
+        first.close()
+        runBlocking { session.invalidateAccessToken() }
+        return chain.proceed(authorized(chain))
+    }
+
+    private fun authorized(chain: Interceptor.Chain) =
+        chain
+            .request()
+            .newBuilder()
+            .header("Authorization", "Bearer ${runBlocking { session.accessToken() }}")
+            .build()
+}
+
+/** Only paths on HA itself get the token: no scheme, host or parent references. */
+fun isHaPath(path: String) =
+    Regex("^/api/[A-Za-z0-9_./-]+$").matches(path) && ".." !in path && "//" !in path
+
+/** The shared error body of an HTTP error, if it has one. */
+fun HttpException.apiError(): ApiError? = runCatching {
+    ProtocolJson.decodeFromString(ApiError.serializer(), response()?.errorBody()?.string()!!)
+}
+    .getOrNull()

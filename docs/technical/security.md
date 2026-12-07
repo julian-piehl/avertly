@@ -45,7 +45,10 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## Transport
 
 - https by default, with Android's normal certificate checks; no custom trust managers, no disabled hostname checks.
-- Plain http only for the internal address while on the home Wi-Fi, unless the user explicitly allows http always after a warning.
+- Plain http only to a configured address while on the home Wi-Fi, unless the user explicitly allows http always after a warning. Enforced by an OkHttp network interceptor right before sending, so no code path can bypass it.
+- Only exception: the connection test during setup fetches the integration's public client page before the home network is known. It carries no credentials.
+- Redirects are not followed, so a request cannot be diverted to another host.
+- Android's cleartext switch is on for the whole app, because HA addresses are only known at runtime; the interceptor above decides instead. Only system CAs are trusted.
 - The internal address is used only on the home Wi-Fi, so no token goes to a stranger's device that happens to have the same local IP.
 
 ## API (integration)
@@ -58,9 +61,9 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 ## Android
 
-- Exported components: only the launcher activity and the push receiver.
+- Exported components: only the launcher activity and the push receiver. The login callback lands on the launcher activity.
 - `PendingIntent`s are immutable.
-- Keys and tokens are excluded from Android backups and device transfer: they are bound to this phone's Keystore and useless elsewhere.
+- Nothing of the app goes into Android backups or device transfer: keys and tokens are bound to this phone's Keystore and useless elsewhere, and settings without them only lead to a broken half-setup. A new phone is set up again.
 - No WebView.
 
 ## Logging and debug mode

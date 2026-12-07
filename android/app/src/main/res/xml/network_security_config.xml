@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    HA addresses are entered at runtime, so Android cannot list them here. Plain http is decided per
+    request by HttpPolicyInterceptor (docs/technical/security.md#transport); user-installed CAs stay
+    untrusted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

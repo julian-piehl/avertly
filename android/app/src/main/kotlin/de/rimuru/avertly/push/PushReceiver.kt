@@ -9,9 +9,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.di.ApplicationScope
+import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
 import de.rimuru.avertly.domain.push.PushHandler
+import de.rimuru.avertly.domain.setup.PairingCodes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -25,6 +28,12 @@ class PushReceiver : BroadcastReceiver() {
 
         fun controller(): AlarmController
 
+        fun pairingCodes(): PairingCodes
+
+        fun pushLog(): PushLog
+
+        fun clock(): Clock
+
         @ApplicationScope fun scope(): CoroutineScope
     }
 
@@ -37,7 +46,9 @@ class PushReceiver : BroadcastReceiver() {
             try {
                 val decision = deps.handler().handle(extras)
                 // Never log message contents
+                deps.pushLog().add(deps.clock().now(), decision)
                 if (decision is PushDecision.Ignore) Log.i(TAG, "Ignored push: ${decision.reason}")
+                if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
                 deps.controller().apply(decision)
             } finally {
                 pending.finish()

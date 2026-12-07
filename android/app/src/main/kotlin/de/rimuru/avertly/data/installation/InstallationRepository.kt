@@ -1,0 +1,196 @@
+package de.rimuru.avertly.data.installation
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.BuildConfig
+import de.rimuru.avertly.data.api.AvertlyApi
+import de.rimuru.avertly.data.api.apiError
+import de.rimuru.avertly.data.api.isHaPath
+import de.rimuru.avertly.data.auth.InvalidGrantException
+import de.rimuru.avertly.data.auth.Session
+import de.rimuru.avertly.data.crypto.Base64Url
+import de.rimuru.avertly.data.keys.ImportedKey
+import de.rimuru.avertly.data.keys.KeyStorage
+import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.protocol.InstallationRegistration
+import de.rimuru.avertly.data.protocol.PairingConfirmation
+import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.di.InstallationStore
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import retrofit2.HttpException
+
+data class LocalInstallation(val id: String?, val paired: Boolean, val setupDone: Boolean)
+
+/** Why an API step failed, in terms the UI can explain. */
+sealed class SetupError(message: String) : Exception(message) {
+    /** Server not reachable; [cause] tells why. */
+    class Network(cause: IOException) : SetupError("network") {
+        init {
+            initCause(cause)
+        }
+    }
+
+    data object NoAddress : SetupError("no usable address")
+
+    /** The login is gone (revoked, user deleted): sign in again. */
+    data object SignedOut : SetupError("signed out")
+
+    data class Api(val code: String, val retryAfter: Long?) : SetupError(code)
+}
+
+/**
+ * The app's installation in HA: registration, key and pairing (docs/technical/architecture.md).
+ * Every call throws [SetupError] only.
+ */
+@Singleton
+class InstallationRepository
+@Inject
+constructor(
+    @param:ApplicationContext private val context: Context,
+    @param:InstallationStore private val store: DataStore<Preferences>,
+    private val api: AvertlyApi,
+    private val keys: KeyStorage,
+    private val session: Session,
+) {
+    val local: Flow<LocalInstallation> =
+        store.data.map { LocalInstallation(it[ID], it[PAIRED] ?: false, it[SETUP_DONE] ?: false) }
+
+    suspend fun setSetupDone(done: Boolean) = store.edit { it[SETUP_DONE] = done }
+
+    val debugMode: Flow<Boolean> = store.data.map { it[DEBUG_MODE] ?: false }
+
+    suspend fun setDebugMode(on: Boolean) = store.edit { it[DEBUG_MODE] = on }
+
+    /**
+     * Forgets the installation locally, e.g. on sign-out. HA keeps its device until removed there.
+     */
+    suspend fun clear() = store.edit { it.clear() }
+
+    /**
+     * Registers unless an installation known to HA exists; HA forgets unpaired ones after a day.
+     */
+    suspend fun ensureRegistered(): String = call {
+        store.data.first()[ID]?.let { id ->
+            try {
+                val installation = api.installation(id)
+                setPaired(installation.paired)
+                return@call id
+            } catch (e: HttpException) {
+                if (e.code() != 404) throw e
+            }
+        }
+        val installation =
+            api.register(
+                InstallationRegistration(
+                    name = deviceName(),
+                    appVersion = BuildConfig.VERSION_NAME,
+                    deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    androidVersion = Build.VERSION.RELEASE,
+                    sdkInt = Build.VERSION.SDK_INT,
+                )
+            )
+        store.edit {
+            it[ID] = installation.installationId
+            it[PAIRED] = installation.paired
+        }
+        installation.installationId
+    }
+
+    suspend fun fetchKey(id: String) = call {
+        val current = api.key(id).current
+        keys.save(ImportedKey(current.kid, Base64Url.decode(current.key)))
+    }
+
+    suspend fun requestPairing(id: String) = call { api.requestPairing(id) }
+
+    suspend fun confirmPairing(id: String, code: String) = call {
+        setPaired(api.confirmPairing(id, PairingConfirmation(code)).paired)
+    }
+
+    /**
+     * Current state from HA, e.g. for the settings checklist; forgets an installation HA removed.
+     */
+    suspend fun refresh(): Installation? = call {
+        val id = store.data.first()[ID] ?: return@call null
+        try {
+            api.installation(id).also { setPaired(it.paired) }
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+            store.edit {
+                it.remove(ID)
+                it[PAIRED] = false
+            }
+            null
+        }
+    }
+
+    suspend fun haConfig() = call { api.haConfig() }
+
+    /** The user's profile picture, decoded in memory; null if unset, too large or not loadable. */
+    suspend fun picture(path: String): android.graphics.Bitmap? {
+        if (!isHaPath(path)) return null
+        return runCatching {
+            api.download(path).use { body ->
+                if (body.contentLength() > MAX_PICTURE_BYTES) return null
+                val bytes = body.byteStream().readNBytesCompat(MAX_PICTURE_BYTES + 1)
+                if (bytes.size > MAX_PICTURE_BYTES) return null
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        }
+            .getOrNull()
+    }
+
+    private suspend fun setPaired(paired: Boolean) = store.edit { it[PAIRED] = paired }
+
+    /** The name from the Android settings, which the Companion app uses as default too. */
+    private fun deviceName(): String =
+        Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf {
+            it.isNotBlank()
+        } ?: Build.MODEL
+
+    private suspend fun <T> call(block: suspend () -> T): T =
+        try {
+            block()
+        } catch (e: HttpException) {
+            val retryAfter = e.response()?.headers()?.get("Retry-After")?.toLongOrNull()
+            throw SetupError.Api(e.apiError()?.error ?: "http_${e.code()}", retryAfter)
+        } catch (_: InvalidGrantException) {
+            throw SetupError.SignedOut
+        } catch (_: NoAddress) {
+            throw SetupError.NoAddress
+        } catch (e: IOException) {
+            throw SetupError.Network(e)
+        }
+
+    private companion object {
+        val ID = stringPreferencesKey("installation_id")
+        val PAIRED = booleanPreferencesKey("paired")
+        val SETUP_DONE = booleanPreferencesKey("setup_done")
+        val DEBUG_MODE = booleanPreferencesKey("debug_mode")
+        const val MAX_PICTURE_BYTES = 2 * 1024 * 1024
+    }
+}
+
+/** Reads at most [limit] bytes; InputStream.readNBytes needs API 33. */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (read < 0) break
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
+}

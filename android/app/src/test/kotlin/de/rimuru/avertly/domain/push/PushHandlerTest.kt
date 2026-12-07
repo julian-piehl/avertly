@@ -5,10 +5,12 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndedData
 import de.rimuru.avertly.data.protocol.KeyRotationData
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.protocol.PairingData
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.PushMessage
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** Payload checks and stale-alarm rules from docs/technical/protocol.md. */
@@ -118,6 +120,14 @@ class PushHandlerTest {
             PushDecision.Ignore("unsupported_version"),
             handler.handle(envelope(alarm()) + ("v" to "2")),
         )
+    }
+
+    @Test
+    fun `pairing code is passed on and never printed`() = runTest {
+        val decision = handle(PushMessage.Pairing(id(), now, PairingData("secret-code")))
+        assertEquals("secret-code", (decision as PushDecision.PairingCode).code)
+        assertFalse("secret-code" in decision.toString())
+        assertFalse("secret-code" in PairingData("secret-code").toString())
     }
 
     @Test
