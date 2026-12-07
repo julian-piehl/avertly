@@ -114,15 +114,11 @@
   "services": {
     "trigger": {
       "name": "Trigger alarm",
-      "description": "Sends an alarm: an alarm type with optional changes, or an ad-hoc alarm with its own title and level.",
+      "description": "Sends an alarm: an alarm type as target with optional changes, or without target an ad-hoc alarm with its own title and level.",
       "fields": {
-        "alarm_type": {
-          "name": "Alarm type",
-          "description": "Its siren; title, text, recipients and auto end default to the type's settings. The level of a type cannot be changed."
-        },
         "title": {
           "name": "Title",
-          "description": "Shown large on the alarm screen; required without an alarm type."
+          "description": "Shown large on the alarm screen; required for ad-hoc alarms."
         },
         "text": {
           "name": "Text",
@@ -130,7 +126,7 @@
         },
         "level": {
           "name": "Level",
-          "description": "Only without an alarm type. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
+          "description": "Only for ad-hoc alarms. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
         },
         "all_people": {
           "name": "All people",
@@ -160,11 +156,15 @@
     },
     "end": {
       "name": "End alarm",
-      "description": "Ends an alarm for everyone.",
+      "description": "Ends alarms for everyone: those of the alarm types chosen as target, one alarm by ID, or all active alarms.",
       "fields": {
         "alarm_id": {
           "name": "Alarm ID",
-          "description": "Returned by the trigger action. Leave empty to end all active alarms."
+          "description": "One alarm, e.g. from the trigger action's response or a trigger variable."
+        },
+        "all_alarms": {
+          "name": "All active alarms",
+          "description": "Ends every active alarm; must be chosen explicitly."
         }
       }
     }
@@ -172,9 +172,6 @@
   "exceptions": {
     "no_recipients": {
       "message": "The alarm reaches no paired phone."
-    },
-    "unknown_alarm_type": {
-      "message": "{entity} is not an Avertly alarm type."
     },
     "level_with_alarm_type": {
       "message": "The level of an alarm type cannot be changed; trigger an ad-hoc alarm instead."
@@ -193,6 +190,15 @@
     },
     "timeout_required": {
       "message": "Waiting needs a timeout."
+    },
+    "no_alarm_type": {
+      "message": "The target contains no Avertly alarm type."
+    },
+    "one_alarm_type": {
+      "message": "Choose exactly one alarm type to trigger."
+    },
+    "nothing_to_end": {
+      "message": "Choose alarm types, an alarm ID or all active alarms."
     }
   },
   "triggers": {
@@ -249,6 +255,32 @@
         "reason": {
           "name": "Reason",
           "description": "How the alarm ended."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "alarm_active": {
+      "name": "Alarm active",
+      "description": "True while an alarm of the chosen alarm types is active. Without alarm types, every type counts.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm acknowledged",
+      "description": "True while an active alarm of the chosen alarm types has been acknowledged, by anyone or by the chosen people.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        },
+        "people": {
+          "name": "People",
+          "description": "Only acknowledgements of these people; empty means anyone."
         }
       }
     }

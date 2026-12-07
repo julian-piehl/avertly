@@ -4,7 +4,11 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
 from .alarms import AlarmManager, Recipients
 from .const import (
@@ -16,6 +20,7 @@ from .const import (
     ATTR_PHONES,
     ATTR_TEXT,
     ATTR_TITLE,
+    DOMAIN,
     SUBENTRY_ALARM_TYPE,
     Level,
 )
@@ -61,6 +66,24 @@ def alarm_type(entry: ConfigEntry, alarm_type_id: str) -> AlarmType | None:
     if subentry is None or subentry.subentry_type != SUBENTRY_ALARM_TYPE:
         return None
     return AlarmType.from_subentry(subentry)
+
+
+def alarm_types_of_target(hass: HomeAssistant, entry: ConfigEntry, target: dict[str, Any]) -> list[AlarmType]:
+    """The alarm types behind the sirens a target selects, directly or through devices, areas and labels."""
+    selected = async_extract_referenced_entity_ids(hass, TargetSelection(target))
+    registry = er.async_get(hass)
+    found: dict[str, AlarmType] = {}
+    for entity_id in selected.referenced | selected.indirectly_referenced:
+        entity = registry.async_get(entity_id)
+        if (
+            entity is not None
+            and entity.platform == DOMAIN
+            and entity.domain == SIREN_DOMAIN
+            and entity.config_subentry_id
+            and (found_type := alarm_type(entry, entity.config_subentry_id))
+        ):
+            found[found_type.alarm_type_id] = found_type
+    return list(found.values())
 
 
 async def async_trigger_type(

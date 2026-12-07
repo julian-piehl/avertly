@@ -26,7 +26,6 @@ ATTR_LEVEL = "level"
 ATTR_TEXT = "text"
 ATTR_TITLE = "title"
 
-ATTR_ALARM_TYPE = "alarm_type"
 ATTR_ALL_PEOPLE = "all_people"
 ATTR_PEOPLE = "people"
 ATTR_PHONES = "phones"

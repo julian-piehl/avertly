@@ -114,15 +114,11 @@
   "services": {
     "trigger": {
       "name": "Alarm auslösen",
-      "description": "Sendet einen Alarm: einen Alarmtyp mit optionalen Änderungen oder einen freien Alarm mit eigenem Titel und eigener Stufe.",
+      "description": "Sendet einen Alarm: einen Alarmtyp als Ziel mit optionalen Änderungen oder ohne Ziel einen freien Alarm mit eigenem Titel und eigener Stufe.",
       "fields": {
-        "alarm_type": {
-          "name": "Alarmtyp",
-          "description": "Seine Sirene; Titel, Text, Empfänger und automatisches Beenden kommen aus dem Alarmtyp. Die Stufe eines Alarmtyps lässt sich nicht ändern."
-        },
         "title": {
           "name": "Titel",
-          "description": "Groß auf dem Alarmbildschirm angezeigt; ohne Alarmtyp erforderlich."
+          "description": "Groß auf dem Alarmbildschirm angezeigt; für freie Alarme erforderlich."
         },
         "text": {
           "name": "Text",
@@ -130,7 +126,7 @@
         },
         "level": {
           "name": "Stufe",
-          "description": "Nur ohne Alarmtyp. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
+          "description": "Nur für freie Alarme. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
         },
         "all_people": {
           "name": "Alle Personen",
@@ -160,11 +156,15 @@
     },
     "end": {
       "name": "Alarm beenden",
-      "description": "Beendet einen Alarm für alle.",
+      "description": "Beendet Alarme für alle: die der als Ziel gewählten Alarmtypen, einen Alarm per ID oder alle aktiven Alarme.",
       "fields": {
         "alarm_id": {
           "name": "Alarm-ID",
-          "description": "Wird von der Auslöse-Aktion zurückgegeben. Leer lassen, um alle aktiven Alarme zu beenden."
+          "description": "Ein Alarm, z. B. aus der Antwort der Auslöse-Aktion oder einer Auslöser-Variable."
+        },
+        "all_alarms": {
+          "name": "Alle aktiven Alarme",
+          "description": "Beendet jeden aktiven Alarm; muss ausdrücklich gewählt werden."
         }
       }
     }
@@ -172,9 +172,6 @@
   "exceptions": {
     "no_recipients": {
       "message": "Der Alarm erreicht kein gekoppeltes Handy."
-    },
-    "unknown_alarm_type": {
-      "message": "{entity} ist kein Avertly-Alarmtyp."
     },
     "level_with_alarm_type": {
       "message": "Die Stufe eines Alarmtyps lässt sich nicht ändern; löse stattdessen einen freien Alarm aus."
@@ -193,6 +190,15 @@
     },
     "timeout_required": {
       "message": "Warten braucht ein Zeitlimit."
+    },
+    "no_alarm_type": {
+      "message": "Das Ziel enthält keinen Avertly-Alarmtyp."
+    },
+    "one_alarm_type": {
+      "message": "Wähle genau einen Alarmtyp zum Auslösen."
+    },
+    "nothing_to_end": {
+      "message": "Wähle Alarmtypen, eine Alarm-ID oder alle aktiven Alarme."
     }
   },
   "triggers": {
@@ -249,6 +255,32 @@
         "reason": {
           "name": "Grund",
           "description": "Wie der Alarm beendet wurde."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "alarm_active": {
+      "name": "Alarm aktiv",
+      "description": "Erfüllt, solange ein Alarm der gewählten Alarmtypen aktiv ist. Ohne Alarmtypen zählt jeder Typ.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm bestätigt",
+      "description": "Erfüllt, solange ein aktiver Alarm der gewählten Alarmtypen bestätigt wurde, von irgendwem oder von den gewählten Personen.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Nur Bestätigungen dieser Personen; leer bedeutet irgendwer."
         }
       }
     }

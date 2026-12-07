@@ -34,15 +34,18 @@ Optional templates for recurring situations; ad-hoc alarms through `avertly.trig
 
 ## Actions
 
-| Action            | Fields                                                                                                             | Effect                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `avertly.trigger` | optional `alarm_type` (its siren), `title`, `text`, `level`, `recipients`, `auto_end_after`, `wait_for`, `timeout` | Sends an alarm; returns the `alarm_id` as response data, with `wait_for` also the outcome |
-| `avertly.end`     | optional `alarm_id`                                                                                                | Ends this alarm for everyone, or all active alarms without an `alarm_id`                  |
+Both actions take alarm types as target (their sirens, or devices, areas and labels holding them), so HA offers them for an alarm type's device and siren.
 
-- **With `alarm_type`** every field defaults to the type's configuration and can be overridden, except the level and whether the app may end it.
-- **Ad hoc** (without `alarm_type`): `title` is required, `level` defaults to `emergency`, recipients to all people. The push carries the alarm type `custom`; the test button uses `test`.
+| Action            | Target                 | Fields                                                                                              | Effect                                                                                                 |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `avertly.trigger` | one alarm type or none | `title`, `text`, `level`, `all_people`, `people`, `phones`, `auto_end_after`, `wait_for`, `timeout` | Sends an alarm; returns the `alarm_id` as response data, with `wait_for` also the outcome              |
+| `avertly.end`     | alarm types            | `alarm_id`, `all_alarms`                                                                            | Ends the active alarms of the targeted types, the given alarm, or with `all_alarms` every active alarm |
+
+- **With an alarm type** every field defaults to the type's configuration and can be overridden, except the level and whether the app may end it.
+- **Ad hoc** (without target): `title` is required, `level` defaults to `emergency`, recipients to all people. The push carries the alarm type `custom`; the test button uses `test`.
 - **Waiting** like `assist_satellite.ask_question`: with `wait_for` (`acknowledged` or `ended`) the action returns only when the first person acknowledges, the alarm ends or `timeout` passes. The response adds `result` (`acknowledged`, `ended` or `timeout`), `acknowledged_by` and `end_reason`. Waiting for `acknowledged` also returns when the alarm ends unacknowledged.
-- `avertly.end` stays next to the sirens; it is the general way to end alarms from automations.
+- **Ending needs an explicit choice:** without target, `alarm_id` or `all_alarms` the action fails rather than ending every alarm. Turning off an alarm type's siren ends its alarms as well.
+- A target that holds no Avertly alarm type is an error, never an ad-hoc alarm.
 
 ## Alarms
 
@@ -54,7 +57,7 @@ Optional templates for recurring situations; ad-hoc alarms through `avertly.trig
 
 ## Automations
 
-Avertly ships its own triggers for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml` and `trigger.py`), so automations need neither IDs nor YAML.
+Avertly ships its own triggers and conditions for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml`, `trigger.py`, `conditions.yaml`, `condition.py`), so automations need neither IDs nor YAML.
 
 | Trigger                      | Options                                                    |
 | ---------------------------- | ---------------------------------------------------------- |
@@ -64,6 +67,7 @@ Avertly ships its own triggers for the automation editor, like the purpose-speci
 | `avertly.alarm_ended`        | alarm types, reason (`app`, `action`, `siren`, `auto_end`) |
 
 - **Alarm types** are chosen as target: one or several sirens, or all in an area or with a label. Without a target every alarm type counts; ad-hoc alarms count when "Include ad-hoc alarms" is on.
+- **Conditions:** `avertly.alarm_active` (alarm types, ad-hoc alarms) and `avertly.alarm_acknowledged` (alarm types, ad-hoc alarms, people) check the active alarms, e.g. _Wait 2 minutes → If not acknowledged → call the neighbour_. The siren's own `is_on` condition works too for a single type.
 - **Trigger variables** carry the event's data (alarm ID, type, siren, title, level, phone, person, reason) for later steps.
 - **Different paths** per alarm type use HA's own building blocks: one trigger per type with a trigger ID, then _Choose_ with "Triggered by".
 - **Waiting for a reply** uses `wait_for` on `avertly.trigger`, or the _Wait for trigger_ block with an Avertly trigger.

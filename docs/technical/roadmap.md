@@ -60,7 +60,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] **Spec:** alarm details per installation (`installation_id`), type name, who acknowledged and who ended
 - [ ] **Integration:** alarm types as subentries (level, texts, recipients incl. "all people", auto-end, may the app end it), one service device with a siren each; `avertly.trigger` with alarm type and overrides or ad hoc; recipients resolved to paired installations; alarm storage with cleanup (7 days, at most 100) that survives restarts; alarm endpoints (sync, details, status, end); events `avertly_alarm_triggered`, `_status` and `_ended`; siren attributes
-- [ ] **Automations:** Avertly triggers in the automation editor (triggered, acknowledged, status, ended) with alarm types as target; `wait_for` on `avertly.trigger`
+- [ ] **Automations:** Avertly triggers (triggered, acknowledged, status, ended) and conditions (active, acknowledged) in the automation editor; actions, triggers and conditions take alarm types as target; `wait_for` on `avertly.trigger`; ending needs an explicit choice
 - [ ] **App:** levels `emergency`, `alert` and `info`; alarm screen with details, acknowledge and end for everyone; several alarms at once without confusion; status reports and ending through WorkManager; sync of active alarms
 - [ ] Maximum ring time per level (`emergency` 5 minutes, `alert` 1 minute); until then an alarm rings until stopped or `auto_end_after`
 

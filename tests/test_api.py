@@ -342,7 +342,7 @@ async def test_alarm_type_may_forbid_ending(
 ) -> None:
     await add_alarm_type(hass, avertly_entry, name="Fire", can_end=False)
     response = await hass.services.async_call(
-        DOMAIN, "trigger", {"alarm_type": "siren.fire"}, blocking=True, return_response=True
+        DOMAIN, "trigger", {"entity_id": "siren.fire"}, blocking=True, return_response=True
     )
     body = {"installation_id": installation.installation_id}
     response = await api("post", f"/alarms/{response['alarm_id']}/end", body)

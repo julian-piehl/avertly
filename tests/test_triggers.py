@@ -50,8 +50,8 @@ async def test_alarm_types_as_target(hass: HomeAssistant, avertly_entry: MockCon
     await add_alarm_type(hass, avertly_entry, name="Fire")
     await add_alarm_type(hass, avertly_entry, name="Doorbell")
     calls = await automation_with(hass, {"trigger": "avertly.alarm_triggered", "target": {"entity_id": "siren.fire"}})
-    fire = await trigger(hass, alarm_type="siren.fire")
-    await trigger(hass, alarm_type="siren.doorbell")
+    fire = await trigger(hass, entity_id="siren.fire")
+    await trigger(hass, entity_id="siren.doorbell")
     await trigger(hass, title="Ad hoc")
     assert [(c.data["alarm_id"], c.data["entity_id"]) for c in calls] == [(fire, "siren.fire")]
 
@@ -70,8 +70,8 @@ async def test_all_types_and_labels(
         {"trigger": "avertly.alarm_triggered", "options": {"include_ad_hoc": True}},
         {"trigger": "avertly.alarm_triggered", "target": {"label_id": label.label_id}},
     )
-    await trigger(hass, alarm_type="siren.fire")
-    await trigger(hass, alarm_type="siren.doorbell")
+    await trigger(hass, entity_id="siren.fire")
+    await trigger(hass, entity_id="siren.doorbell")
     await trigger(hass, title="Ad hoc")
     assert [(c.data["id"], c.data["entity_id"]) for c in calls] == [
         (0, "siren.fire"),
@@ -105,9 +105,9 @@ async def test_acknowledged_by_person(
 async def test_ended_by_reason(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     await add_alarm_type(hass, avertly_entry, name="Fire")
     calls = await automation_with(hass, {"trigger": "avertly.alarm_ended", "options": {"reason": ["siren"]}})
-    await trigger(hass, alarm_type="siren.fire")
-    await hass.services.async_call(DOMAIN, "end", {}, blocking=True)
-    await trigger(hass, alarm_type="siren.fire")
+    await trigger(hass, entity_id="siren.fire")
+    await hass.services.async_call(DOMAIN, "end", {"all_alarms": True}, blocking=True)
+    await trigger(hass, entity_id="siren.fire")
     await hass.services.async_call("siren", "turn_off", {"entity_id": "siren.fire"}, blocking=True)
     await hass.async_block_till_done()
     assert len(calls) == 1

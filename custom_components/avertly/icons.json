@@ -20,5 +20,13 @@
     "alarm_ended": {
       "trigger": "mdi:alarm-light-off"
     }
+  },
+  "conditions": {
+    "alarm_active": {
+      "condition": "mdi:alarm-light"
+    },
+    "alarm_acknowledged": {
+      "condition": "mdi:check-circle"
+    }
   }
 }

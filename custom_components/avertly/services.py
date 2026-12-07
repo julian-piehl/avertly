@@ -1,19 +1,18 @@
 """Actions `avertly.trigger` and `avertly.end`, see docs/technical/integration.md#actions."""
 
 import time
+from typing import Any
 
 import probatio
-from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.target import TargetSelection
 
-from .alarm_types import AlarmType, alarm_type, async_trigger_type
-from .alarms import WAIT_ACKNOWLEDGED, WAIT_ENDED, Recipients
+from .alarm_types import AlarmType, alarm_types_of_target, async_trigger_type
+from .alarms import WAIT_ACKNOWLEDGED, WAIT_ENDED, Alarm, Recipients
 from .const import (
     ATTR_ALARM_ID,
-    ATTR_ALARM_TYPE,
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_LEVEL,
@@ -31,13 +30,15 @@ from .const import (
     Level,
 )
 from .messages import AlarmContent, new_id
-from .runtime import AvertlyConfigEntry
+from .runtime import AvertlyConfigEntry, loaded_entry
 
 MAX_TIMEOUT = 24 * 60 * 60
+ATTR_ALL_ALARMS = "all_alarms"
 
+# The target (entity, device, area, floor, label) selects alarm types through their sirens
 TRIGGER_SCHEMA = probatio.Schema(
     {
-        probatio.Optional(ATTR_ALARM_TYPE): cv.entity_id,
+        **cv.ENTITY_SERVICE_FIELDS,
         probatio.Optional(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1)),
         probatio.Optional(ATTR_TEXT): cv.string,
         probatio.Optional(ATTR_LEVEL): probatio.Coerce(Level),
@@ -49,7 +50,13 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_TIMEOUT): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_TIMEOUT)),
     }
 )
-END_SCHEMA = probatio.Schema({probatio.Optional(ATTR_ALARM_ID): cv.string})
+END_SCHEMA = probatio.Schema(
+    {
+        **cv.ENTITY_SERVICE_FIELDS,
+        probatio.Optional(ATTR_ALARM_ID): cv.string,
+        probatio.Optional(ATTR_ALL_ALARMS, default=False): cv.boolean,
+    }
+)
 
 
 @callback
@@ -61,31 +68,23 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_END, _async_end, schema=END_SCHEMA)
 
 
+def _error(key: str) -> ServiceValidationError:
+    return ServiceValidationError(translation_domain=DOMAIN, translation_key=key)
+
+
 def _entry(hass: HomeAssistant) -> AvertlyConfigEntry:
-    entries: list[AvertlyConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
-    if not entries:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
-    return entries[0]
+    if (entry := loaded_entry(hass)) is None:
+        raise _error("not_loaded")
+    return entry
 
 
-def _alarm_type(hass: HomeAssistant, entry: AvertlyConfigEntry, entity_id: str) -> AlarmType:
-    """The alarm type behind one of Avertly's sirens."""
-    registered = er.async_get(hass).async_get(entity_id)
-    found = (
-        alarm_type(entry, registered.config_subentry_id)
-        if registered is not None
-        and registered.platform == DOMAIN
-        and registered.domain == SIREN_DOMAIN
-        and registered.config_subentry_id
-        else None
-    )
-    if found is None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="unknown_alarm_type",
-            translation_placeholders={"entity": entity_id},
-        )
-    return found
+def _targeted_types(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict[str, Any]) -> list[AlarmType] | None:
+    """The alarm types the call targets, or None without a target."""
+    if not TargetSelection(data).has_any_target:
+        return None
+    if not (types := alarm_types_of_target(hass, entry, data)):
+        raise _error("no_alarm_type")
+    return types
 
 
 def _recipients(data: dict) -> Recipients | None:
@@ -101,15 +100,14 @@ def _recipients(data: dict) -> Recipients | None:
 
 async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     entry = _entry(call.hass)
-    runtime = entry.runtime_data
     data = call.data
     if ATTR_WAIT_FOR in data and ATTR_TIMEOUT not in data:
         # Without a limit a forgotten alarm would block the automation forever
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="timeout_required")
+        raise _error("timeout_required")
     alarm_id = await _async_send(call.hass, entry, data)
     if ATTR_WAIT_FOR not in data:
         return {ATTR_ALARM_ID: alarm_id}
-    alarms = runtime.alarms
+    alarms = entry.runtime_data.alarms
     alarm = alarms.get(alarm_id)
     result = await alarms.async_wait(alarm, data[ATTR_WAIT_FOR], data[ATTR_TIMEOUT])
     return {
@@ -122,44 +120,53 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
 
 async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict) -> str:
     """Trigger an alarm type with overrides, or an ad-hoc alarm; returns the alarm ID."""
-    runtime = entry.runtime_data
+    alarms = entry.runtime_data.alarms
     recipients = _recipients(data)
-    if ATTR_ALARM_TYPE in data:
+    if (types := _targeted_types(hass, entry, data)) is not None:
+        if len(types) > 1:
+            raise _error("one_alarm_type")
         if ATTR_LEVEL in data:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="level_with_alarm_type")
+            raise _error("level_with_alarm_type")
         return await async_trigger_type(
-            runtime.alarms,
-            _alarm_type(hass, entry, data[ATTR_ALARM_TYPE]),
+            alarms,
+            types[0],
             title=data.get(ATTR_TITLE),
             text=data.get(ATTR_TEXT),
             recipients=recipients,
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
         )
     if ATTR_TITLE not in data:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="title_required")
-    started = int(time.time())
+        raise _error("title_required")
     content = AlarmContent(
         alarm_id=new_id(),
         alarm_type=CUSTOM_ALARM_TYPE,
         level=data.get(ATTR_LEVEL, Level.EMERGENCY),
         title=data[ATTR_TITLE],
         text=data.get(ATTR_TEXT),
-        started=started,
+        started=int(time.time()),
         auto_end_after=data.get(ATTR_AUTO_END_AFTER),
     )
-    targets = runtime.alarms.resolve(recipients or Recipients(all_people=True))
-    alarm = await runtime.alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True)
+    targets = alarms.resolve(recipients or Recipients(all_people=True))
+    alarm = await alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True)
     return alarm.alarm_id
 
 
 async def _async_end(call: ServiceCall) -> None:
-    alarms = _entry(call.hass).runtime_data.alarms
-    if ATTR_ALARM_ID in call.data:
-        alarm = alarms.get(call.data[ATTR_ALARM_ID])
-        if alarm is None:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_alarm")
-        targets = [alarm]
-    else:
-        targets = alarms.active
-    for alarm in targets:
+    """End what the call names explicitly; nothing ends by default."""
+    entry = _entry(call.hass)
+    alarms = entry.runtime_data.alarms
+    data = call.data
+    selected: dict[str, Alarm] = {}
+    if data[ATTR_ALL_ALARMS]:
+        selected |= {a.alarm_id: a for a in alarms.active}
+    if ATTR_ALARM_ID in data:
+        if (alarm := alarms.get(data[ATTR_ALARM_ID])) is None:
+            raise _error("unknown_alarm")
+        selected[alarm.alarm_id] = alarm
+    if (types := _targeted_types(call.hass, entry, data)) is not None:
+        for alarm_type in types:
+            selected |= {a.alarm_id: a for a in alarms.active_of_type(alarm_type.alarm_type_id)}
+    elif not data[ATTR_ALL_ALARMS] and ATTR_ALARM_ID not in data:
+        raise _error("nothing_to_end")
+    for alarm in selected.values():
         await alarms.async_end(alarm, EndReason.ACTION)

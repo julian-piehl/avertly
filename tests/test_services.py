@@ -66,7 +66,7 @@ async def test_alarm_type_with_overrides(
 ) -> None:
     """The type's settings, with title and text changed in the call."""
     alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire", text="Leave the house", auto_end_after=300)
-    await trigger(hass, alarm_type=SIREN, title="Fire in the kitchen")
+    await trigger(hass, entity_id=SIREN, title="Fire in the kitchen")
 
     data = received(notify_calls[0], key)["data"]
     assert (data["alarm_type"], data["level"], data["title"], data["text"], data["auto_end_after"]) == (
@@ -83,15 +83,21 @@ async def test_alarm_type_level_cannot_change(hass: HomeAssistant, avertly_entry
     """Otherwise a fire alarm could quietly become a notification."""
     await add_alarm_type(hass, avertly_entry)
     with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, alarm_type=SIREN, level="info")
+        await trigger(hass, entity_id=SIREN, level="info")
     assert err.value.translation_key == "level_with_alarm_type"
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
-async def test_unknown_alarm_type(hass: HomeAssistant) -> None:
+async def test_target_must_be_one_alarm_type(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """A target without alarm type is an error, not an ad-hoc alarm; triggering takes exactly one type."""
     with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, alarm_type="siren.kitchen")
-    assert err.value.translation_key == "unknown_alarm_type"
+        await trigger(hass, entity_id="siren.kitchen", title="Fire")
+    assert err.value.translation_key == "no_alarm_type"
+    await add_alarm_type(hass, avertly_entry, name="Fire")
+    await add_alarm_type(hass, avertly_entry, name="Doorbell")
+    with pytest.raises(ServiceValidationError) as err:
+        await trigger(hass, entity_id=[SIREN, "siren.doorbell"])
+    assert err.value.translation_key == "one_alarm_type"
 
 
 @pytest.mark.usefixtures("installation")
@@ -104,13 +110,35 @@ async def test_end(hass: HomeAssistant, notify_calls: list[ServiceCall], key: Ke
     assert received(notify_calls[2], key)["data"] == {"alarm_id": first}
     assert (ended[0].data["alarm_id"], ended[0].data["reason"]) == (first, "action")
 
-    await hass.services.async_call(DOMAIN, "end", {}, blocking=True)
+    await hass.services.async_call(DOMAIN, "end", {"all_alarms": True}, blocking=True)
     assert [received(c, key)["data"]["alarm_id"] for c in notify_calls[3:]] == [second]
 
     # Nothing active any more, and an ended alarm stays ended
-    await hass.services.async_call(DOMAIN, "end", {}, blocking=True)
+    await hass.services.async_call(DOMAIN, "end", {"all_alarms": True}, blocking=True)
     await hass.services.async_call(DOMAIN, "end", {"alarm_id": first}, blocking=True)
     assert len(notify_calls) == 4
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_end_by_alarm_type(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """The device stands for its alarm type; other alarms keep ringing."""
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, alarm_type_id), avertly_entry.entry_id)
+    fire = await trigger(hass, entity_id=SIREN)
+    other = await trigger(hass, title="Doorbell")
+    await hass.services.async_call(DOMAIN, "end", {"device_id": device.id}, blocking=True)
+    alarms = avertly_entry.runtime_data.alarms
+    assert (alarms.get(fire).active, alarms.get(other).active) == (False, True)
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_end_needs_a_choice(hass: HomeAssistant) -> None:
+    """Ending everything is never the default."""
+    alarm_id = await trigger(hass, title="Fire")
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "end", {}, blocking=True)
+    assert err.value.translation_key == "nothing_to_end"
+    assert (await hass.services.async_call(DOMAIN, "end", {"alarm_id": alarm_id}, blocking=True)) is None
 
 
 @pytest.mark.usefixtures("installation")

@@ -1,0 +1,26 @@
+.alarm_types: &alarm_types
+  entity:
+    integration: avertly
+    domain: siren
+
+.include_ad_hoc: &include_ad_hoc
+  required: true
+  default: false
+  selector:
+    boolean:
+
+alarm_active:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+
+alarm_acknowledged:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+    people:
+      selector:
+        entity:
+          filter:
+            domain: person
+          multiple: true
