@@ -182,11 +182,14 @@ class AlarmManager:
         return alarm
 
     def acknowledged_by(self, alarm: Alarm) -> list[str]:
-        """Names of those who acknowledged, oldest first."""
+        """Names of those who acknowledged, oldest first; a person with several phones once."""
         acknowledged = sorted(
             (p[Status.ACKNOWLEDGED], i) for i, p in alarm.progress.items() if Status.ACKNOWLEDGED in p
         )
-        return [self.name_of(i) for _, i in acknowledged]
+        names: dict[str, str] = {}
+        for _, installation_id in acknowledged:
+            names.setdefault(self._who(installation_id).get("person") or installation_id, self.name_of(installation_id))
+        return list(names.values())
 
     def name_of(self, installation_id: str) -> str:
         """The person's name, or the phone's for an installation without a person."""

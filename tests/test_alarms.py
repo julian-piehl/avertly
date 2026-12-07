@@ -25,6 +25,7 @@ from custom_components.avertly.const import (
     TEST_ALARM_TYPE,
     EndReason,
     Level,
+    Status,
 )
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.messages import AlarmContent, new_id
@@ -149,3 +150,20 @@ async def test_unreachable_phone_does_not_stop_the_alarm(
     alarm = await alarms.async_trigger(content(), [installation, other], alarm_type_name=None, can_end=True)
     assert list(alarm.progress) == [installation.installation_id]
     assert len(notify_calls) == 1
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_acknowledged_by_names_each_person_once(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+) -> None:
+    """A person acknowledging on two phones is listed once."""
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
+    tablet = await pair(hass, manager, hass_admin_user, "Tablet")
+    alarm = await alarms.async_trigger(content(), [installation, tablet], alarm_type_name=None, can_end=True)
+    for phone in (installation, tablet):
+        alarms.async_report(hass_admin_user.id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    assert alarms.acknowledged_by(alarm) == ["Julian"]

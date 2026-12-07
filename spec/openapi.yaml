@@ -578,7 +578,7 @@ components:
           $ref: "#/components/schemas/AlarmIdValue"
         alarm_type:
           type: string
-          description: ID of the alarm type (config subentry), `custom` for an ad-hoc alarm, `test` for the test button.
+          description: ID of the alarm type (config subentry), `custom` for an alarm without alarm type, `test` for the test button.
         level:
           $ref: "#/components/schemas/Level"
         title:
@@ -613,11 +613,11 @@ components:
               description: Whether this installation has acknowledged.
             alarm_type_name:
               type: string
-              description: Name of the alarm type; missing for ad-hoc and test alarms.
+              description: Name of the alarm type; missing for alarms without alarm type and for test alarms.
               examples: [Fire]
             acknowledged_by:
               type: array
-              description: Who acknowledged so far, oldest first, empty if nobody; a person's name, or the phone's for an installation without a person.
+              description: Who acknowledged so far, oldest first, empty if nobody; a person's name, once even if they acknowledged on several phones, or the phone's for an installation without a person.
               items:
                 type: string
             end_reason:
