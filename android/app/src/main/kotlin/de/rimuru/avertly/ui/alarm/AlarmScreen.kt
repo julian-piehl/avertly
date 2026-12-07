@@ -44,6 +44,7 @@ import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.ui.alarms.runningFor
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import java.util.Date
 
@@ -180,7 +181,6 @@ private fun background(level: Level): Color =
 @Composable
 private fun AlarmPage(entry: AlarmEntry) {
     val context = LocalContext.current
-    val started = (entry.receivedAt - entry.delaySeconds) * 1000
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
@@ -203,8 +203,12 @@ private fun AlarmPage(entry: AlarmEntry) {
         Text(
             stringResource(
                 R.string.alarm_started,
-                DateFormat.getTimeFormat(context).format(Date(started)),
+                DateFormat.getTimeFormat(context).format(Date(entry.startedAt * 1000)),
             ),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            stringResource(R.string.alarm_running, runningFor(entry.startedAt)),
             style = MaterialTheme.typography.bodyLarge,
         )
         delayHint(entry.delaySeconds)?.let { (hint, amount) ->

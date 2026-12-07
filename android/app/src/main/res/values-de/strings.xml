@@ -18,7 +18,12 @@
     <string name="alarm_new">Neuer Alarm</string>
     <string name="alarm_acknowledged_by">Bestätigt von %1$s</string>
     <string name="alarm_acknowledged_by_you">Von dir bestätigt</string>
-    <string name="alarm_started">Seit %1$s</string>
+    <string name="alarm_started">Gestartet um %1$s</string>
+    <string name="alarm_running">Läuft seit %1$s</string>
+    <string name="active_running">seit %1$s</string>
+    <string name="duration_seconds">%1$d Sek.</string>
+    <string name="duration_minutes">%1$d Min.</string>
+    <string name="duration_hours">%1$d Std. %2$d Min.</string>
     <string name="alarm_ended">%1$s beendet</string>
     <string name="alarm_ended_by">Beendet von %1$s</string>
     <string name="alarm_ended_auto">Automatisch beendet</string>

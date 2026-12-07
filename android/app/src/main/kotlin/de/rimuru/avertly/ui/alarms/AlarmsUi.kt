@@ -92,7 +92,7 @@ fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
                 subtitle =
                     listOfNotNull(
                             entry.details?.alarmTypeName,
-                            stringResource(R.string.alarm_started, time(entry.content.started)),
+                            stringResource(R.string.active_running, runningFor(entry.startedAt)),
                             stringResource(
                                 if (entry.acknowledged) R.string.alarm_acknowledged_by_you
                                 else R.string.active_not_acknowledged

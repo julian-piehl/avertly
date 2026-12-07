@@ -34,6 +34,10 @@ data class AlarmEntry(
     val canEnd: Boolean
         get() = local || details?.canEnd == true
 
+    /** When the alarm started, on this phone's clock. */
+    val startedAt: Long
+        get() = receivedAt - delaySeconds
+
     /** Until when it may ring: whoever has not heard it by then will not later. */
     val ringsUntil: Long
         get() = receivedAt + AlarmPolicy.maxRingSeconds(level)

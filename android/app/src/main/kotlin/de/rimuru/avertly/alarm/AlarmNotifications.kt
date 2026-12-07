@@ -136,7 +136,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             // Counts up from the alarm's start, also for a late alarm
-            .setWhen((entry.receivedAt - entry.delaySeconds) * 1000)
+            .setWhen(entry.startedAt * 1000)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setOngoing(true)
