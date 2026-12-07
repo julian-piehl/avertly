@@ -1,162 +1,443 @@
 package de.rimuru.avertly.ui.setup
 
-import android.Manifest
-import android.content.Intent
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.ConnectionResult
+import de.rimuru.avertly.ui.common.CheckRow
+import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.HomeNetworkEditor
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.LocationRows
+import de.rimuru.avertly.ui.common.PermissionChecklist
+import de.rimuru.avertly.ui.common.StepLayout
+import de.rimuru.avertly.ui.common.StepProgress
+import de.rimuru.avertly.ui.common.rememberLocationRequest
+import kotlinx.coroutines.delay
+
+private val COUNTED = Step.SERVER.ordinal..Step.TEST.ordinal
+
+private fun Step.progress() =
+    StepProgress(ordinal - Step.SERVER.ordinal + 1, COUNTED.last - COUNTED.first + 1)
 
 @Composable
-fun SetupScreen(viewModel: SetupViewModel = hiltViewModel()) {
-    val context = LocalContext.current
-    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
-    var permissions by remember { mutableStateOf(Permissions.read(context)) }
-    LifecycleResumeEffect(Unit) {
-        permissions = Permissions.read(context)
-        onPauseOrDispose {}
-    }
-    val requestNotifications =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            permissions = Permissions.read(context)
-            if (!granted) context.startActivity(SettingsIntents.notifications(context))
-        }
-    val open: (Intent) -> Unit = { context.startActivity(it) }
-    val testTitle = stringResource(R.string.test_alarm_title)
-    val testText = stringResource(R.string.test_alarm_text)
-
-    Scaffold { padding ->
-        Column(
-            Modifier.fillMaxSize()
-                .padding(padding)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-
-            Text(
-                stringResource(R.string.setup_key_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            when (hasKey) {
-                true -> Text(stringResource(R.string.setup_key_saved))
-                false -> KeyImportField(viewModel::importKey)
-                null -> Unit
-            }
-            if (hasKey == true) {
-                var replacing by remember { mutableStateOf(false) }
-                if (replacing)
-                    KeyImportField {
-                        viewModel.importKey(it).also { ok -> if (ok) replacing = false }
-                    }
-                else
-                    OutlinedButton(onClick = { replacing = true }) {
-                        Text(stringResource(R.string.setup_key_replace))
-                    }
-            }
-
-            Text(
+fun SetupScreen(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val step = ui.step ?: return
+    // Back only within the steps before the login; afterwards the state lives in HA
+    val back: (() -> Unit)? =
+        if (step.ordinal in Step.SERVER.ordinal..Step.LOGIN.ordinal) {
+            { viewModel.go(Step.entries[step.ordinal - 1]) }
+        } else null
+    BackHandler(enabled = back != null) { back?.invoke() }
+    val progress = step.progress()
+    when (step) {
+        Step.WELCOME -> Welcome(viewModel)
+        Step.SERVER -> Server(ui, viewModel, progress, back)
+        Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back)
+        Step.LOGIN -> Login(ui, viewModel, progress, back)
+        Step.ADDRESSES -> Addresses(viewModel, progress)
+        Step.PAIRING -> Pairing(ui.pairing, viewModel, progress)
+        Step.PERMISSIONS ->
+            StepLayout(
+                R.drawable.ic_shield_with_heart,
                 stringResource(R.string.setup_permissions_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            PermissionRow(R.string.permission_notifications, permissions.notifications) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    open(SettingsIntents.notifications(context))
-                }
-            }
-            PermissionRow(R.string.permission_full_screen, permissions.fullScreen) {
-                open(SettingsIntents.fullScreen(context))
-            }
-            PermissionRow(R.string.permission_battery, permissions.batteryExempt) {
-                open(SettingsIntents.batteryExemption(context))
-            }
-            manufacturerHint()?.let { hint ->
-                Text(stringResource(hint))
-                OutlinedButton(onClick = { open(SettingsIntents.appDetails(context)) }) {
-                    Text(stringResource(R.string.setup_open_app_settings))
-                }
-            }
-
-            Button(
-                onClick = { viewModel.testAlarm(testTitle, testText) },
-                modifier = Modifier.fillMaxWidth(),
+                stringResource(R.string.setup_permissions_text),
+                stringResource(R.string.next),
+                { viewModel.go(Step.TEST) },
+                progress = progress,
             ) {
-                Text(stringResource(R.string.setup_test_alarm))
+                InfoCard { PermissionChecklist() }
+            }
+        Step.TEST -> {
+            val title = stringResource(R.string.test_alarm_title)
+            val text = stringResource(R.string.test_alarm_text)
+            StepLayout(
+                R.drawable.ic_celebration,
+                stringResource(R.string.setup_test_title),
+                stringResource(R.string.setup_test_text),
+                stringResource(R.string.finish),
+                {
+                    viewModel.finish()
+                    onDone()
+                },
+                progress = progress,
+            ) {
+                FilledTonalButton(
+                    onClick = { viewModel.testAlarm(title, text) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.test_alarm_local))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun KeyImportField(onImport: (String) -> Boolean) {
+private fun Welcome(viewModel: SetupViewModel) {
+    var manual by remember { mutableStateOf(false) }
+    StepLayout(
+        R.drawable.ic_alarm,
+        stringResource(R.string.setup_welcome_title),
+        stringResource(R.string.setup_welcome_text),
+        stringResource(R.string.setup_welcome_start),
+        { viewModel.go(Step.SERVER) },
+        secondary = stringResource(R.string.setup_manual_key),
+        onSecondary = { manual = true },
+    ) {
+        InfoCard {
+            listOf(
+                    R.string.welcome_point_lock,
+                    R.string.welcome_point_silent,
+                    R.string.welcome_point_private,
+                )
+                .forEach {
+                    CheckRow(CheckState.OK, stringResource(it))
+                }
+        }
+    }
+    if (manual) KeyDialog(viewModel::importKey) { manual = false }
+}
+
+@Composable
+private fun Server(
+    ui: SetupUi,
+    viewModel: SetupViewModel,
+    progress: StepProgress,
+    back: (() -> Unit)?,
+) {
+    var input by remember { mutableStateOf("http://homeassistant.local:8123") }
+    val valid = AddressPolicy.normalize(input) != null
+    StepLayout(
+        R.drawable.ic_dns,
+        stringResource(R.string.setup_server_title),
+        stringResource(R.string.setup_server_text),
+        stringResource(R.string.setup_server_connect),
+        { viewModel.submitServer(input) },
+        progress = progress,
+        onBack = back,
+        primaryEnabled = valid && !ui.busy,
+    ) {
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = { Text(stringResource(R.string.setup_server_label)) },
+            singleLine = true,
+            isError = !valid || (ui.connection != null && ui.connection != ConnectionResult.OK),
+            supportingText = {
+                val error =
+                    when {
+                        !valid -> R.string.setup_server_invalid
+                        ui.connection == ConnectionResult.UNREACHABLE ->
+                            R.string.setup_server_unreachable
+                        ui.connection == ConnectionResult.CERTIFICATE ->
+                            R.string.setup_server_certificate
+                        ui.connection == ConnectionResult.NO_INTEGRATION ->
+                            R.string.setup_server_no_integration
+                        else -> null
+                    }
+                error?.let { Text(stringResource(it)) }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (ui.busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.setup_server_testing),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeNetwork(viewModel: SetupViewModel, progress: StepProgress, back: (() -> Unit)?) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
+    var httpWarning by remember { mutableStateOf(false) }
+    val http = listOfNotNull(config.internalUrl, config.externalUrl).any(AddressPolicy::isHttp)
+    val done =
+        config.homeSsids.isNotEmpty() &&
+            location.access == LocationAccess.ALWAYS &&
+            location.locationOn
+    StepLayout(
+        R.drawable.ic_wifi,
+        stringResource(R.string.setup_home_title),
+        stringResource(
+            if (http) R.string.setup_home_text_required else R.string.setup_home_text_optional
+        ),
+        stringResource(R.string.next),
+        { viewModel.go(Step.LOGIN) },
+        progress = progress,
+        onBack = back,
+        primaryEnabled = done,
+        secondary = stringResource(if (http) R.string.setup_home_without else R.string.later),
+        onSecondary = { if (http) httpWarning = true else viewModel.continueWithoutHomeNetwork() },
+    ) {
+        InfoCard { LocationRows(location) }
+        InfoCard {
+            Text(
+                stringResource(R.string.setup_home_networks),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            HomeNetworkEditor(
+                config.homeSsids,
+                ssid,
+                viewModel::addHomeNetwork,
+                viewModel::removeHomeNetwork,
+            )
+        }
+    }
+    if (httpWarning) {
+        AlertDialog(
+            onDismissRequest = { httpWarning = false },
+            title = { Text(stringResource(R.string.http_always)) },
+            text = { Text(stringResource(R.string.http_always_warning)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        httpWarning = false
+                        viewModel.continueWithoutHomeNetwork()
+                    }
+                ) {
+                    Text(stringResource(R.string.http_always_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { httpWarning = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Login(
+    ui: SetupUi,
+    viewModel: SetupViewModel,
+    progress: StepProgress,
+    back: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    StepLayout(
+        R.drawable.ic_login,
+        stringResource(R.string.setup_login_title),
+        stringResource(R.string.setup_login_text),
+        stringResource(R.string.setup_login_button),
+        {
+            viewModel.loginUrl()?.let {
+                CustomTabsIntent.Builder().build().launchUrl(context, it.toUri())
+            }
+        },
+        progress = progress,
+        onBack = back,
+        primaryEnabled = !ui.busy,
+    ) {
+        if (ui.busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.setup_login_finishing),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ui.loginError?.let {
+            Text(
+                when (it) {
+                    SetupViewModel.HTTP_BLOCKED -> stringResource(R.string.setup_login_http_blocked)
+                    "access_denied" -> stringResource(R.string.setup_login_cancelled)
+                    else -> stringResource(R.string.setup_login_failed)
+                },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Addresses(viewModel: SetupViewModel, progress: StepProgress) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    StepLayout(
+        R.drawable.ic_language,
+        stringResource(R.string.setup_addresses_title),
+        stringResource(R.string.setup_addresses_text),
+        stringResource(R.string.next),
+        { viewModel.go(Step.PAIRING) },
+        progress = progress,
+    ) {
+        InfoCard { AddressSummary(config.internalUrl, config.externalUrl, config.homeSsids) }
+    }
+}
+
+@Composable
+fun AddressSummary(internal: String?, external: String?, homeSsids: Set<String>) {
+    val none = stringResource(R.string.not_set)
+    CheckRow(
+        if (internal != null) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_internal),
+        internal ?: none,
+    )
+    CheckRow(
+        if (external != null) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_external),
+        external ?: stringResource(R.string.address_external_none),
+    )
+    CheckRow(
+        if (homeSsids.isNotEmpty()) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_home_network),
+        homeSsids.joinToString().ifEmpty { none },
+    )
+}
+
+@Composable
+private fun Pairing(pairing: PairingState, viewModel: SetupViewModel, progress: StepProgress) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
+    LaunchedEffect(pairing.retryAt) {
+        while (now < pairing.retryAt) {
+            delay(1000)
+            now = System.currentTimeMillis() / 1000
+        }
+    }
+    val stopped = pairing.error != null || pairing.noCode
+    val waitSeconds = (pairing.retryAt - now).coerceAtLeast(0)
+    StepLayout(
+        R.drawable.ic_link,
+        stringResource(R.string.setup_pairing_title),
+        stringResource(R.string.setup_pairing_text),
+        stringResource(R.string.setup_pairing_again).takeIf { stopped },
+        viewModel::startPairing,
+        progress = progress,
+        primaryEnabled = waitSeconds == 0L,
+    ) {
+        InfoCard {
+            PairingPhase.entries.dropLast(1).forEach { phase ->
+                val state =
+                    when {
+                        pairing.phase.ordinal > phase.ordinal -> CheckState.OK
+                        pairing.phase != phase -> CheckState.PENDING
+                        stopped -> CheckState.FAILED
+                        else -> CheckState.RUNNING
+                    }
+                CheckRow(state, stringResource(phaseLabel(phase)))
+            }
+        }
+        val status =
+            when {
+                pairing.error != null -> errorText(pairing.error)
+                pairing.noCode -> stringResource(R.string.pairing_no_code)
+                pairing.phase == PairingPhase.DONE -> stringResource(R.string.pairing_done)
+                else -> stringResource(phaseStatus(pairing.phase))
+            }
+        Text(
+            status,
+            color =
+                if (stopped) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (stopped && waitSeconds > 0) Text(stringResource(R.string.pairing_wait, waitSeconds))
+    }
+}
+
+private fun phaseLabel(phase: PairingPhase) =
+    when (phase) {
+        PairingPhase.REGISTERING -> R.string.pairing_registering
+        PairingPhase.FETCHING_KEY -> R.string.pairing_key
+        PairingPhase.SENDING_CODE -> R.string.pairing_sending
+        PairingPhase.WAITING_FOR_CODE -> R.string.pairing_waiting
+        PairingPhase.CONFIRMING,
+        PairingPhase.DONE -> R.string.pairing_confirming
+    }
+
+private fun phaseStatus(phase: PairingPhase) =
+    when (phase) {
+        PairingPhase.REGISTERING -> R.string.pairing_registering_status
+        PairingPhase.FETCHING_KEY -> R.string.pairing_key_status
+        PairingPhase.SENDING_CODE -> R.string.pairing_sending_status
+        PairingPhase.WAITING_FOR_CODE -> R.string.pairing_waiting_status
+        PairingPhase.CONFIRMING,
+        PairingPhase.DONE -> R.string.pairing_confirming_status
+    }
+
+@Composable
+fun errorText(error: SetupError): String =
+    when (error) {
+        is SetupError.Network -> stringResource(R.string.error_network)
+        SetupError.NoAddress -> stringResource(R.string.error_no_address)
+        SetupError.SignedOut -> stringResource(R.string.error_signed_out)
+        is SetupError.Api ->
+            when (error.code) {
+                "no_companion_device" -> stringResource(R.string.error_no_companion)
+                "rate_limited" -> stringResource(R.string.error_rate_limited)
+                "invalid_code" -> stringResource(R.string.error_invalid_code)
+                "not_ready" -> stringResource(R.string.error_not_ready)
+                else -> stringResource(R.string.error_api, error.code)
+            }
+    }
+
+@Composable
+private fun KeyDialog(onImport: (String) -> Boolean, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = {
-            text = it
-            invalid = false
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.setup_manual_key)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.setup_manual_key_text))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.setup_key_label)) },
+                    isError = invalid,
+                    supportingText = {
+                        if (invalid) Text(stringResource(R.string.setup_key_invalid))
+                    },
+                    singleLine = true,
+                )
+            }
         },
-        label = { Text(stringResource(R.string.setup_key_label)) },
-        isError = invalid,
-        supportingText = { if (invalid) Text(stringResource(R.string.setup_key_invalid)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        confirmButton = {
+            TextButton(onClick = { invalid = !onImport(text) }, enabled = text.isNotBlank()) {
+                Text(stringResource(R.string.setup_key_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
     )
-    Button(onClick = { invalid = !onImport(text) }, enabled = text.isNotBlank()) {
-        Text(stringResource(R.string.setup_key_save))
-    }
 }
-
-@Composable
-private fun PermissionRow(label: Int, granted: Boolean, onFix: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            (if (granted) "✓ " else "✗ ") + stringResource(label),
-            color =
-                if (granted) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f),
-        )
-        if (!granted) OutlinedButton(onClick = onFix) { Text(stringResource(R.string.setup_fix)) }
-    }
-}
-
-private fun manufacturerHint(): Int? =
-    when (Build.MANUFACTURER.lowercase()) {
-        "xiaomi",
-        "redmi",
-        "poco" -> R.string.hint_xiaomi
-        "samsung" -> R.string.hint_samsung
-        else -> null
-    }

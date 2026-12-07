@@ -1,0 +1,121 @@
+package de.rimuru.avertly.ui.home
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rimuru.avertly.BuildConfig
+import de.rimuru.avertly.R
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.Page
+import de.rimuru.avertly.ui.common.Permissions
+import de.rimuru.avertly.ui.common.WifiAccess
+import java.time.Instant
+
+/**
+ * Identifiers and state only, never secrets (docs/technical/security.md#logging-and-debug-mode).
+ * The copy button exports exactly what is shown.
+ */
+@Composable
+fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val local by viewModel.local.collectAsStateWithLifecycle()
+    val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val choice by viewModel.choice.collectAsStateWithLifecycle()
+    val kid by viewModel.kid.collectAsStateWithLifecycle()
+    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val ha by viewModel.haAddresses.collectAsStateWithLifecycle()
+    val pushes by viewModel.pushLog.recent.collectAsStateWithLifecycle()
+    val permissions = Permissions.read(context)
+
+    val lines = buildList {
+        add("app" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        add(
+            "device" to
+                "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+        )
+        add("installation_id" to (local?.id ?: "-"))
+        add("paired" to "${local?.paired}")
+        add("key_id" to (kid ?: "-"))
+        add("signed_in" to "$signedIn")
+        add(
+            "access_token_expires" to
+                (viewModel.accessTokenExpiresAt()?.let { Instant.ofEpochSecond(it).toString() }
+                    ?: "-")
+        )
+        add("internal_url" to (config.internalUrl ?: "-"))
+        add("external_url" to (config.externalUrl ?: "-"))
+        add("addresses" to if (config.manual) "manual" else "follow HA")
+        add("ha_internal_url" to (ha?.internalUrl ?: "-"))
+        add("ha_external_url" to (ha?.externalUrl ?: "-"))
+        add(
+            "address_in_use" to
+                when (val c = choice) {
+                    is AddressChoice.Using ->
+                        "${c.address.base} (${c.address.reason.name.lowercase()})"
+                    is AddressChoice.None -> "none: ${c.reason.message}"
+                    null -> "-"
+                }
+        )
+        add("home_networks" to config.homeSsids.joinToString().ifEmpty { "-" })
+        add("wifi" to (ssid ?: "-"))
+        add("location_access" to WifiAccess.read(context).name.lowercase())
+        add("location_on" to "${WifiAccess.locationOn(context)}")
+        add("http_always" to "${config.allowHttpAlways}")
+        add("notifications" to "${permissions.notifications}")
+        add("full_screen" to "${permissions.fullScreen}")
+        add("battery_exempt" to "${permissions.batteryExempt}")
+        pushes.forEachIndexed { i, push ->
+            add("push_$i" to "${Instant.ofEpochSecond(push.time)} ${push.decision}")
+        }
+    }
+    val text = lines.joinToString("\n") { (k, v) -> "$k: $v" }
+
+    Page(stringResource(R.string.debug_title), onBack) {
+        Text(stringResource(R.string.debug_text), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { copy(context, text) }) {
+                Text(stringResource(R.string.debug_copy))
+            }
+            OutlinedButton(onClick = viewModel::refresh) { Text(stringResource(R.string.retry)) }
+        }
+        InfoCard {
+            SelectionContainer {
+                Text(
+                    text,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        TextButton(
+            onClick = {
+                viewModel.setDebugMode(false)
+                onBack()
+            }
+        ) {
+            Text(stringResource(R.string.debug_disable))
+        }
+    }
+}
+
+private fun copy(context: Context, text: String) {
+    context
+        .getSystemService(ClipboardManager::class.java)
+        .setPrimaryClip(ClipData.newPlainText("Avertly debug", text))
+}

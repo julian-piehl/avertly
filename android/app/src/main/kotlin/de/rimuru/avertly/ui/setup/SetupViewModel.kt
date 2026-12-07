@@ -4,41 +4,291 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.auth.LoginCoordinator
+import de.rimuru.avertly.data.auth.LoginResult
+import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.crypto.Base64Url
+import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.keys.KeyImport
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.ConnectionResult
+import de.rimuru.avertly.data.server.ConnectionTest
+import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.data.server.ServerSettings
+import de.rimuru.avertly.data.server.WifiMonitor
 import de.rimuru.avertly.domain.push.Clock
+import de.rimuru.avertly.domain.setup.PairingCodes
 import java.security.SecureRandom
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The steps after the Companion app's onboarding (docs/technical/roadmap.md, phase 3). */
+enum class Step {
+    WELCOME,
+    SERVER,
+    HOME_NETWORK,
+    LOGIN,
+    ADDRESSES,
+    PAIRING,
+    PERMISSIONS,
+    TEST,
+}
+
+enum class PairingPhase {
+    REGISTERING,
+    FETCHING_KEY,
+    SENDING_CODE,
+    WAITING_FOR_CODE,
+    CONFIRMING,
+    DONE,
+}
+
+/** What the pairing step shows: the phase reached and, if it stopped, why. */
+data class PairingState(
+    val phase: PairingPhase = PairingPhase.REGISTERING,
+    val error: SetupError? = null,
+    val noCode: Boolean = false,
+    /** Unix seconds from which "Send again" is possible. */
+    val retryAt: Long = 0,
+)
+
+data class SetupUi(
+    val step: Step? = null,
+    val busy: Boolean = false,
+    val connection: ConnectionResult? = null,
+    val loginError: String? = null,
+    val pairing: PairingState = PairingState(),
+)
 
 @HiltViewModel
 class SetupViewModel
 @Inject
 constructor(
+    private val settings: ServerSettings,
+    private val connectionTest: ConnectionTest,
+    private val login: LoginCoordinator,
+    private val session: Session,
+    private val installation: InstallationRepository,
+    private val pairingCodes: PairingCodes,
     private val keys: KeyStorage,
     private val controller: AlarmController,
+    private val wifi: WifiMonitor,
     private val clock: Clock,
 ) : ViewModel() {
+    private val state = MutableStateFlow(SetupUi())
+    val ui: StateFlow<SetupUi> = state.asStateFlow()
 
-    val hasKey: StateFlow<Boolean?> =
-        keys.hasKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val config: StateFlow<ServerConfig> =
+        settings.config.stateIn(viewModelScope, SharingStarted.Eagerly, ServerConfig())
+    val ssid: StateFlow<String?> = wifi.current
 
-    /** @return false if [text] is not a valid key. */
+    private var pairingJob: Job? = null
+
+    init {
+        viewModelScope.launch { state.update { it.copy(step = resumeStep()) } }
+        viewModelScope.launch { login.callbacks.collect(::onLoginResult) }
+    }
+
+    /**
+     * Continues where an interrupted setup stopped, e.g. after signing out or losing the pairing.
+     */
+    private suspend fun resumeStep(): Step {
+        val local = installation.local.first()
+        return when {
+            !session.signedIn.first() -> {
+                val config = settings.config.first()
+                val address = config.internalUrl ?: config.externalUrl
+                when {
+                    address == null -> Step.WELCOME
+                    // The login over http needs the home network or "http everywhere" first
+                    AddressPolicy.isHttp(address) &&
+                        config.homeSsids.isEmpty() &&
+                        !config.allowHttpAlways -> Step.HOME_NETWORK
+                    else -> Step.LOGIN
+                }
+            }
+            !local.paired -> Step.PAIRING.also { startPairing() }
+            else -> Step.PERMISSIONS
+        }
+    }
+
+    fun go(step: Step) {
+        state.update { it.copy(step = step, connection = null, loginError = null) }
+        if (step == Step.PAIRING) startPairing()
+    }
+
+    /** Server step: tests the address and stores it as internal or external. */
+    fun submitServer(input: String) {
+        val base = AddressPolicy.normalize(input) ?: return
+        viewModelScope.launch {
+            state.update { it.copy(busy = true, connection = null) }
+            val result = connectionTest.check(base)
+            state.update { it.copy(busy = false, connection = result) }
+            if (result != ConnectionResult.OK) return@launch
+            settings.update {
+                if (AddressPolicy.isInternal(base)) ServerConfig(internalUrl = base)
+                else ServerConfig(externalUrl = base)
+            }
+            go(Step.HOME_NETWORK)
+        }
+    }
+
+    fun wifiPermissionGranted() = wifi.restart()
+
+    fun addHomeNetwork(ssid: String) {
+        viewModelScope.launch {
+            settings.update { it.copy(homeSsids = it.homeSsids + ssid.trim()) }
+        }
+    }
+
+    fun removeHomeNetwork(ssid: String) {
+        viewModelScope.launch { settings.update { it.copy(homeSsids = it.homeSsids - ssid) } }
+    }
+
+    /**
+     * Without a home network an http address needs "http everywhere", confirmed after a warning.
+     */
+    fun continueWithoutHomeNetwork() {
+        viewModelScope.launch {
+            if (
+                listOfNotNull(config.value.internalUrl, config.value.externalUrl)
+                    .any(AddressPolicy::isHttp)
+            ) {
+                settings.update { it.copy(allowHttpAlways = true) }
+            }
+            go(Step.LOGIN)
+        }
+    }
+
+    /** @return the URL to open in a Custom Tab, or null if no address can be used right now. */
+    fun loginUrl(): String? {
+        val config = config.value
+        val base = config.internalUrl ?: config.externalUrl ?: return null
+        if (
+            AddressPolicy.isHttp(base) &&
+                !AddressPolicy.httpAllowed(config, wifi.current.value, base)
+        ) {
+            state.update { it.copy(loginError = HTTP_BLOCKED) }
+            return null
+        }
+        state.update { it.copy(loginError = null) }
+        return login.start(base)
+    }
+
+    private suspend fun onLoginResult(result: LoginResult) {
+        when (result) {
+            is LoginResult.Denied -> state.update { it.copy(loginError = result.error) }
+            is LoginResult.Code -> {
+                state.update { it.copy(busy = true) }
+                try {
+                    session.signIn(result.login, result.code)
+                    syncAddresses()
+                    state.update { it.copy(busy = false) }
+                    go(Step.ADDRESSES)
+                } catch (_: java.io.IOException) {
+                    state.update { it.copy(busy = false, loginError = "token_exchange") }
+                }
+            }
+        }
+    }
+
+    private suspend fun syncAddresses() {
+        val ha = runCatching { installation.haConfig() }.getOrNull() ?: return
+        settings.update {
+            AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName)
+        }
+    }
+
+    /** Pairing step: register, fetch the key, request a code and confirm it once it arrives. */
+    fun startPairing() {
+        if (pairingJob?.isActive == true) return
+        pairingJob = viewModelScope.launch {
+            fun phase(p: PairingPhase) = state.update {
+                it.copy(pairing = it.pairing.copy(phase = p, error = null, noCode = false))
+            }
+            try {
+                phase(PairingPhase.REGISTERING)
+                val id = installation.ensureRegistered()
+                if (installation.local.first().paired) {
+                    keys.kid() ?: installation.fetchKey(id)
+                    return@launch phase(PairingPhase.DONE)
+                }
+                phase(PairingPhase.FETCHING_KEY)
+                installation.fetchKey(id)
+                phase(PairingPhase.SENDING_CODE)
+                pairingCodes.reset()
+                try {
+                    installation.requestPairing(id)
+                } catch (e: SetupError.Api) {
+                    // A code from an earlier attempt may still be on its way
+                    if (e.code != "rate_limited") throw e
+                }
+                state.update {
+                    it.copy(pairing = it.pairing.copy(retryAt = clock.now() + RESEND_AFTER))
+                }
+                phase(PairingPhase.WAITING_FOR_CODE)
+                val code = withTimeoutOrNull(CODE_TIMEOUT_MS) { pairingCodes.received.first() }
+                if (code == null) {
+                    state.update { it.copy(pairing = it.pairing.copy(noCode = true)) }
+                    return@launch
+                }
+                phase(PairingPhase.CONFIRMING)
+                installation.confirmPairing(id, code)
+                phase(PairingPhase.DONE)
+                delay(DONE_PAUSE_MS)
+                go(Step.PERMISSIONS)
+            } catch (e: SetupError) {
+                val retryAt = (e as? SetupError.Api)?.retryAfter?.let { clock.now() + it } ?: 0
+                state.update {
+                    it.copy(
+                        pairing =
+                            it.pairing.copy(error = e, retryAt = maxOf(it.pairing.retryAt, retryAt))
+                    )
+                }
+            }
+        }
+    }
+
+    /** Bridge until the end of phase 3: a key pasted from the manual installation. */
     fun importKey(text: String): Boolean {
         val key = KeyImport.parse(text) ?: return false
-        viewModelScope.launch { keys.save(key) }
+        viewModelScope.launch {
+            keys.save(key)
+            go(Step.PERMISSIONS)
+        }
         return true
     }
 
-    /** Rings locally through the same path as a received alarm. */
-    fun testAlarm(title: String, text: String) {
-        val id = Base64Url.encode(ByteArray(16).also(SecureRandom()::nextBytes))
-        controller.ring(AlarmContent(id, "test", Level.EMERGENCY, title, text, clock.now()), 0)
+    fun testAlarm(title: String, text: String) = ringTest(controller, clock, title, text)
+
+    fun finish() {
+        viewModelScope.launch { installation.setSetupDone(true) }
     }
+
+    companion object {
+        const val HTTP_BLOCKED = "http_blocked"
+        private const val CODE_TIMEOUT_MS = 45_000L
+        private const val RESEND_AFTER = 30L
+        private const val DONE_PAUSE_MS = 800L
+    }
+}
+
+/** Rings locally through the same path as a received alarm. */
+fun ringTest(controller: AlarmController, clock: Clock, title: String, text: String) {
+    val id = Base64Url.encode(ByteArray(16).also(SecureRandom()::nextBytes))
+    controller.ring(AlarmContent(id, "test", Level.EMERGENCY, title, text, clock.now()), 0)
 }

@@ -1,0 +1,210 @@
+package de.rimuru.avertly.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.api.HaConfig
+import de.rimuru.avertly.data.auth.Session
+import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.installation.LocalInstallation
+import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.keys.KeyStorage
+import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.server.Address
+import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.data.server.ServerSettings
+import de.rimuru.avertly.data.server.WifiMonitor
+import de.rimuru.avertly.data.state.PushLog
+import de.rimuru.avertly.domain.push.Clock
+import de.rimuru.avertly.ui.setup.ringTest
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** The address in use right now, or why there is none. */
+sealed interface AddressChoice {
+    data class Using(val address: Address) : AddressChoice
+
+    data class None(val reason: NoAddress) : AddressChoice
+}
+
+/** Result of asking HA about the installation: null while checking. */
+data class RemoteState(
+    val checking: Boolean = true,
+    val installation: Installation? = null,
+    val error: SetupError? = null,
+    /** HA answered and knows no installation of this app (anymore). */
+    val unknown: Boolean = false,
+) {
+    val paired: Boolean?
+        get() = if (checking || error != null) null else installation?.paired ?: false
+}
+
+@HiltViewModel
+class HomeViewModel
+@Inject
+constructor(
+    private val settings: ServerSettings,
+    private val wifi: WifiMonitor,
+    private val session: Session,
+    private val installation: InstallationRepository,
+    private val keys: KeyStorage,
+    private val controller: AlarmController,
+    private val clock: Clock,
+    val pushLog: PushLog,
+) : ViewModel() {
+    private val started = SharingStarted.WhileSubscribed(5_000)
+
+    val config: StateFlow<ServerConfig> =
+        settings.config.stateIn(viewModelScope, started, ServerConfig())
+    val ssid: StateFlow<String?> = wifi.current
+    val signedIn: StateFlow<Boolean?> = session.signedIn.stateIn(viewModelScope, started, null)
+    val local: StateFlow<LocalInstallation?> =
+        installation.local.stateIn(viewModelScope, started, null)
+    val debugMode: StateFlow<Boolean> =
+        installation.debugMode.stateIn(viewModelScope, started, false)
+
+    val choice: StateFlow<AddressChoice?> =
+        combine(settings.config, wifi.current) { config, ssid ->
+                try {
+                    AddressChoice.Using(AddressPolicy.choose(config, ssid))
+                } catch (e: NoAddress) {
+                    AddressChoice.None(e)
+                }
+            }
+            .stateIn(viewModelScope, started, null)
+
+    val remote = MutableStateFlow(RemoteState())
+    val haAddresses = MutableStateFlow<HaConfig?>(null)
+    val kid = MutableStateFlow<String?>(null)
+
+    /** The profile picture, in memory only and loaded again on every refresh. */
+    val picture = MutableStateFlow<android.graphics.Bitmap?>(null)
+
+    init {
+        refresh()
+        // E.g. after location access came back: check with HA again instead of showing stale errors
+        viewModelScope.launch {
+            choice
+                .filterNotNull()
+                .map { it is AddressChoice.Using }
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { refresh() }
+        }
+    }
+
+    /** Asks HA for the pairing state and its addresses, following them unless changed manually. */
+    fun refresh() {
+        viewModelScope.launch {
+            kid.value = keys.kid()
+            if (!session.signedIn.first()) {
+                remote.value = RemoteState(checking = false)
+                return@launch
+            }
+            remote.value = RemoteState()
+            remote.value =
+                try {
+                    installation.refresh().let {
+                        picture.value = it?.userPicture?.let { path -> installation.picture(path) }
+                        RemoteState(checking = false, installation = it, unknown = it == null)
+                    }
+                } catch (e: SetupError) {
+                    RemoteState(checking = false, error = e)
+                }
+            runCatching { installation.haConfig() }
+                .onSuccess { ha ->
+                    haAddresses.value = ha
+                    settings.update {
+                        AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName)
+                    }
+                }
+        }
+    }
+
+    /** A manual change stops following HA's addresses. */
+    fun setInternalUrl(url: String?) {
+        viewModelScope.launch { settings.update { it.copy(internalUrl = url, manual = true) } }
+    }
+
+    fun setExternalUrl(url: String?) {
+        viewModelScope.launch { settings.update { it.copy(externalUrl = url, manual = true) } }
+    }
+
+    fun useHaAddresses() {
+        viewModelScope.launch {
+            val ha = haAddresses.value
+            settings.update {
+                val following = it.copy(manual = false)
+                if (ha == null) following
+                else
+                    AddressPolicy.synced(following, ha.internalUrl, ha.externalUrl, ha.locationName)
+            }
+            refresh()
+        }
+    }
+
+    fun addHomeNetwork(ssid: String) {
+        viewModelScope.launch {
+            settings.update { it.copy(homeSsids = it.homeSsids + ssid.trim()) }
+        }
+    }
+
+    fun removeHomeNetwork(ssid: String) {
+        viewModelScope.launch { settings.update { it.copy(homeSsids = it.homeSsids - ssid) } }
+    }
+
+    fun setCompanionServerName(name: String) {
+        viewModelScope.launch {
+            settings.update {
+                it.copy(companionServerName = name.trim().takeIf(String::isNotEmpty))
+            }
+        }
+    }
+
+    fun setAllowHttpAlways(allow: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(allowHttpAlways = allow) } }
+    }
+
+    fun wifiPermissionGranted() = wifi.restart()
+
+    /** Back into the setup flow, which resumes at login or pairing as needed. */
+    fun resumeSetup() {
+        viewModelScope.launch { installation.setSetupDone(false) }
+    }
+
+    /**
+     * Revokes the login in HA and forgets everything; the device in HA stays until removed there.
+     */
+    fun signOut() {
+        viewModelScope.launch {
+            session.signOut()
+            keys.clear()
+            settings.clear()
+            installation.clear()
+        }
+    }
+
+    fun setDebugMode(on: Boolean) {
+        viewModelScope.launch { installation.setDebugMode(on) }
+    }
+
+    fun testAlarm(title: String, text: String) = ringTest(controller, clock, title, text)
+
+    /** Access token expiry for the debug screen; never the token itself. */
+    fun accessTokenExpiresAt(): Long? = session.accessTokenExpiresAt
+}

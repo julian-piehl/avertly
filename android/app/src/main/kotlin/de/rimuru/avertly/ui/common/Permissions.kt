@@ -1,4 +1,4 @@
-package de.rimuru.avertly.ui.setup
+package de.rimuru.avertly.ui.common
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
@@ -54,4 +54,54 @@ object SettingsIntents {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
 
     private fun packageUri(context: Context) = Uri.parse("package:${context.packageName}")
+}
+
+/** How far the app may read the Wi-Fi name, which Android ties to location access. */
+enum class LocationAccess {
+    NONE,
+    /** Approximate location only: not enough for the Wi-Fi name. */
+    APPROXIMATE,
+    /** Only while Avertly is open; pushes and background calls count as away. */
+    WHILE_IN_USE,
+    ALWAYS,
+}
+
+/**
+ * Android reveals the Wi-Fi name only with precise location access and location turned on; in the
+ * background only with "Allow all the time", which the Companion app requires for the same reason.
+ */
+object WifiAccess {
+    val foreground =
+        arrayOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    const val BACKGROUND = android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+
+    fun read(context: Context): LocationAccess {
+        fun has(permission: String) =
+            androidx.core.content.ContextCompat.checkSelfPermission(context, permission) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        return when {
+            !has(android.Manifest.permission.ACCESS_FINE_LOCATION) ->
+                if (has(android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    LocationAccess.APPROXIMATE
+                else LocationAccess.NONE
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> LocationAccess.ALWAYS
+            has(BACKGROUND) -> LocationAccess.ALWAYS
+            else -> LocationAccess.WHILE_IN_USE
+        }
+    }
+
+    /** The Wi-Fi name can be read right now, in the foreground. */
+    fun granted(context: Context) = read(context) >= LocationAccess.WHILE_IN_USE
+
+    fun locationOn(context: Context) =
+        androidx.core.location.LocationManagerCompat.isLocationEnabled(
+            context.getSystemService(android.location.LocationManager::class.java)
+        )
+
+    fun locationSettings() = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
 }
