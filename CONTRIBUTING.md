@@ -43,6 +43,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Home Assistant log lines about Avertly  | `dev/dev.py ha-logs`                                                                  |
 | Build, install and start the app        | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
 | Test the shrunk release build (R8)      | `dev/dev.py install --release`; signed with the debug key, never for publishing       |
+| Call the integration API like the app   | `dev/dev.py api get installations/<id>`; keys and codes in replies are redacted       |
 | App logs (received pushes, crashes)     | `dev/dev.py logs`                                                                     |
 | Trigger / end an alarm through HA       | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
 | Send a test push straight to the app    | `dev/dev.py push <kind>`                                                              |

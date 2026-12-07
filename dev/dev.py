@@ -247,22 +247,54 @@ def cmd_ha_logs(args: argparse.Namespace) -> None:
     stream(command, follow=args.follow, keep=lambda line: "avertly" in line.lower())
 
 
-def call_action(action: str, data: dict, *, response: bool = False) -> dict | None:
+def ha_request(method: str, path: str, data: dict | None = None) -> tuple[int, object]:
+    """A request to the dev HA with the token from `dev/.env`; returns the status and the parsed body."""
     url = setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
-    query = "?return_response" if response else ""
     request = urllib.request.Request(
-        f"{url}/api/services/avertly/{action}{query}",
-        data=json.dumps(data).encode(),
+        f"{url}{path}",
+        method=method,
+        data=None if data is None else json.dumps(data).encode(),
         headers={"Authorization": f"Bearer {setting('AVERTLY_HA_TOKEN')}", "Content-Type": "application/json"},
     )
     try:
         with urllib.request.urlopen(request, timeout=30) as reply:
-            body = json.load(reply)
+            status, raw = reply.status, reply.read()
     except urllib.error.HTTPError as err:
-        raise DevError(f"avertly.{action} failed: HTTP {err.code} {err.read().decode(errors='replace')}") from None
+        status, raw = err.code, err.read()
     except urllib.error.URLError as err:
         raise DevError(f"Home Assistant not reachable at {url}: {err.reason}") from None
-    return body.get("service_response") if response else None
+    try:
+        return status, json.loads(raw) if raw else None
+    except ValueError:
+        return status, raw.decode(errors="replace")
+
+
+def call_action(action: str, data: dict, *, response: bool = False) -> dict | None:
+    status, body = ha_request("POST", f"/api/services/avertly/{action}{'?return_response' if response else ''}", data)
+    if status >= 400:
+        raise DevError(f"avertly.{action} failed: HTTP {status} {body}")
+    return body.get("service_response") if response and isinstance(body, dict) else None
+
+
+# Keys and one-time codes never reach the terminal (docs/technical/security.md)
+SECRET_FIELDS = {"key", "code"}
+
+
+def redacted(value: object) -> object:
+    if isinstance(value, dict):
+        return {k: "<redacted>" if k in SECRET_FIELDS else redacted(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redacted(v) for v in value]
+    return value
+
+
+def cmd_api(args: argparse.Namespace) -> None:
+    """Calls the integration API as the token's user, like the app; secrets in the reply are redacted."""
+    data = json.loads(args.body) if args.body else None
+    status, body = ha_request(args.method.upper(), f"/api/avertly/{args.path.lstrip('/')}", data)
+    print(f"HTTP {status}")
+    if body is not None:
+        print(json.dumps(redacted(body), indent=2, ensure_ascii=False))
 
 
 def cmd_trigger(args: argparse.Namespace) -> None:
@@ -403,6 +435,10 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="uninstall first: removes the key, data and all permissions, like a first install",
     )
+    api = add("api", cmd_api, "call the integration API like the app, e.g. `api get installations/<id>`")
+    api.add_argument("method", choices=["get", "post", "delete"])
+    api.add_argument("path", help="below /api/avertly/, e.g. installations or installations/<id>/pairing")
+    api.add_argument("body", nargs="?", help="JSON request body")
     add("logs", cmd_logs, "app logs: received pushes and crashes", uses_device=True).add_argument(
         "--follow", action="store_true", help="keep following the log until Ctrl+C"
     )
