@@ -31,7 +31,7 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 
 ## Prototype
 
-- Setup screen: paste the key (`avk1.<kid>.<key>`), permission checklist with links to the settings pages, local test alarm.
+- Setup screen with a pasted key, permission checklist and local test alarm; the pasted key was replaced by sign-in and pairing in phase 3.
 - Levels `emergency` (full screen, sound, vibration) and `info` (normal notification). An `alert` is treated as `emergency` until phase 4.
 - Acknowledge and end act locally only.
 - One alarm rings at a time; a new alarm replaces the ringing one.

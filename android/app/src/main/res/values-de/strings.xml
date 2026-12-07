@@ -31,11 +31,6 @@
     <string name="setup_welcome_title">Willkommen bei Avertly</string>
     <string name="setup_welcome_text">Avertly zeigt Alarme aus Home Assistant als echte Vollbild-Alarme, auch wenn das Handy gesperrt, lautlos oder im Nicht-stören-Modus ist.\n\nDu brauchst dafür die Home Assistant Companion App auf diesem Handy, angemeldet mit demselben Benutzer.</string>
     <string name="setup_welcome_start">Weiter</string>
-    <string name="setup_manual_key">Kopierten Schlüssel verwenden</string>
-    <string name="setup_manual_key_text">Nur für manuelle Installationen, die in Home Assistant angelegt wurden. Normal ist die Anmeldung.</string>
-    <string name="setup_key_label">Schlüssel aus Home Assistant</string>
-    <string name="setup_key_save">Schlüssel speichern</string>
-    <string name="setup_key_invalid">Kein gültiger Avertly-Schlüssel. Kopiere ihn erneut aus Home Assistant.</string>
     <string name="setup_server_title">Mit Home Assistant verbinden</string>
     <string name="setup_server_text">Gib die Adresse ein, mit der du Home Assistant öffnest, z. B. im Browser. Dort muss die Avertly-Integration installiert sein.</string>
     <string name="setup_server_label">Home-Assistant-Adresse</string>
@@ -102,7 +97,6 @@
     <string name="section_permissions">Berechtigungen</string>
     <string name="section_addresses">Adressen</string>
     <string name="check_signed_in">Bei Home Assistant angemeldet</string>
-    <string name="check_manual_key">Verwendet einen kopierten Schlüssel (manuelle Installation)</string>
     <string name="check_address">Adresse</string>
     <string name="address_reason_home">%1$s (WLAN zu Hause)</string>
     <string name="address_reason_away">%1$s (unterwegs)</string>

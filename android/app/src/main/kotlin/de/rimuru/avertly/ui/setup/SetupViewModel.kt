@@ -10,7 +10,6 @@ import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.installation.SetupError
-import de.rimuru.avertly.data.keys.KeyImport
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
@@ -290,16 +289,6 @@ constructor(
                 }
             }
         }
-    }
-
-    /** Bridge until the end of phase 3: a key pasted from the manual installation. */
-    fun importKey(text: String): Boolean {
-        val key = KeyImport.parse(text) ?: return false
-        viewModelScope.launch {
-            keys.save(key)
-            go(Step.PERMISSIONS)
-        }
-        return true
     }
 
     fun testAlarm(title: String, text: String) = ringTest(controller, clock, title, text)

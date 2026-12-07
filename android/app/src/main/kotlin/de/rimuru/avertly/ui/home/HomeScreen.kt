@@ -143,7 +143,6 @@ private fun issues(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    val kid by viewModel.kid.collectAsStateWithLifecycle()
     var permissions by remember { mutableStateOf(Permissions.read(context)) }
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     LifecycleResumeEffect(Unit) {
@@ -153,7 +152,7 @@ private fun issues(
     val notifications = rememberNotificationRequest { permissions = Permissions.read(context) }
     val fix = stringResource(R.string.fix)
     return buildList {
-        if (signedIn == false && kid == null) {
+        if (signedIn == false) {
             add(
                 Issue(
                     stringResource(R.string.error_signed_out),
@@ -359,7 +358,7 @@ private fun MainPage(
                     remote.installation?.userName
                         ?: config.haName
                         ?: stringResource(R.string.check_signed_in)
-                else stringResource(R.string.check_manual_key),
+                else stringResource(R.string.account_not_signed_in),
             ) {
                 open(Screen.ACCOUNT)
             }
@@ -680,7 +679,7 @@ private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: (
                 CheckRow(
                     CheckState.FAILED,
                     stringResource(R.string.check_signed_in),
-                    stringResource(R.string.check_manual_key),
+                    null,
                     stringResource(R.string.setup_login_button),
                 ) {
                     fixStep(Step.LOGIN)

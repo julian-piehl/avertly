@@ -2,8 +2,6 @@ package de.rimuru.avertly.ui.setup
 
 import androidx.activity.compose.BackHandler
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -24,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -120,15 +117,12 @@ fun SetupScreen(
 
 @Composable
 private fun Welcome(viewModel: SetupViewModel) {
-    var manual by remember { mutableStateOf(false) }
     StepLayout(
         R.drawable.ic_alarm,
         stringResource(R.string.setup_welcome_title),
         stringResource(R.string.setup_welcome_text),
         stringResource(R.string.setup_welcome_start),
         { viewModel.go(Step.SERVER) },
-        secondary = stringResource(R.string.setup_manual_key),
-        onSecondary = { manual = true },
     ) {
         InfoCard {
             listOf(
@@ -141,7 +135,6 @@ private fun Welcome(viewModel: SetupViewModel) {
                 }
         }
     }
-    if (manual) KeyDialog(viewModel::importKey) { manual = false }
 }
 
 @Composable
@@ -437,39 +430,3 @@ fun errorText(error: SetupError): String =
                 else -> stringResource(R.string.error_api, error.code)
             }
     }
-
-@Composable
-private fun KeyDialog(onImport: (String) -> Boolean, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var invalid by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.setup_manual_key)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.setup_manual_key_text))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = {
-                        text = it
-                        invalid = false
-                    },
-                    label = { Text(stringResource(R.string.setup_key_label)) },
-                    isError = invalid,
-                    supportingText = {
-                        if (invalid) Text(stringResource(R.string.setup_key_invalid))
-                    },
-                    singleLine = true,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { invalid = !onImport(text) }, enabled = text.isNotBlank()) {
-                Text(stringResource(R.string.setup_key_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}

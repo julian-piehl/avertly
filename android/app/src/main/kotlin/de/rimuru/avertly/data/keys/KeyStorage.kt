@@ -29,7 +29,7 @@ constructor(@param:KeyStore private val store: DataStore<Preferences>, private v
     KeyRing {
     val hasKey: Flow<Boolean> = store.data.map { it[SEALED_KEY] != null }
 
-    suspend fun save(key: ImportedKey) {
+    suspend fun save(key: InstallationKey) {
         val plain = "${key.kid}.${Base64Url.encode(key.secret)}".encodeToByteArray()
         store.edit { it[SEALED_KEY] = Base64Url.encode(aead.encrypt(plain, ASSOCIATED_DATA)) }
     }

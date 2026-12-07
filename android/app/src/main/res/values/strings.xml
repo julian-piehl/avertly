@@ -33,11 +33,6 @@
     <string name="setup_welcome_title">Welcome to Avertly</string>
     <string name="setup_welcome_text">Avertly shows alarms from Home Assistant as real full-screen alarms, even when the phone is locked, silent or in Do Not Disturb.\n\nYou need the Home Assistant Companion app on this phone, signed in with the same user.</string>
     <string name="setup_welcome_start">Continue</string>
-    <string name="setup_manual_key">Use a pasted key</string>
-    <string name="setup_manual_key_text">Only for manual installations created in Home Assistant. Signing in is the normal way.</string>
-    <string name="setup_key_label">Key from Home Assistant</string>
-    <string name="setup_key_save">Save key</string>
-    <string name="setup_key_invalid">Not a valid Avertly key. Copy it again from Home Assistant.</string>
     <string name="setup_server_title">Connect to Home Assistant</string>
     <string name="setup_server_text">Enter the address you use to open Home Assistant, e.g. in the browser. The Avertly integration must be installed there.</string>
     <string name="setup_server_label">Home Assistant address</string>
@@ -104,7 +99,6 @@
     <string name="section_permissions">Permissions</string>
     <string name="section_addresses">Addresses</string>
     <string name="check_signed_in">Signed in to Home Assistant</string>
-    <string name="check_manual_key">Using a pasted key (manual installation)</string>
     <string name="check_address">Address</string>
     <string name="address_reason_home">%1$s (home Wi-Fi)</string>
     <string name="address_reason_away">%1$s (on the go)</string>
