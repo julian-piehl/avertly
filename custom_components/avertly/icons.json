@@ -1,0 +1,24 @@
+{
+  "services": {
+    "trigger": {
+      "service": "mdi:alarm-light"
+    },
+    "end": {
+      "service": "mdi:alarm-light-off"
+    }
+  },
+  "triggers": {
+    "alarm_triggered": {
+      "trigger": "mdi:alarm-light"
+    },
+    "alarm_acknowledged": {
+      "trigger": "mdi:check-circle"
+    },
+    "alarm_status": {
+      "trigger": "mdi:cellphone-message"
+    },
+    "alarm_ended": {
+      "trigger": "mdi:alarm-light-off"
+    }
+  }
+}
