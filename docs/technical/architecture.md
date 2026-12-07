@@ -70,7 +70,9 @@ In addition, every device has a test-alarm button that uses the normal path.
 
 The app signs in to HA with OAuth, like the Companion app. Login is part of version 1, not of the prototype.
 
-- **Client ID page:** served by the integration itself, e.g. at `/api/avertly/client`, containing `<link rel="redirect_uri">`. HA fetches it itself (5 s timeout, max. 10 KB). No external website is needed.
+- **Flow:** OAuth authorization code with PKCE (S256), in a browser tab.
+- **Client ID and callback:** both served by the integration on the address the app signs in through: `client_id` = `<address>/api/avertly/client`, `redirect_uri` = `<address>/api/avertly/auth-callback`. The callback only forwards to `avertly://auth-callback`. Because both share one host, HA does not fetch the client page, so HA never has to reach its own address (hairpin). The client page still carries `<link rel="redirect_uri">` as a fallback. No external website is needed.
+- **Several addresses:** HA compares `client_id` only as a string. The app signs in through whichever address is reachable, keeps that `client_id`, and refreshes tokens and calls the API through any address.
 - **Addresses:** internal and external, behaving like the HA Companion app. Entered manually in version 1; discovery comes later.
   - The internal address is used only on the home network, otherwise the external one.
   - Home network = configured Wi-Fi networks (SSID, optionally BSSID for multiple access points) and, if enabled, VPN or Ethernet.

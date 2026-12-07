@@ -21,6 +21,15 @@
       }
     },
     {
+      "name": "installation_paired",
+      "schema": "Installation",
+      "value": {
+        "installation_id": "EBESExQVFhcYGRobHB0eHw",
+        "name": "Pixel 9",
+        "paired": true
+      }
+    },
+    {
       "name": "pairing_confirmation",
       "schema": "PairingConfirmation",
       "value": {

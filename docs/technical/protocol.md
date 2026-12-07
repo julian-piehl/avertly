@@ -93,20 +93,26 @@ An `alarm` carries everything needed to ring without the API. Details are fetche
 
 API (app → integration), base path `/api/avertly`:
 
-| Endpoint                               | Purpose                                                    |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `GET /client`                          | Client ID page for the OAuth login, unauthenticated        |
-| `POST /installations`                  | Register the app installation                              |
-| `POST /installations/{id}/pairing`     | Confirm the pairing code; links the Companion device       |
-| `GET /installations/{id}/key`          | Current key, and the pending one during a rotation         |
-| `POST /installations/{id}/key/confirm` | Confirm the new key                                        |
-| `POST /installations/{id}/self-test`   | Report the self-test result                                |
-| `GET /alarms`                          | Sync alarms (`?active=true`)                               |
-| `GET /alarms/{alarm_id}`               | Alarm details                                              |
-| `POST /alarms/{alarm_id}/status`       | Report delivered, displayed or acknowledged                |
-| `POST /alarms/{alarm_id}/end`          | End for everyone; allowed unless the alarm type forbids it |
+| Endpoint                                   | Purpose                                                     |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `GET /client`                              | Client ID page for the OAuth login, unauthenticated         |
+| `GET /auth-callback`                       | OAuth redirect target, forwards to the app; unauthenticated |
+| `POST /installations`                      | Register the app installation                               |
+| `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed in HA       |
+| `POST /installations/{id}/pairing`         | Send a new pairing code to the user's Companion devices     |
+| `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device        |
+| `GET /installations/{id}/key`              | Current key, and the pending one during a rotation          |
+| `POST /installations/{id}/key/confirm`     | Confirm the new key                                         |
+| `POST /installations/{id}/self-test`       | Report the self-test result                                 |
+| `GET /alarms`                              | Sync alarms (`?active=true`)                                |
+| `GET /alarms/{alarm_id}`                   | Alarm details                                               |
+| `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                 |
+| `POST /alarms/{alarm_id}/end`              | End for everyone; allowed unless the alarm type forbids it  |
 
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
+- **Limits:** every push counts against the daily quota of the Companion push relay, per device. Once it is used up, alarms do not arrive either, so pushes the API can cause are limited:
+  - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
+  - At most 3 unpaired installations per user; a 4th registration removes the oldest unpaired one. Unpaired installations are removed after 24 hours.
 - Errors share one body: `{"error": "<code>", "message": "…"}`.
 - Push messages have no endpoint; the spec defines them under `components/schemas`.
 

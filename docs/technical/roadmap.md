@@ -66,6 +66,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Event entities, sensors, counters, logbook entries
 - [ ] Initial setup with guided permissions; home network rules (Wi-Fi, VPN, Ethernet)
 - [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
+- [ ] Push budget: count pushes per Companion device and day; above 80% of the relay's daily quota only alarms are sent, and a repair issue explains why
 - [ ] Diagnostics; English and German on both sides
 
 **Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
@@ -88,7 +89,7 @@ Test in the prototype:
 - [x] Does `ttl: 0` take effect, i.e. does an alarm sent while the phone is offline stay undelivered instead of arriving later? No: it arrives once the phone is back online. The Companion docs promise only immediate delivery for `ttl: 0`, so the app's stale-alarm rules are the only protection against late alarms.
 - [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi in phase 6.
 - [ ] How does the sound behave during a phone call? Tested in phase 6.
-- [ ] Can HA reach the integration's own client ID page (hairpin)? Checked in phase 3.
+- [x] Can HA reach the integration's own client ID page (hairpin)? Not needed: `redirect_uri` shares the host of `client_id`, so HA never fetches the page (see [architecture.md](architecture.md#login)).
 - [x] Do Android builds and device connection work from WSL2 (wireless debugging)? Builds yes. Devices through Windows' `adb.exe` (`AVERTLY_ADB`): WSL's adb cannot reach the Windows emulator; phones pair over wireless debugging.
 
 Clarify during setup:

@@ -8,12 +8,18 @@ info:
     through the Home Assistant Companion app; they have no endpoint and are defined under
     `components/schemas` (`PushEnvelope`, `PushPayload`). See `docs/technical/protocol.md`.
 
+    Login: OAuth authorization code flow with PKCE against Home Assistant. The app uses the address it
+    signs in through as base for `client_id` (`<base>/api/avertly/client`) and `redirect_uri`
+    (`<base>/api/avertly/auth-callback`). Both share one host, so Home Assistant does not fetch the
+    client page. Token refreshes send the same `client_id` through any address.
+
     Typical setup flow:
 
     1. `POST /installations` registers the app.
     2. `GET /installations/{installation_id}/key` fetches its key.
-    3. The integration sends a `pairing` push to the user's Companion devices.
-    4. The app that can decrypt it confirms the code with `POST /installations/{installation_id}/pairing`.
+    3. `POST /installations/{installation_id}/pairing` makes the integration send a `pairing` push
+       to all Companion devices of the user.
+    4. The app that can decrypt it confirms the code with `POST /installations/{installation_id}/pairing/confirm`.
 
     Timestamps are Unix seconds everywhere.
   license:
@@ -38,7 +44,9 @@ paths:
       tags: [Login]
       operationId: getClientPage
       summary: OAuth client ID page
-      description: Fetched by Home Assistant during the login. Contains `<link rel="redirect_uri">`.
+      description: |
+        The app's `client_id`. Contains `<link rel="redirect_uri">` for the callback below; Home Assistant
+        fetches it only if `redirect_uri` is on another host than `client_id`.
       security: []
       responses:
         "200":
@@ -48,12 +56,34 @@ paths:
               schema:
                 type: string
 
+  /auth-callback:
+    get:
+      tags: [Login]
+      operationId: authCallback
+      summary: OAuth redirect target
+      description: |
+        Forwards the authorization response unchanged to the app as
+        `avertly://auth-callback?<query>`. Holds no state; the code is useless without the app's PKCE
+        verifier.
+      security: []
+      responses:
+        "302":
+          description: Redirect to the app.
+          headers:
+            Location:
+              schema:
+                type: string
+                examples: ["avertly://auth-callback?code=abc&state=xyz"]
+
   /installations:
     post:
       tags: [Installations]
       operationId: registerInstallation
       summary: Register an app installation
-      description: The installation belongs to the user of the access token. Registering creates its key.
+      description: |
+        The installation belongs to the user of the access token. Registering creates its key.
+        A user has at most 3 unpaired installations; a 4th registration removes the oldest unpaired one.
+        Unpaired installations are removed after 24 hours.
       requestBody:
         required: true
         content:
@@ -72,14 +102,63 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /installations/{installation_id}:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    get:
+      tags: [Installations]
+      operationId: getInstallation
+      summary: Fetch the installation
+      description: Lets the app notice that its installation was removed in Home Assistant (404).
+      responses:
+        "200":
+          description: The installation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /installations/{installation_id}/pairing:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Installations]
+      operationId: requestPairing
+      summary: Request a pairing code
+      description: |
+        Sends a new one-time code as `pairing` push to every Companion device of the user, encrypted
+        with the installation's key. Replaces an earlier code; call again if the push does not arrive.
+        Pushes count against the Companion push relay's daily quota, which alarms need too, so this is
+        limited: only unpaired installations, one code per installation every 30 seconds, 10 pairing
+        pushes per user and hour.
+      responses:
+        "202":
+          description: Code sent.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /installations/{installation_id}/pairing/confirm:
     parameters:
       - $ref: "#/components/parameters/InstallationId"
     post:
       tags: [Installations]
       operationId: confirmPairing
       summary: Confirm the pairing code
-      description: Links the installation to the Companion device that delivered the `pairing` push.
+      description: |
+        Links the installation to the Companion device that delivered the `pairing` push. If that device
+        was linked to another installation, for example before a reinstall, the new one replaces it.
+        Codes are single-use and valid for 10 minutes; 5 wrong attempts invalidate the code. Every
+        failure answers `invalid_code`.
       requestBody:
         required: true
         content:
@@ -302,6 +381,23 @@ components:
             $ref: "#/components/schemas/Error"
     NotFound:
       description: Unknown installation or alarm, or not visible to this user.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Not possible in the current state, e.g. `already_paired`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: Limit reached (`rate_limited`); retry after `Retry-After` seconds.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
       content:
         application/json:
           schema:
