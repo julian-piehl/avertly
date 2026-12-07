@@ -12,4 +12,4 @@ Setup and commands: [CONTRIBUTING.md](CONTRIBUTING.md). Technical documentation:
 
 ## License
 
-[GPL-3.0](LICENSE)
+© 2026 Julian Piehl (Peace). [GPL-3.0](LICENSE). The app bundles libraries under Apache 2.0 and BSD-3-Clause; it lists them with their license texts under About → Open-source licenses.

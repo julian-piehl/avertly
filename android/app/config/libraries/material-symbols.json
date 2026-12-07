@@ -1,0 +1,8 @@
+{
+  "uniqueId": "com.google.fonts:material-symbols",
+  "name": "Material Symbols",
+  "description": "Icons copied as vector drawables into res/drawable.",
+  "website": "https://fonts.google.com/icons",
+  "developers": [{ "name": "Google" }],
+  "licenses": ["Apache-2.0"]
+}

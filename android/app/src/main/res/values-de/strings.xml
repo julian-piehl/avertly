@@ -159,7 +159,6 @@
     <string name="companion_server_name_dialog">Gib den Namen ein, den dieser Server in der Companion App hat. Leer lassen, um den Namen aus Home Assistant zu verwenden (%1$s).</string>
     <string name="account_server">Home Assistant</string>
     <string name="about_version">Version</string>
-    <string name="about_licenses">Symbole: Material Symbols von Google, Apache License 2.0.</string>
     <plurals name="status_issues">
         <item quantity="one">%d Punkt braucht Aufmerksamkeit</item>
         <item quantity="other">%d Punkte brauchen Aufmerksamkeit</item>
@@ -181,4 +180,10 @@
     <string name="account_companion_device">Verknüpftes Companion-App-Gerät</string>
     <string name="account_this_phone">Dieses Handy in Home Assistant</string>
     <string name="open_home_assistant_long">Home Assistant öffnen</string>
+    <string name="about_license_text">Freie Software unter der GNU General Public License, Version 3. Ohne jegliche Gewährleistung.</string>
+    <string name="about_source">Quellcode auf GitHub</string>
+    <string name="about_license">Lizenz</string>
+    <string name="about_libraries">Open-Source-Lizenzen</string>
+    <string name="about_libraries_text">Bibliotheken und Symbole in dieser App</string>
+    <string name="no_browser">Keine App zum Öffnen des Links gefunden.</string>
 </resources>

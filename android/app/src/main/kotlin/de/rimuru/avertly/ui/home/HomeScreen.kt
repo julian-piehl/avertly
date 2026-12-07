@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
@@ -81,6 +82,7 @@ private enum class Screen {
     ACCOUNT,
     ABOUT,
     DEBUG,
+    LICENSES,
 }
 
 /** After setup: a status overview with the essentials, details on separate pages. */
@@ -103,7 +105,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
     }
     val fixStep = { step: Step -> repair = step }
     val back = {
-        screen = if (screen == Screen.DEBUG) Screen.ABOUT else Screen.MAIN
+        screen =
+            if (screen == Screen.DEBUG || screen == Screen.LICENSES) Screen.ABOUT else Screen.MAIN
     }
     BackHandler(enabled = screen != Screen.MAIN, onBack = back)
     when (screen) {
@@ -115,8 +118,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
         Screen.CONNECTION -> ConnectionPage(viewModel, back, focus, fixStep)
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
         Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
-        Screen.ABOUT -> AboutPage(viewModel, back) { screen = Screen.DEBUG }
+        Screen.ABOUT -> AboutPage(viewModel, back, open = { screen = it })
         Screen.DEBUG -> DebugScreen(viewModel, back)
+        Screen.LICENSES -> LicensesScreen(back)
     }
 }
 
@@ -721,7 +725,7 @@ private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: (
 }
 
 @Composable
-private fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, onDebug: () -> Unit) {
+private fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
     val debugMode by viewModel.debugMode.collectAsStateWithLifecycle()
     var taps by remember { mutableIntStateOf(0) }
@@ -740,17 +744,59 @@ private fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, onDebug: () 
                     R.drawable.ic_bug_report,
                     stringResource(R.string.debug_title),
                     stringResource(R.string.debug_text),
-                    onDebug,
-                )
+                ) {
+                    open(Screen.DEBUG)
+                }
             }
         }
-        Text(
-            stringResource(R.string.about_licenses),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        InfoCard {
+            NavigationRow(
+                R.drawable.ic_code,
+                stringResource(R.string.about_source),
+                BuildConfig.SOURCE_URL.substringAfter("://"),
+            ) {
+                openUrl(context, BuildConfig.SOURCE_URL)
+            }
+            HorizontalDivider()
+            NavigationRow(R.drawable.ic_license, stringResource(R.string.about_license), GPL_NAME) {
+                openUrl(context, "${BuildConfig.SOURCE_URL}/blob/HEAD/LICENSE")
+            }
+            HorizontalDivider()
+            NavigationRow(
+                R.drawable.ic_info,
+                stringResource(R.string.about_libraries),
+                stringResource(R.string.about_libraries_text),
+            ) {
+                open(Screen.LICENSES)
+            }
+        }
+        // The GPL's "Appropriate Legal Notices": copyright, no warranty, the license
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.about_copyright),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(R.string.about_license_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+private fun openUrl(context: android.content.Context, url: String) {
+    try {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, url.toUri())
+        )
+    } catch (_: android.content.ActivityNotFoundException) {
+        Toast.makeText(context, R.string.no_browser, Toast.LENGTH_SHORT).show()
+    }
+}
+
+private const val GPL_NAME = "GNU GPL v3"
 
 private const val UNLOCK_TAPS = 7
 private const val FOCUS_DELAY_MS = 150L

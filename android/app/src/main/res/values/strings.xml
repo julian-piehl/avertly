@@ -161,7 +161,6 @@
     <string name="companion_server_name_dialog">Enter the name this server has in the Companion app. Leave it empty to use the name from Home Assistant (%1$s).</string>
     <string name="account_server">Home Assistant</string>
     <string name="about_version">Version</string>
-    <string name="about_licenses">Icons: Material Symbols by Google, Apache License 2.0.</string>
     <plurals name="status_issues">
         <item quantity="one">%d thing needs attention</item>
         <item quantity="other">%d things need attention</item>
@@ -183,4 +182,11 @@
     <string name="account_companion_device">Linked Companion app device</string>
     <string name="account_this_phone">This phone in Home Assistant</string>
     <string name="open_home_assistant_long">Open Home Assistant</string>
+    <string name="about_copyright" translatable="false">© 2026 Julian Piehl (Peace)</string>
+    <string name="about_license_text">Free software under the GNU General Public License, version 3. It comes without any warranty.</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_license">License</string>
+    <string name="about_libraries">Open-source licenses</string>
+    <string name="about_libraries_text">Libraries and icons used in this app</string>
+    <string name="no_browser">No app found to open the link.</string>
 </resources>

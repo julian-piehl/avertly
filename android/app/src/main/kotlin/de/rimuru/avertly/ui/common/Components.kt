@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -185,9 +186,30 @@ fun InfoCard(
 }
 
 /** A settings page with a top bar and back arrow. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Page(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    PageScaffold(title, onBack) { padding ->
+        Column(
+            Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
+    }
+}
+
+/** The top bar and back arrow of [Page], for content that scrolls by itself, e.g. a lazy list. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PageScaffold(
+    title: String,
+    onBack: (() -> Unit)?,
+    content: @Composable (PaddingValues) -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -203,19 +225,9 @@ fun Page(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.
                     }
                 },
             )
-        }
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
-    }
+        },
+        content = content,
+    )
 }
 
 @Composable

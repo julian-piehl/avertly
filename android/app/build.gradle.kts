@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.aboutlibraries)
 }
 
 android {
@@ -12,6 +13,8 @@ android {
 
     defaultConfig {
         applicationId = "de.rimuru.avertly"
+        // Public mirror; the source code the GPL notice on the About page points to
+        buildConfigField("String", "SOURCE_URL", "\"https://github.com/julian-piehl/avertly\"")
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -32,8 +35,16 @@ android {
     sourceSets.getByName("test").resources.directories.add("../../spec/fixtures")
 }
 
+// Licenses of all bundled libraries for the About page, from the dependencies. No network: the
+// license texts come from config/licenses (Apache 2.0 from apache.org, BSD from protobuf)
+aboutLibraries {
+    offlineMode = true
+    collect { configPath = file("config") }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.aboutlibraries.compose.m3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
