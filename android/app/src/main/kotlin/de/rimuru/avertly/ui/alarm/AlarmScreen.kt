@@ -186,10 +186,6 @@ private fun AlarmPage(entry: AlarmEntry) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        entry.details?.alarmTypeName?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-        }
         Text(
             entry.content.title,
             style = MaterialTheme.typography.displaySmall,

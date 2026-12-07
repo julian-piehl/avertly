@@ -40,6 +40,7 @@
     <string name="history">Verlauf</string>
     <string name="history_empty">Keine Alarme in den letzten 7 Tagen</string>
     <string name="history_unreachable">Home Assistant nicht erreichbar; angezeigt wird, was dieses Handy weiß.</string>
+    <string name="history_alarm_type">Alarmtyp</string>
     <string name="history_started">Gestartet</string>
     <string name="history_received">Auf diesem Handy angekommen</string>
     <string name="history_displayed">Angezeigt</string>

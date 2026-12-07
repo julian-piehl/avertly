@@ -42,6 +42,7 @@
     <string name="history">History</string>
     <string name="history_empty">No alarms in the last 7 days</string>
     <string name="history_unreachable">Home Assistant not reachable; showing what this phone knows.</string>
+    <string name="history_alarm_type">Alarm type</string>
     <string name="history_started">Started</string>
     <string name="history_received">Arrived on this phone</string>
     <string name="history_displayed">Shown</string>

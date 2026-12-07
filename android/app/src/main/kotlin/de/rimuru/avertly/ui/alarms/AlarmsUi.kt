@@ -90,7 +90,6 @@ fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
                 title = entry.content.title,
                 subtitle =
                     listOfNotNull(
-                            entry.details?.alarmTypeName,
                             stringResource(R.string.active_running, runningFor(entry.startedAt)),
                             stringResource(
                                 if (entry.acknowledged) R.string.alarm_acknowledged_by_you
@@ -120,8 +119,7 @@ fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Uni
                 title = entry.content.title,
                 subtitle =
                     listOfNotNull(
-                            entry.details?.alarmTypeName
-                                ?: stringResource(R.string.history_test).takeIf { entry.local },
+                            stringResource(R.string.history_test).takeIf { entry.local },
                             dateTime(entry.content.started),
                         )
                         .joinToString(" · "),
@@ -207,10 +205,7 @@ private fun HistoryItem(entry: HistoryEntry, expanded: Boolean, onClick: () -> U
                     Text(entry.content.title, style = MaterialTheme.typography.titleMedium)
                     Text(
                         listOfNotNull(
-                                entry.details?.alarmTypeName
-                                    ?: stringResource(R.string.history_test).takeIf {
-                                        entry.local
-                                    },
+                                stringResource(R.string.history_test).takeIf { entry.local },
                                 dateTime(entry.content.started),
                             )
                             .joinToString(" · "),
@@ -234,6 +229,9 @@ private fun HistoryItem(entry: HistoryEntry, expanded: Boolean, onClick: () -> U
 @Composable
 private fun HistoryDetails(entry: HistoryEntry) {
     entry.content.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+    entry.details?.alarmTypeName?.let {
+        ValueRow(stringResource(R.string.history_alarm_type), it)
+    }
     ValueRow(stringResource(R.string.history_started), dateTime(entry.content.started))
     entry.receivedAt?.let { received ->
         val delay =
