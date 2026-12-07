@@ -51,7 +51,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] **Settings** with the same permission checklist, current state and fix buttons; problems that need explanation reopen their setup step
 - [x] **Debug mode,** unlocked by tapping the version 7 times: identifiers and state, never secrets ([security.md](security.md#logging-and-debug-mode))
 - [x] Keys and tokens excluded from Android backups (the whole app is)
-- [ ] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
+- [x] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
 - [x] `dev/dev.py api`: calls the API like the app, for quick tests
 
 **Done when** the phone signs in, registers and pairs without pasting a key, and the test button rings it.
