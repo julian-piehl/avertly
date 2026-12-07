@@ -28,7 +28,7 @@ from .conftest import add_companion_device, received
 
 BASE = "/api/avertly"
 REGISTRATION = {
-    "name": "Pixel 9",
+    "name": "Android name",
     "app_version": "1.0.0",
     "device_model": "Google Pixel 9",
     "android_version": "16",
@@ -92,9 +92,10 @@ async def test_api_needs_auth(hass_client_no_auth: ClientSessionGenerator, avert
     assert response.status == HTTPStatus.UNAUTHORIZED
 
 
-@pytest.mark.usefixtures("companion_device")
 async def test_setup_and_pairing(
     hass: HomeAssistant,
+    companion_device: dr.DeviceEntry,
+    hass_admin_user: User,
     api: Api,
     avertly_entry,
     notify_calls: list[ServiceCall],
@@ -103,7 +104,12 @@ async def test_setup_and_pairing(
     """Register, fetch the key, request and confirm the code: the typical flow from the spec."""
     created = await register(api)
     installation_id = created["installation_id"]
-    assert created == {"installation_id": installation_id, "name": "Pixel 9", "paired": False}
+    assert created == {
+        "installation_id": installation_id,
+        "name": "Android name",
+        "paired": False,
+        "user_name": hass_admin_user.name,
+    }
     assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
 
     key = await fetch_key(api, installation_id)
@@ -114,7 +120,23 @@ async def test_setup_and_pairing(
 
     response = await pair(api, installation_id, message["data"]["code"])
     assert response.status == HTTPStatus.OK
-    assert (await response.json())["paired"] is True
+    paired = await response.json()
+    assert paired["paired"] is True
+    # Once linked, the device in HA is named after the Companion device, and the API says so
+    assert paired["companion_device_name"] == paired["name"] == companion_device.name
+    assert "user_picture" not in paired
+
+    # The person's picture is read on every request, so a new one shows up at once
+    hass.states.async_set(
+        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "/api/image/serve/abc/512x512"}
+    )
+    current = await (await api("get", f"/installations/{installation_id}")).json()
+    assert current["user_picture"] == "/api/image/serve/abc/512x512"
+    # Only HA's own paths, because the app sends its token along
+    hass.states.async_set(
+        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "https://example.com/a.png"}
+    )
+    assert "user_picture" not in await (await api("get", f"/installations/{installation_id}")).json()
     assert (await (await api("get", f"/installations/{installation_id}")).json())["paired"] is True
 
     # Codes are single-use, and a paired installation gets none

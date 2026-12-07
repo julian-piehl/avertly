@@ -9,11 +9,13 @@ from typing import Any
 import probatio
 from aiohttp import web
 from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
+from homeassistant.const import ATTR_ENTITY_PICTURE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
-from .const import API_BASE, APP_CALLBACK, DOMAIN
+from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID
 from .crypto import b64encode
-from .installations import ApiError, InstallationManager
+from .installations import ApiError, Installation, InstallationManager
 
 CLIENT_PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Avertly</title>
@@ -98,6 +100,35 @@ class AuthCallbackView(HomeAssistantView):
         return web.Response(status=HTTPStatus.FOUND, headers={"Location": f"{APP_CALLBACK}?{request.query_string}"})
 
 
+def _user_picture(hass: HomeAssistant, user_id: str) -> str | None:
+    """The picture of the person linked to the user; read on every request, so changes show up."""
+    for state in hass.states.async_all(PERSON_DOMAIN):
+        if state.attributes.get(PERSON_USER_ID) == user_id:
+            picture = state.attributes.get(ATTR_ENTITY_PICTURE)
+            # Only HA's own paths: the app sends its token along
+            return picture if isinstance(picture, str) and picture.startswith("/api/") else None
+    return None
+
+
+def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
+    """The installation as the spec describes it; only its owner ever gets here."""
+    registry = dr.async_get(request.app[KEY_HASS])
+    data = installation.as_api()
+    # The device's current name in HA, which follows the Companion device or was set by the user
+    if device := registry.async_get_device_by_identifier(
+        (DOMAIN, installation.installation_id), _manager(request).entry.entry_id
+    ):
+        data["name"] = device.name_by_user or device.name or installation.name
+    user = request[KEY_HASS_USER]
+    if user.name:
+        data["user_name"] = user.name
+    if picture := _user_picture(request.app[KEY_HASS], user.id):
+        data["user_picture"] = picture
+    if installation.companion_device_id and (companion := registry.async_get(installation.companion_device_id)):
+        data["companion_device_name"] = companion.name_by_user or companion.name
+    return data
+
+
 class InstallationsView(HomeAssistantView):
     url = f"{API_BASE}/installations"
     name = f"api:{DOMAIN}:installations"
@@ -107,7 +138,7 @@ class InstallationsView(HomeAssistantView):
         manager = _manager(request)
         body = await _body(request, REGISTRATION_SCHEMA)
         installation = manager.async_register(request[KEY_HASS_USER].id, **body)
-        return self.json(installation.as_api(), HTTPStatus.CREATED)
+        return self.json(_as_api(request, installation), HTTPStatus.CREATED)
 
 
 class InstallationView(HomeAssistantView):
@@ -117,7 +148,7 @@ class InstallationView(HomeAssistantView):
     @api
     async def get(self, request: web.Request, installation_id: str) -> web.Response:
         installation = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id)
-        return self.json(installation.as_api())
+        return self.json(_as_api(request, installation))
 
 
 class KeyView(HomeAssistantView):
@@ -149,4 +180,4 @@ class PairingConfirmView(HomeAssistantView):
         manager = _manager(request)
         body = await _body(request, PAIRING_CONFIRMATION_SCHEMA)
         installation = manager.async_confirm_pairing(request[KEY_HASS_USER].id, installation_id, body["code"])
-        return self.json(installation.as_api())
+        return self.json(_as_api(request, installation))

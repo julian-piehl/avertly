@@ -489,6 +489,21 @@ components:
         paired:
           type: boolean
           description: Whether a Companion device is linked.
+        user_name:
+          type: string
+          description: Name of the HA user the installation belongs to, shown on the app's account page.
+          examples: [Julian]
+        companion_device_name:
+          type: string
+          description: Name of the linked Companion device as shown in HA; only when paired.
+          examples: [Pixel 9]
+        user_picture:
+          type: string
+          description: |
+            Path of the profile picture of the person linked to the user, if set. Relative to the HA
+            address and fetched with the access token.
+          pattern: "^/api/"
+          examples: [/api/image/serve/4ec7b0ffa1f84b6c95cd5c1e1e5e7f5a/512x512]
     PairingConfirmation:
       type: object
       required: [code]

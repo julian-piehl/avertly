@@ -49,3 +49,7 @@ class Level(StrEnum):
 
 
 PROTOTYPE_LEVELS = [Level.EMERGENCY, Level.INFO]
+
+# Person entities link a user and carry its profile picture; read through states only
+PERSON_DOMAIN = "person"
+PERSON_USER_ID = "user_id"
