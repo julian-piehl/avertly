@@ -59,7 +59,10 @@ class AlarmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        viewModel.focus(intent.getStringExtra(EXTRA_ALARM_ID))
+        viewModel.focus(
+            intent.getStringExtra(EXTRA_ALARM_ID),
+            intent.getBooleanExtra(EXTRA_REVIEW, false),
+        )
     }
 
     private fun showAboveLockScreen() {
@@ -78,11 +81,16 @@ class AlarmActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_REVIEW = "review"
 
-        /** Opens the alarm screen; [alarmId] picks the page, null shows the front alarm. */
-        fun intent(context: Context, alarmId: String?): Intent =
+        /**
+         * Opens the alarm screen; [alarmId] picks the page, null shows the front alarm. With
+         * [review], an alarm already acknowledged on this phone is shown too.
+         */
+        fun intent(context: Context, alarmId: String?, review: Boolean = false): Intent =
             Intent(context, AlarmActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                 .putExtra(EXTRA_ALARM_ID, alarmId)
+                .putExtra(EXTRA_REVIEW, review)
     }
 }

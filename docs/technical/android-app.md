@@ -33,11 +33,11 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 
 - **Active alarms** are kept in a store saved to disk, so they survive the app process being killed: push content, details from the API, local status and the ring time used.
 - **Ringing:** one foreground service plays for the most important alarm; a new alarm never restarts the sound. `emergency` plays on the alarm stream at full volume, through silent mode and Do Not Disturb. `alert` plays on the ring stream, so ringer volume, vibrate, silent and Do Not Disturb apply as set. After the maximum ring time the alarm stays on screen and in its notification, silent.
-- **Acknowledge** stops the ringing on this phone and reports it. The alarm stays as a silent notification ("acknowledged by you") until it ends, so it can still be ended for everyone and shows who else acknowledged.
+- **Acknowledge** stops the ringing on this phone, reports it and takes the alarm off the alarm screen, which closes once no unacknowledged alarm is left. The alarm stays as an ongoing silent notification ("acknowledged by you") until it ends; tapping it opens the alarm again, so it can still be ended for everyone and shows who else acknowledged.
 - **End for everyone** is offered only if the alarm type allows it, and asks for confirmation.
 - **Details** (type name, who acknowledged, whether the app may end it) are fetched after the push; without them the alarm stays a simple alarm. While the alarm screen is visible they are refreshed every 15 seconds, never in the background.
 - **Status reports and ending** go through WorkManager with a network constraint and retries: delivered when the push arrives, displayed when the alarm screen opens, acknowledged on the button.
-- **Sync** of the active alarms on app start, after a delayed alarm and when the network returns: alarms ended in HA stop, missed ones follow the stale-alarm rules.
+- **Sync** of the active alarms on app start (waiting for the network if needed) and after a delayed alarm: alarms ended in HA stop, missed ones follow the stale-alarm rules.
 
 ## Prototype
 

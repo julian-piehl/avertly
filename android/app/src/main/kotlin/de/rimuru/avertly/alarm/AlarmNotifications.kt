@@ -112,6 +112,7 @@ constructor(@param:ApplicationContext private val context: Context) {
                     .build()
             else ->
                 base(CHANNEL_ACTIVE, entry)
+                    .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setSubText(context.getString(R.string.alarm_acknowledged_by_you))
                     .build()
@@ -164,7 +165,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setWhen(entry.receivedAt * 1000)
             .setShowWhen(true)
-            .setContentIntent(alarmScreen(entry.alarmId))
+            .setContentIntent(alarmScreen(entry.alarmId, review = entry.acknowledged))
     }
 
     private fun text(
@@ -182,11 +183,11 @@ constructor(@param:ApplicationContext private val context: Context) {
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
-    private fun alarmScreen(alarmId: String): PendingIntent =
+    private fun alarmScreen(alarmId: String, review: Boolean = false): PendingIntent =
         PendingIntent.getActivity(
             context,
             id(alarmId),
-            AlarmActivity.intent(context, alarmId),
+            AlarmActivity.intent(context, alarmId, review),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

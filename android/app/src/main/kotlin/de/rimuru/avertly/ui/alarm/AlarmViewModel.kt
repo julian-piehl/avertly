@@ -31,14 +31,19 @@ constructor(
     private val controller: AlarmController,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
-    /** The alarm the screen was opened for, e.g. an acknowledged one from its notification. */
-    private val focus = MutableStateFlow(savedState.get<String>(AlarmActivity.EXTRA_ALARM_ID))
+    /** An acknowledged alarm opened from its notification; others leave once acknowledged. */
+    private val review =
+        MutableStateFlow(
+            savedState.get<String>(AlarmActivity.EXTRA_ALARM_ID)?.takeIf {
+                savedState.get<Boolean>(AlarmActivity.EXTRA_REVIEW) == true
+            }
+        )
     private val loaded = MutableStateFlow(false)
 
     /** Null until the stored alarms are loaded. */
     val pages: StateFlow<List<AlarmEntry>?> =
-        combine(alarms.entries, focus, loaded) { entries, focusId, isLoaded ->
-                if (!isLoaded) null else pages(entries, focusId)
+        combine(alarms.entries, review, loaded) { entries, reviewId, isLoaded ->
+                if (!isLoaded) null else pages(entries, reviewId)
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -49,8 +54,8 @@ constructor(
         }
     }
 
-    fun focus(alarmId: String?) {
-        focus.value = alarmId
+    fun focus(alarmId: String?, review: Boolean) {
+        this.review.value = alarmId?.takeIf { review }
     }
 
     fun acknowledge(alarmId: String) = appScope.launch { controller.acknowledge(alarmId) }
@@ -72,11 +77,11 @@ constructor(
     companion object {
         const val REFRESH_MILLIS = 15_000L
 
-        /** Unacknowledged alarms in screen order, plus the focused one if it was acknowledged. */
-        fun pages(entries: List<AlarmEntry>, focusId: String?): List<AlarmEntry> {
+        /** Unacknowledged alarms in screen order, plus the reviewed one if acknowledged. */
+        fun pages(entries: List<AlarmEntry>, reviewId: String?): List<AlarmEntry> {
             val shown = AlarmPolicy.shown(entries)
-            val focused = entries.find { it.alarmId == focusId && it.acknowledged }
-            return shown + listOfNotNull(focused)
+            val reviewed = entries.find { it.alarmId == reviewId && it.acknowledged }
+            return shown + listOfNotNull(reviewed)
         }
     }
 }
