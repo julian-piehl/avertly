@@ -44,15 +44,15 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 3 – Login and pairing
 
-- [ ] **Integration:** single config entry, client ID page, HTTP API with HA auth; registration, key endpoint, pairing by one-time code; installation as device with test button
-- [ ] **App:** OAuth login in a Custom Tab with PKCE; token handling; registration, pairing confirmation, key from the API
-- [ ] **Addresses like the Companion app:** internal address only on the home Wi-Fi (suggested during setup, needs location while using the app), otherwise external; http only on the home Wi-Fi unless always allowed after a warning
-- [ ] **Setup flow** after the Companion app's onboarding: welcome, server address with connection test, login, home network, pairing with progress and status line, permission checklist with fix buttons, test alarm
-- [ ] **Settings** with the same permission checklist, current state and fix buttons
-- [ ] **Debug mode,** unlocked by tapping the version 7 times: identifiers and state, never secrets ([security.md](security.md#logging-and-debug-mode))
-- [ ] Keys and tokens excluded from Android backups
+- [x] **Integration:** single config entry, client ID page, HTTP API with HA auth; registration, key endpoint, pairing by one-time code; installation as device with test button
+- [x] **App:** OAuth login in a Custom Tab with PKCE; token handling; registration, pairing confirmation, key from the API
+- [x] **Addresses like the Companion app:** internal address only on the home Wi-Fi (suggested during setup, needs precise location "all the time"), otherwise external; http only on the home Wi-Fi unless always allowed after a warning; addresses follow HA's settings until changed by hand
+- [x] **Setup flow** after the Companion app's onboarding: welcome, server address with connection test, home network, login, addresses from HA, pairing with progress and status line, permission checklist with fix buttons, test alarm
+- [x] **Settings** with the same permission checklist, current state and fix buttons; problems that need explanation reopen their setup step
+- [x] **Debug mode,** unlocked by tapping the version 7 times: identifiers and state, never secrets ([security.md](security.md#logging-and-debug-mode))
+- [x] Keys and tokens excluded from Android backups (the whole app is)
 - [ ] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
-- [ ] `dev/dev.py api`: calls the API like the app, for quick tests
+- [x] `dev/dev.py api`: calls the API like the app, for quick tests
 
 **Done when** the phone signs in, registers and pairs without pasting a key, and the test button rings it.
 
