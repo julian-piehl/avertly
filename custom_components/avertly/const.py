@@ -27,7 +27,7 @@ ATTR_LEVEL = "level"
 ATTR_TEXT = "text"
 ATTR_TITLE = "title"
 
-# Alarm type until subentries arrive in phase 3
+# Alarm type until subentries arrive in phase 4
 PROTOTYPE_ALARM_TYPE = "prototype"
 
 

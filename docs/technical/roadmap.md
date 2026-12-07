@@ -2,15 +2,15 @@
 
 ## Versions
 
-| Stage     | Scope                                                                                                                                                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prototype | Broadcast through the Companion app, full-screen alarm with sound and vibration, encryption, tested on Samsung and Xiaomi; no login                                                                                                                        |
-| Version 1 | Login through HA with two addresses, pairing, alarm types as subentries with sirens, three levels, acknowledge per person and end for everyone, status reports, key rotation, self-test and test button, English and German                                |
-| Later     | Update message ("X acknowledged"), different sounds per alarm type, labels as recipients, camera image and sensor details, quick actions, display on TV, per-person settings, HA discovery, multiple HA instances, own relay as second channel, Play Store |
+| Stage     | Scope                                                                                                                                                                                                                                                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prototype | Broadcast through the Companion app, full-screen alarm with sound and vibration, encryption, tested on Samsung and Xiaomi; no login                                                                                                                                                                                                     |
+| Version 1 | Login through HA with two addresses, pairing, alarm types as subentries with sirens, three levels, acknowledge per person and end for everyone, status reports, key rotation, self-test and test button, English and German                                                                                                             |
+| Later     | Admin rules for the API (e.g. who may end alarms or register installations), update message ("X acknowledged"), different sounds per alarm type, labels as recipients, camera image and sensor details, quick actions, display on TV, per-person settings, HA discovery, multiple HA instances, own relay as second channel, Play Store |
 
 ## Implementation plan
 
-Six phases in order; each ends with a verifiable result. Phase 2 is the prototype; after phase 5 version 1 is done.
+Seven phases in order; each ends with a verifiable result. Phase 2 is the prototype; after phase 6 version 1 is done. From phase 3 on, each phase is a feature slice built on both sides at once, integration and app, and tested on a real phone; the spec still comes first.
 
 ### Phase 0 – Scaffold
 
@@ -38,35 +38,39 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [x] **Integration:** minimal config flow creates the key and shows it as text; one Companion device as target; `avertly.trigger` sends Alarm and Ended encrypted.
 - [x] **App:** paste the key; receiver decrypts; full screen above the lock screen; ramping sound and vibration through the foreground service; fallback channel; permissions and battery exemption set up by hand; acknowledge and end locally.
-- [x] **Test** on Samsung, results below under open checks: alarms arrive locked, in Doze, in silent mode, vibrate only and Do Not Disturb, and ring, vibrate and show full screen in all of them. Battery management after days of use, phone calls, restarts and Xiaomi follow in phase 5.
+- [x] **Test** on Samsung, results below under open checks: alarms arrive locked, in Doze, in silent mode, vibrate only and Do Not Disturb, and ring, vibrate and show full screen in all of them. Battery management after days of use, phone calls, restarts and Xiaomi follow in phase 6.
 
 **Done when** the alarm arrives reliably and without noticeable delay on the Samsung while locked and silenced.
 
-### Phase 3 – Integration V1
+### Phase 3 – Login and pairing
 
-- [ ] Config flow, client ID page, HTTP API with HA auth
-- [ ] Registration, pairing via one-time code, app installation as device with test button
-- [ ] Alarm types as subentries with siren, level and recipients
-- [ ] `avertly.trigger`, event entities, sensors, counters, logbook
-- [ ] Key management with rotation button, status reports, sync
-- [ ] Repair issues, diagnostics, English and German translations
+- [ ] **Integration:** single config entry, client ID page, HTTP API with HA auth; registration, key endpoint, pairing by one-time code; installation as device with test button
+- [ ] **App:** OAuth login with internal and external address and the http choice; token handling; registration, pairing confirmation, key from the API
+- [ ] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
+- [ ] `dev/dev.py api`: calls the API like the app, for quick tests
 
-**Done when** tests pass and everything can be played through in the HA test instance.
+**Done when** the phone signs in, registers and pairs without pasting a key, and the test button rings it.
 
-### Phase 4 – App V1
+### Phase 4 – Alarm types and alarms
 
-- [ ] OAuth login with two addresses, home network rules and http choice; token handling
-- [ ] Initial setup with guided permissions, pairing
-- [ ] Alarm screen with levels, pocket protection, fetching details
-- [ ] Report status, sync alarms, key rotation
-- [ ] Self-test with notification and guided repair
-- [ ] Test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
+- [ ] **Integration:** alarm types as subentries with level, texts and recipients (people and installations); siren entity per type; `avertly.trigger` with recipients; alarm endpoints (sync, details, status, end); active alarms survive restarts
+- [ ] **App:** alarm screen with all three levels and details; status reports (delivered, displayed, acknowledged); end for everyone; sync of active alarms
 - [ ] Maximum ring time per alarm level, e.g. 5 minutes: whoever doesn't hear it by then won't later; until then an alarm rings until stopped or `auto_end_after`
-- [ ] English and German
 
-**Done when** the app can be played through against the Prism mock and the HA test instance, and emulator tests pass.
+**Done when** alarm types triggered through siren and action ring the right phones, and acknowledging and ending show up in HA.
 
-### Phase 5 – Harden and release
+### Phase 5 – Operation and maintenance
+
+- [ ] Key rotation: button in HA, Key rotation message, confirmation
+- [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
+- [ ] Event entities, sensors, counters, logbook entries
+- [ ] Initial setup with guided permissions; home network rules (Wi-Fi, VPN, Ethernet)
+- [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
+- [ ] Diagnostics; English and German on both sides
+
+**Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
+
+### Phase 6 – Harden and release
 
 - [ ] Escalation in HA, weekly silent test
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app) and Xiaomi (all phase 2 cases, Autostart, battery saver)
@@ -82,9 +86,9 @@ Test in the prototype:
 
 - [x] Does `priority: high` take effect for `command_broadcast_intent`? Yes: on the Samsung, alarms arrive immediately in forced deep Doze (`dev/dev.py doze on`).
 - [x] Does `ttl: 0` take effect, i.e. does an alarm sent while the phone is offline stay undelivered instead of arriving later? No: it arrives once the phone is back online. The Companion docs promise only immediate delivery for `ttl: 0`, so the app's stale-alarm rules are the only protection against late alarms.
-- [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi in phase 5.
-- [ ] How does the sound behave during a phone call? Tested in phase 5.
-- [ ] Can HA reach the integration's own client ID page (hairpin)?
+- [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi in phase 6.
+- [ ] How does the sound behave during a phone call? Tested in phase 6.
+- [ ] Can HA reach the integration's own client ID page (hairpin)? Checked in phase 3.
 - [x] Do Android builds and device connection work from WSL2 (wireless debugging)? Builds yes. Devices through Windows' `adb.exe` (`AVERTLY_ADB`): WSL's adb cannot reach the Windows emulator; phones pair over wireless debugging.
 
 Clarify during setup:

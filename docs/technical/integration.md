@@ -6,15 +6,19 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 
 | Building block                          | In HA                                                                                                      |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Avertly                                 | A single config entry (`single_config_entry`)                                                              |
 | Alarm type (fire, burglary, doorbell …) | Config subentry and its own device with a siren entity: turning on triggers, turning off ends for everyone |
-| App installation                        | Its own device, with test button and status                                                                |
+| App installation                        | Its own device of the main entry, without subentry, with test button and status                            |
 | Trigger with extras                     | Action `avertly.trigger`, can override title, text and recipients                                          |
 | Acknowledgements                        | Event entities                                                                                             |
 | State and statistics                    | Sensors, counters, logbook entries                                                                         |
 | Problems                                | Repair issues                                                                                              |
 | Support                                 | Diagnostics with redacted keys                                                                             |
 
-- **Recipients:** people or individual devices; HA labels later.
+- **Recipients:** people (person → HA user → their installations) or individual installations; HA labels later.
+- **Installations** are created by the app through registration, not by a flow. Deleting the device in HA removes the installation and its key.
+- **Siren:** `turn_on` triggers the alarm type exactly as configured (texts, level, recipients); `duration` becomes `auto_end_after`; `tone` stays unused until there are sounds per alarm type. `turn_off` ends the alarm for everyone. The siren is on while an alarm of its type is active. Anything custom (own text, other recipients) goes through `avertly.trigger`, which the siren shows as well.
+- **Permissions:** every HA user may register their own installations, report status for alarms addressed to them and end alarms unless the alarm type forbids it. Admin rules may follow later.
 - **Configuration per alarm type:** level, texts, actions and behavior are set when creating the alarm type. Some of it can be overridden when triggering, but not everything. The configuration decides which actions the alarm screen may trigger.
 - **Alarm screen in the long run:** details such as the triggering sensor, quick actions, a link to a detail page or dashboard, later a camera image.
 - **Translations:** English and German.
@@ -36,7 +40,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 
 ## Prototype
 
-Replaced in phase 3 by registration, pairing and subentries.
+Replaced by registration and pairing in phase 3 and by subentries in phase 4. Until login works, phase 3 keeps a manual installation as a bridge: pick the Companion device, paste the shown `avk1` key into the app. It creates a normal installation device. Prototype config entries are not migrated.
 
 - **Config flow:** one entry per target phone. Step 1 picks the Companion device; step 2 shows the generated key as `avk1.<kid>.<key>` and creates the entry only after the user confirms they copied it. The options flow can show the key again.
 - **Key** stored in the config entry; diagnostics redact it.

@@ -27,7 +27,7 @@ Alarm flow (two stages):
 4. If fetching fails, the alarm stays a simple alarm with acknowledge.
 5. The app reports status back: delivered, displayed, acknowledged.
 
-**Pairing app ↔ Companion device:** automatic. The integration sends a test broadcast with a one-time code; the app confirms it through the API.
+**Pairing app ↔ Companion device:** automatic. After registration the integration sends a one-time code to every Companion device of the registering HA user. It is encrypted with the new installation's key, so only that app can read it; other phones drop the silent broadcast. The app confirms the code through the API, which links the installation to that Companion device. If the device was already linked, for example after reinstalling the app, the new installation replaces the old one.
 
 **Acknowledge vs. end:**
 
