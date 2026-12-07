@@ -1,42 +1,71 @@
 """Avertly: full-screen alarms for Home Assistant on Android."""
 
-from dataclasses import dataclass
+import logging
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_DEVICE_ID, CONF_KEY, CONF_KID, DOMAIN
-from .crypto import Key, b64decode
+from .api import async_register_views
+from .const import DOMAIN
+from .installations import InstallationManager
 from .services import async_setup_services
 
+_LOGGER = logging.getLogger(__name__)
+
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [Platform.BUTTON]
+CLEANUP_INTERVAL = timedelta(hours=1)
 
-
-@dataclass(frozen=True, slots=True)
-class Target:
-    """A phone that receives alarms."""
-
-    device_id: str
-    key: Key
-
-
-type AvertlyConfigEntry = ConfigEntry[Target]
+type AvertlyConfigEntry = ConfigEntry[InstallationManager]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the integration."""
+    """Set up actions and API; both find the loaded entry at call time."""
     async_setup_services(hass)
+    async_register_views(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
-    """Set up a target phone."""
-    entry.runtime_data = Target(entry.data[CONF_DEVICE_ID], Key(entry.data[CONF_KID], b64decode(entry.data[CONF_KEY])))
+    manager = InstallationManager(hass, entry)
+    await manager.async_load()
+    entry.runtime_data = manager
+
+    @callback
+    def remove_expired(_: datetime) -> None:
+        manager.async_remove_expired()
+
+    entry.async_on_unload(async_track_time_interval(hass, remove_expired, CLEANUP_INTERVAL))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
-    """Unload a target phone."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await entry.runtime_data.async_unload()
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
+    """Prototype entries (one per phone) are not migrated, see docs/technical/integration.md."""
+    if entry.version == 1:
+        _LOGGER.error("Remove the Avertly prototype entry %s and set Avertly up again", entry.title)
+        return False
+    return True
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: AvertlyConfigEntry, device: dr.DeviceEntry
+) -> bool:
+    """Deleting an installation's device removes the installation and its key."""
+    for domain, installation_id in device.identifiers:
+        if domain == DOMAIN:
+            entry.runtime_data.async_remove(installation_id, remove_device=False)
     return True

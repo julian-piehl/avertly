@@ -1,0 +1,244 @@
+"""HTTP API: login pages, registration, key and pairing, see spec/openapi.yaml."""
+
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from http import HTTPStatus
+
+import pytest
+from aiohttp import ClientResponse
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+
+from custom_components.avertly.const import (
+    DOMAIN,
+    MAX_UNPAIRED,
+    PAIRING_COOLDOWN,
+    PAIRING_MAX_ATTEMPTS,
+    PAIRING_PUSHES_PER_HOUR,
+    UNPAIRED_TTL,
+)
+from custom_components.avertly.crypto import Key, b64decode
+from custom_components.avertly.installations import InstallationManager
+
+from .conftest import add_companion_device, received
+
+BASE = "/api/avertly"
+REGISTRATION = {"name": "Pixel 9", "app_version": "1.0.0", "device_model": "Google Pixel 9", "sdk_int": 36}
+
+type Api = Callable[..., Awaitable[ClientResponse]]
+
+
+@pytest.fixture
+async def api(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry) -> Api:
+    """Requests as the admin, who owns the Companion device; long-lived so frozen time can pass an hour."""
+    refresh_token = await hass.auth.async_create_refresh_token(
+        hass_admin_user,
+        client_name="test",
+        token_type=TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN,
+        access_token_expiration=timedelta(days=1),
+    )
+    client = await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
+
+    async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
+        return await client.request(method, f"{BASE}{path}", json=json)
+
+    return request
+
+
+async def register(api: Api, **changes) -> dict:
+    response = await api("post", "/installations", REGISTRATION | changes)
+    assert response.status == HTTPStatus.CREATED
+    return await response.json()
+
+
+async def fetch_key(api: Api, installation_id: str) -> Key:
+    current = (await (await api("get", f"/installations/{installation_id}/key")).json())["current"]
+    return Key(current["kid"], b64decode(current["key"]))
+
+
+async def pair(api: Api, installation_id: str, code: str) -> ClientResponse:
+    return await api("post", f"/installations/{installation_id}/pairing/confirm", {"code": code})
+
+
+async def error(response: ClientResponse) -> str:
+    return (await response.json())["error"]
+
+
+async def test_client_page(hass_client_no_auth: ClientSessionGenerator, avertly_entry) -> None:
+    response = await (await hass_client_no_auth()).get(f"{BASE}/client")
+    assert response.status == HTTPStatus.OK
+    assert '<link rel="redirect_uri" href="auth-callback">' in await response.text()
+
+
+async def test_auth_callback_forwards_to_app(hass_client_no_auth: ClientSessionGenerator, avertly_entry) -> None:
+    client = await hass_client_no_auth()
+    response = await client.get(f"{BASE}/auth-callback?code=abc&state=xyz", allow_redirects=False)
+    assert response.status == HTTPStatus.FOUND
+    assert response.headers["Location"] == "avertly://auth-callback?code=abc&state=xyz"
+
+
+async def test_api_needs_auth(hass_client_no_auth: ClientSessionGenerator, avertly_entry) -> None:
+    response = await (await hass_client_no_auth()).post(f"{BASE}/installations", json=REGISTRATION)
+    assert response.status == HTTPStatus.UNAUTHORIZED
+
+
+@pytest.mark.usefixtures("companion_device")
+async def test_setup_and_pairing(
+    hass: HomeAssistant,
+    api: Api,
+    avertly_entry,
+    notify_calls: list[ServiceCall],
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """Register, fetch the key, request and confirm the code: the typical flow from the spec."""
+    created = await register(api)
+    installation_id = created["installation_id"]
+    assert created == {"installation_id": installation_id, "name": "Pixel 9", "paired": False}
+    assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
+
+    key = await fetch_key(api, installation_id)
+    response = await api("post", f"/installations/{installation_id}/pairing")
+    assert response.status == HTTPStatus.ACCEPTED
+    message = received(notify_calls[0], key)
+    assert message["type"] == "pairing"
+
+    response = await pair(api, installation_id, message["data"]["code"])
+    assert response.status == HTTPStatus.OK
+    assert (await response.json())["paired"] is True
+    assert (await (await api("get", f"/installations/{installation_id}")).json())["paired"] is True
+
+    # Codes are single-use, and a paired installation gets none
+    assert await error(await pair(api, installation_id, message["data"]["code"])) == "invalid_code"
+    response = await api("post", f"/installations/{installation_id}/pairing")
+    assert (response.status, await error(response)) == (HTTPStatus.CONFLICT, "already_paired")
+
+
+async def test_code_per_companion_device(
+    hass: HomeAssistant,
+    api: Api,
+    hass_admin_user: User,
+    companion_device: dr.DeviceEntry,
+    manager: InstallationManager,
+) -> None:
+    """Every phone of the user gets its own code; the confirmed one is linked."""
+    tablet = add_companion_device(hass, hass_admin_user, "Tablet", "tablet-1")
+    phone_calls = async_mock_service(hass, "notify", "mobile_app_pixel_9")
+    tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
+    installation_id = (await register(api))["installation_id"]
+    key = await fetch_key(api, installation_id)
+    await api("post", f"/installations/{installation_id}/pairing")
+
+    tablet_code = received(tablet_calls[0], key)["data"]["code"]
+    assert tablet_code != received(phone_calls[0], key)["data"]["code"]
+    await pair(api, installation_id, tablet_code)
+    assert manager.get(installation_id).companion_device_id == tablet.id
+
+
+@pytest.mark.usefixtures("companion_device", "notify_calls")
+async def test_wrong_codes_invalidate_the_code(api: Api, notify_calls: list[ServiceCall]) -> None:
+    installation_id = (await register(api))["installation_id"]
+    key = await fetch_key(api, installation_id)
+    await api("post", f"/installations/{installation_id}/pairing")
+    code = received(notify_calls[0], key)["data"]["code"]
+
+    for _ in range(PAIRING_MAX_ATTEMPTS):
+        response = await pair(api, installation_id, "A" * 22)
+        assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_code")
+    assert await error(await pair(api, installation_id, code)) == "invalid_code"
+
+
+@pytest.mark.usefixtures("companion_device")
+async def test_code_expires(api: Api, notify_calls: list[ServiceCall], freezer: FrozenDateTimeFactory) -> None:
+    installation_id = (await register(api))["installation_id"]
+    key = await fetch_key(api, installation_id)
+    await api("post", f"/installations/{installation_id}/pairing")
+    freezer.tick(timedelta(minutes=10, seconds=1))
+    assert await error(await pair(api, installation_id, received(notify_calls[0], key)["data"]["code"])) == (
+        "invalid_code"
+    )
+
+
+@pytest.mark.usefixtures("companion_device", "notify_calls")
+async def test_pairing_limits(api: Api, freezer: FrozenDateTimeFactory) -> None:
+    """One code per installation every 30 seconds, 10 pairing pushes per user and hour."""
+    first = (await register(api))["installation_id"]
+    assert (await api("post", f"/installations/{first}/pairing")).status == HTTPStatus.ACCEPTED
+    response = await api("post", f"/installations/{first}/pairing")
+    assert (response.status, await error(response)) == (HTTPStatus.TOO_MANY_REQUESTS, "rate_limited")
+    assert int(response.headers["Retry-After"]) == PAIRING_COOLDOWN
+
+    for _ in range(PAIRING_PUSHES_PER_HOUR - 1):
+        freezer.tick(PAIRING_COOLDOWN)
+        assert (await api("post", f"/installations/{first}/pairing")).status == HTTPStatus.ACCEPTED
+    freezer.tick(PAIRING_COOLDOWN)
+    response = await api("post", f"/installations/{first}/pairing")
+    assert response.status == HTTPStatus.TOO_MANY_REQUESTS
+
+    freezer.tick(timedelta(hours=1))
+    assert (await api("post", f"/installations/{first}/pairing")).status == HTTPStatus.ACCEPTED
+
+
+async def test_pairing_without_companion_device(api: Api) -> None:
+    installation_id = (await register(api))["installation_id"]
+    response = await api("post", f"/installations/{installation_id}/pairing")
+    assert (response.status, await error(response)) == (HTTPStatus.CONFLICT, "no_companion_device")
+
+
+async def test_unpaired_installations_are_limited(
+    hass: HomeAssistant, api: Api, manager: InstallationManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """A further registration drops the oldest unpaired one; after 24 hours all of them go."""
+    ids = []
+    for _ in range(MAX_UNPAIRED + 1):
+        ids.append((await register(api))["installation_id"])
+        freezer.tick(1)
+    assert [i.installation_id for i in manager.installations] == ids[1:]
+    assert (await api("get", f"/installations/{ids[0]}")).status == HTTPStatus.NOT_FOUND
+
+    freezer.tick(UNPAIRED_TTL)
+    manager.async_remove_expired()
+    assert manager.installations == []
+
+
+async def test_reinstall_replaces_the_installation(
+    hass: HomeAssistant, api: Api, companion_device: dr.DeviceEntry, notify_calls: list[ServiceCall], manager
+) -> None:
+    async def paired_installation() -> str:
+        installation_id = (await register(api))["installation_id"]
+        key = await fetch_key(api, installation_id)
+        await api("post", f"/installations/{installation_id}/pairing")
+        await pair(api, installation_id, received(notify_calls[-1], key)["data"]["code"])
+        return installation_id
+
+    old = await paired_installation()
+    new = await paired_installation()
+    assert [i.installation_id for i in manager.installations] == [new]
+    assert (await api("get", f"/installations/{old}/key")).status == HTTPStatus.NOT_FOUND
+
+
+async def test_other_users_installation_is_invisible(
+    hass_client: ClientSessionGenerator, hass_read_only_access_token: str, api: Api
+) -> None:
+    installation_id = (await register(api))["installation_id"]
+    other = await hass_client(access_token=hass_read_only_access_token)
+    for path in ("", "/key"):
+        response = await other.get(f"{BASE}/installations/{installation_id}{path}")
+        assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
+
+
+@pytest.mark.parametrize(
+    "body", [{}, REGISTRATION | {"sdk_int": 25}, REGISTRATION | {"name": ""}, REGISTRATION | {"name": "x" * 65}]
+)
+async def test_invalid_registration(api: Api, body: dict) -> None:
+    response = await api("post", "/installations", body)
+    assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_request")
+
+
+async def test_not_set_up(hass: HomeAssistant, hass_client: ClientSessionGenerator, avertly_entry) -> None:
+    await hass.config_entries.async_unload(avertly_entry.entry_id)
+    response = await (await hass_client()).post(f"{BASE}/installations", json=REGISTRATION)
+    assert (response.status, await error(response)) == (HTTPStatus.SERVICE_UNAVAILABLE, "not_ready")

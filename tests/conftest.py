@@ -1,19 +1,24 @@
 """Shared fixtures."""
 
+import json
+
 import pytest
+from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.avertly.const import (
+    APP_PACKAGE,
+    APP_PUSH_ACTION,
+    APP_RECEIVER,
     COMPANION_DEVICE_NAME,
     COMPANION_DOMAIN,
-    CONF_DEVICE_ID,
-    CONF_KEY,
-    CONF_KID,
+    COMPANION_USER_ID,
     DOMAIN,
 )
-from custom_components.avertly.crypto import Key, b64encode
+from custom_components.avertly.crypto import Key, decrypt
+from custom_components.avertly.installations import Installation, InstallationManager
 
 DEVICE_NAME = "Pixel 9"
 NOTIFY_ACTION = "mobile_app_pixel_9"
@@ -24,14 +29,19 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Load integrations from custom_components in every test."""
 
 
-@pytest.fixture
-def companion_device(hass: HomeAssistant) -> dr.DeviceEntry:
+def add_companion_device(hass: HomeAssistant, user: User, name: str, device_id: str) -> dr.DeviceEntry:
     """A phone registered by the Companion app, without loading mobile_app."""
-    entry = MockConfigEntry(domain=COMPANION_DOMAIN, data={COMPANION_DEVICE_NAME: DEVICE_NAME})
+    entry = MockConfigEntry(domain=COMPANION_DOMAIN, data={COMPANION_DEVICE_NAME: name, COMPANION_USER_ID: user.id})
     entry.add_to_hass(hass)
     return dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(COMPANION_DOMAIN, "phone-1")}, name=DEVICE_NAME
+        config_entry_id=entry.entry_id, identifiers={(COMPANION_DOMAIN, device_id)}, name=name
     )
+
+
+@pytest.fixture
+def companion_device(hass: HomeAssistant, hass_admin_user: User) -> dr.DeviceEntry:
+    """The admin's phone; API tests sign in as the admin."""
+    return add_companion_device(hass, hass_admin_user, DEVICE_NAME, "phone-1")
 
 
 @pytest.fixture
@@ -46,14 +56,41 @@ def key() -> Key:
 
 
 @pytest.fixture
-async def avertly_entry(hass: HomeAssistant, companion_device: dr.DeviceEntry, key: Key) -> MockConfigEntry:
-    """Avertly set up for the phone."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id=companion_device.id,
-        data={CONF_DEVICE_ID: companion_device.id, CONF_KID: key.kid, CONF_KEY: b64encode(key.secret)},
-    )
+async def avertly_entry(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, version=2, title="Avertly")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry
+
+
+@pytest.fixture
+def manager(avertly_entry: MockConfigEntry) -> InstallationManager:
+    return avertly_entry.runtime_data
+
+
+@pytest.fixture
+async def installation(
+    hass: HomeAssistant, manager: InstallationManager, companion_device: dr.DeviceEntry, key: Key
+) -> Installation:
+    """A paired installation of the phone, added manually with the key."""
+    installation = manager.async_add_manual(companion_device.id, DEVICE_NAME, key)
+    await hass.async_block_till_done()
+    return installation
+
+
+def received(call: ServiceCall, key: Key) -> dict:
+    """Decrypt what the Companion app would broadcast."""
+    data = call.data["data"]
+    assert call.data["message"] == "command_broadcast_intent"
+    assert (data["intent_package_name"], data["intent_class_name"], data["intent_action"]) == (
+        APP_PACKAGE,
+        APP_RECEIVER,
+        APP_PUSH_ACTION,
+    )
+    extras = {}
+    for extra in data["intent_extras"].split(","):
+        name, value, type_ = extra.split(":")
+        assert type_ == "String"
+        extras[name] = value
+    return json.loads(decrypt(extras, {key.kid: key.secret}))

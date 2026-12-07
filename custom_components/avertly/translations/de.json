@@ -2,15 +2,26 @@
   "config": {
     "step": {
       "user": {
-        "title": "Handy auswählen",
-        "description": "Wähle das Gerät der Home Assistant Companion App auf dem Handy. Darüber erreichen Alarme die Avertly-App.",
+        "title": "Avertly einrichten",
+        "description": "Avertly macht aus Home-Assistant-Alarmen Vollbild-Alarme auf Android. Handys werden nach der Anmeldung aus der Avertly-App hinzugefügt."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Avertly ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Installation manuell hinzufügen",
+        "description": "Solange sich die App noch nicht selbst anmeldet: Wähle das Gerät der Home Assistant Companion App auf dem Handy und füge den angezeigten Schlüssel in der Avertly-App ein. Für ein so hinzugefügtes Handy wird derselbe Schlüssel erneut angezeigt.",
         "data": {
           "device_id": "Handy"
         }
       },
       "key": {
         "title": "Schlüssel kopieren",
-        "description": "Füge diesen Schlüssel in der Avertly-App auf dem Handy ein:\n\n`{key}`\n\nDu kannst ihn später in den Optionen erneut anzeigen.",
+        "description": "Füge diesen Schlüssel in der Avertly-App auf dem Handy ein:\n\n`{key}`",
         "data": {
           "copied": "Ich habe den Schlüssel kopiert"
         }
@@ -18,16 +29,12 @@
     },
     "error": {
       "not_copied": "Kopiere zuerst den Schlüssel."
-    },
-    "abort": {
-      "already_configured": "Dieses Handy ist bereits eingerichtet."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Schlüssel",
-        "description": "Schlüssel für die Avertly-App auf diesem Handy:\n\n`{key}`"
+  "entity": {
+    "button": {
+      "test_alarm": {
+        "name": "Testalarm"
       }
     }
   },
@@ -43,7 +50,7 @@
   "services": {
     "trigger": {
       "name": "Alarm auslösen",
-      "description": "Sendet einen Alarm an alle in Avertly eingerichteten Handys.",
+      "description": "Sendet einen Alarm an alle gekoppelten Handys.",
       "fields": {
         "title": {
           "name": "Titel",
@@ -76,7 +83,7 @@
   },
   "exceptions": {
     "no_targets": {
-      "message": "In Avertly ist kein Handy eingerichtet."
+      "message": "Kein Handy ist mit Avertly gekoppelt."
     },
     "target_unavailable": {
       "message": "Die Companion App von {device} ist über keine Benachrichtigungsaktion erreichbar."

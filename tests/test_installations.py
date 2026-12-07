@@ -1,0 +1,95 @@
+"""Installation devices, test button, persistence and cleanup."""
+
+from datetime import timedelta
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+
+from custom_components.avertly.const import DOMAIN, UNPAIRED_TTL
+from custom_components.avertly.crypto import Key
+from custom_components.avertly.installations import Installation, InstallationManager
+
+from .conftest import received
+
+BUTTON = "button.pixel_9_test_alarm"
+
+
+async def test_test_button(
+    hass: HomeAssistant, installation: Installation, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    await hass.services.async_call("button", "press", {"entity_id": BUTTON}, blocking=True)
+    message = received(notify_calls[0], key)
+    assert (message["type"], message["data"]["alarm_type"], message["data"]["level"]) == ("alarm", "test", "emergency")
+
+
+async def test_button_unavailable_until_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
+    installation = manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", 36)
+    await hass.async_block_till_done()
+    assert hass.states.get(BUTTON).state == STATE_UNAVAILABLE
+    assert installation.paired is False
+
+
+async def test_deleting_the_device_removes_the_installation(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """What the delete button on the device page does."""
+    assert await async_setup_component(hass, "config", {})
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, installation.installation_id), avertly_entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "config/device_registry/remove_config_entry",
+            "config_entry_id": avertly_entry.entry_id,
+            "device_id": device.id,
+        }
+    )
+    assert (await client.receive_json())["success"]
+    assert avertly_entry.runtime_data.installations == []
+    assert device_registry.async_get(device.id) is None
+    assert entity_registry.async_get(BUTTON) is None
+
+
+async def test_installations_survive_a_restart(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation
+) -> None:
+    assert await hass.config_entries.async_reload(avertly_entry.entry_id)
+    await hass.async_block_till_done()
+    (restored,) = avertly_entry.runtime_data.installations
+    assert restored == installation
+
+
+async def test_hourly_cleanup(
+    hass: HomeAssistant, manager: InstallationManager, freezer: FrozenDateTimeFactory
+) -> None:
+    manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", 36)
+    freezer.tick(timedelta(seconds=UNPAIRED_TTL + 3600))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert manager.installations == []
+
+
+async def test_prototype_entry_is_not_migrated(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, version=1, data={"device_id": "x", "kid": "y", "key": "z"})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+@pytest.mark.usefixtures("installation")
+async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    assert await hass.config_entries.async_unload(avertly_entry.entry_id)

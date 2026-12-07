@@ -3,7 +3,7 @@
 import asyncio
 import time
 
-import voluptuous as vol
+import probatio
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -23,20 +23,21 @@ from .const import (
     Level,
 )
 from .messages import AlarmContent, PushMessage, alarm_message, ended_message, new_id
-from .push import async_send
 
 # Alarm IDs sent and not yet ended; in memory only in the prototype
 ACTIVE_ALARMS: HassKey[set[str]] = HassKey(f"{DOMAIN}_active_alarms")
 
-TRIGGER_SCHEMA = vol.Schema(
+TRIGGER_SCHEMA = probatio.Schema(
     {
-        vol.Required(ATTR_TITLE): vol.All(cv.string, vol.Length(min=1)),
-        vol.Optional(ATTR_TEXT): cv.string,
-        vol.Optional(ATTR_LEVEL, default=Level.EMERGENCY): vol.All(vol.Coerce(Level), vol.In(PROTOTYPE_LEVELS)),
-        vol.Optional(ATTR_AUTO_END_AFTER): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        probatio.Required(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1)),
+        probatio.Optional(ATTR_TEXT): cv.string,
+        probatio.Optional(ATTR_LEVEL, default=Level.EMERGENCY): probatio.All(
+            probatio.Coerce(Level), probatio.In(PROTOTYPE_LEVELS)
+        ),
+        probatio.Optional(ATTR_AUTO_END_AFTER): probatio.All(probatio.Coerce(int), probatio.Range(min=1)),
     }
 )
-END_SCHEMA = vol.Schema({vol.Optional(ATTR_ALARM_ID): cv.string})
+END_SCHEMA = probatio.Schema({probatio.Optional(ATTR_ALARM_ID): cv.string})
 
 
 @callback
@@ -50,10 +51,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
 
 async def _async_send_to_all(hass: HomeAssistant, message: PushMessage) -> None:
+    """Every paired installation receives it, until recipients arrive in phase 4."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
-    if not entries:
+    manager = entries[0].runtime_data if entries else None
+    targets = [i for i in manager.installations if i.paired] if manager else []
+    if not targets:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_targets")
-    results = await asyncio.gather(*(async_send(hass, entry, message) for entry in entries), return_exceptions=True)
+    results = await asyncio.gather(*(manager.async_send(i, message) for i in targets), return_exceptions=True)
     if errors := [r for r in results if isinstance(r, Exception)]:
         if isinstance(errors[0], HomeAssistantError):
             raise errors[0]

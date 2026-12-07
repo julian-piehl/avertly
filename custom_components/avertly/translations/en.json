@@ -2,15 +2,26 @@
   "config": {
     "step": {
       "user": {
-        "title": "Choose the phone",
-        "description": "Pick the phone's Home Assistant Companion app device. Alarms reach the Avertly app through it.",
+        "title": "Set up Avertly",
+        "description": "Avertly turns Home Assistant alarms into full-screen alarms on Android. Phones are added from the Avertly app after signing in."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Avertly is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Add installation manually",
+        "description": "Until the app signs in by itself: pick the phone's Home Assistant Companion app device, then paste the shown key into the Avertly app. For a phone added this way before, the same key is shown again.",
         "data": {
           "device_id": "Phone"
         }
       },
       "key": {
         "title": "Copy the key",
-        "description": "Paste this key into the Avertly app on the phone:\n\n`{key}`\n\nYou can show it again later in the options.",
+        "description": "Paste this key into the Avertly app on the phone:\n\n`{key}`",
         "data": {
           "copied": "I copied the key"
         }
@@ -18,16 +29,12 @@
     },
     "error": {
       "not_copied": "Copy the key before continuing."
-    },
-    "abort": {
-      "already_configured": "This phone is already set up."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Key",
-        "description": "Key for the Avertly app on this phone:\n\n`{key}`"
+  "entity": {
+    "button": {
+      "test_alarm": {
+        "name": "Test alarm"
       }
     }
   },
@@ -43,7 +50,7 @@
   "services": {
     "trigger": {
       "name": "Trigger alarm",
-      "description": "Sends an alarm to all phones set up in Avertly.",
+      "description": "Sends an alarm to all paired phones.",
       "fields": {
         "title": {
           "name": "Title",
@@ -76,7 +83,7 @@
   },
   "exceptions": {
     "no_targets": {
-      "message": "No phone is set up in Avertly."
+      "message": "No phone is paired with Avertly."
     },
     "target_unavailable": {
       "message": "The Companion app of {device} cannot be reached through a notify action."

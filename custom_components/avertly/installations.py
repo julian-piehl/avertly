@@ -1,0 +1,351 @@
+"""App installations: registration, keys, pairing and their devices, see docs/technical/protocol.md."""
+
+import logging
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from http import HTTPStatus
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
+
+from .const import (
+    COMPANION_DOMAIN,
+    COMPANION_USER_ID,
+    DOMAIN,
+    MAX_UNPAIRED,
+    PAIRING_CODE_TTL,
+    PAIRING_COOLDOWN,
+    PAIRING_MAX_ATTEMPTS,
+    PAIRING_PUSHES_PER_HOUR,
+    UNPAIRED_TTL,
+)
+from .crypto import Key, b64decode, b64encode
+from .messages import PushMessage, new_id, pairing_message
+from .push import async_send
+
+_LOGGER = logging.getLogger(__name__)
+
+STORAGE_VERSION = 1
+STORAGE_KEY = f"{DOMAIN}.installations"
+SAVE_DELAY = 1
+HOUR = 60 * 60
+
+SIGNAL_ADDED = f"{DOMAIN}_installation_added"
+SIGNAL_UPDATED = f"{DOMAIN}_installation_updated_{{}}"
+
+
+class ApiError(Exception):
+    """An API failure with the shared error body."""
+
+    def __init__(self, status: HTTPStatus, code: str, message: str, *, retry_after: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.retry_after = retry_after
+
+
+def _invalid_code() -> ApiError:
+    return ApiError(HTTPStatus.BAD_REQUEST, "invalid_code", "The pairing code is unknown or expired.")
+
+
+@dataclass(slots=True, kw_only=True)
+class Installation:
+    """An Avertly app on one phone."""
+
+    installation_id: str
+    user_id: str
+    name: str
+    created: int
+    key: Key
+    app_version: str | None = None
+    device_model: str | None = None
+    sdk_int: int | None = None
+    companion_device_id: str | None = None
+    # Created in HA with a pasted key, the bridge until login works (phase 3)
+    manual: bool = False
+
+    @property
+    def paired(self) -> bool:
+        return self.companion_device_id is not None
+
+    def as_api(self) -> dict[str, Any]:
+        return {"installation_id": self.installation_id, "name": self.name, "paired": self.paired}
+
+    def to_store(self) -> dict[str, Any]:
+        return {
+            "installation_id": self.installation_id,
+            "user_id": self.user_id,
+            "name": self.name,
+            "created": self.created,
+            "kid": self.key.kid,
+            "key": b64encode(self.key.secret),
+            "app_version": self.app_version,
+            "device_model": self.device_model,
+            "sdk_int": self.sdk_int,
+            "companion_device_id": self.companion_device_id,
+            "manual": self.manual,
+        }
+
+    @classmethod
+    def from_store(cls, data: dict[str, Any]) -> Installation:
+        values = {k: v for k, v in data.items() if k not in ("kid", "key")}
+        return cls(key=Key(data["kid"], b64decode(data["key"])), **values)
+
+
+@dataclass(slots=True)
+class Pairing:
+    """Codes sent for one installation: code to the Companion device it was sent to."""
+
+    codes: dict[str, str]
+    expires: float
+    attempts: int = 0
+
+
+@dataclass(slots=True)
+class _Limits:
+    """In-memory rate limits; a restart resets them, which only allows one extra burst."""
+
+    last_request: dict[str, float] = field(default_factory=dict)
+    user_pushes: dict[str, deque[float]] = field(default_factory=dict)
+
+
+class InstallationManager:
+    """Owns the installations of the config entry, their devices and pairing state."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
+        self._installations: dict[str, Installation] = {}
+        self._pairings: dict[str, Pairing] = {}
+        self._limits = _Limits()
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load() or {}
+        self._installations = {i["installation_id"]: Installation.from_store(i) for i in data.get("installations", [])}
+        for installation in self._installations.values():
+            self._async_update_device(installation)
+        self.async_remove_expired()
+
+    def _data(self) -> dict[str, Any]:
+        return {"installations": [i.to_store() for i in self._installations.values()]}
+
+    @callback
+    def _async_save(self) -> None:
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+
+    async def async_unload(self) -> None:
+        """Write pending changes; a reload would otherwise load the old state."""
+        await self._store.async_save(self._data())
+
+    # Queries
+
+    @property
+    def installations(self) -> list[Installation]:
+        return list(self._installations.values())
+
+    def get(self, installation_id: str) -> Installation | None:
+        return self._installations.get(installation_id)
+
+    def get_for_user(self, user_id: str, installation_id: str) -> Installation:
+        """The installation if it belongs to the user; others are invisible (404)."""
+        installation = self._installations.get(installation_id)
+        if installation is None or installation.user_id != user_id:
+            raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
+        return installation
+
+    def by_companion_device(self, device_id: str) -> Installation | None:
+        return next((i for i in self._installations.values() if i.companion_device_id == device_id), None)
+
+    # Changes
+
+    @callback
+    def async_register(
+        self, user_id: str, name: str, app_version: str, device_model: str, sdk_int: int
+    ) -> Installation:
+        self.async_remove_expired()
+        unpaired = sorted(
+            (i for i in self._installations.values() if i.user_id == user_id and not i.paired),
+            key=lambda i: i.created,
+        )
+        for oldest in unpaired[: max(0, len(unpaired) - MAX_UNPAIRED + 1)]:
+            self.async_remove(oldest.installation_id)
+        installation = Installation(
+            installation_id=new_id(),
+            user_id=user_id,
+            name=name,
+            created=int(time.time()),
+            key=Key.generate(),
+            app_version=app_version,
+            device_model=device_model,
+            sdk_int=sdk_int,
+        )
+        self._async_add(installation)
+        return installation
+
+    @callback
+    def async_add_manual(self, companion_device_id: str, name: str, key: Key) -> Installation:
+        """Installation for a pasted key, linked to its Companion device right away."""
+        user_id = companion_user_id(self.hass, companion_device_id)
+        if user_id is None:
+            raise HomeAssistantError(f"{companion_device_id} is not a Companion device")
+        installation = Installation(
+            installation_id=new_id(),
+            user_id=user_id,
+            name=name,
+            created=int(time.time()),
+            key=key,
+            manual=True,
+        )
+        self._async_link(installation, companion_device_id)
+        self._async_add(installation)
+        return installation
+
+    @callback
+    def _async_add(self, installation: Installation) -> None:
+        self._installations[installation.installation_id] = installation
+        self._async_update_device(installation)
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_ADDED, installation.installation_id)
+
+    @callback
+    def async_remove(self, installation_id: str, *, remove_device: bool = True) -> None:
+        """Remove an installation and with it its key; its device too unless HA removes it already."""
+        if self._installations.pop(installation_id, None) is None:
+            return
+        self._pairings.pop(installation_id, None)
+        self._limits.last_request.pop(installation_id, None)
+        if remove_device:
+            registry = dr.async_get(self.hass)
+            if device := registry.async_get_device_by_identifier((DOMAIN, installation_id), self.entry.entry_id):
+                registry.async_remove_device(device.id)
+        self._async_save()
+
+    @callback
+    def async_remove_expired(self) -> None:
+        cutoff = time.time() - UNPAIRED_TTL
+        for installation in self.installations:
+            if not installation.paired and installation.created < cutoff:
+                self.async_remove(installation.installation_id)
+
+    @callback
+    def _async_link(self, installation: Installation, companion_device_id: str) -> None:
+        """Link to a Companion device; an installation linked to it before is replaced (reinstall)."""
+        previous = self.by_companion_device(companion_device_id)
+        if previous is not None and previous.installation_id != installation.installation_id:
+            _LOGGER.info("Installation %s replaces %s", installation.name, previous.name)
+            self.async_remove(previous.installation_id)
+        installation.companion_device_id = companion_device_id
+
+    @callback
+    def _async_update_device(self, installation: Installation) -> None:
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(DOMAIN, installation.installation_id)},
+            name=installation.name,
+            model=installation.device_model,
+            sw_version=installation.app_version,
+        )
+
+    # Pairing
+
+    async def async_request_pairing(self, user_id: str, installation_id: str) -> None:
+        installation = self.get_for_user(user_id, installation_id)
+        if installation.paired:
+            raise ApiError(HTTPStatus.CONFLICT, "already_paired", "The installation is already paired.")
+        now = time.time()
+        if (wait := self._limits.last_request.get(installation_id, -PAIRING_COOLDOWN) + PAIRING_COOLDOWN - now) > 0:
+            raise _rate_limited(wait)
+        devices = companion_devices(self.hass, user_id)
+        if not devices:
+            raise ApiError(
+                HTTPStatus.CONFLICT, "no_companion_device", "The user has no Home Assistant Companion app device."
+            )
+        pushes = self._limits.user_pushes.setdefault(user_id, deque())
+        while pushes and pushes[0] <= now - HOUR:
+            pushes.popleft()
+        if len(pushes) + len(devices) > PAIRING_PUSHES_PER_HOUR:
+            raise _rate_limited(pushes[0] + HOUR - now if pushes else HOUR)
+
+        self._limits.last_request[installation_id] = now
+        codes = {new_id(): device_id for device_id in devices}
+        self._pairings[installation_id] = Pairing(codes, now + PAIRING_CODE_TTL)
+        sent = 0
+        for code, device_id in codes.items():
+            pushes.append(now)
+            try:
+                await async_send(self.hass, device_id, installation.key, pairing_message(code))
+            except HomeAssistantError as err:
+                _LOGGER.debug("Pairing push to %s failed: %s", device_id, err)
+            else:
+                sent += 1
+        if not sent:
+            raise ApiError(
+                HTTPStatus.CONFLICT, "no_companion_device", "No Companion app device of the user is reachable."
+            )
+
+    @callback
+    def async_confirm_pairing(self, user_id: str, installation_id: str, code: str) -> Installation:
+        installation = self.get_for_user(user_id, installation_id)
+        pairing = self._pairings.get(installation_id)
+        if pairing is None or pairing.expires < time.time():
+            self._pairings.pop(installation_id, None)
+            raise _invalid_code()
+        device_id = pairing.codes.get(code)
+        if device_id is None:
+            pairing.attempts += 1
+            if pairing.attempts >= PAIRING_MAX_ATTEMPTS:
+                del self._pairings[installation_id]
+            raise _invalid_code()
+        del self._pairings[installation_id]
+        self._async_link(installation, device_id)
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
+        return installation
+
+    # Sending
+
+    async def async_send(self, installation: Installation, message: PushMessage) -> None:
+        if installation.companion_device_id is None:
+            raise HomeAssistantError(f"{installation.name} is not paired")
+        await async_send(self.hass, installation.companion_device_id, installation.key, message)
+
+
+def _rate_limited(wait: float) -> ApiError:
+    return ApiError(
+        HTTPStatus.TOO_MANY_REQUESTS,
+        "rate_limited",
+        "Too many pairing requests; try again later.",
+        retry_after=max(1, round(wait)),
+    )
+
+
+def _companion_entries(hass: HomeAssistant) -> list[ConfigEntry]:
+    return hass.config_entries.async_entries(COMPANION_DOMAIN)
+
+
+def companion_devices(hass: HomeAssistant, user_id: str) -> list[str]:
+    """Device IDs of the user's Companion app registrations."""
+    registry = dr.async_get(hass)
+    return [
+        device.id
+        for entry in _companion_entries(hass)
+        if entry.data.get(COMPANION_USER_ID) == user_id
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+    ]
+
+
+def companion_user_id(hass: HomeAssistant, device_id: str) -> str | None:
+    """HA user of the Companion app registration that owns the device."""
+    device = dr.async_get(hass).async_get(device_id)
+    entry = hass.config_entries.async_get_entry(device.config_entry_id) if device else None
+    if entry is None or entry.domain != COMPANION_DOMAIN:
+        return None
+    return entry.data.get(COMPANION_USER_ID)

@@ -1,28 +1,25 @@
-"""Config flow: one entry per target phone (prototype, see docs/technical/integration.md)."""
+"""Config flow: one Avertly entry; options add installations manually until login works."""
 
 from typing import Any
 
-import voluptuous as vol
+import probatio
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import BooleanSelector, DeviceSelector, DeviceSelectorConfig
 
-from .const import COMPANION_DOMAIN, CONF_DEVICE_ID, CONF_KEY, CONF_KID, DOMAIN
-from .crypto import Key, b64decode, b64encode
+from .const import COMPANION_DOMAIN, DOMAIN
+from .crypto import Key
 
+CONF_DEVICE_ID = "device_id"
 CONF_COPIED = "copied"
-KEY_STEP_SCHEMA = vol.Schema({vol.Required(CONF_COPIED, default=False): BooleanSelector()})
+KEY_STEP_SCHEMA = probatio.Schema({probatio.Required(CONF_COPIED, default=False): BooleanSelector()})
 
 
 class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Pick the Companion device, then show the generated key."""
+    """A single entry; installations come from the app or the options."""
 
-    VERSION = 1
-
-    def __init__(self) -> None:
-        self._device_id = ""
-        self._key = Key.generate()
+    VERSION = 2
 
     @staticmethod
     @callback
@@ -31,31 +28,45 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            self._device_id = user_input[CONF_DEVICE_ID]
-            await self.async_set_unique_id(self._device_id)
-            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title="Avertly", data={})
+        return self.async_show_form(step_id="user")
+
+
+class AvertlyOptionsFlow(OptionsFlow):
+    """Manual installation: pick the Companion device, paste the shown key into the app.
+
+    The bridge for the prototype app until login and pairing work (phase 3). For a device that
+    already has a manual installation it shows that key again.
+    """
+
+    def __init__(self) -> None:
+        self._device: dr.DeviceEntry | None = None
+        self._key: Key | None = None
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._device = dr.async_get(self.hass).async_get(user_input[CONF_DEVICE_ID])
+            existing = self.config_entry.runtime_data.by_companion_device(user_input[CONF_DEVICE_ID])
+            self._key = existing.key if existing is not None and existing.manual else Key.generate()
             return await self.async_step_key()
         return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {vol.Required(CONF_DEVICE_ID): DeviceSelector(DeviceSelectorConfig(integration=COMPANION_DOMAIN))}
+            step_id="init",
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_DEVICE_ID): DeviceSelector(DeviceSelectorConfig(integration=COMPANION_DOMAIN))}
             ),
         )
 
     async def async_step_key(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        assert self._device is not None and self._key is not None
         errors = {}
         if user_input is not None:
             if user_input[CONF_COPIED]:
-                device = dr.async_get(self.hass).async_get(self._device_id)
-                title = (device.name_by_user or device.name) if device else None
-                return self.async_create_entry(
-                    title=title or self._device_id,
-                    data={
-                        CONF_DEVICE_ID: self._device_id,
-                        CONF_KID: self._key.kid,
-                        CONF_KEY: b64encode(self._key.secret),
-                    },
-                )
+                manager = self.config_entry.runtime_data
+                existing = manager.by_companion_device(self._device.id)
+                if existing is None or existing.key != self._key:
+                    name = self._device.name_by_user or self._device.name or ""
+                    manager.async_add_manual(self._device.id, name, self._key)
+                return self.async_create_entry(data={})
             errors[CONF_COPIED] = "not_copied"
         return self.async_show_form(
             step_id="key",
@@ -63,13 +74,3 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"key": self._key.export()},
             errors=errors,
         )
-
-
-class AvertlyOptionsFlow(OptionsFlow):
-    """Show the key again."""
-
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(data={})
-        key = Key(self.config_entry.data[CONF_KID], b64decode(self.config_entry.data[CONF_KEY]))
-        return self.async_show_form(step_id="init", description_placeholders={"key": key.export()})

@@ -38,11 +38,18 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 - The target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. Renaming the phone therefore breaks nothing, and `mobile_app` internals are not imported.
 - Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit.
 
+## Installations
+
+- **Storage:** installations and their keys live in `.storage/avertly.installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
+- **Device:** each installation is a device of the Avertly entry with a _Test alarm_ button, available once paired. It sends a normal `alarm` of type `test` through the Companion app.
+- **Pairing:** every Companion device of the user gets its own code, so the confirmed code tells which device the app runs on.
+- **Until recipients exist (phase 4):** `avertly.trigger` and `avertly.end` reach every paired installation.
+
 ## Prototype
 
-Replaced by registration and pairing in phase 3 and by subentries in phase 4. Until login works, phase 3 keeps a manual installation as a bridge: pick the Companion device, paste the shown `avk1` key into the app. It creates a normal installation device. Prototype config entries are not migrated.
+Replaced by registration and pairing in phase 3 and by subentries in phase 4.
 
-- **Config flow:** one entry per target phone. Step 1 picks the Companion device; step 2 shows the generated key as `avk1.<kid>.<key>` and creates the entry only after the user confirms they copied it. The options flow can show the key again.
-- **Key** stored in the config entry; diagnostics redact it.
+- **Manual installation (bridge in phase 3):** the options pick a Companion device and show a new key as `avk1.<kid>.<key>`; after confirming it was copied, a normal installation device is created and linked right away. For a device with a manual installation the same key is shown again. Removed once login works.
+- **Prototype entries** (version 1, one per phone) are not migrated: they fail to load with an error asking to remove them and set Avertly up again.
 - **Levels:** `emergency` and `info`; `alert` comes with phase 4.
 - **Active alarms** are kept in memory only.

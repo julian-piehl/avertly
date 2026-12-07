@@ -3,9 +3,10 @@
   "name": "Avertly",
   "codeowners": [],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": ["http"],
   "integration_type": "service",
   "iot_class": "cloud_push",
   "requirements": [],
+  "single_config_entry": true,
   "version": "0.0.0"
 }

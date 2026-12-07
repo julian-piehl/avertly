@@ -82,3 +82,7 @@ def alarm_message(content: AlarmContent, **header: Any) -> PushMessage:
 
 def ended_message(alarm_id: str, **header: Any) -> PushMessage:
     return PushMessage(type="ended", data={"alarm_id": alarm_id}, **header)
+
+
+def pairing_message(code: str, **header: Any) -> PushMessage:
+    return PushMessage(type="pairing", data={"code": code}, **header)
