@@ -65,12 +65,13 @@ import de.rimuru.avertly.ui.common.ValueRow
 import de.rimuru.avertly.ui.common.check
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberNotificationRequest
+import de.rimuru.avertly.ui.setup.SetupScreen
+import de.rimuru.avertly.ui.setup.Step
 import de.rimuru.avertly.ui.setup.errorText
 import kotlinx.coroutines.delay
 
 private enum class ConnectionFocus {
-    ADDRESSES,
-    HOME_NETWORK,
+    ADDRESSES
 }
 
 private enum class Screen {
@@ -88,19 +89,32 @@ fun HomeScreen(viewModel: HomeViewModel) {
     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
     // Section the Connection page scrolls to when opened from a status card fix
     var focus by rememberSaveable { mutableStateOf<ConnectionFocus?>(null) }
+    // A setup step reused to fix a problem that needs explanation, e.g. location or pairing
+    var repair by rememberSaveable { mutableStateOf<Step?>(null) }
+    repair?.let {
+        SetupScreen(
+            onDone = {
+                repair = null
+                viewModel.refresh()
+            },
+            repair = it,
+        )
+        return
+    }
+    val fixStep = { step: Step -> repair = step }
     val back = {
         screen = if (screen == Screen.DEBUG) Screen.ABOUT else Screen.MAIN
     }
     BackHandler(enabled = screen != Screen.MAIN, onBack = back)
     when (screen) {
         Screen.MAIN ->
-            MainPage(viewModel) { target, section ->
+            MainPage(viewModel, fixStep) { target, section ->
                 focus = section
                 screen = target
             }
-        Screen.CONNECTION -> ConnectionPage(viewModel, back, focus)
+        Screen.CONNECTION -> ConnectionPage(viewModel, back, focus, fixStep)
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
-        Screen.ACCOUNT -> AccountPage(viewModel, back)
+        Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
         Screen.ABOUT -> AboutPage(viewModel, back) { screen = Screen.DEBUG }
         Screen.DEBUG -> DebugScreen(viewModel, back)
     }
@@ -117,6 +131,7 @@ private data class Issue(
 @Composable
 private fun issues(
     viewModel: HomeViewModel,
+    fixStep: (Step) -> Unit,
     openConnection: (ConnectionFocus) -> Unit,
 ): List<Issue> {
     val context = LocalContext.current
@@ -140,8 +155,9 @@ private fun issues(
                     stringResource(R.string.error_signed_out),
                     null,
                     stringResource(R.string.setup_login_button),
-                    viewModel::resumeSetup,
-                )
+                ) {
+                    fixStep(Step.LOGIN)
+                }
             )
         }
         // Only causes, not their consequences: without the home network, the http address is
@@ -181,8 +197,9 @@ private fun issues(
                         stringResource(R.string.check_paired_no),
                         null,
                         stringResource(R.string.setup_pairing_again),
-                        viewModel::resumeSetup,
-                    )
+                    ) {
+                        fixStep(Step.PAIRING)
+                    }
                 )
             }
             if (
@@ -192,7 +209,7 @@ private fun issues(
             ) {
                 add(
                     Issue(stringResource(R.string.check_home_missing), null, fix) {
-                        openConnection(ConnectionFocus.HOME_NETWORK)
+                        fixStep(Step.HOME_NETWORK)
                     }
                 )
             }
@@ -201,16 +218,10 @@ private fun issues(
                     Issue(
                         stringResource(R.string.issue_location),
                         locationText(location.access, location.locationOn),
-                        stringResource(
-                            when {
-                                location.blocked -> R.string.open_settings
-                                location.access >= LocationAccess.WHILE_IN_USE &&
-                                    !location.locationOn -> R.string.turn_on
-                                else -> R.string.allow
-                            }
-                        ),
-                        location.next,
-                    )
+                        fix,
+                    ) {
+                        fixStep(Step.HOME_NETWORK)
+                    }
                 )
             }
         }
@@ -268,14 +279,18 @@ private fun locationText(access: LocationAccess, locationOn: Boolean) =
     )
 
 @Composable
-private fun MainPage(viewModel: HomeViewModel, navigate: (Screen, ConnectionFocus?) -> Unit) {
+private fun MainPage(
+    viewModel: HomeViewModel,
+    fixStep: (Step) -> Unit,
+    navigate: (Screen, ConnectionFocus?) -> Unit,
+) {
     val open = { screen: Screen -> navigate(screen, null) }
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
-    val issues = issues(viewModel) { navigate(Screen.CONNECTION, it) }
+    val issues = issues(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
     val companion = remember { CompanionApp.installedPackage(context) }
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
@@ -415,17 +430,20 @@ private fun StatusCard(issues: List<Issue>, checking: Boolean, address: String?)
 }
 
 @Composable
-private fun ConnectionPage(viewModel: HomeViewModel, onBack: () -> Unit, focus: ConnectionFocus?) {
+private fun ConnectionPage(
+    viewModel: HomeViewModel,
+    onBack: () -> Unit,
+    focus: ConnectionFocus?,
+    fixStep: (Step) -> Unit,
+) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     val addresses = remember { BringIntoViewRequester() }
-    val homeNetwork = remember { BringIntoViewRequester() }
     var highlight by remember { mutableStateOf(focus) }
     LaunchedEffect(focus) {
         // Wait for the first layout, then scroll the section into view and highlight it briefly
         delay(FOCUS_DELAY_MS)
         when (focus) {
             ConnectionFocus.ADDRESSES -> addresses.bringIntoView()
-            ConnectionFocus.HOME_NETWORK -> homeNetwork.bringIntoView()
             null -> Unit
         }
         delay(HIGHLIGHT_MS)
@@ -471,7 +489,7 @@ private fun ConnectionPage(viewModel: HomeViewModel, onBack: () -> Unit, focus: 
                     else -> null
                 },
             ) {
-                if (remote.error != null) viewModel.refresh() else viewModel.resumeSetup()
+                if (remote.error != null) viewModel.refresh() else fixStep(Step.PAIRING)
             }
         }
 
@@ -511,10 +529,7 @@ private fun ConnectionPage(viewModel: HomeViewModel, onBack: () -> Unit, focus: 
         }
 
         SectionTitle(stringResource(R.string.address_home_network))
-        InfoCard(
-            Modifier.bringIntoViewRequester(homeNetwork),
-            highlighted.takeIf { highlight == ConnectionFocus.HOME_NETWORK },
-        ) {
+        InfoCard {
             Text(
                 stringResource(R.string.home_network_explanation),
                 style = MaterialTheme.typography.bodyMedium,
@@ -601,7 +616,7 @@ private fun ReliabilityPage(viewModel: HomeViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit) {
+private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: (Step) -> Unit) {
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
@@ -663,8 +678,9 @@ private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit) {
                     stringResource(R.string.check_signed_in),
                     stringResource(R.string.check_manual_key),
                     stringResource(R.string.setup_login_button),
-                    viewModel::resumeSetup,
-                )
+                ) {
+                    fixStep(Step.LOGIN)
+                }
             }
         }
         if (signedIn == true) {

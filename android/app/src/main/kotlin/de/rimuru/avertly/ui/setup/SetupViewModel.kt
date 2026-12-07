@@ -72,6 +72,8 @@ data class SetupUi(
     val connection: ConnectionResult? = null,
     val loginError: String? = null,
     val pairing: PairingState = PairingState(),
+    /** Repair mode is done; the screen returns to the main page. */
+    val finished: Boolean = false,
 )
 
 @HiltViewModel
@@ -98,9 +100,34 @@ constructor(
 
     private var pairingJob: Job? = null
 
-    init {
-        viewModelScope.launch { state.update { it.copy(step = resumeStep()) } }
-        viewModelScope.launch { login.callbacks.collect(::onLoginResult) }
+    /** A single step opened from the main page to fix a problem, or null for the full setup. */
+    private var repair: Step? = null
+
+    /** Called whenever the screen is shown; repair always starts fresh. */
+    fun start(repairStep: Step?) {
+        repair = repairStep
+        viewModelScope.launch {
+            if (repairStep == null) {
+                state.update { it.copy(step = resumeStep()) }
+            } else {
+                pairingJob?.cancel()
+                state.value = SetupUi(step = repairStep)
+                if (repairStep == Step.PAIRING) startPairing()
+            }
+        }
+    }
+
+    /**
+     * Login callbacks for the visible screen only: a view model of a page that was left stays alive
+     * and must not take the callback meant for another one.
+     */
+    suspend fun receiveLogins() {
+        login.callbacks.collect { viewModelScope.launch { onLoginResult(it) } }
+    }
+
+    /** The next step of the setup, or back to the main page in repair mode. */
+    private fun advance(next: Step) {
+        if (repair != null) state.update { it.copy(finished = true) } else go(next)
     }
 
     /**
@@ -170,7 +197,7 @@ constructor(
             ) {
                 settings.update { it.copy(allowHttpAlways = true) }
             }
-            go(Step.LOGIN)
+            advance(Step.LOGIN)
         }
     }
 
@@ -198,7 +225,7 @@ constructor(
                     session.signIn(result.login, result.code)
                     syncAddresses()
                     state.update { it.copy(busy = false) }
-                    go(Step.ADDRESSES)
+                    advance(Step.ADDRESSES)
                 } catch (_: java.io.IOException) {
                     state.update { it.copy(busy = false, loginError = "token_exchange") }
                 }
@@ -225,7 +252,9 @@ constructor(
                 val id = installation.ensureRegistered()
                 if (installation.local.first().paired) {
                     keys.kid() ?: installation.fetchKey(id)
-                    return@launch phase(PairingPhase.DONE)
+                    phase(PairingPhase.DONE)
+                    delay(DONE_PAUSE_MS)
+                    return@launch advance(Step.PERMISSIONS)
                 }
                 phase(PairingPhase.FETCHING_KEY)
                 installation.fetchKey(id)
@@ -250,7 +279,7 @@ constructor(
                 installation.confirmPairing(id, code)
                 phase(PairingPhase.DONE)
                 delay(DONE_PAUSE_MS)
-                go(Step.PERMISSIONS)
+                advance(Step.PERMISSIONS)
             } catch (e: SetupError) {
                 val retryAt = (e as? SetupError.Api)?.retryAfter?.let { clock.now() + it } ?: 0
                 state.update {

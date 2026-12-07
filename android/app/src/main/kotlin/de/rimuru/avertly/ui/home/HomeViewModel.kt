@@ -182,11 +182,6 @@ constructor(
 
     fun wifiPermissionGranted() = wifi.restart()
 
-    /** Back into the setup flow, which resumes at login or pairing as needed. */
-    fun resumeSetup() {
-        viewModelScope.launch { installation.setSetupDone(false) }
-    }
-
     /**
      * Revokes the login in HA and forgets everything; the device in HA stays until removed there.
      */

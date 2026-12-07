@@ -50,23 +50,38 @@ private fun Step.progress() =
     StepProgress(ordinal - Step.SERVER.ordinal + 1, COUNTED.last - COUNTED.first + 1)
 
 @Composable
-fun SetupScreen(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+/**
+ * The setup, or with [repair] a single step of it opened from the main page to fix a problem: no
+ * progress, and back or success return to the main page via [onDone].
+ */
+fun SetupScreen(
+    onDone: () -> Unit,
+    repair: Step? = null,
+    viewModel: SetupViewModel = hiltViewModel(key = repair?.let { "repair_$it" } ?: "setup"),
+) {
+    LaunchedEffect(repair) { viewModel.start(repair) }
+    LaunchedEffect(viewModel) { viewModel.receiveLogins() }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(ui.finished) { if (ui.finished) onDone() }
     val step = ui.step ?: return
     // Back only within the steps before the login; afterwards the state lives in HA
     val back: (() -> Unit)? =
-        if (step.ordinal in Step.SERVER.ordinal..Step.LOGIN.ordinal) {
-            { viewModel.go(Step.entries[step.ordinal - 1]) }
-        } else null
+        when {
+            repair != null -> onDone
+            step.ordinal in Step.SERVER.ordinal..Step.LOGIN.ordinal -> {
+                { viewModel.go(Step.entries[step.ordinal - 1]) }
+            }
+            else -> null
+        }
     BackHandler(enabled = back != null) { back?.invoke() }
-    val progress = step.progress()
+    val progress = step.progress().takeIf { repair == null }
     when (step) {
         Step.WELCOME -> Welcome(viewModel)
         Step.SERVER -> Server(ui, viewModel, progress, back)
-        Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back)
+        Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back, repair != null, onDone)
         Step.LOGIN -> Login(ui, viewModel, progress, back)
         Step.ADDRESSES -> Addresses(viewModel, progress)
-        Step.PAIRING -> Pairing(ui.pairing, viewModel, progress)
+        Step.PAIRING -> Pairing(ui.pairing, viewModel, progress, back)
         Step.PERMISSIONS ->
             StepLayout(
                 R.drawable.ic_shield_with_heart,
@@ -133,7 +148,7 @@ private fun Welcome(viewModel: SetupViewModel) {
 private fun Server(
     ui: SetupUi,
     viewModel: SetupViewModel,
-    progress: StepProgress,
+    progress: StepProgress?,
     back: (() -> Unit)?,
 ) {
     var input by remember { mutableStateOf("http://homeassistant.local:8123") }
@@ -182,7 +197,13 @@ private fun Server(
 }
 
 @Composable
-private fun HomeNetwork(viewModel: SetupViewModel, progress: StepProgress, back: (() -> Unit)?) {
+private fun HomeNetwork(
+    viewModel: SetupViewModel,
+    progress: StepProgress?,
+    back: (() -> Unit)?,
+    repair: Boolean,
+    onDone: () -> Unit,
+) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     val ssid by viewModel.ssid.collectAsStateWithLifecycle()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
@@ -198,12 +219,17 @@ private fun HomeNetwork(viewModel: SetupViewModel, progress: StepProgress, back:
         stringResource(
             if (http) R.string.setup_home_text_required else R.string.setup_home_text_optional
         ),
-        stringResource(R.string.next),
-        { viewModel.go(Step.LOGIN) },
+        stringResource(if (repair) R.string.finish else R.string.next),
+        { if (repair) onDone() else viewModel.go(Step.LOGIN) },
         progress = progress,
         onBack = back,
         primaryEnabled = done,
-        secondary = stringResource(if (http) R.string.setup_home_without else R.string.later),
+        secondary =
+            when {
+                http -> stringResource(R.string.setup_home_without)
+                repair -> null
+                else -> stringResource(R.string.later)
+            },
         onSecondary = { if (http) httpWarning = true else viewModel.continueWithoutHomeNetwork() },
     ) {
         InfoCard { LocationRows(location) }
@@ -248,7 +274,7 @@ private fun HomeNetwork(viewModel: SetupViewModel, progress: StepProgress, back:
 private fun Login(
     ui: SetupUi,
     viewModel: SetupViewModel,
-    progress: StepProgress,
+    progress: StepProgress?,
     back: (() -> Unit)?,
 ) {
     val context = LocalContext.current
@@ -287,7 +313,7 @@ private fun Login(
 }
 
 @Composable
-private fun Addresses(viewModel: SetupViewModel, progress: StepProgress) {
+private fun Addresses(viewModel: SetupViewModel, progress: StepProgress?) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     StepLayout(
         R.drawable.ic_language,
@@ -322,7 +348,12 @@ fun AddressSummary(internal: String?, external: String?, homeSsids: Set<String>)
 }
 
 @Composable
-private fun Pairing(pairing: PairingState, viewModel: SetupViewModel, progress: StepProgress) {
+private fun Pairing(
+    pairing: PairingState,
+    viewModel: SetupViewModel,
+    progress: StepProgress?,
+    back: (() -> Unit)?,
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(pairing.retryAt) {
         while (now < pairing.retryAt) {
@@ -339,6 +370,7 @@ private fun Pairing(pairing: PairingState, viewModel: SetupViewModel, progress: 
         stringResource(R.string.setup_pairing_again).takeIf { stopped },
         viewModel::startPairing,
         progress = progress,
+        onBack = back,
         primaryEnabled = waitSeconds == 0L,
     ) {
         InfoCard {
