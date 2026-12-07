@@ -1,5 +1,10 @@
 default_config:
 
+# Like a fresh installation, so the UI editors can save
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
 logger:
   default: info
   logs:

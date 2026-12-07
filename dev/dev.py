@@ -230,7 +230,19 @@ def cmd_doze(args: argparse.Namespace) -> None:
 # Dev stack
 
 
+HA_CONFIG = ROOT / "dev" / "ha-config"
+UI_FILES = ("automations.yaml", "scripts.yaml", "scenes.yaml")
+
+
+def prepare_ha_config() -> None:
+    """The files configuration.yaml includes; HA fails to start without them."""
+    for name in UI_FILES:
+        if not (path := HA_CONFIG / name).exists():
+            path.write_text("[]\n")
+
+
 def cmd_up(_: argparse.Namespace) -> None:
+    prepare_ha_config()
     run([*COMPOSE, "up", "-d"])
 
 
@@ -239,6 +251,7 @@ def cmd_down(_: argparse.Namespace) -> None:
 
 
 def cmd_restart(_: argparse.Namespace) -> None:
+    prepare_ha_config()
     run([*COMPOSE, "restart", "homeassistant"])
 
 
