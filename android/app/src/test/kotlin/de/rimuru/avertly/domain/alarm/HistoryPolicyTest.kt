@@ -1,0 +1,67 @@
+package de.rimuru.avertly.domain.alarm
+
+import de.rimuru.avertly.data.protocol.Alarm
+import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.EndReason
+import de.rimuru.avertly.data.protocol.Level
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class HistoryPolicyTest {
+    private val day = 24 * 3600L
+    private val now = 30 * day
+
+    private fun local(id: String, started: Long) =
+        HistoryEntry(
+            AlarmContent(id, "type", Level.EMERGENCY, id, null, started),
+            receivedAt = started,
+            acknowledgedAt = started + 5,
+            endedAt = started + 60,
+        )
+
+    private fun fromHa(id: String, started: Long, ended: Long? = started + 60) =
+        Alarm(
+            id,
+            "type",
+            Level.EMERGENCY,
+            id,
+            started = started,
+            ended = ended,
+            canEnd = true,
+            acknowledged = false,
+            acknowledgedBy = listOf("Anna"),
+            endReason = EndReason.APP,
+            endedBy = "Anna",
+        )
+
+    @Test
+    fun `kept for 7 days after the end, newest first`() {
+        val old = local("old", now - 8 * day)
+        val recent = local("recent", now - day)
+        val newer = local("newer", now - 60)
+        assertEquals(
+            listOf("newer", "recent"),
+            HistoryPolicy.kept(listOf(old, recent, newer), now).map { it.alarmId },
+        )
+    }
+
+    @Test
+    fun `HA completes known alarms and adds missed ones, active ones stay out`() {
+        val known = local("known", now - day)
+        val merged =
+            HistoryPolicy.merge(
+                listOf(known),
+                listOf(
+                    fromHa("known", now - day),
+                    fromHa("missed", now - 2 * day),
+                    fromHa("active", now - 10, ended = null),
+                ),
+                now,
+            )
+        assertEquals(listOf("known", "missed"), merged.map { it.alarmId })
+        // The phone's own times stay; how it ended comes from HA
+        assertEquals(known.acknowledgedAt, merged[0].acknowledgedAt)
+        assertEquals("Anna", merged[0].endedBy)
+        assertEquals(null, merged[1].receivedAt)
+    }
+}

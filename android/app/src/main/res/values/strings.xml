@@ -29,6 +29,23 @@
         <item quantity="one">%d active alarm</item>
         <item quantity="other">%d active alarms</item>
     </plurals>
+    <string name="active_alarms">Active alarms</string>
+    <string name="active_not_acknowledged">Not acknowledged yet</string>
+    <string name="history">History</string>
+    <string name="history_empty">No alarms in the last 7 days</string>
+    <string name="history_unreachable">Home Assistant not reachable; showing what this phone knows.</string>
+    <string name="history_started">Started</string>
+    <string name="history_received">Arrived on this phone</string>
+    <string name="history_displayed">Shown</string>
+    <string name="history_acknowledged_by">Acknowledged by</string>
+    <string name="history_not_acknowledged">Not acknowledged by you</string>
+    <string name="history_ended">Ended</string>
+    <string name="history_ended_by_you">Ended by you</string>
+    <string name="history_test">Test alarm on this phone</string>
+    <plurals name="history_count">
+        <item quantity="one">%d alarm in the last 7 days</item>
+        <item quantity="other">%d alarms in the last 7 days</item>
+    </plurals>
     <string name="hint_xiaomi">Xiaomi: enable Autostart for Avertly in the app settings, otherwise alarms cannot wake the app.</string>
     <string name="hint_samsung">Samsung: make sure Avertly is not in the sleeping or deep sleeping apps.</string>
 

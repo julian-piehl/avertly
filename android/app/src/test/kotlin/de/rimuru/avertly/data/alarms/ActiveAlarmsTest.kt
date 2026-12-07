@@ -54,10 +54,10 @@ class ActiveAlarmsTest {
     fun `alarms survive the process, encrypted on disk`() = runTest {
         val first = store()
         first.update { it + fire }
-        first.change("fire") { it.copy(acknowledged = true) }
+        first.change("fire") { it.copy(acknowledgedAt = 20) }
         scopes.removeFirst().cancel()
 
-        assertEquals(listOf(fire.copy(acknowledged = true)), store().load())
+        assertEquals(listOf(fire.copy(acknowledgedAt = 20)), store().load())
         assertFalse("Fire in the kitchen" in file.readBytes().decodeToString())
     }
 

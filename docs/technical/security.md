@@ -40,7 +40,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 - AES-256-GCM with a random 12-byte nonce per message and the AAD `avertly:<v>:<kid>` ([protocol.md](protocol.md#envelope)).
 - The receiver is exported because the Companion app must reach it; only envelopes that decrypt with a known key have an effect. Replays, messages from the future and stale alarms are handled as in [protocol.md](protocol.md#payload).
-- **Active alarms** are kept on the phone encrypted like the refresh token (Tink AEAD, key in the Android Keystore), so decrypted contents never reach the disk in plain text.
+- **Active alarms and the alarm history** (7 days) are kept on the phone encrypted like the refresh token (Tink AEAD, key in the Android Keystore, the list's name as associated data), so decrypted contents never reach the disk in plain text.
 - Logs name only the outcome of a push (rings, notification, ended, pairing code received) or the reason it was ignored, never its content.
 
 ## Transport

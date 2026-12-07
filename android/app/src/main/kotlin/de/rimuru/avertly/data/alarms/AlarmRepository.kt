@@ -35,6 +35,9 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
 
     suspend fun active(): AlarmCall<List<Alarm>> = call { api.alarms(it, active = true).alarms }
 
+    /** Alarms sent to this installation that HA still keeps, ended ones included. */
+    suspend fun history(): AlarmCall<List<Alarm>> = call { api.alarms(it, active = false).alarms }
+
     suspend fun details(alarmId: String): AlarmCall<Alarm> = call { api.alarm(alarmId, it) }
 
     suspend fun report(alarmId: String, status: AlarmStatus, ts: Long): AlarmCall<Unit> = call {

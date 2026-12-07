@@ -13,8 +13,10 @@ data class AlarmEntry(
     /** Unix seconds on this phone's clock. */
     @SerialName("received_at") val receivedAt: Long,
     @SerialName("delay_seconds") val delaySeconds: Long = 0,
-    val acknowledged: Boolean = false,
-    val displayed: Boolean = false,
+    /** When this phone acknowledged it, or learned from HA that it had. */
+    @SerialName("acknowledged_at") val acknowledgedAt: Long? = null,
+    /** When the alarm screen first showed it. */
+    @SerialName("displayed_at") val displayedAt: Long? = null,
     /** Acknowledged and swiped away: its notification stays gone until the alarm ends. */
     val dismissed: Boolean = false,
     /** Only on this phone, without HA: the app's own test alarm. Nothing is reported. */
@@ -39,6 +41,9 @@ data class AlarmEntry(
     /** When it ends on its own, on this phone's clock, in case the Ended message gets lost. */
     val autoEndsAt: Long?
         get() = content.autoEndAfter?.let { receivedAt - delaySeconds + it }
+
+    val acknowledged: Boolean
+        get() = acknowledgedAt != null
 
     fun rings(now: Long): Boolean = !acknowledged && now < ringsUntil
 }

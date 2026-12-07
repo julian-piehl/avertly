@@ -5,6 +5,7 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.alarms.AlarmCall
+import de.rimuru.avertly.data.alarms.AlarmHistory
 import de.rimuru.avertly.data.alarms.AlarmRepository
 import de.rimuru.avertly.data.alarms.AlarmSync
 import de.rimuru.avertly.data.alarms.AlarmWork
@@ -16,6 +17,8 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.alarm.HistoryEntry
+import de.rimuru.avertly.domain.alarm.HistoryPolicy
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
 import de.rimuru.avertly.domain.push.PushHandler
@@ -36,6 +39,7 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val notifications: AlarmNotifications,
     private val alarms: ActiveAlarms,
+    private val history: AlarmHistory,
     private val work: AlarmWork,
     private val repository: AlarmRepository,
     private val pushState: PushState,
@@ -81,8 +85,9 @@ constructor(
     suspend fun acknowledge(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.acknowledged) return
-        alarms.change(alarmId) { it.copy(acknowledged = true) }
-        if (!entry.local) work.report(alarmId, AlarmStatus.ACKNOWLEDGED, clock.now())
+        val now = clock.now()
+        alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
+        if (!entry.local) work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
         changed()
     }
 
@@ -99,29 +104,61 @@ constructor(
     }
 
     /**
-     * The alarm ended for everyone: by HA, auto-end, or on this phone ([byMe]). A short note tells
-     * how, with [details] if known or else fetched; ending it here needs no note.
+     * The alarm ended for everyone: by HA, auto-end, or on this phone ([byMe]). It moves to the
+     * history; a short note tells how, with [details] if known or else fetched. Ending it here
+     * needs no note.
      */
     suspend fun ended(alarmId: String, byMe: Boolean = false, details: Alarm? = null) {
         val entry = alarms.get(alarmId)
+        val now = clock.now()
         alarms.update { list -> list.filterNot { it.alarmId == alarmId } }
-        pushState.markEnded(alarmId, clock.now())
+        pushState.markEnded(alarmId, now)
         notifications.cancel(alarmId)
         changed()
-        if (entry == null || byMe || entry.local) return
-        scope.launch { endedNote(entry, details) }
+        if (entry == null) return
+        history.update { list ->
+            HistoryPolicy.kept(
+                list.filterNot { it.alarmId == alarmId } + HistoryEntry.of(entry, now, byMe),
+                now,
+            )
+        }
+        if (byMe || entry.local) return
+        scope.launch { completeEnded(entry, details) }
     }
 
-    private suspend fun endedNote(entry: AlarmEntry, known: Alarm?) {
+    private suspend fun completeEnded(entry: AlarmEntry, known: Alarm?) {
         val details =
             (known ?: (repository.details(entry.alarmId) as? AlarmCall.Done)?.value)?.takeIf {
                 it.ended != null
             }
         val now = clock.now()
-        val reason =
-            details?.endReason
-                ?: EndReason.AUTO_END.takeIf { (entry.autoEndsAt ?: Long.MAX_VALUE) <= now }
+        val autoEnded = (entry.autoEndsAt ?: Long.MAX_VALUE) <= now
+        history.update { list ->
+            list.map {
+                when {
+                    it.alarmId != entry.alarmId -> it
+                    details != null -> it.with(details)
+                    autoEnded -> it.copy(endReason = EndReason.AUTO_END)
+                    else -> it
+                }
+            }
+        }
+        val reason = details?.endReason ?: EndReason.AUTO_END.takeIf { autoEnded }
         notifications.showEnded(entry, reason, details?.endedBy, details?.ended ?: now)
+    }
+
+    /** Completes the history with what HA knows, including alarms that never arrived here. */
+    suspend fun refreshHistory(): AlarmCall<Unit> {
+        history.load()
+        return when (val call = repository.history()) {
+            is AlarmCall.Done -> {
+                history.update { HistoryPolicy.merge(it, call.value, clock.now()) }
+                AlarmCall.Done(Unit)
+            }
+            is AlarmCall.Refused -> call
+            AlarmCall.Retry -> AlarmCall.Retry
+            AlarmCall.SignedOut -> AlarmCall.SignedOut
+        }
     }
 
     /**
@@ -137,9 +174,10 @@ constructor(
     /** The alarm screen showed it. */
     suspend fun displayed(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
-        if (entry.displayed) return
-        alarms.change(alarmId) { it.copy(displayed = true) }
-        if (!entry.local) work.report(alarmId, AlarmStatus.DISPLAYED, clock.now())
+        if (entry.displayedAt != null) return
+        val now = clock.now()
+        alarms.change(alarmId) { it.copy(displayedAt = now) }
+        if (!entry.local) work.report(alarmId, AlarmStatus.DISPLAYED, now)
     }
 
     /** Fetches the details: type name, who acknowledged, whether the app may end it. */
@@ -153,7 +191,11 @@ constructor(
     private suspend fun applyDetails(details: Alarm) {
         if (details.ended != null) return ended(details.alarmId, details = details)
         alarms.change(details.alarmId) {
-            it.copy(details = details, acknowledged = it.acknowledged || details.acknowledged)
+            it.copy(
+                details = details,
+                acknowledgedAt =
+                    it.acknowledgedAt ?: if (details.acknowledged) clock.now() else null,
+            )
         }
         changed()
     }

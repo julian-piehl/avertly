@@ -11,7 +11,7 @@ class AlarmPagesTest {
         AlarmEntry(
             AlarmContent(id, "type", Level.ALERT, id, null, 0),
             0,
-            acknowledged = acknowledged,
+            acknowledgedAt = if (acknowledged) 1 else null,
         )
 
     @Test

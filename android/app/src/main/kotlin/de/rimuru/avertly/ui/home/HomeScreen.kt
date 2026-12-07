@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
@@ -49,6 +50,10 @@ import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
+import de.rimuru.avertly.ui.alarms.AlarmsViewModel
+import de.rimuru.avertly.ui.alarms.HistoryRow
+import de.rimuru.avertly.ui.alarms.HistoryScreen
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
@@ -83,6 +88,7 @@ private enum class Screen {
     ABOUT,
     DEBUG,
     LICENSES,
+    HISTORY,
 }
 
 /** After setup: a status overview with the essentials, details on separate pages. */
@@ -121,6 +127,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
         Screen.ABOUT -> AboutPage(viewModel, back, open = { screen = it })
         Screen.DEBUG -> DebugScreen(viewModel, back)
         Screen.LICENSES -> LicensesScreen(back)
+        Screen.HISTORY -> HistoryScreen(hiltViewModel(), back)
     }
 }
 
@@ -288,6 +295,7 @@ private fun MainPage(
     navigate: (Screen, ConnectionFocus?) -> Unit,
 ) {
     val open = { screen: Screen -> navigate(screen, null) }
+    val alarms: AlarmsViewModel = hiltViewModel()
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
@@ -305,6 +313,7 @@ private fun MainPage(
 
     Page(stringResource(R.string.app_name), null) {
         StatusCard(issues, remote.checking && signedIn == true, addressText(choice))
+        ActiveAlarmsCard(alarms)
         // Stacked full width: side by side, a larger font wraps one label onto two lines
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -333,6 +342,7 @@ private fun MainPage(
             }
         }
         InfoCard {
+            HistoryRow(alarms) { open(Screen.HISTORY) }
             NavigationRow(
                 R.drawable.ic_language,
                 stringResource(R.string.section_connection),

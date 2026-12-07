@@ -17,7 +17,7 @@ class AlarmPolicyTest {
         AlarmEntry(
             AlarmContent(id, "type", level, id, null, receivedAt, autoEndAfter),
             receivedAt = receivedAt,
-            acknowledged = acknowledged,
+            acknowledgedAt = if (acknowledged) receivedAt else null,
         )
 
     @Test
