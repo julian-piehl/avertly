@@ -120,7 +120,6 @@ API (app → integration), base path `/api/avertly`:
 
 - **One key per installation.** Rotation and revocation work per device, and a leaked key affects only that device.
 - Keys are exchanged only through the authenticated API, never through push.
-- **Prototype exception:** without login there is no API yet. The integration shows the key during setup and the user pastes it into the app as `avk1.<kid>.<key>` (both base64url). This is removed once login and pairing work (phase 3).
 
 Key rotation:
 

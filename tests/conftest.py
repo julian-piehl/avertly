@@ -51,8 +51,9 @@ def notify_calls(hass: HomeAssistant) -> list[ServiceCall]:
 
 
 @pytest.fixture
-def key() -> Key:
-    return Key.generate()
+def key(installation: Installation) -> Key:
+    """The installation's key, to decrypt what the phone receives."""
+    return installation.key
 
 
 @pytest.fixture
@@ -71,10 +72,17 @@ def manager(avertly_entry: MockConfigEntry) -> InstallationManager:
 
 @pytest.fixture
 async def installation(
-    hass: HomeAssistant, manager: InstallationManager, companion_device: dr.DeviceEntry, key: Key
+    hass: HomeAssistant,
+    manager: InstallationManager,
+    hass_admin_user: User,
+    companion_device: dr.DeviceEntry,
+    notify_calls: list[ServiceCall],
 ) -> Installation:
-    """A paired installation of the phone, added manually with the key."""
-    installation = manager.async_add_manual(companion_device.id, DEVICE_NAME, key)
+    """The phone's installation, registered and paired like the app does it."""
+    installation = manager.async_register(hass_admin_user.id, DEVICE_NAME, "1.0.0", "Pixel 9", "16", 36)
+    await manager.async_request_pairing(hass_admin_user.id, installation.installation_id)
+    code = received(notify_calls.pop(), installation.key)["data"]["code"]
+    manager.async_confirm_pairing(hass_admin_user.id, installation.installation_id, code)
     await hass.async_block_till_done()
     return installation
 

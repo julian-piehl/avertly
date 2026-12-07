@@ -3,7 +3,7 @@
 import logging
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from http import HTTPStatus
 from typing import Any
 
@@ -69,8 +69,6 @@ class Installation:
     android_version: str | None = None
     sdk_int: int | None = None
     companion_device_id: str | None = None
-    # Created in HA with a pasted key, the bridge until login works (phase 3)
-    manual: bool = False
 
     @property
     def paired(self) -> bool:
@@ -92,13 +90,16 @@ class Installation:
             "android_version": self.android_version,
             "sdk_int": self.sdk_int,
             "companion_device_id": self.companion_device_id,
-            "manual": self.manual,
         }
 
     @classmethod
     def from_store(cls, data: dict[str, Any]) -> Installation:
-        values = {k: v for k, v in data.items() if k not in ("kid", "key")}
+        # Fields of earlier versions, e.g. `manual` of the pasted-key bridge, are dropped
+        values = {k: v for k, v in data.items() if k in _STORED_FIELDS}
         return cls(key=Key(data["kid"], b64decode(data["key"])), **values)
+
+
+_STORED_FIELDS = {f.name for f in fields(Installation)} - {"key"}
 
 
 @dataclass(slots=True)
@@ -193,24 +194,6 @@ class InstallationManager:
             android_version=android_version,
             sdk_int=sdk_int,
         )
-        self._async_add(installation)
-        return installation
-
-    @callback
-    def async_add_manual(self, companion_device_id: str, name: str, key: Key) -> Installation:
-        """Installation for a pasted key, linked to its Companion device right away."""
-        user_id = companion_user_id(self.hass, companion_device_id)
-        if user_id is None:
-            raise HomeAssistantError(f"{companion_device_id} is not a Companion device")
-        installation = Installation(
-            installation_id=new_id(),
-            user_id=user_id,
-            name=name,
-            created=int(time.time()),
-            key=key,
-            manual=True,
-        )
-        self._async_link(installation, companion_device_id)
         self._async_add(installation)
         return installation
 

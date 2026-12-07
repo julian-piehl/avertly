@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.avertly.const import DOMAIN
 from custom_components.avertly.crypto import Key
 
-from .conftest import received
+from .conftest import NOTIFY_ACTION, received
 
 
 async def trigger(hass: HomeAssistant, **data) -> str:
@@ -67,6 +67,7 @@ async def test_no_phone(hass: HomeAssistant) -> None:
 @pytest.mark.usefixtures("installation")
 async def test_companion_action_missing(hass: HomeAssistant, companion_device: dr.DeviceEntry) -> None:
     """Without the Companion notify action the alarm cannot be sent."""
+    hass.services.async_remove("notify", NOTIFY_ACTION)
     with pytest.raises(HomeAssistantError) as err:
         await trigger(hass, title="Fire")
     assert err.value.translation_key == "target_unavailable"

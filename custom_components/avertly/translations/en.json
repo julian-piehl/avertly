@@ -10,27 +10,6 @@
       "single_instance_allowed": "Avertly is already set up."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Add installation manually",
-        "description": "Until the app signs in by itself: pick the phone's Home Assistant Companion app device, then paste the shown key into the Avertly app. For a phone added this way before, the same key is shown again.",
-        "data": {
-          "device_id": "Phone"
-        }
-      },
-      "key": {
-        "title": "Copy the key",
-        "description": "Paste this key into the Avertly app on the phone:\n\n`{key}`",
-        "data": {
-          "copied": "I copied the key"
-        }
-      }
-    },
-    "error": {
-      "not_copied": "Copy the key before continuing."
-    }
-  },
   "entity": {
     "button": {
       "test_alarm": {

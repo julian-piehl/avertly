@@ -4,7 +4,6 @@ from enum import StrEnum
 
 DOMAIN = "avertly"
 
-KEY_EXPORT_PREFIX = "avk1"
 
 API_BASE = f"/api/{DOMAIN}"
 APP_CALLBACK = f"{DOMAIN}://auth-callback"

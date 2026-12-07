@@ -10,27 +10,6 @@
       "single_instance_allowed": "Avertly ist bereits eingerichtet."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Installation manuell hinzufügen",
-        "description": "Solange sich die App noch nicht selbst anmeldet: Wähle das Gerät der Home Assistant Companion App auf dem Handy und füge den angezeigten Schlüssel in der Avertly-App ein. Für ein so hinzugefügtes Handy wird derselbe Schlüssel erneut angezeigt.",
-        "data": {
-          "device_id": "Handy"
-        }
-      },
-      "key": {
-        "title": "Schlüssel kopieren",
-        "description": "Füge diesen Schlüssel in der Avertly-App auf dem Handy ein:\n\n`{key}`",
-        "data": {
-          "copied": "Ich habe den Schlüssel kopiert"
-        }
-      }
-    },
-    "error": {
-      "not_copied": "Kopiere zuerst den Schlüssel."
-    }
-  },
   "entity": {
     "button": {
       "test_alarm": {

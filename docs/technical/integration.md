@@ -51,7 +51,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 
 Replaced by registration and pairing in phase 3 and by subentries in phase 4.
 
-- **Manual installation (bridge in phase 3):** the options pick a Companion device and show a new key as `avk1.<kid>.<key>`; after confirming it was copied, a normal installation device is created and linked right away. For a device with a manual installation the same key is shown again. Removed once login works.
+- **Manual installation (bridge in phase 3)** with a key shown in the options and pasted into the app: removed at the end of phase 3. Installations it created keep their device and stop receiving alarms once their key is gone from the phone; remove them in HA.
 - **Prototype entries** (version 1, one per phone) are not migrated: they fail to load with an error asking to remove them and set Avertly up again.
 - **Levels:** `emergency` and `info`; `alert` comes with phase 4.
 - **Active alarms** are kept in memory only.
