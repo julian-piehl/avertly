@@ -102,4 +102,6 @@ Clarify during setup:
 
 - [x] Kotlin formatter: ktfmt with kotlinlang style, as a pre-commit hook that downloads a pinned, checksummed jar
 - [ ] Confirm that release-please cannot work with Gitea PRs (otherwise keep git-cliff)
+- [ ] Before accepting outside contributions: a contributor agreement (CLA) that keeps the maintainer free to relicense; until then GitHub is a mirror and pull requests are not merged
+- [ ] Release signing: GitHub Releases first, with our own key kept outside the repository and backed up. For a later Play Store release, upload that same key to Play App Signing so existing installs keep updating
 - [x] Is there an official way to visibly link devices of different integrations? Yes: `via_device_id` may point to another integration's device and shows as a clickable "Connected via" (only the old `via_device` parameter is deprecated).
