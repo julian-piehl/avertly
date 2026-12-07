@@ -75,7 +75,13 @@ async def test_siren(
     assert (data["alarm_type"], data["title"], data["auto_end_after"]) == (alarm_type_id, "Fire", 120)
     state = hass.states.get(SIREN)
     assert state.state == STATE_ON
-    assert (state.attributes["alarm_id"], state.attributes["acknowledged_by"]) == (data["alarm_id"], [])
+    assert {k: state.attributes[k] for k in ("alarm_id", "title", "level", "acknowledged_by", "active_alarms")} == {
+        "alarm_id": data["alarm_id"],
+        "title": "Fire",
+        "level": "emergency",
+        "acknowledged_by": [],
+        "active_alarms": 1,
+    }
 
     await hass.services.async_call("siren", "turn_off", {"entity_id": SIREN}, blocking=True)
     assert received(notify_calls[1], key)["type"] == "ended"

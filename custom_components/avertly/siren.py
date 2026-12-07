@@ -8,6 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
@@ -33,6 +34,8 @@ class AlarmTypeSiren(SirenEntity):
 
     _attr_has_entity_name = True
     _attr_name = None
+    # Only for the attribute names; the entity takes the device's name
+    _attr_translation_key = "alarm_type"
     _attr_supported_features = SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF | SirenEntityFeature.DURATION
 
     def __init__(self, alarms: AlarmManager, alarm_type: AlarmType, version: str) -> None:
@@ -60,15 +63,19 @@ class AlarmTypeSiren(SirenEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """The newest active alarm of the type."""
+        """The newest active alarm of the type, for dashboards and templates."""
         active = sorted(self._alarms.active_of_type(self._type.alarm_type_id), key=lambda a: a.content.started)
         if not active:
             return None
         alarm = active[-1]
         return {
             "alarm_id": alarm.alarm_id,
-            "started": alarm.content.started,
+            "title": alarm.content.title,
+            "text": alarm.content.text,
+            "level": alarm.content.level,
+            "started": dt_util.utc_from_timestamp(alarm.content.started),
             "acknowledged_by": self._alarms.acknowledged_by(alarm),
+            "active_alarms": len(active),
         }
 
     async def async_turn_on(self, **kwargs: Any) -> None:

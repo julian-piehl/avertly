@@ -80,6 +80,38 @@
       "test_alarm": {
         "name": "Testalarm"
       }
+    },
+    "siren": {
+      "alarm_type": {
+        "state_attributes": {
+          "alarm_id": {
+            "name": "Alarm-ID"
+          },
+          "title": {
+            "name": "Titel"
+          },
+          "text": {
+            "name": "Text"
+          },
+          "level": {
+            "name": "Stufe",
+            "state": {
+              "emergency": "Notfall",
+              "alert": "Warnung",
+              "info": "Info"
+            }
+          },
+          "started": {
+            "name": "Gestartet"
+          },
+          "acknowledged_by": {
+            "name": "Bestätigt von"
+          },
+          "active_alarms": {
+            "name": "Aktive Alarme"
+          }
+        }
+      }
     }
   },
   "selector": {

@@ -70,7 +70,8 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] Key rotation: button in HA, Key rotation message, confirmation
 - [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
-- [ ] Sensors, counters, logbook entries
+- [ ] Sensors on a main service device "Avertly" (entry-wide, without subentry), e.g. "Active alarms" with the number as state and the active alarms (title, text, type, level, start, who acknowledged, phones reached) as attributes, for dashboards with conditional and Markdown cards; counters with long-term statistics; logbook entries for triggered, acknowledged and ended alarms
+- [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
 - [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
 - [ ] Push budget: count pushes per Companion device and day; above 80% of the relay's daily quota only alarms are sent, and a repair issue explains why
