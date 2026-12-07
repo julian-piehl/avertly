@@ -1,0 +1,67 @@
+.alarm_types: &alarm_types
+  entity:
+    integration: avertly
+    domain: siren
+
+.include_ad_hoc: &include_ad_hoc
+  required: true
+  default: false
+  selector:
+    boolean:
+
+.people: &people
+  selector:
+    entity:
+      filter:
+        domain: person
+      multiple: true
+
+alarm_triggered:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+
+alarm_acknowledged:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+    people: *people
+
+alarm_status:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+    people: *people
+    status:
+      required: true
+      default:
+        - delivered
+        - displayed
+      selector:
+        select:
+          translation_key: status
+          multiple: true
+          options:
+            - delivered
+            - displayed
+
+alarm_ended:
+  target: *alarm_types
+  fields:
+    include_ad_hoc: *include_ad_hoc
+    reason:
+      required: true
+      default:
+        - app
+        - action
+        - siren
+        - auto_end
+      selector:
+        select:
+          translation_key: end_reason
+          multiple: true
+          options:
+            - app
+            - action
+            - siren
+            - auto_end

@@ -89,6 +89,26 @@
         "alert": "Warnung",
         "info": "Info"
       }
+    },
+    "status": {
+      "options": {
+        "delivered": "Zugestellt",
+        "displayed": "Angezeigt"
+      }
+    },
+    "end_reason": {
+      "options": {
+        "app": "In der App beendet",
+        "action": "Durch Aktion beendet",
+        "siren": "Sirene ausgeschaltet",
+        "auto_end": "Automatisch beendet"
+      }
+    },
+    "wait_for": {
+      "options": {
+        "acknowledged": "Bestätigt",
+        "ended": "Beendet"
+      }
     }
   },
   "services": {
@@ -127,6 +147,14 @@
         "auto_end_after": {
           "name": "Automatisch beenden nach",
           "description": "Beendet den Alarm für alle, wenn ihn niemand beendet."
+        },
+        "wait_for": {
+          "name": "Warten auf",
+          "description": "Kehrt erst zurück, wenn jemand bestätigt oder der Alarm endet, mit dem Ergebnis als Antwort. Braucht ein Zeitlimit."
+        },
+        "timeout": {
+          "name": "Zeitlimit",
+          "description": "Wie lange höchstens gewartet wird; die Antwort sagt dann timeout."
         }
       }
     },
@@ -162,6 +190,67 @@
     },
     "target_unavailable": {
       "message": "Die Companion App von {device} ist über keine Benachrichtigungsaktion erreichbar."
+    },
+    "timeout_required": {
+      "message": "Warten braucht ein Zeitlimit."
+    }
+  },
+  "triggers": {
+    "alarm_triggered": {
+      "name": "Alarm ausgelöst",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen gesendet wird. Ohne Alarmtypen zählt jeder Typ.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm bestätigt",
+      "description": "Löst aus, wenn jemand einen Alarm der gewählten Alarmtypen auf dem Handy bestätigt.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Nur für diese Personen; leer bedeutet alle."
+        }
+      }
+    },
+    "alarm_status": {
+      "name": "Alarmstatus geändert",
+      "description": "Löst aus, wenn ein Handy meldet, dass ein Alarm der gewählten Alarmtypen zugestellt oder angezeigt wurde.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Nur für diese Personen; leer bedeutet alle."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Die Meldungen, bei denen ausgelöst wird."
+        }
+      }
+    },
+    "alarm_ended": {
+      "name": "Alarm beendet",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen endet.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Freie Alarme einbeziehen",
+          "description": "Auch Alarme, die mit avertly.trigger ohne Alarmtyp gesendet wurden."
+        },
+        "reason": {
+          "name": "Grund",
+          "description": "Wie der Alarm beendet wurde."
+        }
+      }
     }
   }
 }

@@ -1,12 +1,15 @@
 """Actions avertly.trigger and avertly.end, including the broadcast sent to the Companion app."""
 
+import asyncio
+
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_TRIGGERED
+from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_TRIGGERED, Status
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation
 
@@ -43,6 +46,7 @@ async def test_ad_hoc_alarm(
         "alarm_id": alarm_id,
         "alarm_type": "custom",
         "alarm_type_name": None,
+        "entity_id": None,
         "level": "alert",
         "title": "Doorbell",
         "recipients": [installation.installation_id],
@@ -135,3 +139,63 @@ async def test_companion_action_missing(hass: HomeAssistant, companion_device: d
 
 async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     assert await hass.config_entries.async_unload(avertly_entry.entry_id)
+
+
+async def until_waiting(entry: MockConfigEntry) -> None:
+    """Let the action run until it waits for the alarm."""
+    for _ in range(100):
+        if entry.runtime_data.alarms._waiters:
+            return
+        await asyncio.sleep(0)
+    raise AssertionError("The action does not wait")
+
+
+async def test_wait_for_acknowledgement(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation, notify_calls: list[ServiceCall]
+) -> None:
+    """The action returns once the first person acknowledges, with who it was."""
+    # Untracked, so waiting for HA to settle does not wait for the action itself
+    call = asyncio.ensure_future(
+        hass.services.async_call(
+            DOMAIN,
+            "trigger",
+            {"title": "Fire", "wait_for": "acknowledged", "timeout": 60},
+            blocking=True,
+            return_response=True,
+        )
+    )
+    await until_waiting(avertly_entry)
+    assert not call.done()
+    alarm_id = received(notify_calls[0], installation.key)["data"]["alarm_id"]
+    avertly_entry.runtime_data.alarms.async_report(
+        installation.user_id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0
+    )
+    response = await call
+    assert (response["alarm_id"], response["result"], response["end_reason"]) == (alarm_id, "acknowledged", None)
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_wait_times_out(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    # Untracked, so waiting for HA to settle does not wait for the action itself
+    call = asyncio.ensure_future(
+        hass.services.async_call(
+            DOMAIN,
+            "trigger",
+            {"title": "Fire", "wait_for": "ended", "timeout": 60},
+            blocking=True,
+            return_response=True,
+        )
+    )
+    await until_waiting(avertly_entry)
+    freezer.tick(61)
+    async_fire_time_changed(hass)
+    assert (await call)["result"] == "timeout"
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_wait_needs_a_timeout(hass: HomeAssistant) -> None:
+    with pytest.raises(ServiceValidationError) as err:
+        await trigger(hass, title="Fire", wait_for="ended")
+    assert err.value.translation_key == "timeout_required"

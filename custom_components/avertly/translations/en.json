@@ -89,6 +89,26 @@
         "alert": "Alert",
         "info": "Info"
       }
+    },
+    "status": {
+      "options": {
+        "delivered": "Delivered",
+        "displayed": "Displayed"
+      }
+    },
+    "end_reason": {
+      "options": {
+        "app": "Ended in the app",
+        "action": "Ended by action",
+        "siren": "Siren turned off",
+        "auto_end": "Ended automatically"
+      }
+    },
+    "wait_for": {
+      "options": {
+        "acknowledged": "Acknowledged",
+        "ended": "Ended"
+      }
     }
   },
   "services": {
@@ -127,6 +147,14 @@
         "auto_end_after": {
           "name": "Auto end after",
           "description": "Ends the alarm for everyone if nobody ends it."
+        },
+        "wait_for": {
+          "name": "Wait for",
+          "description": "Return only when someone acknowledges or the alarm ends, with the outcome as response. Needs a timeout."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long to wait at most; the response then says timeout."
         }
       }
     },
@@ -162,6 +190,67 @@
     },
     "target_unavailable": {
       "message": "The Companion app of {device} cannot be reached through a notify action."
+    },
+    "timeout_required": {
+      "message": "Waiting needs a timeout."
+    }
+  },
+  "triggers": {
+    "alarm_triggered": {
+      "name": "Alarm triggered",
+      "description": "Triggers when an alarm of the chosen alarm types is sent. Without alarm types, every type counts.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm acknowledged",
+      "description": "Triggers when someone acknowledges an alarm of the chosen alarm types on their phone.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        },
+        "people": {
+          "name": "People",
+          "description": "Only for these people; empty means everyone."
+        }
+      }
+    },
+    "alarm_status": {
+      "name": "Alarm status changed",
+      "description": "Triggers when a phone reports that an alarm of the chosen alarm types was delivered or displayed.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        },
+        "people": {
+          "name": "People",
+          "description": "Only for these people; empty means everyone."
+        },
+        "status": {
+          "name": "Status",
+          "description": "The reports to trigger on."
+        }
+      }
+    },
+    "alarm_ended": {
+      "name": "Alarm ended",
+      "description": "Triggers when an alarm of the chosen alarm types ends.",
+      "fields": {
+        "include_ad_hoc": {
+          "name": "Include ad-hoc alarms",
+          "description": "Also alarms sent with avertly.trigger without an alarm type."
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "How the alarm ended."
+        }
+      }
     }
   }
 }

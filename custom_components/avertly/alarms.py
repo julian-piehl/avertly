@@ -8,10 +8,12 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
+from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
@@ -33,6 +35,10 @@ from .installations import ApiError, Installation, InstallationManager
 from .messages import AlarmContent, alarm_message, ended_message
 
 _LOGGER = logging.getLogger(__name__)
+
+WAIT_ACKNOWLEDGED = "acknowledged"
+WAIT_ENDED = "ended"
+WAIT_TIMEOUT = "timeout"
 
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.alarms"
@@ -100,6 +106,10 @@ class Alarm:
         )
 
 
+def siren_unique_id(alarm_type_id: str) -> str:
+    return f"{alarm_type_id}_siren"
+
+
 def person_of_user(hass: HomeAssistant, user_id: str) -> tuple[str, str] | None:
     """Entity ID and name of the person linked to the user."""
     for state in hass.states.async_all(PERSON_DOMAIN):
@@ -117,6 +127,8 @@ class AlarmManager:
         self.installations = installations
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
         self._alarms: dict[str, Alarm] = {}
+        # Futures of `avertly.trigger` calls waiting for an alarm, woken on each change of it
+        self._waiters: dict[str, set[asyncio.Future[None]]] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -134,6 +146,10 @@ class AlarmManager:
         async_dispatcher_send(self.hass, SIGNAL_ALARMS_CHANGED)
 
     async def async_unload(self) -> None:
+        for waiters in self._waiters.values():
+            for waiter in waiters:
+                if not waiter.done():
+                    waiter.set_exception(HomeAssistantError(translation_domain=DOMAIN, translation_key="not_loaded"))
         for alarm in self._alarms.values():
             if alarm.timer:
                 alarm.timer()
@@ -212,6 +228,14 @@ class AlarmManager:
         targets = list(targets)
         if not targets:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_recipients")
+        # Known before sending: a fast phone may report back while others are still being sent to
+        alarm = Alarm(
+            content=content,
+            alarm_type_name=alarm_type_name,
+            can_end=can_end,
+            progress={i.installation_id: {} for i in targets},
+        )
+        self._alarms[alarm.alarm_id] = alarm
         message = alarm_message(content, ts=content.started)
         results = await asyncio.gather(
             *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
@@ -220,18 +244,13 @@ class AlarmManager:
         for installation, result in zip(targets, results, strict=True):
             if isinstance(result, Exception):
                 _LOGGER.warning("Alarm not sent to %s: %s", installation.name, result)
+                del alarm.progress[installation.installation_id]
         if not reached:
+            del self._alarms[alarm.alarm_id]
             error = next(r for r in results if isinstance(r, Exception))
             if isinstance(error, HomeAssistantError):
                 raise error
             raise HomeAssistantError(str(error)) from error
-        alarm = Alarm(
-            content=content,
-            alarm_type_name=alarm_type_name,
-            can_end=can_end,
-            progress={i.installation_id: {} for i in reached},
-        )
-        self._alarms[alarm.alarm_id] = alarm
         self._async_schedule_auto_end(alarm)
         self._async_fire(EVENT_TRIGGERED, alarm, recipients=[i.installation_id for i in reached])
         self.async_cleanup()
@@ -253,6 +272,7 @@ class AlarmManager:
             progress[reported] = ts
             self._async_fire(EVENT_STATUS, alarm, status=reported, **self._who(installation_id))
         self._async_changed()
+        self._async_wake(alarm)
 
     async def async_end_from_app(self, user_id: str, installation_id: str, alarm_id: str) -> None:
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)
@@ -273,6 +293,7 @@ class AlarmManager:
             alarm.timer = None
         self._async_fire(EVENT_ENDED, alarm, reason=reason, **who)
         self._async_changed()
+        self._async_wake(alarm)
         message = ended_message(alarm.alarm_id)
         for installation_id_ in alarm.progress:
             if (installation := self.installations.get(installation_id_)) is None or not installation.paired:
@@ -281,6 +302,47 @@ class AlarmManager:
                 await self.installations.async_send(installation, message)
             except HomeAssistantError as err:
                 _LOGGER.warning("End of alarm not sent to %s: %s", installation.name, err)
+
+    async def async_wait(self, alarm: Alarm, until: str, timeout: float) -> str:
+        """Wait for the first acknowledgement or the end: `acknowledged`, `ended` or `timeout`."""
+
+        def outcome() -> str | None:
+            if until == WAIT_ACKNOWLEDGED and any(Status.ACKNOWLEDGED in p for p in alarm.progress.values()):
+                return WAIT_ACKNOWLEDGED
+            return None if alarm.active else WAIT_ENDED
+
+        timed_out = False
+
+        @callback
+        def expire(_: Any) -> None:
+            nonlocal timed_out
+            timed_out = True
+            self._async_wake(alarm)
+
+        # HA's timer rather than asyncio.timeout, like auto-end
+        cancel = async_call_later(self.hass, timeout, expire)
+        waiters = self._waiters.setdefault(alarm.alarm_id, set())
+        try:
+            while (result := outcome()) is None:
+                if timed_out:
+                    return WAIT_TIMEOUT
+                waiter = self.hass.loop.create_future()
+                waiters.add(waiter)
+                try:
+                    await waiter
+                finally:
+                    waiters.discard(waiter)
+        finally:
+            cancel()
+            if not waiters:
+                self._waiters.pop(alarm.alarm_id, None)
+        return result
+
+    @callback
+    def _async_wake(self, alarm: Alarm) -> None:
+        for waiter in self._waiters.get(alarm.alarm_id, ()):
+            if not waiter.done():
+                waiter.set_result(None)
 
     @callback
     def async_cleanup(self) -> None:
@@ -329,6 +391,10 @@ class AlarmManager:
                 "alarm_id": alarm.alarm_id,
                 "alarm_type": alarm.content.alarm_type,
                 "alarm_type_name": alarm.alarm_type_name,
+                # The alarm type's siren, which automations pick as target
+                "entity_id": er.async_get(self.hass).async_get_entity_id(
+                    SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
+                ),
                 "level": alarm.content.level,
                 "title": alarm.content.title,
                 **data,

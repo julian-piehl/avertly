@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.loader import async_get_integration
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
-from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager
+from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
 from .const import DOMAIN, EndReason
 from .runtime import AvertlyConfigEntry
 
@@ -38,7 +38,7 @@ class AlarmTypeSiren(SirenEntity):
     def __init__(self, alarms: AlarmManager, alarm_type: AlarmType, version: str) -> None:
         self._alarms = alarms
         self._type = alarm_type
-        self._attr_unique_id = f"{alarm_type.alarm_type_id}_siren"
+        self._attr_unique_id = siren_unique_id(alarm_type.alarm_type_id)
         # A service device, clearly apart from the phones, which carry the real phone's details
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, alarm_type.alarm_type_id)},

@@ -10,7 +10,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 | Alarm type (fire, burglary, doorbell …) | Config subentry "Alarm type" with its own service device and a siren entity: turning on triggers, turning off ends for everyone |
 | App installation                        | Its own device of the main entry, without subentry, with test button and status                                                 |
 | Trigger with extras or without a type   | Action `avertly.trigger`: an alarm type with overrides, or an ad-hoc alarm                                                      |
-| Alarm progress                          | Events on the HA bus (phase 4), event entities (phase 5)                                                                        |
+| Alarm progress                          | Avertly triggers in the automation editor, built on events on the HA bus                                                        |
 | State and statistics                    | Sensors, counters, logbook entries                                                                                              |
 | Problems                                | Repair issues                                                                                                                   |
 | Support                                 | Diagnostics with redacted keys                                                                                                  |
@@ -34,13 +34,14 @@ Optional templates for recurring situations; ad-hoc alarms through `avertly.trig
 
 ## Actions
 
-| Action            | Fields                                                                                      | Effect                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `avertly.trigger` | optional `alarm_type` (its siren), `title`, `text`, `level`, `recipients`, `auto_end_after` | Sends an alarm; returns the `alarm_id` as response data                  |
-| `avertly.end`     | optional `alarm_id`                                                                         | Ends this alarm for everyone, or all active alarms without an `alarm_id` |
+| Action            | Fields                                                                                                             | Effect                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `avertly.trigger` | optional `alarm_type` (its siren), `title`, `text`, `level`, `recipients`, `auto_end_after`, `wait_for`, `timeout` | Sends an alarm; returns the `alarm_id` as response data, with `wait_for` also the outcome |
+| `avertly.end`     | optional `alarm_id`                                                                                                | Ends this alarm for everyone, or all active alarms without an `alarm_id`                  |
 
 - **With `alarm_type`** every field defaults to the type's configuration and can be overridden, except the level and whether the app may end it.
 - **Ad hoc** (without `alarm_type`): `title` is required, `level` defaults to `emergency`, recipients to all people. The push carries the alarm type `custom`; the test button uses `test`.
+- **Waiting** like `assist_satellite.ask_question`: with `wait_for` (`acknowledged` or `ended`) the action returns only when the first person acknowledges, the alarm ends or `timeout` passes. The response adds `result` (`acknowledged`, `ended` or `timeout`), `acknowledged_by` and `end_reason`. Waiting for `acknowledged` also returns when the alarm ends unacknowledged.
 - `avertly.end` stays next to the sirens; it is the general way to end alarms from automations.
 
 ## Alarms
@@ -51,9 +52,26 @@ Optional templates for recurring situations; ad-hoc alarms through `avertly.trig
 - **Ending:** by the app ("end for everyone"), `avertly.end`, the siren or auto-end; every phone that received the alarm gets `ended`.
 - **API access:** an installation sees, reports and ends only alarms addressed to it; ending also needs the alarm type to allow it.
 
+## Automations
+
+Avertly ships its own triggers for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml` and `trigger.py`), so automations need neither IDs nor YAML.
+
+| Trigger                      | Options                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| `avertly.alarm_triggered`    | alarm types                                                |
+| `avertly.alarm_acknowledged` | alarm types, people                                        |
+| `avertly.alarm_status`       | alarm types, people, status (`delivered`, `displayed`)     |
+| `avertly.alarm_ended`        | alarm types, reason (`app`, `action`, `siren`, `auto_end`) |
+
+- **Alarm types** are chosen as target: one or several sirens, or all in an area or with a label. Without a target every alarm type counts; ad-hoc alarms count when "Include ad-hoc alarms" is on.
+- **Trigger variables** carry the event's data (alarm ID, type, siren, title, level, phone, person, reason) for later steps.
+- **Different paths** per alarm type use HA's own building blocks: one trigger per type with a trigger ID, then _Choose_ with "Triggered by".
+- **Waiting for a reply** uses `wait_for` on `avertly.trigger`, or the _Wait for trigger_ block with an Avertly trigger.
+- **Answer buttons** on the alarm screen (e.g. "Open door") with a trigger "Alarm answered" come later; see the roadmap.
+
 ## Events
 
-For automations, fired on the HA bus with `alarm_id`, `alarm_type`, `alarm_type_name`, `level` and `title`:
+The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, missing for ad-hoc alarms), `level` and `title`:
 
 | Event                     | When                                                  | Extra data                                                                                 |
 | ------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |

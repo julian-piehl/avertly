@@ -31,6 +31,8 @@ ATTR_ALL_PEOPLE = "all_people"
 ATTR_PEOPLE = "people"
 ATTR_PHONES = "phones"
 ATTR_CAN_END = "can_end"
+ATTR_WAIT_FOR = "wait_for"
+ATTR_TIMEOUT = "timeout"
 
 # Alarm types are config subentries; alarms without one carry these instead of a subentry ID
 SUBENTRY_ALARM_TYPE = "alarm_type"

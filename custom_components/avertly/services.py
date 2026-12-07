@@ -10,7 +10,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
 from .alarm_types import AlarmType, alarm_type, async_trigger_type
-from .alarms import Recipients
+from .alarms import WAIT_ACKNOWLEDGED, WAIT_ENDED, Recipients
 from .const import (
     ATTR_ALARM_ID,
     ATTR_ALARM_TYPE,
@@ -20,7 +20,9 @@ from .const import (
     ATTR_PEOPLE,
     ATTR_PHONES,
     ATTR_TEXT,
+    ATTR_TIMEOUT,
     ATTR_TITLE,
+    ATTR_WAIT_FOR,
     CUSTOM_ALARM_TYPE,
     DOMAIN,
     SERVICE_END,
@@ -30,6 +32,8 @@ from .const import (
 )
 from .messages import AlarmContent, new_id
 from .runtime import AvertlyConfigEntry
+
+MAX_TIMEOUT = 24 * 60 * 60
 
 TRIGGER_SCHEMA = probatio.Schema(
     {
@@ -41,6 +45,8 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_PEOPLE): cv.entity_ids,
         probatio.Optional(ATTR_PHONES): probatio.All(cv.ensure_list, [cv.string]),
         probatio.Optional(ATTR_AUTO_END_AFTER): probatio.All(probatio.Coerce(int), probatio.Range(min=1)),
+        probatio.Optional(ATTR_WAIT_FOR): probatio.In([WAIT_ACKNOWLEDGED, WAIT_ENDED]),
+        probatio.Optional(ATTR_TIMEOUT): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_TIMEOUT)),
     }
 )
 END_SCHEMA = probatio.Schema({probatio.Optional(ATTR_ALARM_ID): cv.string})
@@ -97,19 +103,38 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     entry = _entry(call.hass)
     runtime = entry.runtime_data
     data = call.data
+    if ATTR_WAIT_FOR in data and ATTR_TIMEOUT not in data:
+        # Without a limit a forgotten alarm would block the automation forever
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="timeout_required")
+    alarm_id = await _async_send(call.hass, entry, data)
+    if ATTR_WAIT_FOR not in data:
+        return {ATTR_ALARM_ID: alarm_id}
+    alarms = runtime.alarms
+    alarm = alarms.get(alarm_id)
+    result = await alarms.async_wait(alarm, data[ATTR_WAIT_FOR], data[ATTR_TIMEOUT])
+    return {
+        ATTR_ALARM_ID: alarm_id,
+        "result": result,
+        "acknowledged_by": alarms.acknowledged_by(alarm),
+        "end_reason": alarm.end_reason,
+    }
+
+
+async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict) -> str:
+    """Trigger an alarm type with overrides, or an ad-hoc alarm; returns the alarm ID."""
+    runtime = entry.runtime_data
     recipients = _recipients(data)
     if ATTR_ALARM_TYPE in data:
         if ATTR_LEVEL in data:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="level_with_alarm_type")
-        alarm_id = await async_trigger_type(
+        return await async_trigger_type(
             runtime.alarms,
-            _alarm_type(call.hass, entry, data[ATTR_ALARM_TYPE]),
+            _alarm_type(hass, entry, data[ATTR_ALARM_TYPE]),
             title=data.get(ATTR_TITLE),
             text=data.get(ATTR_TEXT),
             recipients=recipients,
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
         )
-        return {ATTR_ALARM_ID: alarm_id}
     if ATTR_TITLE not in data:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="title_required")
     started = int(time.time())
@@ -124,7 +149,7 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     )
     targets = runtime.alarms.resolve(recipients or Recipients(all_people=True))
     alarm = await runtime.alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True)
-    return {ATTR_ALARM_ID: alarm.alarm_id}
+    return alarm.alarm_id
 
 
 async def _async_end(call: ServiceCall) -> None:

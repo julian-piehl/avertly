@@ -2,11 +2,11 @@
 
 ## Versions
 
-| Stage     | Scope                                                                                                                                                                                                                                                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prototype | Broadcast through the Companion app, full-screen alarm with sound and vibration, encryption, tested on Samsung and Xiaomi; no login                                                                                                                                                                                                     |
-| Version 1 | Login through HA with two addresses, pairing, alarm types as subentries with sirens, three levels, acknowledge per person and end for everyone, status reports, key rotation, self-test and test button, English and German                                                                                                             |
-| Later     | Admin rules for the API (e.g. who may end alarms or register installations), update message ("X acknowledged"), different sounds per alarm type, labels as recipients, camera image and sensor details, quick actions, display on TV, per-person settings, HA discovery, multiple HA instances, own relay as second channel, Play Store |
+| Stage     | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prototype | Broadcast through the Companion app, full-screen alarm with sound and vibration, encryption, tested on Samsung and Xiaomi; no login                                                                                                                                                                                                                                                                                                               |
+| Version 1 | Login through HA with two addresses, pairing, alarm types as subentries with sirens, three levels, acknowledge per person and end for everyone, status reports, key rotation, self-test and test button, English and German                                                                                                                                                                                                                       |
+| Later     | Admin rules for the API (e.g. who may end alarms or register installations), update message ("X acknowledged"), different sounds per alarm type, labels as recipients, answer buttons on the alarm screen with a trigger "Alarm answered" (e.g. "Open door"), custom details such as sensor values, camera image, quick actions, display on TV, per-person settings, HA discovery, multiple HA instances, own relay as second channel, Play Store |
 
 ## Implementation plan
 
@@ -60,6 +60,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] **Spec:** alarm details per installation (`installation_id`), type name, who acknowledged and who ended
 - [ ] **Integration:** alarm types as subentries (level, texts, recipients incl. "all people", auto-end, may the app end it), one service device with a siren each; `avertly.trigger` with alarm type and overrides or ad hoc; recipients resolved to paired installations; alarm storage with cleanup (7 days, at most 100) that survives restarts; alarm endpoints (sync, details, status, end); events `avertly_alarm_triggered`, `_status` and `_ended`; siren attributes
+- [ ] **Automations:** Avertly triggers in the automation editor (triggered, acknowledged, status, ended) with alarm types as target; `wait_for` on `avertly.trigger`
 - [ ] **App:** levels `emergency`, `alert` and `info`; alarm screen with details, acknowledge and end for everyone; several alarms at once without confusion; status reports and ending through WorkManager; sync of active alarms
 - [ ] Maximum ring time per level (`emergency` 5 minutes, `alert` 1 minute); until then an alarm rings until stopped or `auto_end_after`
 
@@ -69,7 +70,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] Key rotation: button in HA, Key rotation message, confirmation
 - [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
-- [ ] Event entities, sensors, counters, logbook entries
+- [ ] Sensors, counters, logbook entries
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
 - [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
 - [ ] Push budget: count pushes per Companion device and day; above 80% of the relay's daily quota only alarms are sent, and a repair issue explains why
@@ -83,7 +84,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Escalation in HA, weekly silent test
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with `hacs.json`, GitHub release via API, push mirror
-- [ ] User docs in `docs/` and `README.md`
+- [ ] User documentation: setup, alarm types, automations with UI and YAML examples; where it lives (GitHub Pages, wiki or `docs/`) is open
 - [ ] Trademark check of "Avertly" at TMview
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
