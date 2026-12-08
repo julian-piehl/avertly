@@ -61,11 +61,11 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] **Spec:** alarm details per installation (`installation_id`), type name, who acknowledged and who ended
 - [x] **Integration:** alarm types as subentries (level, texts, recipients incl. "all people", auto-end, may the app end it), one service device with a siren each; `avertly.trigger` with alarm type and overrides or without type; recipients resolved to paired installations; alarm storage with cleanup (7 days, at most 100) that survives restarts; alarm endpoints (sync, details, status, end); events `avertly_alarm_triggered`, `_status` and `_ended`; siren attributes
 - [x] **Automations:** Avertly triggers (triggered, acknowledged, status, ended) and conditions (active, acknowledged) in the automation editor; actions, triggers and conditions take alarm types as target; `wait_for` on `avertly.trigger`; ending needs an explicit choice
-- [ ] **App:** levels `emergency`, `alert` and `info`; alarm screen with details, acknowledge and end for everyone; several alarms at once without confusion; status reports and ending through WorkManager; sync of active alarms
+- [x] **App:** levels `emergency`, `alert` and `info`; alarm screen with details, acknowledge and end for everyone; several alarms at once without confusion; status reports and ending through WorkManager; sync of active alarms
 - [x] **Logbook:** the cause of every change as context (automation, action, person in the app), own entries for every alarm triggered, acknowledged (once per person) and ended, in HA's language
-- [ ] **Alarm notifications:** grouped with the most important first, colored by level, running time since the start, acknowledge and end for everyone as buttons, a short note when an alarm ends; an unacknowledged alarm's notification comes back when swiped away
-- [ ] **Active alarms and history** in the app: active alarms on the home screen; ended alarms kept encrypted for 7 days with times, who acknowledged and how they ended, completed from HA
-- [ ] Maximum ring time per level (`emergency` 5 minutes, `alert` 1 minute); until then an alarm rings until stopped or `auto_end_after`
+- [x] **Alarm notifications:** grouped with the most important first, colored by level, running time since the start, acknowledge and end for everyone as buttons, a short note when an alarm ends; an unacknowledged alarm's notification comes back when swiped away
+- [x] **Active alarms and history** in the app: active alarms on the home screen; ended alarms kept encrypted for 7 days with times, who acknowledged and how they ended, completed from HA
+- [x] Maximum ring time per level (`emergency` 5 minutes, `alert` 1 minute); until then an alarm rings until stopped or `auto_end_after`
 
 **Done when** alarm types triggered through siren and action ring the right phones, and acknowledging and ending show up in HA.
 
