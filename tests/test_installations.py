@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.auth.models import User
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -20,6 +21,7 @@ from custom_components.avertly.installations import Installation, InstallationMa
 from .conftest import received
 
 BUTTON = "button.pixel_9_test_alarm"
+PERSON = "sensor.pixel_9_person"
 
 
 async def test_test_button(
@@ -28,6 +30,18 @@ async def test_test_button(
     await hass.services.async_call("button", "press", {"entity_id": BUTTON}, blocking=True)
     message = received(notify_calls[0], key)
     assert (message["type"], message["data"]["alarm_type"], message["data"]["level"]) == ("alarm", "test", "emergency")
+
+
+@pytest.mark.usefixtures("installation")
+async def test_person_sensor(hass: HomeAssistant, hass_admin_user: User) -> None:
+    """The HA user's name until a person is linked, then the person, also after renaming."""
+    assert hass.states.get(PERSON).state == hass_admin_user.name
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
+    await hass.async_block_till_done()
+    assert (hass.states.get(PERSON).state, hass.states.get(PERSON).attributes["person"]) == ("Julian", "person.julian")
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Jules"})
+    await hass.async_block_till_done()
+    assert hass.states.get(PERSON).state == "Jules"
 
 
 async def test_button_unavailable_until_paired(hass: HomeAssistant, manager: InstallationManager) -> None:

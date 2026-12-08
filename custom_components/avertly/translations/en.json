@@ -85,6 +85,16 @@
         "name": "Test alarm"
       }
     },
+    "sensor": {
+      "person": {
+        "name": "Person",
+        "state_attributes": {
+          "person": {
+            "name": "Person"
+          }
+        }
+      }
+    },
     "siren": {
       "alarm_type": {
         "state_attributes": {

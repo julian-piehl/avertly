@@ -30,6 +30,11 @@
     }
   },
   "entity": {
+    "sensor": {
+      "person": {
+        "default": "mdi:account"
+      }
+    },
     "switch": {
       "follow_acknowledgements": {
         "default": "mdi:check-all"
