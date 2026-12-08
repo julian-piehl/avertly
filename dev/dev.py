@@ -28,7 +28,7 @@ PACKAGE = "de.rimuru.avertly"
 LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
 RECEIVER = f"{PACKAGE}/.push.PushReceiver"
 PUSH_ACTION = f"{PACKAGE}.action.PUSH"
-LOG_TAGS = ["PushReceiver:*", "AndroidRuntime:E", "*:S"]
+LOG_TAGS = ["PushReceiver:*", "AlarmService:*", "AlarmWork:*", "AndroidRuntime:E", "*:S"]
 
 PUSH_KINDS = {
     "alarm": "emergency alarm, rings",

@@ -16,6 +16,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -97,6 +98,7 @@ class AlarmService : LifecycleService() {
         val ringing = AlarmPolicy.ringing(entries, now)
         notifications.render(entries, now)
         if (ringing == null || !goForeground(ringing)) {
+            Log.i(TAG, if (ringing == null) "Nothing rings any more" else "Foreground failed")
             stopRinging()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -124,7 +126,8 @@ class AlarmService : LifecycleService() {
             ServiceCompat.startForeground(this, FOREGROUND_ID, notification, type)
             ringingId = ringing?.alarmId
             ringing != null
-        } catch (_: RuntimeException) {
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Foreground service not allowed: ${e.javaClass.simpleName}")
             ringing?.let(notifications::showFallback)
             stopSelf()
             false
@@ -180,9 +183,19 @@ class AlarmService : LifecycleService() {
                 setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
                 isLooping = true
                 setVolume(RAMP_START, RAMP_START)
+                // A broken player stops silently; start a new one instead of falling quiet
+                setOnErrorListener { _, what, extra ->
+                    Log.w(TAG, "Alarm sound failed ($what, $extra), restarting it")
+                    sound?.let { level ->
+                        stopRinging()
+                        startRinging(level)
+                    }
+                    true
+                }
                 prepare()
                 start()
             }
+        Log.i(TAG, "Alarm sound started")
         ramp = lifecycleScope.launch { rampVolume() }
     }
 
@@ -228,6 +241,7 @@ class AlarmService : LifecycleService() {
     }
 
     private fun stopRinging() {
+        if (sound != null) Log.i(TAG, "Alarm sound stopped")
         sound = null
         ramp?.cancel()
         player?.release()
@@ -245,6 +259,7 @@ class AlarmService : LifecycleService() {
     }
 
     companion object {
+        private const val TAG = "AlarmService"
         private const val FOREGROUND_ID = 1
         private const val RAMP_START = 0.1f
         private const val RAMP_MILLIS = 10_000L

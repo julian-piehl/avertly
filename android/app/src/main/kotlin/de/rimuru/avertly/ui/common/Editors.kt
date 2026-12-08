@@ -154,6 +154,16 @@ fun HomeNetworkEditor(
                         Text(stringResource(R.string.home_network_current))
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            if (text.isNotBlank() && text.trim() !in networks) {
+                                onAdd(text.trim())
+                                text = ""
+                            }
+                        }
+                    ),
                 modifier = Modifier.weight(1f),
             )
             FilledTonalButton(

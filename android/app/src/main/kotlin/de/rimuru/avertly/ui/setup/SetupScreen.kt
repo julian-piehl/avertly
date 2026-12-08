@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -22,10 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.SetupError
@@ -41,6 +42,7 @@ import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.PermissionChecklist
 import de.rimuru.avertly.ui.common.StepLayout
 import de.rimuru.avertly.ui.common.StepProgress
+import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import kotlinx.coroutines.delay
 
@@ -135,11 +137,7 @@ private fun companionInstalled(context: Context) = CompanionApp.installedPackage
 @Composable
 private fun Companion(viewModel: SetupViewModel, back: (() -> Unit)?) {
     val context = LocalContext.current
-    var installed by remember { mutableStateOf(companionInstalled(context)) }
-    LifecycleResumeEffect(Unit) {
-        installed = companionInstalled(context)
-        onPauseOrDispose {}
-    }
+    val installed = rememberCompanionPackage() != null
     StepLayout(
         R.drawable.ic_home,
         stringResource(R.string.setup_companion_title),
@@ -224,7 +222,10 @@ private fun Server(
                     }
                 error?.let { Text(stringResource(it)) }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            keyboardOptions =
+                KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions =
+                KeyboardActions(onGo = { if (valid && !ui.busy) viewModel.submitServer(input) }),
             modifier = Modifier.fillMaxWidth(),
         )
         if (ui.busy) {

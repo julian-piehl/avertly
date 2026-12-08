@@ -179,7 +179,7 @@ fun InfoCard(
             ),
     ) {
         Column(
-            Modifier.padding(16.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
         )

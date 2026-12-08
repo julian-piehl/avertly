@@ -19,7 +19,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 /**
  * Asks for a runtime permission. Android stops showing its dialog after the second denial; then
  * [blocked] turns true and [request] opens the app settings instead, so a button never does
- * nothing.
+ * nothing. It stays so after a visit to the settings that granted nothing, so the button keeps
+ * saying what it does; granting there moves the caller on to its next step.
  */
 class PermissionRequest(val blocked: Boolean, val request: () -> Unit)
 
@@ -32,28 +33,15 @@ fun rememberPermissionRequest(
     val context = LocalContext.current
     val activity = LocalActivity.current
     var blocked by rememberSaveable { mutableStateOf(false) }
-    // The user may have changed the permission there, e.g. to "Ask every time"
-    var inSettings by rememberSaveable { mutableStateOf(false) }
-    fun openSettings() {
-        inSettings = true
-        context.startActivity(settings(context))
-    }
-    LifecycleResumeEffect(Unit) {
-        if (inSettings) blocked = false
-        onPauseOrDispose {}
-    }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             result ->
             val denied = result.filterValues { !it }.keys
             blocked = denied.isNotEmpty() && denied.none { activity?.rationale(it) == true }
-            // Still blocked after a visit to the settings: Android showed no dialog, so go back
-            // there
-            if (blocked && inSettings) openSettings() else inSettings = false
             onResult()
         }
     return PermissionRequest(blocked) {
-        if (blocked) openSettings() else launcher.launch(permissions)
+        if (blocked) context.startActivity(settings(context)) else launcher.launch(permissions)
     }
 }
 

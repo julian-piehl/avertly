@@ -85,6 +85,8 @@ constructor(
     suspend fun acknowledge(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.acknowledged) return
+        // Nobody else takes part in the phone's own test alarm: seen means done
+        if (entry.local) return ended(alarmId, byMe = true)
         val now = clock.now()
         alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
         if (!entry.local) work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)

@@ -70,6 +70,7 @@ import de.rimuru.avertly.ui.common.SectionTitle
 import de.rimuru.avertly.ui.common.SettingsIntents
 import de.rimuru.avertly.ui.common.ValueRow
 import de.rimuru.avertly.ui.common.check
+import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberNotificationRequest
 import de.rimuru.avertly.ui.setup.SetupScreen
@@ -172,13 +173,7 @@ private fun issues(
     }
     val notifications = rememberNotificationRequest { permissions = Permissions.read(context) }
     val fix = stringResource(R.string.fix)
-    var companionMissing by remember {
-        mutableStateOf(CompanionApp.installedPackage(context) == null)
-    }
-    LifecycleResumeEffect(Unit) {
-        companionMissing = CompanionApp.installedPackage(context) == null
-        onPauseOrDispose {}
-    }
+    val companionMissing = rememberCompanionPackage() == null
     return buildList {
         // Alarms come through the Companion app: without it nothing else matters
         if (companionMissing) {
@@ -336,11 +331,7 @@ private fun MainPage(
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val issues = issues(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
-    var companion by remember { mutableStateOf(CompanionApp.installedPackage(context)) }
-    LifecycleResumeEffect(Unit) {
-        companion = CompanionApp.installedPackage(context)
-        onPauseOrDispose {}
-    }
+    val companion = rememberCompanionPackage()
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
     LaunchedEffect(Unit) { alarms.refreshHistory() }
