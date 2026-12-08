@@ -6,8 +6,9 @@ from http import HTTPStatus
 
 import pytest
 from aiohttp import ClientResponse
+from aiohttp.test_utils import TestClient
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
+from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_TYPE_NORMAL, User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import (
@@ -34,6 +35,8 @@ from custom_components.avertly.installations import Installation, InstallationMa
 from .conftest import add_alarm_type, add_companion_device, received
 
 BASE = "/api/avertly"
+# The app's client ID on the address it signed in through
+APP_CLIENT_ID = "http://homeassistant.local:8123/api/avertly/client"
 REGISTRATION = {
     "name": "Android name",
     "app_version": "1.0.0",
@@ -45,16 +48,21 @@ REGISTRATION = {
 type Api = Callable[..., Awaitable[ClientResponse]]
 
 
+async def app_client(hass: HomeAssistant, hass_client: ClientSessionGenerator, user: User) -> TestClient:
+    """A client signed in through the app's login."""
+    refresh_token = await hass.auth.async_create_refresh_token(
+        user, client_id=APP_CLIENT_ID, access_token_expiration=timedelta(days=1)
+    )
+    return await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
+
+
 @pytest.fixture
 async def api(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry) -> Api:
-    """Requests as the admin, who owns the Companion device; long-lived so frozen time can pass an hour."""
-    refresh_token = await hass.auth.async_create_refresh_token(
-        hass_admin_user,
-        client_name="test",
-        token_type=TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN,
-        access_token_expiration=timedelta(days=1),
-    )
-    client = await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
+    """Requests as the admin, who owns the Companion device, signed in through the app's login.
+
+    The access token lasts a day, so frozen time can pass an hour.
+    """
+    client = await app_client(hass, hass_client, hass_admin_user)
 
     async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
         return await client.request(method, f"{BASE}{path}", json=json)
@@ -92,6 +100,35 @@ async def test_auth_callback_forwards_to_app(hass_client_no_auth: ClientSessionG
     response = await client.get(f"{BASE}/auth-callback?code=abc&state=xyz", allow_redirects=False)
     assert response.status == HTTPStatus.FOUND
     assert response.headers["Location"] == "avertly://auth-callback?code=abc&state=xyz"
+
+
+@pytest.mark.parametrize(
+    ("client_id", "token_type"),
+    [
+        (None, TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN),
+        ("http://homeassistant.local:8123/", TOKEN_TYPE_NORMAL),
+        ("https://example.com/api/avertly/client/extra", TOKEN_TYPE_NORMAL),
+    ],
+    ids=["long_lived", "browser", "other_path"],
+)
+async def test_only_the_app_login(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_admin_user: User,
+    avertly_entry,
+    client_id: str | None,
+    token_type: str,
+) -> None:
+    """Other tokens of the same user, e.g. a browser session or long-lived token, get no access."""
+    refresh_token = await hass.auth.async_create_refresh_token(
+        hass_admin_user,
+        client_id=client_id,
+        client_name="test" if client_id is None else None,
+        token_type=token_type,
+    )
+    client = await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
+    response = await client.post(f"{BASE}/installations", json=REGISTRATION)
+    assert (response.status, await error(response)) == (HTTPStatus.FORBIDDEN, "wrong_client")
 
 
 async def test_api_needs_auth(hass_client_no_auth: ClientSessionGenerator, avertly_entry) -> None:
@@ -265,10 +302,10 @@ async def test_reinstall_replaces_the_installation(
 
 
 async def test_other_users_installation_is_invisible(
-    hass_client: ClientSessionGenerator, hass_read_only_access_token: str, api: Api
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_read_only_user: User, api: Api
 ) -> None:
     installation_id = (await register(api))["installation_id"]
-    other = await hass_client(access_token=hass_read_only_access_token)
+    other = await app_client(hass, hass_client, hass_read_only_user)
     for path in ("", "/key"):
         response = await other.get(f"{BASE}/installations/{installation_id}{path}")
         assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
@@ -282,9 +319,13 @@ async def test_invalid_registration(api: Api, body: dict) -> None:
     assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_request")
 
 
-async def test_not_set_up(hass: HomeAssistant, hass_client: ClientSessionGenerator, avertly_entry) -> None:
+async def test_not_set_up(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry
+) -> None:
     await hass.config_entries.async_unload(avertly_entry.entry_id)
-    response = await (await hass_client()).post(f"{BASE}/installations", json=REGISTRATION)
+    response = await (await app_client(hass, hass_client, hass_admin_user)).post(
+        f"{BASE}/installations", json=REGISTRATION
+    )
     assert (response.status, await error(response)) == (HTTPStatus.SERVICE_UNAVAILABLE, "not_ready")
 
 

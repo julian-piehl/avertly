@@ -53,13 +53,14 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 Settings in `dev/.env`:
 
-| Variable               | For                                                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AVERTLY_HA_URL`       | `trigger`, `end`; defaults to <http://localhost:8123>                                                                                             |
-| `AVERTLY_HA_TOKEN`     | `trigger`, `end`, `api`, `push`; long-lived access token from Home Assistant → Profile → Security; must belong to the user the phone signed in as |
-| `AVERTLY_INSTALLATION` | `push`; the installation ID from the app's debug screen (About → tap the version 7 times); the key is fetched through the API                     |
-| `AVERTLY_ADB`          | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                              |
-| `AVERTLY_DEVICE`       | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                      |
+| Variable                                 | For                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AVERTLY_HA_URL`                         | `trigger`, `end`; defaults to <http://localhost:8123>                                                                                                                                                                                                     |
+| `AVERTLY_HA_TOKEN`                       | `trigger`, `end`; long-lived access token from Home Assistant → Profile → Security                                                                                                                                                                        |
+| `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `api`, `push`; user the phone signed in as. The API answers only logins through the app, so these commands sign in the same way (login flow with the app's client ID and PKCE) and revoke the login afterwards; users with a second factor cannot be used |
+| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's debug screen (About → tap the version 7 times); the key is fetched through the API                                                                                                                             |
+| `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                                                                                                      |
+| `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                                                                                                              |
 
 `watch` polls the integration's files every second and restarts Home Assistant 2 seconds after the last change, since HA loads code and translations only at startup. `logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
 

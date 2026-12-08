@@ -75,6 +75,7 @@ The app signs in to HA with OAuth, like the Companion app. Login is part of vers
 
 - **Flow:** OAuth authorization code with PKCE (S256), in a browser tab.
 - **Client ID and callback:** both served by the integration on the address the app signs in through: `client_id` = `<address>/api/avertly/client`, `redirect_uri` = `<address>/api/avertly/auth-callback`. The callback only forwards to `avertly://auth-callback`. Because both share one host, HA does not fetch the client page, so HA never has to reach its own address (hairpin). The client page still carries `<link rel="redirect_uri">` as a fallback. No external website is needed.
+- **Only the app:** the API answers only tokens issued to this client ID, so other logins of the same user cannot use it ([security.md](security.md#api-integration)).
 - **Several addresses:** HA compares `client_id` only as a string. The app signs in through whichever address is reachable, keeps that `client_id`, and refreshes tokens and calls the API through any address.
 - **Addresses:** internal and external, behaving like the HA Companion app. One address is entered during setup (http or a local host counts as internal, anything else as external); discovery comes later.
   - After login the app reads HA's own internal and external URL (`/api/config`) and follows them on every start, keeping an address HA does not know. Once the user changes an address in the settings, it stops following; "Use Home Assistant's addresses" turns following back on.

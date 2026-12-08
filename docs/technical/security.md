@@ -55,6 +55,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## API (integration)
 
 - Every endpoint needs an HA access token, except the client page and the callback, which send no pushes and reveal nothing.
+- **Only the app's logins:** every other endpoint answers `403 wrong_client` unless the token's refresh token was issued to the app's client ID (path `/api/avertly/client` on any address). A leaked token of another app of the same user (browser session, Companion app, long-lived token) gives no access to keys or alarms. This does not stop someone who gets the user to sign in on a page of theirs, since a client ID can be claimed by anyone; they would hold the user's HA access anyway.
 - An installation is visible only to the HA user who registered it; anything else answers 404.
 - Request bodies are validated strictly after `spec/openapi.yaml`; unknown fields are dropped.
 - Pairing codes are 16 random bytes, single-use, valid for 10 minutes and invalidated after 5 wrong attempts. Every failure answers the same `invalid_code`.

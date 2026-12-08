@@ -13,6 +13,10 @@ info:
     (`<base>/api/avertly/auth-callback`). Both share one host, so Home Assistant does not fetch the
     client page. Token refreshes send the same `client_id` through any address.
 
+    Only tokens issued to that client may call the API: every endpoint except the login pages answers
+    `403 wrong_client` to other tokens of the same user, e.g. a browser session, the Companion app or a
+    long-lived token, so a leaked token of another app gives no access to keys or alarms.
+
     Typical setup flow:
 
     1. `POST /installations` registers the app.
@@ -101,6 +105,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /installations/{installation_id}:
     parameters:
@@ -119,6 +125,8 @@ paths:
                 $ref: "#/components/schemas/Installation"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -139,6 +147,8 @@ paths:
           description: Code sent.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -175,6 +185,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -195,6 +207,8 @@ paths:
                 $ref: "#/components/schemas/KeySet"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -219,6 +233,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -247,6 +263,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -283,6 +301,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -313,6 +333,8 @@ paths:
                 $ref: "#/components/schemas/AlarmList"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -335,6 +357,8 @@ paths:
                 $ref: "#/components/schemas/Alarm"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -358,6 +382,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -423,7 +449,9 @@ components:
     Unauthorized:
       description: Missing or invalid access token.
     Forbidden:
-      description: Not allowed for this installation or alarm.
+      description: |
+        `wrong_client`: the token was not issued through the Avertly app's login. `forbidden`: not
+        allowed for this installation or alarm.
       content:
         application/json:
           schema:

@@ -5,16 +5,21 @@ Settings come from the environment or `dev/.env` (see `dev/.env.example`). Token
 """
 
 import argparse
+import base64
+import contextlib
+import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -291,15 +296,30 @@ def cmd_ha_logs(args: argparse.Namespace) -> None:
     stream(command, follow=args.follow, keep=lambda line: "avertly" in line.lower())
 
 
-def ha_request(method: str, path: str, data: dict | None = None) -> tuple[int, object]:
-    """A request to the dev HA with the token from `dev/.env`; returns the status and the parsed body."""
-    url = setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
-    request = urllib.request.Request(
-        f"{url}{path}",
-        method=method,
-        data=None if data is None else json.dumps(data).encode(),
-        headers={"Authorization": f"Bearer {setting('AVERTLY_HA_TOKEN')}", "Content-Type": "application/json"},
-    )
+def ha_url() -> str:
+    return setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
+
+
+def ha_request(
+    method: str,
+    path: str,
+    data: dict | None = None,
+    *,
+    token: str | None = None,
+    anonymous: bool = False,
+    form: dict | None = None,
+) -> tuple[int, object]:
+    """A request to the dev HA, by default with the long-lived token from `dev/.env`; returns the status
+    and the parsed body. HA's login endpoints are called `anonymous`, `form` sends form data.
+    """
+    url = ha_url()
+    if form is not None:
+        body, headers = urllib.parse.urlencode(form).encode(), {"Content-Type": "application/x-www-form-urlencoded"}
+    else:
+        body, headers = None if data is None else json.dumps(data).encode(), {"Content-Type": "application/json"}
+    if not anonymous:
+        headers["Authorization"] = f"Bearer {token or setting('AVERTLY_HA_TOKEN')}"
+    request = urllib.request.Request(f"{url}{path}", method=method, data=body, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=30) as reply:
             status, raw = reply.status, reply.read()
@@ -311,6 +331,61 @@ def ha_request(method: str, path: str, data: dict | None = None) -> tuple[int, o
         return status, json.loads(raw) if raw else None
     except ValueError:
         return status, raw.decode(errors="replace")
+
+
+@contextlib.contextmanager
+def app_login() -> Iterator[str]:
+    """An access token issued like the app's, since the Avertly API answers only those: HA's login flow
+    with the app's client ID and PKCE, user and password from `dev/.env`. Revoked afterwards, so no
+    login is left behind in HA.
+    """
+    client_id, redirect_uri = f"{ha_url()}/api/avertly/client", f"{ha_url()}/api/avertly/auth-callback"
+    verifier = secrets.token_urlsafe(32)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    status, flow = ha_request(
+        "POST",
+        "/auth/login_flow",
+        {
+            "client_id": client_id,
+            "handler": ["homeassistant", None],
+            "redirect_uri": redirect_uri,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+        },
+        anonymous=True,
+    )
+    if status >= 400 or not isinstance(flow, dict):
+        raise DevError(f"Login failed: HTTP {status}")
+    status, step = ha_request(
+        "POST",
+        f"/auth/login_flow/{flow['flow_id']}",
+        {
+            "client_id": client_id,
+            "username": setting("AVERTLY_HA_USER"),
+            "password": setting("AVERTLY_HA_PASSWORD"),
+        },
+        anonymous=True,
+    )
+    if not isinstance(step, dict) or step.get("type") != "create_entry":
+        # No details: the reply may echo the input
+        raise DevError("Login failed: wrong user or password, or the user needs a second factor")
+    status, tokens = ha_request(
+        "POST",
+        "/auth/token",
+        anonymous=True,
+        form={
+            "grant_type": "authorization_code",
+            "code": step["result"],
+            "client_id": client_id,
+            "code_verifier": verifier,
+        },
+    )
+    if status >= 400 or not isinstance(tokens, dict):
+        raise DevError(f"Login failed: HTTP {status}")
+    try:
+        yield tokens["access_token"]
+    finally:
+        ha_request("POST", "/auth/revoke", anonymous=True, form={"token": tokens["refresh_token"]})
 
 
 def call_action(action: str, data: dict, *, response: bool = False) -> dict | None:
@@ -333,9 +408,10 @@ def redacted(value: object) -> object:
 
 
 def cmd_api(args: argparse.Namespace) -> None:
-    """Calls the integration API as the token's user, like the app; secrets in the reply are redacted."""
+    """Calls the integration API signed in like the app; secrets in the reply are redacted."""
     data = json.loads(args.body) if args.body else None
-    status, body = ha_request(args.method.upper(), f"/api/avertly/{args.path.lstrip('/')}", data)
+    with app_login() as token:
+        status, body = ha_request(args.method.upper(), f"/api/avertly/{args.path.lstrip('/')}", data, token=token)
     print(f"HTTP {status}")
     if body is not None:
         print(json.dumps(redacted(body), indent=2, ensure_ascii=False))
@@ -372,7 +448,8 @@ def cmd_push(args: argparse.Namespace) -> None:
 
     # The key the phone got through pairing, fetched like the app does; only kept in memory
     installation = args.installation or setting("AVERTLY_INSTALLATION")
-    status, body = ha_request("GET", f"/api/avertly/installations/{installation}/key")
+    with app_login() as token:
+        status, body = ha_request("GET", f"/api/avertly/installations/{installation}/key", token=token)
     if status != 200 or not isinstance(body, dict):
         raise DevError(f"Key of installation {installation} not available: HTTP {status} {redacted(body)}")
     key = Key(body["current"]["kid"], b64decode(body["current"]["key"]))

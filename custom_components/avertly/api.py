@@ -5,10 +5,11 @@ import json
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import urlsplit
 
 import probatio
 from aiohttp import web
-from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
+from homeassistant.components.http import KEY_HASS, KEY_HASS_REFRESH_TOKEN_ID, KEY_HASS_USER, HomeAssistantView
 from homeassistant.const import ATTR_ENTITY_PICTURE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -113,12 +114,27 @@ async def _body(request: web.Request, schema: probatio.Schema) -> dict[str, Any]
         raise ApiError(HTTPStatus.BAD_REQUEST, "invalid_request", str(err)) from None
 
 
+def _require_app_login(request: web.Request) -> None:
+    """Only tokens issued through the Avertly app's login; a leaked token of another app of the same
+    user (browser, Companion app, long-lived token) gives no access to keys or alarms.
+
+    The client ID is the app's client page on whichever address it signed in through.
+    """
+    hass = request.app[KEY_HASS]
+    token_id = request.get(KEY_HASS_REFRESH_TOKEN_ID)
+    token = hass.auth.async_get_refresh_token(token_id) if token_id else None
+    client_id = token.client_id if token else None
+    if not client_id or urlsplit(client_id).path != CLIENT_PATH:
+        raise ApiError(HTTPStatus.FORBIDDEN, "wrong_client", "Only the Avertly app may use this API.")
+
+
 def api[**P](handler: Callable[P, Awaitable[web.Response]]) -> Callable[P, Awaitable[web.Response]]:
-    """Turns ApiError into the shared error body."""
+    """For the app's endpoints: checks the login, turns ApiError into the shared error body."""
 
     @functools.wraps(handler)
     async def wrapper(*args: P.args, **kwargs: P.kwargs) -> web.Response:
         try:
+            _require_app_login(args[1])  # type: ignore[arg-type]
             return await handler(*args, **kwargs)
         except ApiError as err:
             return _error(err)
@@ -126,8 +142,11 @@ def api[**P](handler: Callable[P, Awaitable[web.Response]]) -> Callable[P, Await
     return wrapper
 
 
+CLIENT_PATH = f"{API_BASE}/client"
+
+
 class ClientView(HomeAssistantView):
-    url = f"{API_BASE}/client"
+    url = CLIENT_PATH
     name = f"api:{DOMAIN}:client"
     requires_auth = False
 
