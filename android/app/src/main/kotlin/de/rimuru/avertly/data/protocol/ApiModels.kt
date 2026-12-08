@@ -73,6 +73,7 @@ enum class EndReason {
     @SerialName("action") ACTION,
     @SerialName("siren") SIREN,
     @SerialName("auto_end") AUTO_END,
+    @SerialName("acknowledged") ACKNOWLEDGED,
 }
 
 @Serializable data class AlarmList(val alarms: List<Alarm>)
@@ -92,3 +93,7 @@ data class StatusReport(
 )
 
 @Serializable data class EndRequest(@SerialName("installation_id") val installationId: String)
+
+@Serializable data class TestAlarmRequest(val title: String, val text: String? = null)
+
+@Serializable data class TestAlarmSent(@SerialName("alarm_id") val alarmId: String)

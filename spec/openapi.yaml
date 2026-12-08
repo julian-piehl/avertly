@@ -247,6 +247,46 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /installations/{installation_id}/test:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Installations]
+      operationId: sendTestAlarm
+      summary: Send a test alarm to this installation
+      description: |
+        Sends a test alarm (`alarm_type` `test`, level `emergency`) to this installation only, through
+        the same path as real alarms, so the whole chain is tested. The app sends the texts in its own
+        language. It ends when acknowledged. Limited to one every 10 seconds per installation, since
+        pushes count against the Companion push relay's daily quota.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestAlarmRequest"
+      responses:
+        "202":
+          description: Sent; the response carries the alarm ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alarm_id]
+                properties:
+                  alarm_id:
+                    $ref: "#/components/schemas/AlarmIdValue"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
   /alarms:
     get:
       tags: [Alarms]
@@ -622,8 +662,8 @@ components:
                 type: string
             end_reason:
               type: string
-              enum: [app, action, siren, auto_end]
-              description: How the alarm ended; only once ended.
+              enum: [app, action, siren, auto_end, acknowledged]
+              description: How the alarm ended; only once ended. `acknowledged` when its alarm type ends it on the first or on every recipient's acknowledgement.
             ended_by:
               type: string
               description: Who ended it from the app; only with `end_reason` `app`.
@@ -635,6 +675,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Alarm"
+    TestAlarmRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          examples: [Test alarm]
+        text:
+          type: string
+          maxLength: 500
+          examples: [If you hear and see this, alarms work.]
     StatusReport:
       type: object
       required: [installation_id, status, ts]

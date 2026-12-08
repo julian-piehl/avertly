@@ -41,6 +41,14 @@
       }
     },
     {
+      "name": "test_alarm_request",
+      "schema": "TestAlarmRequest",
+      "value": {
+        "title": "Test alarm",
+        "text": "If you hear and see this, alarms work."
+      }
+    },
+    {
       "name": "key_set",
       "schema": "KeySet",
       "value": {

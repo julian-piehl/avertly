@@ -49,6 +49,7 @@ class ProtocolExamplesTest(
                     "AlarmList" to AlarmList.serializer(),
                     "StatusReport" to StatusReport.serializer(),
                     "EndRequest" to EndRequest.serializer(),
+                    "TestAlarmRequest" to TestAlarmRequest.serializer(),
                     "Error" to ApiError.serializer(),
                     "PushEnvelope" to PushEnvelope.serializer(),
                     "PushPayload" to PushMessage.serializer(),

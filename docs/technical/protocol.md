@@ -104,6 +104,7 @@ API (app → integration), base path `/api/avertly`:
 | `GET /installations/{id}/key`              | Current key, and the pending one during a rotation          |
 | `POST /installations/{id}/key/confirm`     | Confirm the new key                                         |
 | `POST /installations/{id}/self-test`       | Report the self-test result                                 |
+| `POST /installations/{id}/test`            | Test alarm to this installation through the normal path     |
 | `GET /alarms`                              | Sync alarms (`?active=true`)                                |
 | `GET /alarms/{alarm_id}`                   | Alarm details                                               |
 | `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                 |
@@ -112,6 +113,7 @@ API (app → integration), base path `/api/avertly`:
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
 - **Limits:** every push counts against the daily quota of the Companion push relay, per device. Once it is used up, alarms do not arrive either, so pushes the API can cause are limited:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
+  - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation.
   - At most 3 unpaired installations per user; a 4th registration removes the oldest unpaired one. Unpaired installations are removed after 24 hours.
 - Errors share one body: `{"error": "<code>", "message": "…"}`.
 - Push messages have no endpoint; the spec defines them under `components/schemas`.
