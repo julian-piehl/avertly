@@ -227,6 +227,8 @@
     <string name="about_libraries_text">Libraries and icons used in this app</string>
     <string name="no_browser">No app found to open the link.</string>
     <string name="alarm_ended_acknowledged">Ended on acknowledgement</string>
+    <string name="test_alarm_locked">Test with locked phone</string>
+    <string name="test_alarm_countdown">Lock your phone now: the alarm comes in %1$d s</string>
     <string name="test_alarm_sending">Sending through Home Assistant…</string>
     <string name="test_alarm_waiting">Home Assistant sent it, waiting for it to arrive…</string>
     <string name="test_alarm_unreachable">Home Assistant could not send the test alarm. The test on this phone alone still checks sound and screen.</string>

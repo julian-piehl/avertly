@@ -122,10 +122,11 @@ fun SetupScreen(
                 },
                 progress = progress,
             ) {
-                val testPhase by viewModel.testPhase.collectAsStateWithLifecycle()
+                val testState by viewModel.testState.collectAsStateWithLifecycle()
                 TestAlarmControl(
-                    testPhase,
+                    testState,
                     { viewModel.testAlarm(title, text) },
+                    { viewModel.testAlarm(title, text, locked = true) },
                     { viewModel.testLocally(title, text) },
                     Modifier.fillMaxWidth(),
                     Alignment.CenterHorizontally,

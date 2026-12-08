@@ -49,8 +49,8 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
     suspend fun end(alarmId: String): AlarmCall<Unit> = call { api.end(alarmId, EndRequest(it)) }
 
     /** Asks HA to ring this phone through the normal path; returns the alarm's ID. */
-    suspend fun test(title: String, text: String): AlarmCall<String> = call {
-        api.testAlarm(it, TestAlarmRequest(title, text)).alarmId
+    suspend fun test(title: String, text: String, delay: Int = 0): AlarmCall<String> = call {
+        api.testAlarm(it, TestAlarmRequest(title, text, delay)).alarmId
     }
 
     suspend fun reportSelfTest(report: SelfTestReport): AlarmCall<Unit> = call {

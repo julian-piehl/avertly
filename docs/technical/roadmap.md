@@ -76,7 +76,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] **Entities for dashboards:** a service device "Avertly" with active alarms (number, the list as attribute), an event of every alarm and counters (alarms, unacknowledged); per alarm type an event and a counter; per phone the person and the last contact (see [integration.md](integration.md#devices-and-entities))
 - [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
-- [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior
+- [ ] Alarm screen with pocket protection (screen off while the proximity sensor is covered, slide to acknowledge, volume buttons ignored); test alarm with a 5 second countdown sent by HA, so the phone can be locked to see the real full-screen behavior
 - [ ] Diagnostics; English and German on both sides
 
 **Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
@@ -85,7 +85,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] Security review of app and integration against [security.md](security.md)
 - [ ] Escalation in HA, weekly silent test
-- [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app) and Xiaomi (all phase 2 cases, Autostart, battery saver)
+- [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with `hacs.json`, GitHub release via API, push mirror
 - [ ] User documentation: setup, alarm types, automations with UI and YAML examples; where it lives (GitHub Pages, wiki or `docs/`) is open
 - [ ] Trademark check of "Avertly" at TMview

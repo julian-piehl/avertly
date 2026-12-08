@@ -356,11 +356,12 @@ private fun MainPage(
             }
         },
     ) {
-        val testPhase by viewModel.testPhase.collectAsStateWithLifecycle()
+        val testState by viewModel.testState.collectAsStateWithLifecycle()
         StatusCard(issues, remote.checking && signedIn == true, addressText(choice)) {
             TestAlarmControl(
-                testPhase,
+                testState,
                 { viewModel.testAlarm(testTitle, testText) },
+                { viewModel.testAlarm(testTitle, testText, locked = true) },
                 { viewModel.testLocally(testTitle, testText) },
                 Modifier.fillMaxWidth(),
             )

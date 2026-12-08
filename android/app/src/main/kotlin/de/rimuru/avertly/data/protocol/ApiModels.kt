@@ -106,6 +106,7 @@ data class StatusReport(
 
 @Serializable data class EndRequest(@SerialName("installation_id") val installationId: String)
 
-@Serializable data class TestAlarmRequest(val title: String, val text: String? = null)
+@Serializable
+data class TestAlarmRequest(val title: String, val text: String? = null, val delay: Int = 0)
 
 @Serializable data class TestAlarmSent(@SerialName("alarm_id") val alarmId: String)

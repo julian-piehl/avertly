@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.alarms.AlarmTester
-import de.rimuru.avertly.data.alarms.TestPhase
+import de.rimuru.avertly.data.alarms.TestState
 import de.rimuru.avertly.data.api.HaConfig
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.installation.InstallationRepository
@@ -201,11 +201,11 @@ constructor(
         viewModelScope.launch { installation.setDebugMode(on) }
     }
 
-    val testPhase: StateFlow<TestPhase> = tester.phase
+    val testState: StateFlow<TestState> = tester.state
 
-    /** Through Home Assistant, like a real alarm. */
-    fun testAlarm(title: String, text: String) {
-        viewModelScope.launch { tester.run(title, text) }
+    /** Through Home Assistant, like a real alarm; [locked] gives time to lock the phone first. */
+    fun testAlarm(title: String, text: String, locked: Boolean = false) {
+        viewModelScope.launch { tester.run(title, text, locked) }
     }
 
     /** On this phone only: sound and screen, without HA or a network. */

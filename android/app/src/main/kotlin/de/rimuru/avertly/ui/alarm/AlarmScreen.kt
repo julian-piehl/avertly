@@ -17,7 +17,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -110,13 +109,12 @@ fun AlarmScreen(
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
                 AlarmPage(pages[index])
             }
+            // Sliders, not buttons: safe against touches while taking the phone out of a pocket
             if (!current.acknowledged) {
-                Button(
-                    onClick = { onAcknowledge(current.alarmId) },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                ) {
-                    Text(stringResource(R.string.alarm_acknowledge))
-                }
+                SlideToConfirm(
+                    stringResource(R.string.alarm_acknowledge),
+                    { onAcknowledge(current.alarmId) },
+                )
             } else {
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(64.dp)) {
                     Text(stringResource(R.string.alarm_close))
@@ -124,12 +122,13 @@ fun AlarmScreen(
             }
             if (unacknowledged > 1) {
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onAcknowledgeAll,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                ) {
-                    Text(stringResource(R.string.alarm_acknowledge_all))
-                }
+                SlideToConfirm(
+                    stringResource(R.string.alarm_acknowledge_all),
+                    onAcknowledgeAll,
+                    height = 56.dp,
+                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
             }
             if (current.canEnd) {
                 Spacer(Modifier.height(12.dp))

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +29,13 @@ import kotlinx.coroutines.launch
 class AlarmActivity : ComponentActivity() {
     private val viewModel: AlarmViewModel by viewModels()
     private var request by mutableStateOf<AlarmRequest?>(null)
+    private var ringing = false
+    private val proximity: PowerManager.WakeLock? by lazy {
+        val power = getSystemService(PowerManager::class.java)
+        if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
+            power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, PROXIMITY_TAG)
+        else null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +66,36 @@ class AlarmActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.refreshWhileVisible() }
         }
+        lifecycleScope.launch {
+            viewModel.pages.filterNotNull().collect { pages ->
+                ringing = pages.any { !it.acknowledged }
+            }
+        }
     }
+
+    /**
+     * In a pocket or bag the screen turns off like during a phone call, so nothing can be touched;
+     * taken out, it turns on again. The power button turns it on even while covered, and Android
+     * then ignores the sensor until it changes, so a faulty sensor cannot keep the screen dark.
+     */
+    override fun onStart() {
+        super.onStart()
+        proximity?.takeUnless { it.isHeld }?.acquire(PROXIMITY_TIMEOUT_MS)
+    }
+
+    override fun onStop() {
+        proximity?.takeIf { it.isHeld }?.release()
+        super.onStop()
+    }
+
+    /**
+     * Volume buttons pressed in a pocket must not turn an alarm down; acknowledging silences it.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean =
+        if (ringing && keyCode in VOLUME_KEYS) true else super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
+        if (ringing && keyCode in VOLUME_KEYS) true else super.onKeyUp(keyCode, event)
 
     /** singleTask: a newer alarm or a notification tap arrives here. */
     override fun onNewIntent(intent: Intent) {
@@ -88,6 +126,15 @@ class AlarmActivity : ComponentActivity() {
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_REVIEW = "review"
         const val EXTRA_CONFIRM_END = "confirm_end"
+        private const val PROXIMITY_TAG = "avertly:alarm-proximity"
+        // Longer than any alarm rings; released when the screen goes away anyway
+        private const val PROXIMITY_TIMEOUT_MS = 60 * 60_000L
+        private val VOLUME_KEYS =
+            setOf(
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_MUTE,
+            )
 
         /**
          * Opens the alarm screen; [alarmId] picks the page, null shows the front alarm. With
