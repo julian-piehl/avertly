@@ -4,7 +4,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.const import STATE_UNKNOWN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
@@ -89,6 +89,24 @@ async def test_alarm_entities(
     attributes = hass.states.get(EVENT).attributes
     assert (attributes["event_type"], attributes["title"], attributes["reason"]) == ("ended", "Door", "action")
     assert hass.states.get(FIRE_EVENT).attributes["event_type"] == "ended"
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_ended_by_a_person_is_no_unacknowledged_alarm(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation, hass_admin_user: User
+) -> None:
+    """Ending is a reaction too: in the app or by a user in HA; automations and the auto end are not."""
+    alarms = avertly_entry.runtime_data.alarms
+    in_app = await trigger(hass, title="Door")
+    await alarms.async_end_from_app(hass_admin_user.id, installation.installation_id, in_app)
+    in_ha = await trigger(hass, title="Door")
+    await hass.services.async_call(
+        DOMAIN, "end", {"alarm_id": in_ha}, blocking=True, context=Context(user_id=hass_admin_user.id)
+    )
+    automated = await trigger(hass, title="Door")
+    await end(hass, automated)
+    await hass.async_block_till_done()
+    assert value(hass, UNACKNOWLEDGED) == "1"
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

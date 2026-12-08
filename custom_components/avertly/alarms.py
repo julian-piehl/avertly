@@ -505,7 +505,9 @@ class AlarmManager:
             alarm.timer = None
         self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
         self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
-        if not alarm.is_test and not self._acknowledged(alarm):
+        # Nobody reacted: no acknowledgement, and no person ended it (in the app or in HA, which
+        # records the user; automations and the auto end have none)
+        if not alarm.is_test and not self._acknowledged(alarm) and context.user_id is None:
             self.counts.unacknowledged += 1
         self._async_announce(ALARM_EVENT_ENDED, alarm, reason=reason, ended_by=alarm.ended_by)
         self._async_changed(context)
