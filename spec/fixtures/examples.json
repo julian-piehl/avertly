@@ -84,6 +84,9 @@
       "schema": "SelfTestReport",
       "value": {
         "ts": 1765000000,
+        "app_version": "1.0.0",
+        "android_version": "16",
+        "sdk_int": 36,
         "checks": [
           {
             "name": "notifications",

@@ -104,7 +104,7 @@ API (app → integration), base path `/api/avertly`:
 | `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device        |
 | `GET /installations/{id}/key`              | Current key, and the pending one during a rotation          |
 | `POST /installations/{id}/key/confirm`     | Confirm the new key                                         |
-| `POST /installations/{id}/self-test`       | Report the self-test result                                 |
+| `POST /installations/{id}/self-test`       | Report the self-test result with app and Android version    |
 | `POST /installations/{id}/test`            | Test alarm to this installation through the normal path     |
 | `GET /alarms`                              | Sync alarms (`?active=true`)                                |
 | `GET /alarms/{alarm_id}`                   | Alarm details                                               |

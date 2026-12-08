@@ -229,7 +229,11 @@ paths:
       tags: [Installations]
       operationId: reportSelfTest
       summary: Report the self-test result
-      description: Failed checks show up as repair issues in Home Assistant.
+      description: |
+        The app reports on start, once a day and when Android announces a relevant change. Failed checks
+        of a paired installation show up as a repair issue and on its "Ready" sensor; app and Android
+        version update its device. A phone without report or other request for 48 hours gets a repair
+        issue too.
       requestBody:
         required: true
         content:
@@ -558,12 +562,28 @@ components:
 
     SelfTestReport:
       type: object
-      required: [ts, checks]
+      required: [ts, app_version, android_version, sdk_int, checks]
       properties:
         ts:
           $ref: "#/components/schemas/Timestamp"
+        app_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+          examples: [1.0.0]
+        android_version:
+          type: string
+          minLength: 1
+          maxLength: 16
+          description: Android release (`Build.VERSION.RELEASE`).
+          examples: ["16"]
+        sdk_int:
+          type: integer
+          minimum: 26
+          examples: [36]
         checks:
           type: array
+          maxItems: 20
           items:
             $ref: "#/components/schemas/SelfTestCheck"
     SelfTestCheck:
@@ -572,8 +592,14 @@ components:
       properties:
         name:
           type: string
-          description: Check name; unknown names are shown as they are.
-          examples: [notifications, full_screen_intent, battery_optimization, location]
+          minLength: 1
+          maxLength: 32
+          pattern: "^[a-z0-9_]+$"
+          description: |
+            What the alarm path needs: `notifications` allowed, `alarm_channels` (the alarm notification
+            channels neither off nor muted), `full_screen_intent` allowed, `battery_optimization`
+            (exempt), `companion_app` installed. Unknown names are shown as they are.
+          examples: [notifications, alarm_channels, full_screen_intent, battery_optimization, companion_app]
         ok:
           type: boolean
 
