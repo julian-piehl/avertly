@@ -405,11 +405,16 @@ class AlarmManager:
         return False
 
     async def async_send_test(
-        self, installation: Installation, title: str, text: str | None, context: Context | None = None
+        self,
+        installation: Installation,
+        title: str,
+        text: str | None,
+        context: Context | None = None,
+        alarm_id: str | None = None,
     ) -> Alarm:
         """A test alarm to one phone through the normal path; it ends when acknowledged."""
         content = AlarmContent(
-            alarm_id=new_id(),
+            alarm_id=alarm_id or new_id(),
             alarm_type=TEST_ALARM_TYPE,
             level=Level.EMERGENCY,
             title=title,
@@ -425,7 +430,10 @@ class AlarmManager:
             context=context,
         )
 
-    async def async_test_from_app(self, user_id: str, installation_id: str, title: str, text: str | None) -> Alarm:
+    async def async_test_from_app(
+        self, user_id: str, installation_id: str, title: str, text: str | None, delay: int = 0
+    ) -> str:
+        """The test alarm's ID; with a delay it is sent later, so the phone can be locked first."""
         installation = self.installations.get_for_user(user_id, installation_id)
         if not installation.paired:
             raise ApiError(HTTPStatus.CONFLICT, "not_paired", "The installation is not paired.")
@@ -437,8 +445,27 @@ class AlarmManager:
                 "Too many test alarms; try again later.",
                 retry_after=max(1, round(wait)),
             )
-        self._last_test[installation_id] = now
-        return await self.async_send_test(installation, title, text, Context(user_id=user_id))
+        self._last_test[installation_id] = now + delay
+        context = Context(user_id=user_id)
+        if not delay:
+            return (await self.async_send_test(installation, title, text, context)).alarm_id
+        alarm_id = new_id()
+
+        async def send() -> None:
+            # Removed or unpaired in the meantime: nothing to ring
+            if (target := self.installations.get(installation_id)) is None or not target.paired:
+                return
+            try:
+                await self.async_send_test(target, title, text, context, alarm_id)
+            except HomeAssistantError as err:
+                _LOGGER.warning("Test alarm not sent to %s: %s", target.name, err)
+
+        @callback
+        def later(_: Any) -> None:
+            self.entry.async_create_background_task(self.hass, send(), f"{DOMAIN} test alarm")
+
+        self.entry.async_on_unload(async_call_later(self.hass, delay, later))
+        return alarm_id
 
     async def async_end_from_app(self, user_id: str, installation_id: str, alarm_id: str) -> None:
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)

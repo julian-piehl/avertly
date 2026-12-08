@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .alarms import Alarm
-from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID, Status
+from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID, TEST_ALARM_MAX_DELAY, Status
 from .crypto import b64encode
 from .installations import ApiError, Installation, InstallationManager
 from .runtime import AvertlyData
@@ -226,6 +226,7 @@ TEST_ALARM_SCHEMA = probatio.Schema(
     {
         probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=100)),
         probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
+        probatio.Optional("delay", default=0): probatio.All(int, probatio.Range(min=0, max=TEST_ALARM_MAX_DELAY)),
     }
 )
 
@@ -255,10 +256,10 @@ class TestAlarmView(HomeAssistantView):
     @api
     async def post(self, request: web.Request, installation_id: str) -> web.Response:
         body = await _body(request, TEST_ALARM_SCHEMA)
-        alarm = await _data(request).alarms.async_test_from_app(
-            request[KEY_HASS_USER].id, installation_id, body["title"], body.get("text")
+        alarm_id = await _data(request).alarms.async_test_from_app(
+            request[KEY_HASS_USER].id, installation_id, body["title"], body.get("text"), body["delay"]
         )
-        return self.json({"alarm_id": alarm.alarm_id}, status_code=HTTPStatus.ACCEPTED)
+        return self.json({"alarm_id": alarm_id}, status_code=HTTPStatus.ACCEPTED)
 
 
 def _installation_query(request: web.Request) -> str:

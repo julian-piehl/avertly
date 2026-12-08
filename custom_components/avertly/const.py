@@ -58,6 +58,7 @@ PAIRING_COOLDOWN = 30
 PAIRING_PUSHES_PER_HOUR = 10
 # Test alarms from the app, per installation
 TEST_ALARM_COOLDOWN = 10
+TEST_ALARM_MAX_DELAY = 60
 
 
 class Level(StrEnum):

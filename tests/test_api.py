@@ -10,7 +10,11 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_capture_events, async_mock_service
+from pytest_homeassistant_custom_component.common import (
+    async_capture_events,
+    async_fire_time_changed,
+    async_mock_service,
+)
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.avertly.const import (
@@ -413,3 +417,26 @@ async def test_self_test_report(
     report["checks"] = [{"name": "Not a name", "ok": False}]
     response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
     assert response.status == HTTPStatus.BAD_REQUEST
+
+
+async def test_delayed_test_alarm(
+    hass: HomeAssistant,
+    api: Api,
+    installation: Installation,
+    notify_calls: list[ServiceCall],
+    key: Key,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Sent by HA after the delay, so the phone can be locked first; the ID is known at once."""
+    path = f"/installations/{installation.installation_id}/test"
+    response = await api("post", path, {"title": "Probealarm", "delay": 5})
+    alarm_id = (await response.json())["alarm_id"]
+    assert notify_calls == []
+    freezer.tick(5)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert received(notify_calls[0], key)["data"]["alarm_id"] == alarm_id
+    # The cooldown counts from the sending
+    freezer.tick(TEST_ALARM_COOLDOWN - 1)
+    assert (await api("post", path, {"title": "Probealarm"})).status == HTTPStatus.TOO_MANY_REQUESTS
+    assert (await api("post", path, {"title": "Probealarm", "delay": 61})).status == HTTPStatus.BAD_REQUEST
