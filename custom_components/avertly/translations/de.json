@@ -85,6 +85,11 @@
       },
       "abort": {
         "add_in_app": "Handys werden in der Avertly-App hinzugefügt: Installiere sie auf dem Handy, melde dich bei diesem Home Assistant an und folge der Einrichtung. Das Handy erscheint dann hier."
+      },
+      "step": {
+        "user": {
+          "title": "Handy hinzufügen"
+        }
       }
     }
   },
@@ -399,15 +404,6 @@
       }
     }
   },
-  "logbook": {
-    "triggered": "ausgelöst",
-    "acknowledged": "von {who} bestätigt",
-    "ended_app": "von {who} in der App beendet",
-    "ended_action": "durch eine Aktion beendet",
-    "ended_siren": "über die Sirene beendet",
-    "ended_auto_end": "automatisch beendet",
-    "ended_acknowledged": "durch Bestätigung beendet"
-  },
   "issues": {
     "notifications": {
       "title": "{phone}: Benachrichtigungen sind aus",
@@ -437,5 +433,14 @@
       "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",
       "description": "Die Avertly-App auf {phone} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     }
+  },
+  "common": {
+    "logbook_triggered": "ausgelöst",
+    "logbook_acknowledged": "von {who} bestätigt",
+    "logbook_ended_app": "von {who} in der App beendet",
+    "logbook_ended_action": "durch eine Aktion beendet",
+    "logbook_ended_siren": "über die Sirene beendet",
+    "logbook_ended_auto_end": "automatisch beendet",
+    "logbook_ended_acknowledged": "durch Bestätigung beendet"
   }
 }

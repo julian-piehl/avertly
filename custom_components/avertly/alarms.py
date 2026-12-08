@@ -596,10 +596,11 @@ class AlarmManager:
         """A logbook entry named after the alarm's title, at its siren, in HA's language."""
         if LOGBOOK_DOMAIN not in self.hass.config.components:
             return
+        # In `common`, since translation files have no logbook section
         strings = async_get_cached_translations(
-            self.hass, self.hass.config.language, LOGBOOK_DOMAIN, DOMAIN
-        ) or async_get_cached_translations(self.hass, "en", LOGBOOK_DOMAIN, DOMAIN)
-        message = strings.get(f"component.{DOMAIN}.{LOGBOOK_DOMAIN}.{key}", key).format(**placeholders)
+            self.hass, self.hass.config.language, "common", DOMAIN
+        ) or async_get_cached_translations(self.hass, "en", "common", DOMAIN)
+        message = strings.get(f"component.{DOMAIN}.common.logbook_{key}", key).format(**placeholders)
         async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self.siren_of(alarm), context)
 
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:

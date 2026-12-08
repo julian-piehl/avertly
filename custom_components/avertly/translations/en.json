@@ -85,6 +85,11 @@
       },
       "abort": {
         "add_in_app": "Phones are added in the Avertly app: install it on the phone, sign in to this Home Assistant and follow the setup. The phone then shows up here."
+      },
+      "step": {
+        "user": {
+          "title": "Add phone"
+        }
       }
     }
   },
@@ -399,15 +404,6 @@
       }
     }
   },
-  "logbook": {
-    "triggered": "triggered",
-    "acknowledged": "acknowledged by {who}",
-    "ended_app": "ended by {who} in the app",
-    "ended_action": "ended by an action",
-    "ended_siren": "ended by turning off the siren",
-    "ended_auto_end": "ended automatically",
-    "ended_acknowledged": "ended on acknowledgement"
-  },
   "issues": {
     "notifications": {
       "title": "{phone}: notifications are off",
@@ -437,5 +433,14 @@
       "title": "{phone}: check \"{check}\" failed",
       "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
     }
+  },
+  "common": {
+    "logbook_triggered": "triggered",
+    "logbook_acknowledged": "acknowledged by {who}",
+    "logbook_ended_app": "ended by {who} in the app",
+    "logbook_ended_action": "ended by an action",
+    "logbook_ended_siren": "ended by turning off the siren",
+    "logbook_ended_auto_end": "ended automatically",
+    "logbook_ended_acknowledged": "ended on acknowledgement"
   }
 }
