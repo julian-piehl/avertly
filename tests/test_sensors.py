@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.avertly import async_remove_config_entry_device
 from custom_components.avertly.const import DOMAIN, Status
 from custom_components.avertly.installations import Installation, InstallationManager
+from custom_components.avertly.sensor import LastContactSensor
 
 from .conftest import add_alarm_type
 
@@ -100,7 +101,14 @@ async def test_counts_survive_a_restart_and_skip_test_alarms(
     assert value(hass, ALARMS) == "1"
 
 
+@pytest.fixture
+def last_contact_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disabled by default; before the phone is paired, so its entity is created enabled."""
+    monkeypatch.setattr(LastContactSensor, "_attr_entity_registry_enabled_default", True)
+
+
 async def test_last_contact(
+    last_contact_enabled: None,
     hass: HomeAssistant,
     manager: InstallationManager,
     installation: Installation,

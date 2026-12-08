@@ -147,6 +147,8 @@ class LastContactSensor(SensorEntity):
     _attr_translation_key = "last_contact"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Noisy: changes with every request of the app; Alarm readiness covers dropping out
+    _attr_entity_registry_enabled_default = False
     _attr_should_poll = False
 
     def __init__(self, manager: InstallationManager, installation_id: str) -> None:
