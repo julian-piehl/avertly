@@ -176,6 +176,12 @@
     <string name="location_off">Der Standort ist ausgeschaltet</string>
     <string name="location_while_in_use">Nur erlaubt, während Avertly geöffnet ist, daher wird das Heimnetz im Hintergrund nicht erkannt</string>
     <string name="location_missing">Ohne Standortzugriff erkennt Avertly das Heimnetz nicht</string>
+    <string name="setup_companion_title">Home Assistant Companion App</string>
+    <string name="setup_companion_text">Alarme erreichen dieses Handy über die Home Assistant Companion App. Installiere sie, melde dich dort bei deinem Home Assistant an und komm dann zurück.</string>
+    <string name="setup_companion_installed">Companion App installiert</string>
+    <string name="companion_install">Im Play Store installieren</string>
+    <string name="issue_companion_missing">Companion App fehlt</string>
+    <string name="issue_companion_missing_detail">Alarme erreichen dieses Handy über die Home Assistant Companion App.</string>
     <string name="issue_no_address">Keine nutzbare Adresse</string>
     <string name="issue_unreachable">Home Assistant nicht erreichbar</string>
     <string name="issue_location">Heimnetz wird nicht erkannt</string>

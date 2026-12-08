@@ -178,6 +178,12 @@
     <string name="location_off">Location is turned off</string>
     <string name="location_while_in_use">Only allowed while Avertly is open, so the home network isn\'t recognized in the background</string>
     <string name="location_missing">Without location access, Avertly can\'t recognize the home network</string>
+    <string name="setup_companion_title">Home Assistant Companion app</string>
+    <string name="setup_companion_text">Alarms reach this phone through the Home Assistant Companion app. Install it and sign in there to your Home Assistant, then come back.</string>
+    <string name="setup_companion_installed">Companion app installed</string>
+    <string name="companion_install">Install from Play Store</string>
+    <string name="issue_companion_missing">Companion app missing</string>
+    <string name="issue_companion_missing_detail">Alarms reach this phone through the Home Assistant Companion app.</string>
     <string name="issue_no_address">No usable address</string>
     <string name="issue_unreachable">Home Assistant not reachable</string>
     <string name="issue_location">Home network not recognized</string>

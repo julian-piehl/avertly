@@ -1,5 +1,6 @@
 package de.rimuru.avertly.ui.setup
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,10 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
@@ -61,12 +64,22 @@ fun SetupScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.finished) { if (ui.finished) onDone() }
     val step = ui.step ?: return
+    val context = LocalContext.current
     // Back only within the steps before the login; afterwards the state lives in HA
     val back: (() -> Unit)? =
         when {
             repair != null -> onDone
+            step == Step.COMPANION -> {
+                { viewModel.go(Step.WELCOME) }
+            }
             step.ordinal in Step.SERVER.ordinal..Step.LOGIN.ordinal -> {
-                { viewModel.go(Step.entries[step.ordinal - 1]) }
+                {
+                    val previous = Step.entries[step.ordinal - 1]
+                    viewModel.go(
+                        if (previous == Step.COMPANION && companionInstalled(context)) Step.WELCOME
+                        else previous
+                    )
+                }
             }
             else -> null
         }
@@ -74,6 +87,7 @@ fun SetupScreen(
     val progress = step.progress().takeIf { repair == null }
     when (step) {
         Step.WELCOME -> Welcome(viewModel)
+        Step.COMPANION -> Companion(viewModel, back)
         Step.SERVER -> Server(ui, viewModel, progress, back)
         Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back, repair != null, onDone)
         Step.LOGIN -> Login(ui, viewModel, progress, back)
@@ -115,14 +129,48 @@ fun SetupScreen(
     }
 }
 
+private fun companionInstalled(context: Context) = CompanionApp.installedPackage(context) != null
+
+/** Alarms come through the Companion app: without it nothing can work, so it comes first. */
+@Composable
+private fun Companion(viewModel: SetupViewModel, back: (() -> Unit)?) {
+    val context = LocalContext.current
+    var installed by remember { mutableStateOf(companionInstalled(context)) }
+    LifecycleResumeEffect(Unit) {
+        installed = companionInstalled(context)
+        onPauseOrDispose {}
+    }
+    StepLayout(
+        R.drawable.ic_home,
+        stringResource(R.string.setup_companion_title),
+        stringResource(R.string.setup_companion_text),
+        stringResource(R.string.next),
+        { viewModel.go(Step.SERVER) },
+        primaryEnabled = installed,
+        onBack = back,
+    ) {
+        if (installed) {
+            CheckRow(CheckState.OK, stringResource(R.string.setup_companion_installed))
+        } else {
+            FilledTonalButton(
+                onClick = { context.startActivity(CompanionApp.storeIntent(context)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.companion_install))
+            }
+        }
+    }
+}
+
 @Composable
 private fun Welcome(viewModel: SetupViewModel) {
+    val context = LocalContext.current
     StepLayout(
         R.drawable.ic_alarm,
         stringResource(R.string.setup_welcome_title),
         stringResource(R.string.setup_welcome_text),
         stringResource(R.string.setup_welcome_start),
-        { viewModel.go(Step.SERVER) },
+        { viewModel.go(if (companionInstalled(context)) Step.SERVER else Step.COMPANION) },
     ) {
         InfoCard {
             listOf(

@@ -172,7 +172,26 @@ private fun issues(
     }
     val notifications = rememberNotificationRequest { permissions = Permissions.read(context) }
     val fix = stringResource(R.string.fix)
+    var companionMissing by remember {
+        mutableStateOf(CompanionApp.installedPackage(context) == null)
+    }
+    LifecycleResumeEffect(Unit) {
+        companionMissing = CompanionApp.installedPackage(context) == null
+        onPauseOrDispose {}
+    }
     return buildList {
+        // Alarms come through the Companion app: without it nothing else matters
+        if (companionMissing) {
+            add(
+                Issue(
+                    stringResource(R.string.issue_companion_missing),
+                    stringResource(R.string.issue_companion_missing_detail),
+                    stringResource(R.string.companion_install),
+                ) {
+                    context.startActivity(CompanionApp.storeIntent(context))
+                }
+            )
+        }
         if (signedIn == false) {
             add(
                 Issue(
@@ -317,7 +336,11 @@ private fun MainPage(
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val issues = issues(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
-    val companion = remember { CompanionApp.installedPackage(context) }
+    var companion by remember { mutableStateOf(CompanionApp.installedPackage(context)) }
+    LifecycleResumeEffect(Unit) {
+        companion = CompanionApp.installedPackage(context)
+        onPauseOrDispose {}
+    }
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
     LaunchedEffect(Unit) { alarms.refreshHistory() }
@@ -326,18 +349,6 @@ private fun MainPage(
         stringResource(R.string.app_name),
         null,
         actions = {
-            if (companion != null) {
-                IconButton(
-                    onClick = {
-                        context.startActivity(CompanionApp.openIntent(companion, config.serverName))
-                    }
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_home),
-                        stringResource(R.string.open_home_assistant_long),
-                    )
-                }
-            }
             IconButton(onClick = { open(Screen.SETTINGS) }) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
             }
@@ -345,6 +356,19 @@ private fun MainPage(
     ) {
         StatusCard(issues, remote.checking && signedIn == true, addressText(choice)) {
             viewModel.testAlarm(testTitle, testText)
+        }
+        // Leaves the app, which the arrow says; without the Companion app the status card says so
+        companion?.let { installed ->
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(CompanionApp.openIntent(installed, config.serverName))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.open_home_assistant_long))
+                Spacer(Modifier.size(8.dp))
+                Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(18.dp))
+            }
         }
         ActiveAlarmsCard(alarms)
         RecentAlarmsCard(alarms, openHistory)

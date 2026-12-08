@@ -38,6 +38,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The steps after the Companion app's onboarding (docs/technical/roadmap.md, phase 3). */
 enum class Step {
     WELCOME,
+    /** Only shown while the Companion app is missing; not counted as a step. */
+    COMPANION,
     SERVER,
     HOME_NETWORK,
     LOGIN,
