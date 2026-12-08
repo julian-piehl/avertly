@@ -126,7 +126,12 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
     }
 
     private fun clean(raw: String?): String? =
-        raw?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == WifiManager.UNKNOWN_SSID }
+        raw?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == UNKNOWN_SSID }
+
+    private companion object {
+        // WifiManager.UNKNOWN_SSID, public only from API 30 but returned with this value before
+        const val UNKNOWN_SSID = "<unknown ssid>"
+    }
 }
 
 /** The address to use right now, and whether plain http to a base URL is allowed. */

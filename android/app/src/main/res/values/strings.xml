@@ -137,7 +137,6 @@
     <string name="permission_battery">No battery optimization</string>
     <string name="permission_battery_detail">Lets alarms wake the app at any time</string>
     <string name="section_connection">Connection</string>
-    <string name="section_permissions">Permissions</string>
     <string name="section_addresses">Addresses</string>
     <string name="check_signed_in">Signed in to Home Assistant</string>
     <string name="check_address">Address</string>
@@ -147,7 +146,6 @@
     <string name="check_paired">Linked with the Companion app</string>
     <string name="check_paired_no">Not linked, e.g. because the device was removed in Home Assistant.</string>
     <string name="check_home_missing">Not set: the local address is never used</string>
-    <string name="check_key">Encryption key</string>
     <string name="addresses_synced">Follows the addresses set in Home Assistant.</string>
     <string name="addresses_manual">Changed manually: no longer follows Home Assistant.</string>
     <string name="addresses_use_ha">Use Home Assistant\'s addresses</string>
@@ -199,8 +197,6 @@
     <string name="home_network_explanation">On these Wi-Fi networks Avertly uses the local address.</string>
     <string name="companion_server_name">Server name in the Companion app</string>
     <string name="companion_server_name_detail">Only needed if you use several servers in the Companion app and renamed this one there.</string>
-    <string name="companion_server_name_dialog">Enter the name this server has in the Companion app. Leave it empty to use the name from Home Assistant (%1$s).</string>
-    <string name="account_server">Home Assistant</string>
     <string name="about_version">Version</string>
     <plurals name="status_issues">
         <item quantity="one">%d thing needs attention</item>

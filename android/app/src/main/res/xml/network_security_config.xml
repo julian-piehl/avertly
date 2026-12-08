@@ -4,8 +4,8 @@
     request by HttpPolicyInterceptor (docs/technical/security.md#transport); user-installed CAs stay
     untrusted.
 -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

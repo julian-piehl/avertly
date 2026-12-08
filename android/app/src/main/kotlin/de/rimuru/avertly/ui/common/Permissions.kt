@@ -4,11 +4,11 @@ import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import de.rimuru.avertly.alarm.AlarmNotifications
 
 /** What the alarm path needs from the system, checked on every return to the setup screen. */
@@ -74,7 +74,7 @@ object SettingsIntents {
     fun appDetails(context: Context) =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
 
-    private fun packageUri(context: Context) = Uri.parse("package:${context.packageName}")
+    private fun packageUri(context: Context) = "package:${context.packageName}".toUri()
 }
 
 /** How far the app may read the Wi-Fi name, which Android ties to location access. */

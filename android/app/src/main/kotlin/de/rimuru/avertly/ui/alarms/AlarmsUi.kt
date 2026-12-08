@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -255,7 +256,7 @@ private fun HistoryDetails(entry: HistoryEntry) {
         ?.let { ValueRow(stringResource(R.string.history_acknowledged_by), it.joinToString()) }
     val how =
         if (entry.endedByMe) stringResource(R.string.history_ended_by_you)
-        else LocalContext.current.resources.endedHow(entry.endReason, entry.endedBy)
+        else LocalResources.current.endedHow(entry.endReason, entry.endedBy)
     ValueRow(
         stringResource(R.string.history_ended),
         listOfNotNull(dateTime(entry.endedAt), how).joinToString(" · "),

@@ -348,7 +348,12 @@ constructor(@param:ApplicationContext private val context: Context) {
         }
 
     private fun post(id: Int, notification: Notification) {
-        if (granted()) manager.notify(id, notification)
+        if (!granted()) return
+        try {
+            manager.notify(id, notification)
+        } catch (_: SecurityException) {
+            // Revoked between the check and the call; the next update tries again
+        }
     }
 
     private fun granted() =

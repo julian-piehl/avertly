@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -212,7 +213,7 @@ private fun AlarmPage(entry: AlarmEntry) {
         delayHint(entry.delaySeconds)?.let { (hint, amount) ->
             Text(stringResource(hint, amount), color = MaterialTheme.colorScheme.error)
         }
-        val resources = context.resources
+        val resources = LocalResources.current
         listOfNotNull(resources.acknowledgedByYou(entry), resources.acknowledgedByOthers(entry))
             .forEach {
                 Spacer(Modifier.height(8.dp))
