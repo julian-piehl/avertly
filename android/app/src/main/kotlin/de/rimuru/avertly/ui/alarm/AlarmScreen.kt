@@ -111,9 +111,12 @@ fun AlarmScreen(
             }
             // Sliders, not buttons: safe against touches while taking the phone out of a pocket
             if (!current.acknowledged) {
+                val (accent, onAccent) = accent(current.level)
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge),
                     { onAcknowledge(current.alarmId) },
+                    trackColor = accent,
+                    contentColor = onAccent,
                 )
             } else {
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(64.dp)) {
@@ -122,12 +125,16 @@ fun AlarmScreen(
             }
             if (unacknowledged > 1) {
                 Spacer(Modifier.height(12.dp))
+                val (accent, onAccent) = accent(current.level)
+                // Secondary: only a tint of the level's color, the thumb in full
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge_all),
                     onAcknowledgeAll,
                     height = 56.dp,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    trackColor = accent.copy(alpha = 0.16f),
+                    contentColor = accent,
+                    thumbColor = accent,
+                    arrowColor = onAccent,
                 )
             }
             if (current.canEnd) {
@@ -171,6 +178,15 @@ fun AlarmScreen(
             )
         }
 }
+
+/** Strong color of the level on its background, and the color on top of it. */
+@Composable
+private fun accent(level: Level): Pair<Color, Color> =
+    when (level) {
+        Level.EMERGENCY -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
+        Level.ALERT -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.onSecondary
+        Level.INFO -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+    }
 
 @Composable
 private fun background(level: Level): Color =

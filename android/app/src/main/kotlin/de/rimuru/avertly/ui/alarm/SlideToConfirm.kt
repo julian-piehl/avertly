@@ -48,6 +48,8 @@ fun SlideToConfirm(
     height: Dp = 64.dp,
     trackColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    thumbColor: Color = contentColor,
+    arrowColor: Color = trackColor,
 ) {
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
@@ -76,7 +78,7 @@ fun SlideToConfirm(
             Modifier.padding(4.dp)
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
                 .size(thumb)
-                .background(contentColor, CircleShape)
+                .background(thumbColor, CircleShape)
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state =
@@ -93,7 +95,7 @@ fun SlideToConfirm(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = trackColor)
+            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = arrowColor)
         }
     }
 }

@@ -224,6 +224,7 @@
     <string name="about_libraries_text">Bibliotheken und Symbole in dieser App</string>
     <string name="no_browser">Keine App zum Öffnen des Links gefunden.</string>
     <string name="alarm_ended_acknowledged">Durch Bestätigung beendet</string>
+    <string name="test_alarm_more">Weitere Tests</string>
     <string name="test_alarm_locked">Mit gesperrtem Handy testen</string>
     <string name="test_alarm_countdown">Sperre jetzt dein Handy: Der Alarm kommt in %1$d s</string>
     <string name="test_alarm_sending">Wird über Home Assistant gesendet …</string>
