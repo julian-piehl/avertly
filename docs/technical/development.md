@@ -75,7 +75,7 @@ Short and to the point. Never explain what the code already shows.
 
 ## Distribution and CI
 
-- Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). `.gitea/workflows/ci.yaml` runs pre-commit, the Python tests and the Android build with unit tests; JDK and SDK are installed per job.
+- Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). `.gitea/workflows/ci.yaml` runs pre-commit, the Python tests, hassfest (HA's own validation of manifest, translations, services and icons, through `dev/dev.py hassfest`, which needs Docker on the runner) and Android lint, unit tests, debug and release build; JDK and SDK are installed per job. `dev/dev.py check` runs the same locally. Android lint fails on warnings too; intentional ones are suppressed in place with the reason.
 - GitHub is only a public push mirror plus the place for releases. No CI runs on GitHub.
 - The Gitea CI creates GitHub releases through the API, with the APK and the integration ZIP.
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.

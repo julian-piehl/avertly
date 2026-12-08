@@ -32,6 +32,13 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
 
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Same as `dev/dev.py check`; needs Docker on the runner
+      - run: python3 dev/dev.py hassfest
+
   android:
     runs-on: ubuntu-latest
     defaults:
@@ -45,4 +52,5 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew assembleDebug testDebugUnitTest
+      # Same as `dev/dev.py check`; the release build runs R8, which fails on missing keep rules
+      - run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease

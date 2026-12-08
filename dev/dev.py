@@ -435,6 +435,26 @@ def cmd_push(args: argparse.Namespace) -> None:
 # Checks
 
 
+HASSFEST_IMAGE = "ghcr.io/home-assistant/hassfest"
+
+
+def cmd_hassfest(_: argparse.Namespace) -> None:
+    """HA's own validation of manifest, translations, services and icons.
+
+    Copied into the container instead of mounted: on a CI runner the Docker host does not see the
+    job's paths.
+    """
+    run(["docker", "pull", "--quiet", HASSFEST_IMAGE])
+    container = subprocess.run(
+        ["docker", "create", HASSFEST_IMAGE], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    try:
+        run(["docker", "cp", str(INTEGRATION.parent), f"{container}:/github/workspace/"])
+        run(["docker", "start", "--attach", container])
+    finally:
+        subprocess.run(["docker", "rm", container], capture_output=True, check=False)
+
+
 def cmd_check(_: argparse.Namespace) -> None:
     """What CI runs. New files must be known to git for pre-commit to check them."""
     untracked = subprocess.run(
@@ -444,8 +464,9 @@ def cmd_check(_: argparse.Namespace) -> None:
         print(f"Note: {len(untracked)} untracked files are skipped by pre-commit; `git add -N .` includes them")
     run(["pre-commit", "run", "--all-files"])
     run(["uv", "run", "pytest"])
+    cmd_hassfest(_)
     # The release build runs R8, which fails on missing keep rules
-    run(["./gradlew", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
+    run(["./gradlew", "lintDebug", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -495,6 +516,7 @@ def parser() -> argparse.ArgumentParser:
         "doze", cmd_doze, "force Doze like after a long idle time, e.g. to test push priority", uses_device=True
     ).add_argument("state", choices=["on", "off", "status"])
 
+    add("hassfest", cmd_hassfest, "validate the integration with Home Assistant's hassfest (needs Docker)")
     add("up", cmd_up, "start the dev stack")
     add("down", cmd_down, "stop the dev stack")
     add("restart", cmd_restart, "restart Home Assistant, e.g. after integration changes")

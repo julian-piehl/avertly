@@ -38,6 +38,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Task                                    | Command                                                                               |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
 | Everything CI runs                      | `dev/dev.py check`                                                                    |
+| Validate the integration like HA does   | `dev/dev.py hassfest` (needs Docker)                                                  |
 | Start / stop the dev stack              | `dev/dev.py up` / `dev/dev.py down`                                                   |
 | Restart Home Assistant after changes    | `dev/dev.py restart`                                                                  |
 | Restart it on every integration change  | `dev/dev.py watch`                                                                    |

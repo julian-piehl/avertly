@@ -14,6 +14,12 @@ android {
     // The app is translated into English and German only; drops libraries' other translations
     androidResources { localeFilters += listOf("en", "de") }
 
+    // Run in CI and dev/dev.py check; warnings fail too, intentional ones are suppressed in place
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+    }
+
     buildTypes {
         release {
             // R8: drops unused code and resources; libraries ship their own keep rules
