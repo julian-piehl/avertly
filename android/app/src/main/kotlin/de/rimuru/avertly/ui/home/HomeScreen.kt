@@ -13,7 +13,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -326,41 +326,28 @@ private fun MainPage(
         stringResource(R.string.app_name),
         null,
         actions = {
+            if (companion != null) {
+                IconButton(
+                    onClick = {
+                        context.startActivity(CompanionApp.openIntent(companion, config.serverName))
+                    }
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_home),
+                        stringResource(R.string.open_home_assistant_long),
+                    )
+                }
+            }
             IconButton(onClick = { open(Screen.SETTINGS) }) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
             }
         },
     ) {
-        StatusCard(issues, remote.checking && signedIn == true, addressText(choice))
+        StatusCard(issues, remote.checking && signedIn == true, addressText(choice)) {
+            viewModel.testAlarm(testTitle, testText)
+        }
         ActiveAlarmsCard(alarms)
         RecentAlarmsCard(alarms, openHistory)
-        // Stacked full width: side by side, a larger font wraps one label onto two lines
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { viewModel.testAlarm(testTitle, testText) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_notifications_active),
-                    null,
-                    Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.test_alarm_local))
-            }
-            if (companion != null) {
-                OutlinedButton(
-                    onClick = {
-                        context.startActivity(CompanionApp.openIntent(companion, config.serverName))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(painterResource(R.drawable.ic_home), null, Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.open_home_assistant_long))
-                }
-            }
-        }
     }
 }
 
@@ -441,7 +428,12 @@ private fun addressText(choice: AddressChoice?): String? =
 
 /** Green when alarms work, otherwise the problems with their fixes right here. */
 @Composable
-private fun StatusCard(issues: List<Issue>, checking: Boolean, address: String?) {
+private fun StatusCard(
+    issues: List<Issue>,
+    checking: Boolean,
+    address: String?,
+    onTest: () -> Unit,
+) {
     val ok = issues.isEmpty()
     InfoCard(
         color =
@@ -475,6 +467,12 @@ private fun StatusCard(issues: List<Issue>, checking: Boolean, address: String?)
             }
         }
         issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        // Proves the status: a real alarm on this phone, without HA
+        FilledTonalButton(onClick = onTest, modifier = Modifier.align(Alignment.End)) {
+            Icon(painterResource(R.drawable.ic_notifications_active), null, Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.test_alarm_title))
+        }
     }
 }
 
