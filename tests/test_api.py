@@ -298,6 +298,8 @@ async def test_alarm_sync_and_details(api: Api, installation: Installation, alar
         "can_end": True,
         "acknowledged": False,
         "acknowledged_by": [],
+        "acknowledged_on": [],
+        "acknowledged_elsewhere": False,
     }
     # The installation is required, and an unknown one sees nothing
     assert (await api("get", f"/alarms/{alarm_id}")).status == HTTPStatus.BAD_REQUEST
@@ -319,7 +321,8 @@ async def test_status_reports(
         "person": "person.julian",
     }
     details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
-    assert (details["acknowledged"], details["acknowledged_by"]) == (True, ["Julian"])
+    # The asking phone's own user is not listed among the others
+    assert (details["acknowledged"], details["acknowledged_by"]) == (True, [])
 
 
 async def test_end_from_the_app(

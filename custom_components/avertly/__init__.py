@@ -21,7 +21,7 @@ from .services import async_setup_services
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.SIREN]
+PLATFORMS = [Platform.BUTTON, Platform.SIREN, Platform.SWITCH]
 CLEANUP_INTERVAL = timedelta(hours=1)
 
 

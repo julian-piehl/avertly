@@ -84,5 +84,9 @@ def ended_message(alarm_id: str, **header: Any) -> PushMessage:
     return PushMessage(type="ended", data={"alarm_id": alarm_id}, **header)
 
 
+def acknowledged_message(alarm_id: str, device: str, **header: Any) -> PushMessage:
+    return PushMessage(type="acknowledged", data={"alarm_id": alarm_id, "device": device}, **header)
+
+
 def pairing_message(code: str, **header: Any) -> PushMessage:
     return PushMessage(type="pairing", data={"code": code}, **header)

@@ -69,6 +69,8 @@ class Installation:
     android_version: str | None = None
     sdk_int: int | None = None
     companion_device_id: str | None = None
+    # Acknowledging on another phone of the same user stops this one too; off for shared phones
+    follow_acknowledgements: bool = True
 
     @property
     def paired(self) -> bool:
@@ -90,6 +92,7 @@ class Installation:
             "android_version": self.android_version,
             "sdk_int": self.sdk_int,
             "companion_device_id": self.companion_device_id,
+            "follow_acknowledgements": self.follow_acknowledgements,
         }
 
     @classmethod
@@ -327,6 +330,14 @@ class InstallationManager:
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
         return installation
+
+    @callback
+    def async_set_follow_acknowledgements(self, installation_id: str, follow: bool) -> None:
+        if (installation := self.get(installation_id)) is None:
+            return
+        installation.follow_acknowledgements = follow
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
 
     # Sending
 

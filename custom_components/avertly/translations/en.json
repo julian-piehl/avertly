@@ -116,6 +116,11 @@
           }
         }
       }
+    },
+    "switch": {
+      "follow_acknowledgements": {
+        "name": "Stop when acknowledged on own phones"
+      }
     }
   },
   "selector": {

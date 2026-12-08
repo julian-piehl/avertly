@@ -227,11 +227,14 @@ def _installation_query(request: web.Request) -> str:
 
 def _alarm_as_api(request: web.Request, alarm: Alarm, installation_id: str) -> dict[str, Any]:
     """The alarm as the installation sees it."""
+    alarms = _data(request).alarms
     data = alarm.content.as_dict() | {
         "ended": alarm.ended,
         "can_end": alarm.can_end,
         "acknowledged": Status.ACKNOWLEDGED in alarm.progress[installation_id],
-        "acknowledged_by": _data(request).alarms.acknowledged_by(alarm),
+        "acknowledged_by": alarms.acknowledged_by(alarm, installation_id),
+        "acknowledged_on": alarms.acknowledged_on(alarm, installation_id),
+        "acknowledged_elsewhere": alarms.acknowledged_elsewhere(alarm, installation_id),
     }
     if alarm.alarm_type_name:
         data["alarm_type_name"] = alarm.alarm_type_name

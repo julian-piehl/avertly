@@ -28,5 +28,12 @@
     "alarm_acknowledged": {
       "condition": "mdi:check-circle"
     }
+  },
+  "entity": {
+    "switch": {
+      "follow_acknowledgements": {
+        "default": "mdi:check-all"
+      }
+    }
   }
 }

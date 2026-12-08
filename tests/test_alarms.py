@@ -192,3 +192,41 @@ async def test_ends_on_acknowledgement(
         assert alarm.active == (ended_after is None or count < ended_after)
     if ended_after:
         assert alarm.end_reason == EndReason.ACKNOWLEDGED
+
+
+@pytest.mark.parametrize("follow", [True, False])
+@pytest.mark.usefixtures("notify_calls")
+async def test_acknowledging_stops_own_phones(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+    follow: bool,
+) -> None:
+    """The user's other phones stop unless switched off, e.g. a tablet several people use."""
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
+    tablet = await pair(hass, manager, hass_admin_user, "Tablet")
+    manager.async_set_follow_acknowledgements(tablet.installation_id, follow)
+    tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
+    alarm = await alarms.async_trigger(content(), [installation, tablet], alarm_type_name=None, can_end=True)
+    tablet_calls.clear()
+
+    alarms.async_report(hass_admin_user.id, installation.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    await hass.async_block_till_done()
+
+    phone = manager.device_name(installation)
+    pushes = [received(call, tablet.key) for call in tablet_calls]
+    assert pushes == ([{**pushes[0], "data": {"alarm_id": alarm.alarm_id, "device": phone}}] if follow else [])
+    if follow:
+        assert pushes[0]["type"] == "acknowledged"
+    assert alarms.acknowledged_elsewhere(alarm, tablet.installation_id) == follow
+    # The user's own phones are named on the tablet, not as a person who acknowledged
+    assert (
+        alarms.acknowledged_by(alarm, tablet.installation_id),
+        alarms.acknowledged_on(alarm, tablet.installation_id),
+    ) == (
+        [],
+        [phone],
+    )
+    assert alarms.acknowledged_by(alarm) == ["Julian"]

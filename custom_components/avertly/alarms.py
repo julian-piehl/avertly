@@ -38,7 +38,7 @@ from .const import (
     Status,
 )
 from .installations import ApiError, Installation, InstallationManager
-from .messages import AlarmContent, alarm_message, ended_message, new_id
+from .messages import AlarmContent, acknowledged_message, alarm_message, ended_message, new_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -193,15 +193,53 @@ class AlarmManager:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown alarm.")
         return alarm
 
-    def acknowledged_by(self, alarm: Alarm) -> list[str]:
-        """Names of those who acknowledged, oldest first; a person with several phones once."""
-        acknowledged = sorted(
-            (p[Status.ACKNOWLEDGED], i) for i, p in alarm.progress.items() if Status.ACKNOWLEDGED in p
-        )
+    def acknowledged_by(self, alarm: Alarm, asking: str | None = None) -> list[str]:
+        """Names of those who acknowledged, oldest first; a person with several phones once.
+
+        Without the user of the `asking` installation, whose phones `acknowledged_on` names.
+        """
+        own = self._user_of(asking)
         names: dict[str, str] = {}
-        for _, installation_id in acknowledged:
+        for installation_id in self._acknowledged(alarm):
+            if own is not None and self._user_of(installation_id) == own:
+                continue
             names.setdefault(self._who(installation_id).get("person") or installation_id, self.name_of(installation_id))
         return list(names.values())
+
+    def acknowledged_on(self, alarm: Alarm, asking: str) -> list[str]:
+        """Device names of the asking user's other phones that acknowledged, oldest first."""
+        own = self._user_of(asking)
+        return [
+            self.installations.device_name(installation)
+            for installation_id in self._acknowledged(alarm)
+            if installation_id != asking
+            and (installation := self.installations.get(installation_id)) is not None
+            and installation.user_id == own
+        ]
+
+    def acknowledged_elsewhere(self, alarm: Alarm, installation_id: str) -> bool:
+        """Another phone of the same user acknowledged, and this one follows such acknowledgements."""
+        installation = self.installations.get(installation_id)
+        return (
+            installation is not None
+            and installation.follow_acknowledgements
+            and Status.ACKNOWLEDGED not in alarm.progress.get(installation_id, {})
+            and bool(self.acknowledged_on(alarm, installation_id))
+        )
+
+    @staticmethod
+    def _acknowledged(alarm: Alarm) -> list[str]:
+        """Installations that acknowledged, oldest first."""
+        return [
+            i
+            for _, i in sorted(
+                (p[Status.ACKNOWLEDGED], i) for i, p in alarm.progress.items() if Status.ACKNOWLEDGED in p
+            )
+        ]
+
+    def _user_of(self, installation_id: str | None) -> str | None:
+        installation = self.installations.get(installation_id) if installation_id else None
+        return installation.user_id if installation else None
 
     def name_of(self, installation_id: str) -> str:
         """The person's name, or the phone's for an installation without a person."""
@@ -302,18 +340,44 @@ class AlarmManager:
             self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
         self._async_changed(context)
         self._async_wake(alarm)
-        if Status.ACKNOWLEDGED in new and self._ends_on_acknowledgement(alarm):
+        if Status.ACKNOWLEDGED not in new:
+            return
+        if self._ends_on_acknowledgement(alarm):
             self.entry.async_create_background_task(
                 self.hass, self.async_end(alarm, EndReason.ACKNOWLEDGED, context=context), f"{DOMAIN} end"
             )
+        else:
+            self.entry.async_create_background_task(
+                self.hass, self._async_tell_own_phones(alarm, installation_id), f"{DOMAIN} acknowledged"
+            )
 
-    @staticmethod
-    def _ends_on_acknowledgement(alarm: Alarm) -> bool:
+    async def _async_tell_own_phones(self, alarm: Alarm, installation_id: str) -> None:
+        """Stops the user's other phones that follow acknowledgements and still ring."""
+        source = self.installations.get(installation_id)
+        if source is None:
+            return
+        message = acknowledged_message(alarm.alarm_id, self.installations.device_name(source))
+        for other_id in alarm.progress:
+            other = self.installations.get(other_id)
+            if other is None or other_id == installation_id or other.user_id != source.user_id or not other.paired:
+                continue
+            if not self.acknowledged_elsewhere(alarm, other_id):
+                continue
+            try:
+                await self.installations.async_send(other, message)
+            except HomeAssistantError as err:
+                _LOGGER.warning("Acknowledgement not sent to %s: %s", other.name, err)
+
+    def _ends_on_acknowledgement(self, alarm: Alarm) -> bool:
         match alarm.end_when_acknowledged:
             case EndWhen.FIRST:
                 return True
             case EndWhen.ALL:
-                return all(Status.ACKNOWLEDGED in progress for progress in alarm.progress.values())
+                # A phone stopped by its user's acknowledgement elsewhere counts as acknowledged
+                return all(
+                    Status.ACKNOWLEDGED in progress or self.acknowledged_elsewhere(alarm, installation_id)
+                    for installation_id, progress in alarm.progress.items()
+                )
         return False
 
     async def async_send_test(
