@@ -113,6 +113,10 @@ Data lives where it belongs, as entities rather than attributes, following HA's 
 - The target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. Renaming the phone therefore breaks nothing, and `mobile_app` internals are not imported.
 - Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit.
 
+## Brand
+
+`brand/icon.png` (256×256) and `icon@2x.png` (512×512), which HA serves for custom integrations from their own folder (checked by hassfest's `brand_images`): the app icon's alarm symbol (Material Symbols Rounded "alarm", Apache 2.0) in the emergency red `#C62828`, transparent and trimmed. Logo and dark variants fall back to the icon.
+
 ## Installations
 
 - **Storage:** installations and their keys live in `.storage/avertly.installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
