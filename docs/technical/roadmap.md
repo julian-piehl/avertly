@@ -72,7 +72,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 ### Phase 5 – Operation and maintenance
 
 - [ ] Key rotation: button in HA, Key rotation message, confirmation
-- [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
+- [x] Self-test in the app with notification and guided repair; result reported to HA as repair issues and an _Alarm readiness_ sensor per phone, and phones that stop reporting for 48 hours (see [android-app.md](android-app.md#self-test), [integration.md](integration.md#health))
 - [x] **Entities for dashboards:** a service device "Avertly" with active alarms (number, the list as attribute), an event of every alarm and counters (alarms, unacknowledged); per alarm type an event and a counter; per phone the person and the last contact (see [integration.md](integration.md#devices-and-entities))
 - [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet

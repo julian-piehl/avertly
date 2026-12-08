@@ -238,4 +238,13 @@
     <string name="test_alarm_local_text">Rings on this phone only, without Home Assistant: checks sound and screen, also without a network.</string>
     <string name="pairing_slow">This is taking longer than usual. Still waiting…</string>
     <string name="history_acknowledged_on">Acknowledged by you on</string>
+
+    <!-- Self-test -->
+    <string name="channel_self_test">Alarm readiness</string>
+    <string name="self_test_title">Avertly can\'t ring reliably</string>
+    <string name="permission_notifications_off">Notifications are off</string>
+    <string name="permission_alarm_channels">Alarm notifications are muted</string>
+    <string name="permission_alarm_channels_detail">An alarm notification category is turned off or turned down</string>
+    <string name="permission_full_screen_off">Full-screen alarms not allowed</string>
+    <string name="permission_battery_off">Battery optimization is on</string>
 </resources>

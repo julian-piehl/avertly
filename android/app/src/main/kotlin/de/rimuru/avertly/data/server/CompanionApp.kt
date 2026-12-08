@@ -10,7 +10,7 @@ import android.net.Uri
  */
 object CompanionApp {
     private const val STORE_PACKAGE = "io.homeassistant.companion.android"
-    private val PACKAGES =
+    val PACKAGES =
         listOf("io.homeassistant.companion.android", "io.homeassistant.companion.android.minimal")
 
     fun installedPackage(context: Context): String? = PACKAGES.firstOrNull {

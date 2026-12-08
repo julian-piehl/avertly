@@ -10,6 +10,7 @@ import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeySet
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
@@ -64,6 +65,9 @@ interface AvertlyApi {
     suspend fun testAlarm(@Path("id") id: String, @Body body: TestAlarmRequest): TestAlarmSent
 
     /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
+    @POST("installations/{id}/self-test")
+    suspend fun reportSelfTest(@Path("id") id: String, @Body body: SelfTestReport)
+
     @GET suspend fun download(@Url path: String): okhttp3.ResponseBody
 
     /** HA's own configuration endpoint, for its internal and external URL. */

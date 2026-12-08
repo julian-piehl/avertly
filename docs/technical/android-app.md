@@ -26,9 +26,25 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 - **Sound and vibration:** a foreground service of type `mediaPlayback` plays on the alarm stream (`USAGE_ALARM`), so silent mode does not mute it. Volume ramps up over about 10 seconds; vibration runs from the start. Starting it from the background relies on the battery optimization exemption.
 - **Without notification permission:** Android still lets the service ring but hides its notification, so neither the full-screen intent nor the stop action exist. Opening the app while an alarm rings shows the alarm screen with its stop button; the test alarm opens it directly the same way. Setup lists the permission as missing.
 - **Fallback:** if the service cannot start, a notification on a channel with a looping alarm sound takes over.
-- **Stopped state:** Android delivers no broadcasts to an app that was never opened or was force-stopped. Setup opens the app anyway; after a force stop, alarms stay silent until the app is opened again. The self-test checks for this later.
+- **Stopped state:** Android delivers no broadcasts to an app that was never opened or was force-stopped. Setup opens the app anyway; after a force stop, alarms stay silent until the app is opened again. The app cannot notice this itself, but HA does: the phone stops reporting (see [Self-test](#self-test)).
 - **Companion app:** alarms come through it, so it is a requirement: setup shows a step with a Play Store link right after the welcome screen while it is missing, and the status card shows it as a problem with the same link if it is uninstalled later.
 - **Manufacturer restrictions:** Xiaomi needs Autostart enabled, Samsung must not put the app to sleep. Setup points to both.
+
+## Self-test
+
+Checks what the alarm path needs, the same as setup and the status card show:
+
+| Check                  | Fails when                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `notifications`        | Notifications are off for the app                                                                       |
+| `alarm_channels`       | An alarm channel (alarm, alert, fallback) is off or below high importance, or the fallback has no sound |
+| `full_screen_intent`   | Full-screen intents are not allowed (Android 14+)                                                       |
+| `battery_optimization` | The app is not exempt from battery optimization                                                         |
+| `companion_app`        | The Companion app is not installed                                                                      |
+
+- **When:** on every app start and return to the app (e.g. from the settings), once a day through WorkManager, and at once when Android announces notifications or a channel turned off (`APP_BLOCK_STATE_CHANGED`, `NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED`, sent only to the affected app) or the Companion app removed (`PACKAGE_FULLY_REMOVED`, one of the implicit broadcasts manifest receivers still get). Full-screen permission and battery exemption have no broadcast; app start and the daily run cover them.
+- **On the phone:** while a check fails, a notification "Avertly can't ring reliably" lists the problems and opens the app, whose status card has the fix buttons. It goes away once all pass and does not alert again for the same problems. During setup the setup screen shows them instead. Without notification permission Android hides it; then only HA warns.
+- **To HA:** a paired installation reports every run with app and Android version (`POST …/self-test`). The daily report also keeps the refresh token in use, so it never expires.
 
 ## Alarms
 

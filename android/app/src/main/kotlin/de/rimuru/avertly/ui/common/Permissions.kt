@@ -9,12 +9,15 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import de.rimuru.avertly.alarm.AlarmNotifications
 
 /** What the alarm path needs from the system, checked on every return to the setup screen. */
 data class Permissions(
     val notifications: Boolean,
     val fullScreen: Boolean,
     val batteryExempt: Boolean,
+    /** The channels alarms ring and show through are neither off nor turned down by the user. */
+    val alarmChannels: Boolean = true,
 ) {
     companion object {
         fun read(context: Context) =
@@ -29,6 +32,24 @@ data class Permissions(
                     context
                         .getSystemService(PowerManager::class.java)
                         .isIgnoringBatteryOptimizations(context.packageName),
+                alarmChannels = alarmChannelsOk(context),
+            )
+
+        private fun alarmChannelsOk(context: Context): Boolean {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            return ALARM_CHANNELS.all { id ->
+                val channel = manager.getNotificationChannel(id) ?: return@all true
+                // High importance carries the full-screen alarm; the fallback rings itself
+                channel.importance >= NotificationManager.IMPORTANCE_HIGH &&
+                    (id != AlarmNotifications.CHANNEL_FALLBACK || channel.sound != null)
+            }
+        }
+
+        private val ALARM_CHANNELS =
+            listOf(
+                AlarmNotifications.CHANNEL_ALARM,
+                AlarmNotifications.CHANNEL_ALERT,
+                AlarmNotifications.CHANNEL_FALLBACK,
             )
     }
 }

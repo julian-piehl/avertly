@@ -36,7 +36,14 @@ data class Installation(
 
 @Serializable data class PairingConfirmation(val code: String)
 
-@Serializable data class SelfTestReport(val ts: Long, val checks: List<SelfTestCheck>)
+@Serializable
+data class SelfTestReport(
+    val ts: Long,
+    @SerialName("app_version") val appVersion: String,
+    @SerialName("android_version") val androidVersion: String,
+    @SerialName("sdk_int") val sdkInt: Int,
+    val checks: List<SelfTestCheck>,
+)
 
 @Serializable data class SelfTestCheck(val name: String, val ok: Boolean)
 

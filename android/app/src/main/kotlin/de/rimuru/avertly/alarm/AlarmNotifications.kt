@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.health.SelfTest
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
@@ -67,6 +68,11 @@ constructor(@param:ApplicationContext private val context: Context) {
                 NotificationChannel(
                     CHANNEL_INFO,
                     context.getString(R.string.channel_info),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                NotificationChannel(
+                    CHANNEL_SELF_TEST,
+                    context.getString(R.string.channel_self_test),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
@@ -309,6 +315,38 @@ constructor(@param:ApplicationContext private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+    /**
+     * While self-test checks fail: what is wrong, opening the app, whose home screen fixes it.
+     * Cleared once all pass; unchanged problems do not alert again.
+     */
+    fun selfTest(failed: List<String>) {
+        if (failed.isEmpty()) {
+            manager.cancel(SELF_TEST_ID)
+            return
+        }
+        val problems = failed.joinToString("\n") { context.getString(selfTestProblem(it)) }
+        post(
+            SELF_TEST_ID,
+            NotificationCompat.Builder(context, CHANNEL_SELF_TEST)
+                .setSmallIcon(R.drawable.ic_error)
+                .setContentTitle(context.getString(R.string.self_test_title))
+                .setContentText(problems.lines().first())
+                .setStyle(NotificationCompat.BigTextStyle().bigText(problems))
+                .setContentIntent(app())
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    }
+
+    private fun selfTestProblem(check: String) =
+        when (check) {
+            SelfTest.NOTIFICATIONS -> R.string.permission_notifications_off
+            SelfTest.ALARM_CHANNELS -> R.string.permission_alarm_channels
+            SelfTest.FULL_SCREEN_INTENT -> R.string.permission_full_screen_off
+            SelfTest.BATTERY_OPTIMIZATION -> R.string.permission_battery_off
+            else -> R.string.issue_companion_missing
+        }
+
     private fun post(id: Int, notification: Notification) {
         if (granted()) manager.notify(id, notification)
     }
@@ -324,9 +362,11 @@ constructor(@param:ApplicationContext private val context: Context) {
         const val CHANNEL_ACTIVE = "active"
         const val CHANNEL_FALLBACK = "alarm_fallback"
         const val CHANNEL_INFO = "info"
+        const val CHANNEL_SELF_TEST = "self_test"
         private const val IMPORTANCE_HIGH = NotificationManager.IMPORTANCE_HIGH
         private const val GROUP = "de.rimuru.avertly.ALARMS"
         private const val SUMMARY_ID = 2
+        private const val SELF_TEST_ID = 3
         private const val ENDED_NOTE_MILLIS = 10 * 60_000L
 
         fun alarmSound(context: Context) =

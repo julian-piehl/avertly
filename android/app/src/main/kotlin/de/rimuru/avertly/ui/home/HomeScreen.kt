@@ -273,6 +273,17 @@ private fun issues(
                 )
             )
         }
+        if (!permissions.alarmChannels) {
+            add(
+                Issue(
+                    stringResource(R.string.permission_alarm_channels),
+                    stringResource(R.string.permission_alarm_channels_detail),
+                    fix,
+                ) {
+                    context.startActivity(SettingsIntents.notifications(context))
+                }
+            )
+        }
         if (!permissions.fullScreen) {
             add(
                 Issue(

@@ -6,6 +6,7 @@ import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndRequest
+import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import java.io.IOException
@@ -28,7 +29,7 @@ sealed interface AlarmCall<out T> {
     data object SignedOut : AlarmCall<Nothing>
 }
 
-/** The alarm endpoints of the integration, for this installation. */
+/** The integration's endpoints for this installation's alarms and health. */
 @Singleton
 class AlarmRepository
 @Inject
@@ -50,6 +51,10 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
     /** Asks HA to ring this phone through the normal path; returns the alarm's ID. */
     suspend fun test(title: String, text: String): AlarmCall<String> = call {
         api.testAlarm(it, TestAlarmRequest(title, text)).alarmId
+    }
+
+    suspend fun reportSelfTest(report: SelfTestReport): AlarmCall<Unit> = call {
+        api.reportSelfTest(it, report)
     }
 
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {

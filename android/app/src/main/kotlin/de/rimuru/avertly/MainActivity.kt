@@ -17,6 +17,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.alarms.AlarmWork
 import de.rimuru.avertly.data.auth.LoginCoordinator
+import de.rimuru.avertly.data.health.SelfTest
+import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.domain.push.Clock
@@ -38,6 +40,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var clock: Clock
     @Inject lateinit var login: LoginCoordinator
     @Inject lateinit var installation: InstallationRepository
+    @Inject lateinit var selfTest: SelfTestWork
+    @Inject lateinit var selfTestChecks: SelfTest
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +55,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Alarms may have started or ended while the app was not running
         work.sync()
+        // Also on return from the settings, where a problem may just have been fixed: the
+        // notification follows at once, HA once online
+        lifecycleScope.launch { selfTestChecks.check() }
+        selfTest.now()
     }
 
     /** singleTask: the login callback arrives here and closes the Custom Tab above. */

@@ -1,0 +1,75 @@
+package de.rimuru.avertly.data.health
+
+import android.content.Context
+import android.os.Build
+import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.BuildConfig
+import de.rimuru.avertly.alarm.AlarmNotifications
+import de.rimuru.avertly.data.alarms.AlarmCall
+import de.rimuru.avertly.data.alarms.AlarmRepository
+import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.protocol.SelfTestCheck
+import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.domain.push.Clock
+import de.rimuru.avertly.ui.common.Permissions
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+
+/**
+ * Whether this phone can ring: the checks, the notification while one fails, and the report to HA,
+ * which shows failed checks as repair issues. See docs/technical/android-app.md#self-test.
+ */
+@Singleton
+class SelfTest
+@Inject
+constructor(
+    @param:ApplicationContext private val context: Context,
+    private val installation: InstallationRepository,
+    private val repository: AlarmRepository,
+    private val notifications: AlarmNotifications,
+    private val clock: Clock,
+) {
+    fun checks(): List<SelfTestCheck> {
+        val permissions = Permissions.read(context)
+        return listOf(
+            SelfTestCheck(NOTIFICATIONS, permissions.notifications),
+            SelfTestCheck(ALARM_CHANNELS, permissions.alarmChannels),
+            SelfTestCheck(FULL_SCREEN_INTENT, permissions.fullScreen),
+            SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
+            SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
+        )
+    }
+
+    /** Checks and shows or clears the notification; during setup, the setup screen shows them. */
+    suspend fun check(): List<SelfTestCheck> {
+        val checks = checks()
+        val failed = checks.filterNot { it.ok }.map { it.name }
+        notifications.selfTest(if (installation.local.first().setupDone) failed else emptyList())
+        return checks
+    }
+
+    /** Checks and reports to HA; only a paired installation has a phone there. */
+    suspend fun run(): AlarmCall<Unit> {
+        val checks = check()
+        if (!installation.local.first().paired) return AlarmCall.Done(Unit)
+        return repository.reportSelfTest(
+            SelfTestReport(
+                ts = clock.now(),
+                appVersion = BuildConfig.VERSION_NAME,
+                androidVersion = Build.VERSION.RELEASE,
+                sdkInt = Build.VERSION.SDK_INT,
+                checks = checks,
+            )
+        )
+    }
+
+    companion object {
+        const val NOTIFICATIONS = "notifications"
+        const val ALARM_CHANNELS = "alarm_channels"
+        const val FULL_SCREEN_INTENT = "full_screen_intent"
+        const val BATTERY_OPTIMIZATION = "battery_optimization"
+        const val COMPANION_APP = "companion_app"
+    }
+}

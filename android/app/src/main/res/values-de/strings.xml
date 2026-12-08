@@ -235,4 +235,13 @@
     <string name="test_alarm_local_text">Klingelt nur auf diesem Handy, ohne Home Assistant: prüft Ton und Bildschirm, auch ohne Netz.</string>
     <string name="pairing_slow">Das dauert länger als üblich. Warte weiter …</string>
     <string name="history_acknowledged_on">Von dir bestätigt auf</string>
+
+    <!-- Self-test -->
+    <string name="channel_self_test">Alarmbereitschaft</string>
+    <string name="self_test_title">Avertly kann nicht zuverlässig alarmieren</string>
+    <string name="permission_notifications_off">Benachrichtigungen sind aus</string>
+    <string name="permission_alarm_channels">Alarmbenachrichtigungen sind stumm</string>
+    <string name="permission_alarm_channels_detail">Eine Benachrichtigungskategorie für Alarme ist aus oder heruntergestuft</string>
+    <string name="permission_full_screen_off">Vollbild-Alarme nicht erlaubt</string>
+    <string name="permission_battery_off">Akku-Optimierung ist an</string>
 </resources>
