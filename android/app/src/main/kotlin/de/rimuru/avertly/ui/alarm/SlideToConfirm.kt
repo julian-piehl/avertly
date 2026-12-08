@@ -69,8 +69,9 @@ fun SlideToConfirm(
             color = contentColor,
             style = MaterialTheme.typography.titleMedium,
             modifier =
+                // Centered on the track, kept clear of the thumb at both ends
                 Modifier.align(Alignment.Center)
-                    .padding(start = thumb)
+                    .padding(horizontal = thumb + 8.dp)
                     // Fades as the thumb covers it, a hint that it worked
                     .alpha(1f - (offset.value / max).coerceIn(0f, 1f)),
         )
