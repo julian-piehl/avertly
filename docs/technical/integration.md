@@ -87,9 +87,10 @@ The triggers are built on these events. They stay for YAML users and carry `alar
 
 ## Logbook
 
-- **Context:** every change carries its cause as HA context: the action or automation that triggered or ended an alarm, the siren's own action, or a new context with the person's user for reports and ending from the app. Auto-end gets a new context, so the ended event is the cause. The siren's state change and the events share it, so the logbook shows "turned off, caused by …".
-- **Entries:** `logbook.py` describes the three events with the alarm's title as name, linked to the alarm type's siren: triggered; delivered to and shown on a phone; acknowledged by a person (or the phone without one); ended by a person in the app, by an action, by turning off the siren, or automatically. Every status is described, because HA's logbook cannot leave out single events of a described type.
-- **Language:** HA's logbook API has no translations, and core integrations write English. Ours come from a `logbook` section in the translation files, in HA's configured language. hassfest's schema does not know that section; it works at runtime, and would move if a HACS or hassfest check ever complains.
+- **Context:** every change carries its cause as HA context: the action or automation that triggered or ended an alarm, the siren's own action, or a new context with the person's user for reports and ending from the app (the frontend shows "by <person>"). The siren's state change, the events and the entries share it.
+- **Entries:** written directly with `logbook.async_log_entry` (after-dependency `logbook`), named after the alarm's title and linked to the alarm type's siren: every alarm triggered; acknowledged, once per person even with several phones; every alarm ended, by a person in the app, by an action, by turning off the siren, or automatically. Delivered and displayed are left out as noise; they are in the app's history and in the events.
+- **Why not describing the events:** HA's logbook shows every event of a described type, so delivered and displayed could not be left out. With several alarms of one type the siren only switches on with the first and off with the last, so the siren rows alone would miss the others; for the first and last alarm the logbook therefore shows both the siren row and the entry.
+- **Language:** HA's logbook has no translations, and core integrations write English. Ours come from a `logbook` section in the translation files, in HA's configured language when the entry is written. hassfest's schema does not know that section; it works at runtime, and would move if a HACS or hassfest check ever complains.
 
 ## Sending
 

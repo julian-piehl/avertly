@@ -1,18 +1,16 @@
-"""The logbook names what caused a change and describes Avertly's events."""
-
-from types import SimpleNamespace
-from typing import Any
+"""The logbook names what caused a change and shows every alarm."""
 
 import pytest
 from homeassistant.auth.models import User
+from homeassistant.const import EVENT_LOGBOOK_ENTRY
 from homeassistant.core import Context, HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
-from custom_components.avertly import logbook
-from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, Status
+from custom_components.avertly.const import DOMAIN, Status
 from custom_components.avertly.installations import Installation
 
 from .conftest import add_alarm_type
+from .test_alarms import pair
 
 SIREN = "siren.fire"
 
@@ -59,28 +57,25 @@ async def test_logbook_entries(
     hass_admin_user: User,
     fire: str,
 ) -> None:
+    """Every alarm starts and ends in the logbook, acknowledged once per person; no delivery noise."""
+    hass.config.components.add("logbook")
     hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
-    triggered = async_capture_events(hass, EVENT_TRIGGERED)
-    reported = async_capture_events(hass, EVENT_STATUS)
-    ended = async_capture_events(hass, EVENT_ENDED)
+    # Adding the alarm type reloaded the entry: pair with the current installations
+    tablet = await pair(hass, avertly_entry.runtime_data.installations, hass_admin_user, "Tablet")
+    entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
     alarms = avertly_entry.runtime_data.alarms
-    await hass.services.async_call(DOMAIN, "trigger", {"entity_id": fire}, blocking=True, return_response=True)
+    await hass.services.async_call(
+        DOMAIN, "trigger", {"entity_id": fire, "title": "Smoke"}, blocking=True, return_response=True
+    )
     alarm_id = alarms.active[0].alarm_id
-    alarms.async_report(hass_admin_user.id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
+    for phone in (installation, tablet):
+        alarms.async_report(hass_admin_user.id, phone.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
     await alarms.async_end_from_app(hass_admin_user.id, installation.installation_id, alarm_id)
     await hass.async_block_till_done()
 
-    describers: dict[str, Any] = {}
-    logbook.async_describe_events(hass, lambda _domain, event_type, describe: describers.update({event_type: describe}))
-
-    def describe(event) -> tuple[str, str, str]:
-        described = describers[event.event_type](SimpleNamespace(data=event.data, context_id=event.context.id))
-        return described["name"], described["message"], described["entity_id"]
-
-    assert describe(triggered[0]) == ("Fire", "triggered", fire)
-    assert [describe(e)[1] for e in reported] == [
-        "delivered to Pixel 9",
-        "shown on Pixel 9",
-        "acknowledged by Julian",
+    assert [(e.data["name"], e.data["message"], e.data["entity_id"]) for e in entries] == [
+        ("Smoke", "triggered", fire),
+        ("Smoke", "acknowledged by Julian", fire),
+        ("Smoke", "ended by Julian in the app", fire),
     ]
-    assert describe(ended[0])[1] == "ended by Julian in the app"
+    assert entries[2].context.user_id == hass_admin_user.id

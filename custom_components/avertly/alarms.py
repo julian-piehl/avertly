@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
+from homeassistant.components.logbook import DOMAIN as LOGBOOK_DOMAIN
+from homeassistant.components.logbook import async_log_entry
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
@@ -17,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_cached_translations
 
 from .const import (
     ALARM_RETENTION,
@@ -264,6 +267,7 @@ class AlarmManager:
             raise HomeAssistantError(str(error)) from error
         self._async_schedule_auto_end(alarm)
         self._async_fire(EVENT_TRIGGERED, alarm, context, recipients=[i.installation_id for i in reached])
+        self._async_log(alarm, "triggered", context)
         self.async_cleanup()
         self._async_changed(context)
         return alarm
@@ -281,6 +285,8 @@ class AlarmManager:
         new = [s for s in reached if s not in progress]
         if not new:
             return
+        if Status.ACKNOWLEDGED in new and not self._acknowledged_by_person_of(alarm, installation_id):
+            self._async_log(alarm, "acknowledged", context, who=self.name_of(installation_id))
         for reported in new:
             progress[reported] = ts
             self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
@@ -314,6 +320,7 @@ class AlarmManager:
             alarm.timer()
             alarm.timer = None
         self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
+        self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
         self._async_changed(context)
         self._async_wake(alarm)
         message = ended_message(alarm.alarm_id)
@@ -406,6 +413,32 @@ class AlarmManager:
         }
 
     @callback
+    def _acknowledged_by_person_of(self, alarm: Alarm, installation_id: str) -> bool:
+        """Whether the person behind the installation already acknowledged on another phone."""
+        person = self._who(installation_id).get("person")
+        return person is not None and any(
+            Status.ACKNOWLEDGED in progress and self._who(other).get("person") == person
+            for other, progress in alarm.progress.items()
+            if other != installation_id
+        )
+
+    def _siren(self, alarm: Alarm) -> str | None:
+        """The alarm type's siren, which automations pick as target; none without alarm type."""
+        return er.async_get(self.hass).async_get_entity_id(
+            SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
+        )
+
+    @callback
+    def _async_log(self, alarm: Alarm, key: str, context: Context, **placeholders: str) -> None:
+        """A logbook entry named after the alarm's title, at its siren, in HA's language."""
+        if LOGBOOK_DOMAIN not in self.hass.config.components:
+            return
+        strings = async_get_cached_translations(
+            self.hass, self.hass.config.language, LOGBOOK_DOMAIN, DOMAIN
+        ) or async_get_cached_translations(self.hass, "en", LOGBOOK_DOMAIN, DOMAIN)
+        message = strings.get(f"component.{DOMAIN}.{LOGBOOK_DOMAIN}.{key}", key).format(**placeholders)
+        async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self._siren(alarm), context)
+
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:
         self.hass.bus.async_fire(
             event,
@@ -413,10 +446,7 @@ class AlarmManager:
                 "alarm_id": alarm.alarm_id,
                 "alarm_type": alarm.content.alarm_type,
                 "alarm_type_name": alarm.alarm_type_name,
-                # The alarm type's siren, which automations pick as target
-                "entity_id": er.async_get(self.hass).async_get_entity_id(
-                    SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
-                ),
+                "entity_id": self._siren(alarm),
                 "level": alarm.content.level,
                 "title": alarm.content.title,
                 **data,

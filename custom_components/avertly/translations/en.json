@@ -291,8 +291,6 @@
   },
   "logbook": {
     "triggered": "triggered",
-    "delivered": "delivered to {phone}",
-    "displayed": "shown on {phone}",
     "acknowledged": "acknowledged by {who}",
     "ended_app": "ended by {who} in the app",
     "ended_action": "ended by an action",

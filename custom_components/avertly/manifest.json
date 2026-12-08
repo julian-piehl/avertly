@@ -1,6 +1,7 @@
 {
   "domain": "avertly",
   "name": "Avertly",
+  "after_dependencies": ["logbook"],
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["http"],
