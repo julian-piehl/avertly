@@ -23,6 +23,9 @@ APK = ANDROID / "app/build/outputs/apk/debug/app-debug.apk"
 RELEASE_APK = ANDROID / "app/build/outputs/apk/release/app-release.apk"
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "dev/compose.yaml")]
 ENV_FILE = ROOT / "dev/.env"
+INTEGRATION = ROOT / "custom_components/avertly"
+WATCH_INTERVAL = 1
+WATCH_QUIET = 2
 
 PACKAGE = "de.rimuru.avertly"
 LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
@@ -255,6 +258,34 @@ def cmd_restart(_: argparse.Namespace) -> None:
     run([*COMPOSE, "restart", "homeassistant"])
 
 
+def integration_files() -> dict[Path, int]:
+    """Modification times of the integration's files; HA's bytecode cache is left out."""
+    return {
+        path: path.stat().st_mtime_ns
+        for path in INTEGRATION.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+
+
+def cmd_watch(_: argparse.Namespace) -> None:
+    """HA loads code and translations only at startup, so every change needs a restart."""
+    print(f"Watching {INTEGRATION.relative_to(ROOT)}; Ctrl+C to stop")
+    known = integration_files()
+    changed_at: float | None = None
+    try:
+        while True:
+            time.sleep(WATCH_INTERVAL)
+            if (current := integration_files()) != known:
+                known, changed_at = current, time.monotonic()
+            # Editors and formatters write several files in a row: wait until it is quiet
+            if changed_at is not None and time.monotonic() - changed_at >= WATCH_QUIET:
+                changed_at = None
+                print(time.strftime("%H:%M:%S"), "integration changed, restarting Home Assistant")
+                cmd_restart(argparse.Namespace())
+    except KeyboardInterrupt:
+        pass
+
+
 def cmd_ha_logs(args: argparse.Namespace) -> None:
     command = [*COMPOSE, "logs", *(["--follow"] if args.follow else []), "--since", "10m", "homeassistant"]
     stream(command, follow=args.follow, keep=lambda line: "avertly" in line.lower())
@@ -467,6 +498,7 @@ def parser() -> argparse.ArgumentParser:
     add("up", cmd_up, "start the dev stack")
     add("down", cmd_down, "stop the dev stack")
     add("restart", cmd_restart, "restart Home Assistant, e.g. after integration changes")
+    add("watch", cmd_watch, "restart Home Assistant whenever the integration changes, until Ctrl+C")
     add("ha-logs", cmd_ha_logs, "Home Assistant log lines about Avertly from the last 10 minutes").add_argument(
         "--follow", action="store_true", help="keep following the log until Ctrl+C"
     )

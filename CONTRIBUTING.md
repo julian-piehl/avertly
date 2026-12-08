@@ -40,6 +40,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Everything CI runs                      | `dev/dev.py check`                                                                    |
 | Start / stop the dev stack              | `dev/dev.py up` / `dev/dev.py down`                                                   |
 | Restart Home Assistant after changes    | `dev/dev.py restart`                                                                  |
+| Restart it on every integration change  | `dev/dev.py watch`                                                                    |
 | Home Assistant log lines about Avertly  | `dev/dev.py ha-logs`                                                                  |
 | Build, install and start the app        | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
 | Test the shrunk release build (R8)      | `dev/dev.py install --release`; signed with the debug key, never for publishing       |
@@ -59,7 +60,7 @@ Settings in `dev/.env`:
 | `AVERTLY_ADB`          | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                              |
 | `AVERTLY_DEVICE`       | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                      |
 
-`logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
+`watch` polls the integration's files every second and restarts Home Assistant 2 seconds after the last change, since HA loads code and translations only at startup. `logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
 
 With several devices connected, `install`, `logs` and `push` take `-d phone`, `-d emulator`, or part of a serial or model from `dev/dev.py devices` (e.g. `-d SM_S938`). `AVERTLY_DEVICE` in `dev/.env` sets the default; `ANDROID_SERIAL` still works for any adb call. A phone on wireless debugging may be listed twice, by IP and by its stable mDNS name (`adb-<serial>-….\_adb-tls-connect.\_tcp`); `-d` treats both as one device. After pairing, Windows' adb usually finds the phone by itself, so `connect` is only needed when it doesn't.
 
