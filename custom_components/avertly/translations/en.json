@@ -30,10 +30,11 @@
             "people": "People",
             "phones": "Phones",
             "auto_end_after": "Auto end after",
+            "end_when_acknowledged": "Ends when acknowledged",
             "can_end": "May be ended from the app"
           },
           "data_description": {
-            "name": "Shown in Home Assistant and on the alarm screen, e.g. Fire.",
+            "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
@@ -41,6 +42,7 @@
             "people": "Every paired phone of these people.",
             "phones": "Individual phones, in addition to the people.",
             "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+            "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
             "can_end": "Anyone who receives the alarm may end it for everyone."
           }
         },
@@ -55,10 +57,11 @@
             "people": "People",
             "phones": "Phones",
             "auto_end_after": "Auto end after",
+            "end_when_acknowledged": "Ends when acknowledged",
             "can_end": "May be ended from the app"
           },
           "data_description": {
-            "name": "Shown in Home Assistant and on the alarm screen, e.g. Fire.",
+            "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
@@ -66,6 +69,7 @@
             "people": "Every paired phone of these people.",
             "phones": "Individual phones, in addition to the people.",
             "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+            "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
             "can_end": "Anyone who receives the alarm may end it for everyone."
           }
         }
@@ -133,13 +137,21 @@
         "app": "Ended in the app",
         "action": "Ended by action",
         "siren": "Siren turned off",
-        "auto_end": "Ended automatically"
+        "auto_end": "Ended automatically",
+        "acknowledged": "Ended on acknowledgement"
       }
     },
     "wait_for": {
       "options": {
         "acknowledged": "Acknowledged",
         "ended": "Ended"
+      }
+    },
+    "end_when_acknowledged": {
+      "options": {
+        "never": "Never",
+        "first": "On the first acknowledgement",
+        "all": "When everyone acknowledged"
       }
     }
   },
@@ -295,6 +307,7 @@
     "ended_app": "ended by {who} in the app",
     "ended_action": "ended by an action",
     "ended_siren": "ended by turning off the siren",
-    "ended_auto_end": "ended automatically"
+    "ended_auto_end": "ended automatically",
+    "ended_acknowledged": "ended on acknowledgement"
   }
 }

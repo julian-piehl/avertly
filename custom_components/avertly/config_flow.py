@@ -32,6 +32,7 @@ from .const import (
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
+    ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_LEVEL,
     ATTR_PEOPLE,
     ATTR_PHONES,
@@ -40,6 +41,7 @@ from .const import (
     DOMAIN,
     PERSON_DOMAIN,
     SUBENTRY_ALARM_TYPE,
+    EndWhen,
     Level,
 )
 
@@ -53,6 +55,7 @@ PHONE_SELECTOR = DeviceSelector(
 )
 PEOPLE_SELECTOR = EntitySelector(EntitySelectorConfig(domain=PERSON_DOMAIN, multiple=True))
 LEVEL_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*Level], translation_key=ATTR_LEVEL))
+END_WHEN_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*EndWhen], translation_key=ATTR_END_WHEN_ACKNOWLEDGED))
 AUTO_END_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=1, max=MAX_AUTO_END, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
 )
@@ -72,6 +75,9 @@ def _schema(defaults: dict[str, Any]) -> probatio.Schema:
             probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
             probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
             probatio.Optional(ATTR_AUTO_END_AFTER, **default(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
+            probatio.Required(
+                ATTR_END_WHEN_ACKNOWLEDGED, default=defaults.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER)
+            ): END_WHEN_SELECTOR,
             probatio.Required(ATTR_CAN_END, **default(ATTR_CAN_END)): BooleanSelector(),
         }
     )

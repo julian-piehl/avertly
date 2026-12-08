@@ -30,12 +30,15 @@ from .const import (
     MAX_STORED_ALARMS,
     PERSON_DOMAIN,
     PERSON_USER_ID,
+    TEST_ALARM_COOLDOWN,
+    TEST_ALARM_TYPE,
     EndReason,
+    EndWhen,
     Level,
     Status,
 )
 from .installations import ApiError, Installation, InstallationManager
-from .messages import AlarmContent, alarm_message, ended_message
+from .messages import AlarmContent, alarm_message, ended_message, new_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +70,7 @@ class Alarm:
     content: AlarmContent
     alarm_type_name: str | None
     can_end: bool
+    end_when_acknowledged: EndWhen = EndWhen.NEVER
     # Installation ID → status → Unix seconds it was first reported
     progress: dict[str, dict[Status, int]]
     ended: int | None = None
@@ -88,6 +92,7 @@ class Alarm:
             "content": self.content.as_dict(),
             "alarm_type_name": self.alarm_type_name,
             "can_end": self.can_end,
+            "end_when_acknowledged": self.end_when_acknowledged,
             "progress": {i: {s.value: ts for s, ts in p.items()} for i, p in self.progress.items()},
             "ended": self.ended,
             "end_reason": self.end_reason,
@@ -102,6 +107,7 @@ class Alarm:
             content=AlarmContent(**content),
             alarm_type_name=data["alarm_type_name"],
             can_end=data["can_end"],
+            end_when_acknowledged=EndWhen(data.get("end_when_acknowledged", EndWhen.NEVER)),
             progress={i: {Status(s): ts for s, ts in p.items()} for i, p in data["progress"].items()},
             ended=data["ended"],
             end_reason=EndReason(data["end_reason"]) if data["end_reason"] else None,
@@ -128,6 +134,8 @@ class AlarmManager:
         self.hass = hass
         self.entry = entry
         self.installations = installations
+        # Installation ID → Unix time of the last test alarm from the app
+        self._last_test: dict[str, float] = {}
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
         self._alarms: dict[str, Alarm] = {}
         # Futures of `avertly.trigger` calls waiting for an alarm, woken on each change of it
@@ -235,6 +243,7 @@ class AlarmManager:
         *,
         alarm_type_name: str | None,
         can_end: bool,
+        end_when_acknowledged: EndWhen = EndWhen.NEVER,
         context: Context | None = None,
     ) -> Alarm:
         """Send the alarm to every target; fails only if it reached none. [context] is the cause."""
@@ -247,6 +256,7 @@ class AlarmManager:
             content=content,
             alarm_type_name=alarm_type_name,
             can_end=can_end,
+            end_when_acknowledged=end_when_acknowledged,
             progress={i.installation_id: {} for i in targets},
         )
         self._alarms[alarm.alarm_id] = alarm
@@ -292,6 +302,55 @@ class AlarmManager:
             self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
         self._async_changed(context)
         self._async_wake(alarm)
+        if Status.ACKNOWLEDGED in new and self._ends_on_acknowledgement(alarm):
+            self.entry.async_create_background_task(
+                self.hass, self.async_end(alarm, EndReason.ACKNOWLEDGED, context=context), f"{DOMAIN} end"
+            )
+
+    @staticmethod
+    def _ends_on_acknowledgement(alarm: Alarm) -> bool:
+        match alarm.end_when_acknowledged:
+            case EndWhen.FIRST:
+                return True
+            case EndWhen.ALL:
+                return all(Status.ACKNOWLEDGED in progress for progress in alarm.progress.values())
+        return False
+
+    async def async_send_test(
+        self, installation: Installation, title: str, text: str | None, context: Context | None = None
+    ) -> Alarm:
+        """A test alarm to one phone through the normal path; it ends when acknowledged."""
+        content = AlarmContent(
+            alarm_id=new_id(),
+            alarm_type=TEST_ALARM_TYPE,
+            level=Level.EMERGENCY,
+            title=title,
+            text=text,
+            started=int(time.time()),
+        )
+        return await self.async_trigger(
+            content,
+            [installation],
+            alarm_type_name=None,
+            can_end=True,
+            end_when_acknowledged=EndWhen.FIRST,
+            context=context,
+        )
+
+    async def async_test_from_app(self, user_id: str, installation_id: str, title: str, text: str | None) -> Alarm:
+        installation = self.installations.get_for_user(user_id, installation_id)
+        if not installation.paired:
+            raise ApiError(HTTPStatus.CONFLICT, "not_paired", "The installation is not paired.")
+        now = time.time()
+        if (wait := self._last_test.get(installation_id, -TEST_ALARM_COOLDOWN) + TEST_ALARM_COOLDOWN - now) > 0:
+            raise ApiError(
+                HTTPStatus.TOO_MANY_REQUESTS,
+                "rate_limited",
+                "Too many test alarms; try again later.",
+                retry_after=max(1, round(wait)),
+            )
+        self._last_test[installation_id] = now
+        return await self.async_send_test(installation, title, text, Context(user_id=user_id))
 
     async def async_end_from_app(self, user_id: str, installation_id: str, alarm_id: str) -> None:
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)

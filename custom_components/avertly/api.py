@@ -60,6 +60,7 @@ def async_register_views(hass: HomeAssistant) -> None:
         AlarmView,
         AlarmStatusView,
         AlarmEndView,
+        TestAlarmView,
     ):
         hass.http.register_view(view())
 
@@ -195,6 +196,27 @@ class PairingConfirmView(HomeAssistantView):
         body = await _body(request, PAIRING_CONFIRMATION_SCHEMA)
         installation = manager.async_confirm_pairing(request[KEY_HASS_USER].id, installation_id, body["code"])
         return self.json(_as_api(request, installation))
+
+
+TEST_ALARM_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=100)),
+        probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
+    }
+)
+
+
+class TestAlarmView(HomeAssistantView):
+    url = f"{API_BASE}/installations/{{installation_id}}/test"
+    name = f"api:{DOMAIN}:test-alarm"
+
+    @api
+    async def post(self, request: web.Request, installation_id: str) -> web.Response:
+        body = await _body(request, TEST_ALARM_SCHEMA)
+        alarm = await _data(request).alarms.async_test_from_app(
+            request[KEY_HASS_USER].id, installation_id, body["title"], body.get("text")
+        )
+        return self.json({"alarm_id": alarm.alarm_id}, status_code=HTTPStatus.ACCEPTED)
 
 
 def _installation_query(request: web.Request) -> str:

@@ -45,6 +45,7 @@ alarm_ended:
         - action
         - siren
         - auto_end
+        - acknowledged
       selector:
         select:
           translation_key: end_reason
@@ -54,3 +55,4 @@ alarm_ended:
             - action
             - siren
             - auto_end
+            - acknowledged

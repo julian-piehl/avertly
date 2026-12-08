@@ -1,7 +1,5 @@
 """Test alarm button per installation."""
 
-import time
-
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -9,9 +7,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alarms import AlarmManager
-from .const import DOMAIN, TEST_ALARM_TYPE, Level
+from .const import DOMAIN
 from .installations import SIGNAL_ADDED, SIGNAL_UPDATED
-from .messages import AlarmContent, new_id
 from .runtime import AvertlyConfigEntry
 
 
@@ -54,13 +51,6 @@ class TestAlarmButton(ButtonEntity):
     async def async_press(self) -> None:
         installation = self._manager.get(self._installation_id)
         assert installation is not None
-        started = int(time.time())
-        content = AlarmContent(
-            alarm_id=new_id(),
-            alarm_type=TEST_ALARM_TYPE,
-            level=Level.EMERGENCY,
-            title="Avertly test alarm",
-            text="Sent from Home Assistant",
-            started=started,
+        await self._alarms.async_send_test(
+            installation, "Avertly test alarm", "Sent from Home Assistant", context=self._context
         )
-        await self._alarms.async_trigger(content, [installation], alarm_type_name=None, can_end=True)

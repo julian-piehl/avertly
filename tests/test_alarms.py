@@ -24,6 +24,7 @@ from custom_components.avertly.const import (
     MAX_STORED_ALARMS,
     TEST_ALARM_TYPE,
     EndReason,
+    EndWhen,
     Level,
     Status,
 )
@@ -167,3 +168,27 @@ async def test_acknowledged_by_names_each_person_once(
     for phone in (installation, tablet):
         alarms.async_report(hass_admin_user.id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
     assert alarms.acknowledged_by(alarm) == ["Julian"]
+
+
+@pytest.mark.parametrize(("end_when", "ended_after"), [(EndWhen.NEVER, None), (EndWhen.FIRST, 1), (EndWhen.ALL, 2)])
+@pytest.mark.usefixtures("notify_calls")
+async def test_ends_on_acknowledgement(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_read_only_user: User,
+    end_when: EndWhen,
+    ended_after: int | None,
+) -> None:
+    """Never, on the first or once every recipient acknowledged, as the alarm type says."""
+    tablet = await pair(hass, manager, hass_read_only_user, "Tablet")
+    alarm = await alarms.async_trigger(
+        content(), [installation, tablet], alarm_type_name=None, can_end=True, end_when_acknowledged=end_when
+    )
+    for count, phone in enumerate((installation, tablet), 1):
+        alarms.async_report(phone.user_id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+        await hass.async_block_till_done()
+        assert alarm.active == (ended_after is None or count < ended_after)
+    if ended_after:
+        assert alarm.end_reason == EndReason.ACKNOWLEDGED

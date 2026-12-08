@@ -21,6 +21,7 @@ from custom_components.avertly.const import (
     PAIRING_COOLDOWN,
     PAIRING_MAX_ATTEMPTS,
     PAIRING_PUSHES_PER_HOUR,
+    TEST_ALARM_COOLDOWN,
     UNPAIRED_TTL,
 )
 from custom_components.avertly.crypto import Key, b64decode
@@ -347,3 +348,32 @@ async def test_alarm_type_may_forbid_ending(
     body = {"installation_id": installation.installation_id}
     response = await api("post", f"/alarms/{response['alarm_id']}/end", body)
     assert (response.status, await error(response)) == (HTTPStatus.FORBIDDEN, "forbidden")
+
+
+async def test_test_alarm_from_the_app(
+    hass: HomeAssistant,
+    api: Api,
+    installation: Installation,
+    notify_calls: list[ServiceCall],
+    key: Key,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Rings this phone through HA in the app's language, ends on acknowledgement, at most every 10 s."""
+    path = f"/installations/{installation.installation_id}/test"
+    response = await api("post", path, {"title": "Probealarm", "text": "Läuft"})
+    assert response.status == HTTPStatus.ACCEPTED
+    alarm_id = (await response.json())["alarm_id"]
+    data = received(notify_calls[0], key)["data"]
+    assert (data["alarm_id"], data["alarm_type"], data["title"]) == (alarm_id, "test", "Probealarm")
+
+    response = await api("post", path, {"title": "Probealarm"})
+    assert (response.status, await error(response)) == (HTTPStatus.TOO_MANY_REQUESTS, "rate_limited")
+    assert (await api("post", path, {"title": ""})).status == HTTPStatus.BAD_REQUEST
+    freezer.tick(TEST_ALARM_COOLDOWN)
+    assert (await api("post", path, {"title": "Probealarm"})).status == HTTPStatus.ACCEPTED
+
+    report = {"installation_id": installation.installation_id, "status": "acknowledged", "ts": 0}
+    await api("post", f"/alarms/{alarm_id}/status", report)
+    await hass.async_block_till_done()
+    details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
+    assert details["end_reason"] == "acknowledged"

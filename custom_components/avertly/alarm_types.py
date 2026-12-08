@@ -15,6 +15,7 @@ from .const import (
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
+    ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_LEVEL,
     ATTR_PEOPLE,
     ATTR_PHONES,
@@ -22,6 +23,7 @@ from .const import (
     ATTR_TITLE,
     DOMAIN,
     SUBENTRY_ALARM_TYPE,
+    EndWhen,
     Level,
 )
 from .messages import AlarmContent, new_id
@@ -37,6 +39,7 @@ class AlarmType:
     recipients: Recipients
     auto_end_after: int | None
     can_end: bool
+    end_when_acknowledged: EndWhen
 
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> AlarmType:
@@ -54,6 +57,7 @@ class AlarmType:
             ),
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             can_end=data[ATTR_CAN_END],
+            end_when_acknowledged=EndWhen(data.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER)),
         )
 
 
@@ -109,6 +113,11 @@ async def async_trigger_type(
     )
     targets = alarms.resolve(recipients if recipients is not None else alarm_type.recipients)
     alarm = await alarms.async_trigger(
-        content, targets, alarm_type_name=alarm_type.name, can_end=alarm_type.can_end, context=context
+        content,
+        targets,
+        alarm_type_name=alarm_type.name,
+        can_end=alarm_type.can_end,
+        end_when_acknowledged=alarm_type.end_when_acknowledged,
+        context=context,
     )
     return alarm.alarm_id

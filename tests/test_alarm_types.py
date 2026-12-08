@@ -52,13 +52,26 @@ async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) 
     )
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {"name": "Fire alarm", "level": "alert", "all_people": True, "can_end": False, "text": "Leave the house"},
+        {
+            "name": "Fire alarm",
+            "level": "alert",
+            "all_people": True,
+            "end_when_acknowledged": "first",
+            "can_end": False,
+            "text": "Leave the house",
+        },
     )
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     subentry = avertly_entry.subentries[alarm_type_id]
     assert subentry.title == "Fire alarm"
-    assert subentry.data == {"level": "alert", "all_people": True, "can_end": False, "text": "Leave the house"}
+    assert subentry.data == {
+        "level": "alert",
+        "all_people": True,
+        "end_when_acknowledged": "first",
+        "can_end": False,
+        "text": "Leave the house",
+    }
     assert hass.states.get(SIREN).attributes["friendly_name"] == "Fire alarm"
 
 

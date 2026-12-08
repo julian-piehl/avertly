@@ -28,7 +28,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 
 Optional templates for recurring situations; alarms without alarm type through `avertly.trigger` need none. An alarm type with overridden title, text or recipients stays an alarm of that type.
 
-- **Subentry** "Alarm type", added and changed in the HA UI (`user` and `reconfigure` steps): name, level, title (defaults to the name), optional text, recipients ("all people", people, phones), optional auto-end, and whether the app may end it for everyone.
+- **Subentry** "Alarm type", added and changed in the HA UI (`user` and `reconfigure` steps): name, level, title (defaults to the name), optional text, recipients ("all people", people, phones), optional auto-end, whether acknowledging ends it (never, on the first acknowledgement, or once every recipient acknowledged; e.g. a doorbell is done as soon as someone answers), and whether the app may end it for everyone. Ending on acknowledgement is not the default: acknowledged means someone is on it, not that the cause is gone.
 - **Device:** one per alarm type, as HA requires one device per subentry. It is a service device named after the type (manufacturer Avertly, model "Alarm type" in English like the models of HA's own integrations, software version the integration version, serial number the alarm type ID that events carry as `alarm_type`), so it is clearly told apart from the phones, which carry the real phone's manufacturer and model and link to their Companion device. Child devices cannot group the types: a child must share its parent's subentry.
 - **Changes** to alarm types reload the entry through an update listener; active alarms are stored, so nothing is lost.
 
@@ -60,12 +60,12 @@ Both actions take alarm types as target (their sirens, or devices, areas and lab
 
 Avertly ships its own triggers and conditions for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml`, `trigger.py`, `conditions.yaml`, `condition.py`), so automations need neither IDs nor YAML.
 
-| Trigger                      | Options                                                    |
-| ---------------------------- | ---------------------------------------------------------- |
-| `avertly.alarm_triggered`    | alarm types                                                |
-| `avertly.alarm_acknowledged` | alarm types, people                                        |
-| `avertly.alarm_status`       | alarm types, people, status (`delivered`, `displayed`)     |
-| `avertly.alarm_ended`        | alarm types, reason (`app`, `action`, `siren`, `auto_end`) |
+| Trigger                      | Options                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `avertly.alarm_triggered`    | alarm types                                                                |
+| `avertly.alarm_acknowledged` | alarm types, people                                                        |
+| `avertly.alarm_status`       | alarm types, people, status (`delivered`, `displayed`)                     |
+| `avertly.alarm_ended`        | alarm types, reason (`app`, `action`, `siren`, `auto_end`, `acknowledged`) |
 
 - **Alarm types** are the required target, as with HA's own triggers: one or several sirens or their devices, or all in an area or with a label. A label on all sirens stands for "all alarms"; new alarm types need the label too.
 - **Alarms without alarm type** are not covered by triggers and conditions, on purpose: they are one-offs handled by the automation that sends them, through the action's response, `wait_for` and `avertly.end` with the `alarm_id`. Whatever other automations should react to gets an alarm type; a generic type with overridden texts covers many one-offs. YAML can still use the bus events for every alarm. Rejected alternatives: an optional target (HA's editor then flags a missing target as an error), the same blocks twice with and without target (no HA precedent), alarm types as a normal field (not how HA uses targets) and a shared siren for alarms without type (very different alarms stopped by one switch).
@@ -79,16 +79,16 @@ Avertly ships its own triggers and conditions for the automation editor, like th
 
 The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type and test alarms), `level` and `title`:
 
-| Event                     | When                                                  | Extra data                                                                                 |
-| ------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `avertly_alarm_triggered` | An alarm was sent                                     | `recipients` (installation IDs)                                                            |
-| `avertly_alarm_status`    | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person` |
-| `avertly_alarm_ended`     | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`), with `app` also the phone and person      |
+| Event                     | When                                                  | Extra data                                                                                            |
+| ------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `avertly_alarm_triggered` | An alarm was sent                                     | `recipients` (installation IDs)                                                                       |
+| `avertly_alarm_status`    | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`            |
+| `avertly_alarm_ended`     | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person |
 
 ## Logbook
 
 - **Context:** every change carries its cause as HA context: the action or automation that triggered or ended an alarm, the siren's own action, or a new context with the person's user for reports and ending from the app (the frontend shows "by <person>"). The siren's state change, the events and the entries share it.
-- **Entries:** written directly with `logbook.async_log_entry` (after-dependency `logbook`), named after the alarm's title and linked to the alarm type's siren: every alarm triggered; acknowledged, once per person even with several phones; every alarm ended, by a person in the app, by an action, by turning off the siren, or automatically. Delivered and displayed are left out as noise; they are in the app's history and in the events.
+- **Entries:** written directly with `logbook.async_log_entry` (after-dependency `logbook`), named after the alarm's title and linked to the alarm type's siren: every alarm triggered; acknowledged, once per person even with several phones; every alarm ended, by a person in the app, by an action, by turning off the siren, automatically, or on acknowledgement. Delivered and displayed are left out as noise; they are in the app's history and in the events.
 - **Why not describing the events:** HA's logbook shows every event of a described type, so delivered and displayed could not be left out. With several alarms of one type the siren only switches on with the first and off with the last, so the siren rows alone would miss the others; for the first and last alarm the logbook therefore shows both the siren row and the entry.
 - **Language:** HA's logbook has no translations, and core integrations write English. Ours come from a `logbook` section in the translation files, in HA's configured language when the entry is written. hassfest's schema does not know that section; it works at runtime, and would move if a HACS or hassfest check ever complains.
 
@@ -100,7 +100,7 @@ The triggers are built on these events. They stay for YAML users and carry `alar
 ## Installations
 
 - **Storage:** installations and their keys live in `.storage/avertly.installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
-- **Device:** each installation is a device of the Avertly entry with a _Test alarm_ button, available once paired. It sends a normal `alarm` of type `test` through the Companion app.
+- **Device:** each installation is a device of the Avertly entry with a _Test alarm_ button, available once paired. It sends a normal `alarm` of type `test` through the Companion app, which ends when acknowledged. The app sends the same test through `POST /installations/{id}/test`, with texts in its own language.
 - **Name:** the app registers with the phone's name from the Android settings, which the Companion app also uses as default. Once paired, the device's name follows the linked Companion device, including later renames. A name the user gives the Avertly device in HA wins and is never overwritten.
 - **Device information:** "Connected via" links to the Companion device (`via_device_id`, clickable in HA). Manufacturer and model come from the Companion device, software version is the app version, hardware version the Android version, serial number the installation ID (also shown in the app's debug mode). App and Android version are updated by the self-test report (phase 5); until then they show the values from registration.
 - **Pairing:** every Companion device of the user gets its own code, so the confirmed code tells which device the app runs on.

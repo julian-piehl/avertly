@@ -30,6 +30,7 @@ ATTR_ALL_PEOPLE = "all_people"
 ATTR_PEOPLE = "people"
 ATTR_PHONES = "phones"
 ATTR_CAN_END = "can_end"
+ATTR_END_WHEN_ACKNOWLEDGED = "end_when_acknowledged"
 ATTR_WAIT_FOR = "wait_for"
 ATTR_TIMEOUT = "timeout"
 
@@ -53,6 +54,8 @@ PAIRING_CODE_TTL = 10 * 60
 PAIRING_MAX_ATTEMPTS = 5
 PAIRING_COOLDOWN = 30
 PAIRING_PUSHES_PER_HOUR = 10
+# Test alarms from the app, per installation; pushes count against the relay's daily quota
+TEST_ALARM_COOLDOWN = 10
 
 
 class Level(StrEnum):
@@ -76,6 +79,15 @@ class EndReason(StrEnum):
     ACTION = "action"
     SIREN = "siren"
     AUTO_END = "auto_end"
+    ACKNOWLEDGED = "acknowledged"
+
+
+class EndWhen(StrEnum):
+    """Whether acknowledging ends an alarm: never, on the first acknowledgement, or once all did."""
+
+    NEVER = "never"
+    FIRST = "first"
+    ALL = "all"
 
 
 # Person entities link a user and carry its profile picture; read through states only
