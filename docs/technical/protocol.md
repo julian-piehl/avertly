@@ -115,7 +115,7 @@ API (app → integration), base path `/api/avertly`:
 - **Relay quota:** the Companion push relay allows 500 notifications per device and day, but notification commands such as `command_broadcast_intent` neither count nor are blocked once the quota is used up (the relay's fixed list of exempt messages, `functions/android.js` in `home-assistant/mobile-apps-fcm-push`); local push over the Companion app's persistent connection does not count either. So Avertly's pushes cost no quota, and alarms still arrive when other notifications used it up. The exemption is a hand-maintained list; see the open checks in [roadmap.md](roadmap.md).
 - **Limits:** pushes the API can cause are limited so that a client cannot flood the user's phones:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
-  - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation.
+  - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation, counted from the sending; an optional `delay` of at most 60 seconds.
   - At most 3 unpaired installations per user; a 4th registration removes the oldest unpaired one. Unpaired installations are removed after 24 hours.
 - Errors share one body: `{"error": "<code>", "message": "…"}`.
 - Push messages have no endpoint; the spec defines them under `components/schemas`.

@@ -722,6 +722,16 @@ components:
           type: string
           maxLength: 500
           examples: [If you hear and see this, alarms work.]
+        delay:
+          type: integer
+          minimum: 0
+          maximum: 60
+          default: 0
+          description: |
+            Seconds until HA sends the alarm, so the phone can be locked first to see the real
+            full-screen alarm. HA waits, not the app, which Android may pause once locked. The
+            alarm ID is returned at once; the cooldown counts from the sending.
+          examples: [5]
     StatusReport:
       type: object
       required: [installation_id, status, ts]

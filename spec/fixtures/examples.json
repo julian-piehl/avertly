@@ -45,7 +45,8 @@
       "schema": "TestAlarmRequest",
       "value": {
         "title": "Test alarm",
-        "text": "If you hear and see this, alarms work."
+        "text": "If you hear and see this, alarms work.",
+        "delay": 5
       }
     },
     {
