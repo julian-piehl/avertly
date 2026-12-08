@@ -1,10 +1,14 @@
 package de.rimuru.avertly.ui.alarm
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +21,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -34,11 +42,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
+
+private enum class Slide {
+    START,
+    END,
+}
 
 /**
- * A pocket-safe button: the thumb must be dragged across almost the whole track, which stray
- * touches practically never do. Screen readers get it as a plain button.
+ * A pocket-safe button on Compose's anchoredDraggable: the thumb must be dragged across almost the
+ * whole track; let go earlier, it springs back. Unlike the default, a quick flick does not count,
+ * since stray touches can be fast but are rarely long. Screen readers get it as a plain button.
  */
 @Composable
 fun SlideToConfirm(
@@ -51,19 +64,39 @@ fun SlideToConfirm(
     thumbColor: Color = contentColor,
     arrowColor: Color = trackColor,
 ) {
-    val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
+    val confirm by rememberUpdatedState(onConfirm)
+    val state = remember { AnchoredDraggableState(Slide.START) }
+    val fling = remember(state) { PositionalFling(state) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.settledValue }
+            .collect {
+                if (it == Slide.END) {
+                    confirm()
+                    state.animateTo(Slide.START)
+                }
+            }
+    }
     val thumb = height - 8.dp
     BoxWithConstraints(
         modifier.fillMaxWidth().height(height).background(trackColor, CircleShape).semantics {
             role = Role.Button
             onClick(label) {
-                onConfirm()
+                confirm()
                 true
             }
         }
     ) {
         val max = with(LocalDensity.current) { (maxWidth - thumb - 8.dp).toPx() }
+        SideEffect {
+            state.updateAnchors(
+                DraggableAnchors {
+                    Slide.START at 0f
+                    Slide.END at max
+                }
+            )
+        }
+        // Read while drawing, not composing: it changes with every pixel of the drag
+        fun offset() = state.offset.takeUnless { it.isNaN() } ?: 0f
         Text(
             label,
             color = contentColor,
@@ -73,31 +106,39 @@ fun SlideToConfirm(
                 Modifier.align(Alignment.Center)
                     .padding(horizontal = thumb + 8.dp)
                     // Fades as the thumb covers it, a hint that it worked
-                    .alpha(1f - (offset.value / max).coerceIn(0f, 1f)),
+                    .graphicsLayer { alpha = 1f - (offset() / max).coerceIn(0f, 1f) },
         )
         Box(
             Modifier.padding(4.dp)
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .offset { IntOffset(offset().roundToInt(), 0) }
                 .size(thumb)
                 .background(thumbColor, CircleShape)
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    state =
-                        rememberDraggableState { delta ->
-                            scope.launch { offset.snapTo((offset.value + delta).coerceIn(0f, max)) }
-                        },
-                    onDragStopped = {
-                        if (offset.value >= max * CONFIRM_FRACTION) {
-                            offset.snapTo(max)
-                            onConfirm()
-                        }
-                        offset.animateTo(0f)
-                    },
-                ),
+                .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = fling),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(R.drawable.ic_chevron_right), null, tint = arrowColor)
         }
+    }
+}
+
+/** On release: to the end only past [CONFIRM_FRACTION] of the way, else back; speed is ignored. */
+private class PositionalFling(private val state: AnchoredDraggableState<Slide>) :
+    TargetedFlingBehavior {
+    override suspend fun ScrollScope.performFling(
+        initialVelocity: Float,
+        onRemainingDistanceUpdated: (Float) -> Unit,
+    ): Float {
+        val start = state.requireOffset()
+        val end = state.anchors.positionOf(Slide.END)
+        val target =
+            if (start >= end * CONFIRM_FRACTION) end else state.anchors.positionOf(Slide.START)
+        var last = start
+        animate(start, target) { value, _ ->
+            scrollBy(value - last)
+            last = value
+            onRemainingDistanceUpdated(target - value)
+        }
+        return 0f
     }
 }
 
