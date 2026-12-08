@@ -119,7 +119,7 @@
     },
     "switch": {
       "follow_acknowledgements": {
-        "name": "Bestätigung auf eigenen Geräten stoppt den Alarm"
+        "name": "Bestätigungen synchronisieren"
       }
     }
   },
