@@ -113,7 +113,8 @@ async def test_setup_and_pairing(
         "paired": False,
         "user_name": hass_admin_user.name,
     }
-    assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
+    # A phone shows up in HA only once paired
+    assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id) is None
 
     key = await fetch_key(api, installation_id)
     response = await api("post", f"/installations/{installation_id}/pairing")
@@ -127,6 +128,14 @@ async def test_setup_and_pairing(
     assert paired["paired"] is True
     # Once linked, the device in HA is named after the Companion device, and the API says so
     assert paired["companion_device_name"] == paired["name"] == companion_device.name
+    # In its own subentry, a section of the integration page named like the phone
+    device = device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
+    subentry = avertly_entry.subentries[device.config_subentry_id]
+    assert (subentry.subentry_type, subentry.title, subentry.unique_id) == (
+        "phone",
+        companion_device.name,
+        installation_id,
+    )
     assert "user_picture" not in paired
 
     # The person's picture is read on every request, so a new one shows up at once

@@ -41,6 +41,7 @@ from .const import (
     DOMAIN,
     PERSON_DOMAIN,
     SUBENTRY_ALARM_TYPE,
+    SUBENTRY_PHONE,
     EndWhen,
     Level,
 )
@@ -105,12 +106,19 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_ALARM_TYPE: AlarmTypeFlow}
+        return {SUBENTRY_ALARM_TYPE: AlarmTypeFlow, SUBENTRY_PHONE: PhoneFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title="Avertly", data={})
         return self.async_show_form(step_id="user")
+
+
+class PhoneFlow(ConfigSubentryFlow):
+    """Phones are added in the app, which signs in and pairs; the integration then creates the subentry."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return self.async_abort(reason="add_in_app")
 
 
 class AlarmTypeFlow(ConfigSubentryFlow):

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from .alarm_types import AlarmType
 from .alarms import AlarmManager
 from .const import DOMAIN
 from .installations import InstallationManager
@@ -14,6 +15,8 @@ from .installations import InstallationManager
 class AvertlyData:
     installations: InstallationManager
     alarms: AlarmManager
+    # As set up; a change needs a reload, other subentry changes (phones) do not
+    alarm_types: list[AlarmType]
 
 
 type AvertlyConfigEntry = ConfigEntry[AvertlyData]

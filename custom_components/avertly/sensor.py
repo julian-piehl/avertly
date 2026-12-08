@@ -52,14 +52,17 @@ async def async_setup_entry(
             config_subentry_id=alarm_type.alarm_type_id,
         )
 
-    def phone_sensors(installation_id: str) -> list[SensorEntity]:
-        return [PersonSensor(manager, installation_id), LastContactSensor(manager, installation_id)]
-
     @callback
     def add(installation_id: str) -> None:
-        async_add_entities(phone_sensors(installation_id))
+        if installation := manager.get(installation_id):
+            async_add_entities(
+                [PersonSensor(manager, installation_id), LastContactSensor(manager, installation_id)],
+                config_subentry_id=installation.subentry_id,
+            )
 
-    async_add_entities(sensor for i in manager.installations for sensor in phone_sensors(i.installation_id))
+    for installation in manager.installations:
+        if installation.paired:
+            add(installation.installation_id)
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADDED, add))
 
 

@@ -36,6 +36,8 @@ ATTR_TIMEOUT = "timeout"
 
 # Alarm types are config subentries; alarms without one carry these instead of a subentry ID
 SUBENTRY_ALARM_TYPE = "alarm_type"
+# A paired phone; created by the integration, since phones are added through the app
+SUBENTRY_PHONE = "phone"
 CUSTOM_ALARM_TYPE = "custom"
 TEST_ALARM_TYPE = "test"
 

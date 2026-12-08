@@ -77,6 +77,15 @@
       "error": {
         "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy."
       }
+    },
+    "phone": {
+      "entry_type": "Handy",
+      "initiate_flow": {
+        "user": "Handy hinzufügen"
+      },
+      "abort": {
+        "add_in_app": "Handys werden in der Avertly-App hinzugefügt: Installiere sie auf dem Handy, melde dich bei diesem Home Assistant an und folge der Einrichtung. Das Handy erscheint dann hier."
+      }
     }
   },
   "entity": {

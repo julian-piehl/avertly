@@ -11,6 +11,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.translation import async_load_integrations
 from homeassistant.helpers.typing import ConfigType
 
+from .alarm_types import alarm_types
 from .alarms import AlarmManager
 from .api import async_register_views
 from .const import DOMAIN
@@ -38,7 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
     await installations.async_load()
     alarms = AlarmManager(hass, entry, installations)
     await alarms.async_load()
-    entry.runtime_data = AvertlyData(installations, alarms)
+    entry.runtime_data = AvertlyData(installations, alarms, alarm_types(entry))
     # Logbook entries are described in HA's language from our translations
     await async_load_integrations(hass, {DOMAIN})
 
@@ -48,14 +49,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
         alarms.async_cleanup()
 
     entry.async_on_unload(async_track_time_interval(hass, cleanup, CLEANUP_INTERVAL))
-    # Alarm types are subentries: adding or changing one sets up its siren again
-    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def _async_reload(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
-    hass.config_entries.async_schedule_reload(entry.entry_id)
+async def _async_entry_updated(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
+    """A changed alarm type sets up its entities again; phones come and go without a reload."""
+    if alarm_types(entry) != entry.runtime_data.alarm_types:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+        return
+    entry.runtime_data.installations.async_subentries_changed()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:

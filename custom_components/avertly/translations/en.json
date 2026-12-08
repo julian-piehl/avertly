@@ -77,6 +77,15 @@
       "error": {
         "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone."
       }
+    },
+    "phone": {
+      "entry_type": "Phone",
+      "initiate_flow": {
+        "user": "Add phone"
+      },
+      "abort": {
+        "add_in_app": "Phones are added in the Avertly app: install it on the phone, sign in to this Home Assistant and follow the setup. The phone then shows up here."
+      }
     }
   },
   "entity": {

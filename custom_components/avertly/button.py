@@ -18,9 +18,12 @@ async def async_setup_entry(
 
     @callback
     def add(installation_id: str) -> None:
-        async_add_entities([TestAlarmButton(alarms, installation_id)])
+        if installation := alarms.installations.get(installation_id):
+            async_add_entities([TestAlarmButton(alarms, installation_id)], config_subentry_id=installation.subentry_id)
 
-    async_add_entities(TestAlarmButton(alarms, i.installation_id) for i in alarms.installations.installations)
+    for installation in alarms.installations.installations:
+        if installation.paired:
+            add(installation.installation_id)
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADDED, add))
 
 

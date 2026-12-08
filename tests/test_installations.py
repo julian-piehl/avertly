@@ -6,7 +6,6 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -44,14 +43,14 @@ async def test_person_sensor(hass: HomeAssistant, hass_admin_user: User) -> None
     assert hass.states.get(PERSON).state == "Jules"
 
 
-async def test_button_unavailable_until_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
+async def test_phone_shows_up_once_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
+    """An app that registered but did not pair yet is no phone in HA: no subentry, device or entities."""
     installation = manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", "16", 36)
     await hass.async_block_till_done()
-    assert hass.states.get(BUTTON).state == STATE_UNAVAILABLE
-    assert installation.paired is False
+    assert (installation.paired, installation.subentry_id, hass.states.get(BUTTON)) == (False, None, None)
 
 
-async def test_deleting_the_device_removes_the_installation(
+async def test_deleting_the_subentry_removes_the_installation(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     avertly_entry: MockConfigEntry,
@@ -59,7 +58,7 @@ async def test_deleting_the_device_removes_the_installation(
     device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """What the delete button on the device page does."""
+    """A phone is deleted through its subentry, which takes device and key along; the device alone cannot go."""
     assert await async_setup_component(hass, "config", {})
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id
@@ -72,7 +71,16 @@ async def test_deleting_the_device_removes_the_installation(
             "device_id": device.id,
         }
     )
+    assert not (await client.receive_json())["success"]
+    await client.send_json_auto_id(
+        {
+            "type": "config_entries/subentries/delete",
+            "entry_id": avertly_entry.entry_id,
+            "subentry_id": installation.subentry_id,
+        }
+    )
     assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
     assert avertly_entry.runtime_data.installations.installations == []
     assert device_registry.async_get(device.id) is None
     assert entity_registry.async_get(BUTTON) is None
@@ -112,23 +120,31 @@ async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> No
 async def test_device_follows_the_companion_device(
     hass: HomeAssistant,
     avertly_entry: MockConfigEntry,
-    manager: InstallationManager,
+    installation: Installation,
     companion_device: dr.DeviceEntry,
     device_registry: dr.DeviceRegistry,
 ) -> None:
-    """Name, manufacturer and model come from the Companion device; a name set by the user wins."""
+    """Name, manufacturer and model come from the Companion device; a name set by the user wins.
+
+    The subentry, a section of the integration page, is named like the device.
+    """
     device_registry.async_update_device(companion_device.id, manufacturer="Samsung", model="SM-S938B")
-    installation = manager.async_register("user", "Galaxy S25 Ultra", "1.0.0", "samsung SM-S938B", "16", 36)
+    await hass.async_block_till_done()
 
     def device() -> dr.DeviceEntry:
         return device_registry.async_get_device_by_identifier(
             (DOMAIN, installation.installation_id), avertly_entry.entry_id
         )
 
-    assert (device().name, device().model, device().via_device_id) == ("Galaxy S25 Ultra", "samsung SM-S938B", None)
-    manager._async_link(installation, companion_device.id)
-    manager._async_update_device(installation)
-    assert (device().name, device().manufacturer, device().model) == ("Pixel 9", "Samsung", "SM-S938B")
+    def title() -> str:
+        return avertly_entry.subentries[installation.subentry_id].title
+
+    assert (device().name, device().manufacturer, device().model, title()) == (
+        "Pixel 9",
+        "Samsung",
+        "SM-S938B",
+        "Pixel 9",
+    )
     assert (device().sw_version, device().hw_version, device().serial_number) == (
         "1.0.0",
         "Android 16",
@@ -138,9 +154,40 @@ async def test_device_follows_the_companion_device(
 
     device_registry.async_update_device(companion_device.id, name_by_user="Julian's phone")
     await hass.async_block_till_done()
-    assert device().name == "Julian's phone"
+    assert (device().name, title()) == ("Julian's phone", "Julian's phone")
 
     device_registry.async_update_device(device().id, name_by_user="Alarm phone")
     device_registry.async_update_device(companion_device.id, name_by_user="Renamed again")
     await hass.async_block_till_done()
-    assert (device().name, device().name_by_user) == ("Renamed again", "Alarm phone")
+    assert (device().name, device().name_by_user, title()) == ("Renamed again", "Alarm phone", "Alarm phone")
+
+
+async def test_phones_of_earlier_versions_move_into_subentries(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Earlier versions kept phones without subentry; loading moves the device and its entities into one."""
+    old_subentry = installation.subentry_id
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, installation.installation_id), avertly_entry.entry_id
+    )
+    # The state before: device and entities directly on the entry, no subentry
+    await hass.config_entries.async_unload(avertly_entry.entry_id)
+    device_registry.async_update_device(device.id, new_config_subentry_id=None)
+    for entity in er.async_entries_for_device(entity_registry, device.id):
+        entity_registry.async_update_entity(entity.entity_id, config_subentry_id=None)
+    # Device and entities no longer belong to it, so removing it leaves them alone
+    hass.config_entries.async_remove_subentry(avertly_entry, old_subentry)
+
+    assert await hass.config_entries.async_setup(avertly_entry.entry_id)
+    await hass.async_block_till_done()
+    (moved,) = avertly_entry.runtime_data.installations.installations
+    assert avertly_entry.subentries[moved.subentry_id].unique_id == installation.installation_id
+    assert device_registry.async_get(device.id).config_subentry_id == moved.subentry_id
+    assert {e.config_subentry_id for e in er.async_entries_for_device(entity_registry, device.id)} == {
+        moved.subentry_id
+    }
+    assert hass.states.get(BUTTON) is not None

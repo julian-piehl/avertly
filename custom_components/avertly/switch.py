@@ -20,9 +20,14 @@ async def async_setup_entry(
 
     @callback
     def add(installation_id: str) -> None:
-        async_add_entities([FollowAcknowledgementsSwitch(manager, installation_id)])
+        if installation := manager.get(installation_id):
+            async_add_entities(
+                [FollowAcknowledgementsSwitch(manager, installation_id)], config_subentry_id=installation.subentry_id
+            )
 
-    async_add_entities(FollowAcknowledgementsSwitch(manager, i.installation_id) for i in manager.installations)
+    for installation in manager.installations:
+        if installation.paired:
+            add(installation.installation_id)
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADDED, add))
 
 
