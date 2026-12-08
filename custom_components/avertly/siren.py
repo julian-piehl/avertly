@@ -3,7 +3,7 @@
 from typing import Any
 
 from homeassistant.components.siren import ATTR_DURATION, SirenEntity, SirenEntityFeature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -55,7 +55,14 @@ class AlarmTypeSiren(SirenEntity):
         )
 
     async def async_added_to_hass(self) -> None:
-        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self.async_write_ha_state))
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self._async_alarms_changed))
+
+    @callback
+    def _async_alarms_changed(self, context: Context | None) -> None:
+        # The logbook shows what caused the change, e.g. an automation or a person in the app
+        if context is not None:
+            self.async_set_context(context)
+        self.async_write_ha_state()
 
     @property
     def is_on(self) -> bool:
@@ -80,8 +87,10 @@ class AlarmTypeSiren(SirenEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         duration = kwargs.get(ATTR_DURATION)
-        await async_trigger_type(self._alarms, self._type, auto_end_after=int(duration) if duration else None)
+        await async_trigger_type(
+            self._alarms, self._type, auto_end_after=int(duration) if duration else None, context=self._context
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         for alarm in self._alarms.active_of_type(self._type.alarm_type_id):
-            await self._alarms.async_end(alarm, EndReason.SIREN)
+            await self._alarms.async_end(alarm, EndReason.SIREN, context=self._context)

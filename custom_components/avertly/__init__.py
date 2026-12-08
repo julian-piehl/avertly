@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.translation import async_load_integrations
 from homeassistant.helpers.typing import ConfigType
 
 from .alarms import AlarmManager
@@ -37,6 +38,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
     alarms = AlarmManager(hass, entry, installations)
     await alarms.async_load()
     entry.runtime_data = AvertlyData(installations, alarms)
+    # Logbook entries are described in HA's language from our translations
+    await async_load_integrations(hass, {DOMAIN})
 
     @callback
     def cleanup(_: datetime) -> None:

@@ -10,7 +10,7 @@ from typing import Any
 
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -141,9 +141,10 @@ class AlarmManager:
         return {"alarms": [a.to_store() for a in self._alarms.values()]}
 
     @callback
-    def _async_changed(self) -> None:
+    def _async_changed(self, context: Context | None = None) -> None:
+        """Save and tell sirens and conditions; [context] is the cause, for the logbook."""
         self._store.async_delay_save(self._data, SAVE_DELAY)
-        async_dispatcher_send(self.hass, SIGNAL_ALARMS_CHANGED)
+        async_dispatcher_send(self.hass, SIGNAL_ALARMS_CHANGED, context)
 
     async def async_unload(self) -> None:
         for waiters in self._waiters.values():
@@ -225,9 +226,16 @@ class AlarmManager:
     # Changes
 
     async def async_trigger(
-        self, content: AlarmContent, targets: Iterable[Installation], *, alarm_type_name: str | None, can_end: bool
+        self,
+        content: AlarmContent,
+        targets: Iterable[Installation],
+        *,
+        alarm_type_name: str | None,
+        can_end: bool,
+        context: Context | None = None,
     ) -> Alarm:
-        """Send the alarm to every target; fails only if it reached none."""
+        """Send the alarm to every target; fails only if it reached none. [context] is the cause."""
+        context = context or Context()
         targets = list(targets)
         if not targets:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_recipients")
@@ -255,15 +263,17 @@ class AlarmManager:
                 raise error
             raise HomeAssistantError(str(error)) from error
         self._async_schedule_auto_end(alarm)
-        self._async_fire(EVENT_TRIGGERED, alarm, recipients=[i.installation_id for i in reached])
+        self._async_fire(EVENT_TRIGGERED, alarm, context, recipients=[i.installation_id for i in reached])
         self.async_cleanup()
-        self._async_changed()
+        self._async_changed(context)
         return alarm
 
     @callback
     def async_report(self, user_id: str, installation_id: str, alarm_id: str, status: Status, ts: int) -> None:
         """Store a status the first time it is reported; an acknowledgement implies the earlier ones."""
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)
+        # Caused by the phone's user, which the logbook shows
+        context = Context(user_id=user_id)
         progress = alarm.progress[installation_id]
         # The phone's clock may be off: keep the time between the start and now
         ts = min(max(ts, alarm.content.started), int(time.time()))
@@ -273,20 +283,29 @@ class AlarmManager:
             return
         for reported in new:
             progress[reported] = ts
-            self._async_fire(EVENT_STATUS, alarm, status=reported, **self._who(installation_id))
-        self._async_changed()
+            self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
+        self._async_changed(context)
         self._async_wake(alarm)
 
     async def async_end_from_app(self, user_id: str, installation_id: str, alarm_id: str) -> None:
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)
         if not alarm.can_end:
             raise ApiError(HTTPStatus.FORBIDDEN, "forbidden", "This alarm cannot be ended from the app.")
-        await self.async_end(alarm, EndReason.APP, installation_id=installation_id)
+        await self.async_end(alarm, EndReason.APP, installation_id=installation_id, context=Context(user_id=user_id))
 
-    async def async_end(self, alarm: Alarm, reason: EndReason, *, installation_id: str | None = None) -> None:
+    async def async_end(
+        self,
+        alarm: Alarm,
+        reason: EndReason,
+        *,
+        installation_id: str | None = None,
+        context: Context | None = None,
+    ) -> None:
         """End for everyone; phones that cannot be reached stop at their maximum ring time."""
         if not alarm.active:
             return
+        # Without a cause from outside, the ended event becomes the cause of the siren turning off
+        context = context or Context()
         alarm.ended = int(time.time())
         alarm.end_reason = reason
         who = self._who(installation_id) if installation_id else {}
@@ -294,8 +313,8 @@ class AlarmManager:
         if alarm.timer:
             alarm.timer()
             alarm.timer = None
-        self._async_fire(EVENT_ENDED, alarm, reason=reason, **who)
-        self._async_changed()
+        self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
+        self._async_changed(context)
         self._async_wake(alarm)
         message = ended_message(alarm.alarm_id)
         for installation_id_ in alarm.progress:
@@ -387,7 +406,7 @@ class AlarmManager:
         }
 
     @callback
-    def _async_fire(self, event: str, alarm: Alarm, **data: Any) -> None:
+    def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:
         self.hass.bus.async_fire(
             event,
             {
@@ -402,4 +421,5 @@ class AlarmManager:
                 "title": alarm.content.title,
                 **data,
             },
+            context=context,
         )

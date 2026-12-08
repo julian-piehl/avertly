@@ -288,5 +288,15 @@
         }
       }
     }
+  },
+  "logbook": {
+    "triggered": "ausgelöst",
+    "delivered": "an {phone} zugestellt",
+    "displayed": "auf {phone} angezeigt",
+    "acknowledged": "von {who} bestätigt",
+    "ended_app": "von {who} in der App beendet",
+    "ended_action": "durch eine Aktion beendet",
+    "ended_siren": "über die Sirene beendet",
+    "ended_auto_end": "automatisch beendet"
   }
 }

@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
@@ -94,6 +94,7 @@ async def async_trigger_type(
     text: str | None = None,
     recipients: Recipients | None = None,
     auto_end_after: int | None = None,
+    context: Context | None = None,
 ) -> str:
     """Trigger the type as configured; level and whether the app may end it cannot be overridden."""
     started = int(time.time())
@@ -107,5 +108,7 @@ async def async_trigger_type(
         auto_end_after=auto_end_after if auto_end_after is not None else alarm_type.auto_end_after,
     )
     targets = alarms.resolve(recipients if recipients is not None else alarm_type.recipients)
-    alarm = await alarms.async_trigger(content, targets, alarm_type_name=alarm_type.name, can_end=alarm_type.can_end)
+    alarm = await alarms.async_trigger(
+        content, targets, alarm_type_name=alarm_type.name, can_end=alarm_type.can_end, context=context
+    )
     return alarm.alarm_id

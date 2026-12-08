@@ -4,7 +4,7 @@ import time
 from typing import Any
 
 import probatio
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
+from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.target import TargetSelection
@@ -104,7 +104,7 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     if ATTR_WAIT_FOR in data and ATTR_TIMEOUT not in data:
         # Without a limit a forgotten alarm would block the automation forever
         raise _error("timeout_required")
-    alarm_id = await _async_send(call.hass, entry, data)
+    alarm_id = await _async_send(call.hass, entry, data, call.context)
     if ATTR_WAIT_FOR not in data:
         return {ATTR_ALARM_ID: alarm_id}
     alarms = entry.runtime_data.alarms
@@ -118,7 +118,7 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     }
 
 
-async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict) -> str:
+async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict, context: Context) -> str:
     """Trigger an alarm type with overrides, or an alarm without alarm type; returns the alarm ID."""
     alarms = entry.runtime_data.alarms
     recipients = _recipients(data)
@@ -134,6 +134,7 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
             text=data.get(ATTR_TEXT),
             recipients=recipients,
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
+            context=context,
         )
     if ATTR_TITLE not in data:
         raise _error("title_required")
@@ -147,7 +148,7 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
         auto_end_after=data.get(ATTR_AUTO_END_AFTER),
     )
     targets = alarms.resolve(recipients or Recipients(all_people=True))
-    alarm = await alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True)
+    alarm = await alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True, context=context)
     return alarm.alarm_id
 
 
@@ -169,4 +170,4 @@ async def _async_end(call: ServiceCall) -> None:
     elif not data[ATTR_ALL_ALARMS] and ATTR_ALARM_ID not in data:
         raise _error("nothing_to_end")
     for alarm in selected.values():
-        await alarms.async_end(alarm, EndReason.ACTION)
+        await alarms.async_end(alarm, EndReason.ACTION, context=call.context)

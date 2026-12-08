@@ -11,7 +11,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 | App installation                        | Its own device of the main entry, without subentry, with test button and status                                                 |
 | Trigger with extras or without a type   | Action `avertly.trigger`: an alarm type with overrides, or an alarm without type                                                |
 | Alarm progress                          | Avertly triggers in the automation editor, built on events on the HA bus                                                        |
-| State and statistics                    | Sensors and counters on a main service device "Avertly" (phase 5), logbook entries                                              |
+| State and statistics                    | Sensors and counters on a main service device "Avertly" (phase 5), logbook entries (see [Logbook](#logbook))                    |
 | Problems                                | Repair issues                                                                                                                   |
 | Support                                 | Diagnostics with redacted keys                                                                                                  |
 
@@ -84,6 +84,12 @@ The triggers are built on these events. They stay for YAML users and carry `alar
 | `avertly_alarm_triggered` | An alarm was sent                                     | `recipients` (installation IDs)                                                            |
 | `avertly_alarm_status`    | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person` |
 | `avertly_alarm_ended`     | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`), with `app` also the phone and person      |
+
+## Logbook
+
+- **Context:** every change carries its cause as HA context: the action or automation that triggered or ended an alarm, the siren's own action, or a new context with the person's user for reports and ending from the app. Auto-end gets a new context, so the ended event is the cause. The siren's state change and the events share it, so the logbook shows "turned off, caused by …".
+- **Entries:** `logbook.py` describes the three events with the alarm's title as name, linked to the alarm type's siren: triggered; delivered to and shown on a phone; acknowledged by a person (or the phone without one); ended by a person in the app, by an action, by turning off the siren, or automatically. Every status is described, because HA's logbook cannot leave out single events of a described type.
+- **Language:** HA's logbook API has no translations, and core integrations write English. Ours come from a `logbook` section in the translation files, in HA's configured language. hassfest's schema does not know that section; it works at runtime, and would move if a HACS or hassfest check ever complains.
 
 ## Sending
 

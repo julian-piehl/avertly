@@ -60,7 +60,7 @@ class AlarmCondition(Condition):
 
     @override
     async def _async_track_changes(self, action: Callable[[], None]) -> CALLBACK_TYPE:
-        return async_dispatcher_connect(self._hass, SIGNAL_ALARMS_CHANGED, action)
+        return async_dispatcher_connect(self._hass, SIGNAL_ALARMS_CHANGED, lambda _context: action())
 
 
 class AlarmAcknowledged(AlarmCondition):
