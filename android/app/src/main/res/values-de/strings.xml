@@ -125,7 +125,7 @@
     <string name="setup_permissions_title">Berechtigungen</string>
     <string name="setup_permissions_text">Damit Alarme dich zuverlässig wecken, braucht Avertly diese Berechtigungen. Behebe jeden rot markierten Punkt.</string>
     <string name="setup_test_title">Alles bereit</string>
-    <string name="setup_test_text">Probiere einen Testalarm. Um den ganzen Weg über Home Assistant zu testen, drücke in Home Assistant „Testalarm“ beim Avertly-Gerät dieses Handys.</string>
+    <string name="setup_test_text">Probiere einen Testalarm. Er geht wie ein echter Alarm über Home Assistant, so wird der ganze Weg getestet.</string>
     <string name="test_alarm_local">Testalarm auf diesem Handy</string>
     <string name="permission_notifications">Benachrichtigungen</string>
     <string name="permission_notifications_detail">Zeigt den Alarm und lässt ihn beenden</string>
@@ -226,4 +226,11 @@
     <string name="about_libraries">Open-Source-Lizenzen</string>
     <string name="about_libraries_text">Bibliotheken und Symbole in dieser App</string>
     <string name="no_browser">Keine App zum Öffnen des Links gefunden.</string>
+    <string name="alarm_ended_acknowledged">Durch Bestätigung beendet</string>
+    <string name="test_alarm_sending">Wird über Home Assistant gesendet …</string>
+    <string name="test_alarm_waiting">Von Home Assistant gesendet, warte auf den Alarm …</string>
+    <string name="test_alarm_unreachable">Home Assistant konnte den Testalarm nicht senden. Der Test nur auf diesem Handy prüft trotzdem Ton und Bildschirm.</string>
+    <string name="test_alarm_not_arrived">Home Assistant hat den Testalarm gesendet, aber er kam nicht innerhalb von 30 Sekunden an. Prüfe, ob die Companion App auf diesem Handy angemeldet ist und Benachrichtigungen empfangen darf.</string>
+    <string name="test_alarm_local_text">Klingelt nur auf diesem Handy, ohne Home Assistant: prüft Ton und Bildschirm, auch ohne Netz.</string>
+    <string name="pairing_slow">Das dauert länger als üblich. Warte weiter …</string>
 </resources>

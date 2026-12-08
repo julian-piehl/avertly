@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.alarm.delayHint
-import de.rimuru.avertly.data.protocol.EndReason
+import de.rimuru.avertly.alarm.endedHow
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmActivity
@@ -250,15 +250,8 @@ private fun HistoryDetails(entry: HistoryEntry) {
         ?.takeIf { it.isNotEmpty() }
         ?.let { ValueRow(stringResource(R.string.history_acknowledged_by), it.joinToString()) }
     val how =
-        when {
-            entry.endedByMe -> stringResource(R.string.history_ended_by_you)
-            entry.endReason == EndReason.APP && entry.endedBy != null ->
-                stringResource(R.string.alarm_ended_by, entry.endedBy)
-            entry.endReason == EndReason.AUTO_END -> stringResource(R.string.alarm_ended_auto)
-            entry.endReason == EndReason.ACTION || entry.endReason == EndReason.SIREN ->
-                stringResource(R.string.alarm_ended_in_ha)
-            else -> null
-        }
+        if (entry.endedByMe) stringResource(R.string.history_ended_by_you)
+        else LocalContext.current.resources.endedHow(entry.endReason, entry.endedBy)
     ValueRow(
         stringResource(R.string.history_ended),
         listOfNotNull(dateTime(entry.endedAt), how).joinToString(" · "),

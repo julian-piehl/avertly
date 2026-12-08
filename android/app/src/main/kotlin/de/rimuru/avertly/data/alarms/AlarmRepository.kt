@@ -7,6 +7,7 @@ import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.StatusReport
+import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,6 +46,11 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
     }
 
     suspend fun end(alarmId: String): AlarmCall<Unit> = call { api.end(alarmId, EndRequest(it)) }
+
+    /** Asks HA to ring this phone through the normal path; returns the alarm's ID. */
+    suspend fun test(title: String, text: String): AlarmCall<String> = call {
+        api.testAlarm(it, TestAlarmRequest(title, text)).alarmId
+    }
 
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {
         val id = installation.local.first().id ?: return AlarmCall.SignedOut

@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,6 +46,9 @@ class ActiveAlarmsTest {
             10,
         )
 
+    /** Stops the first store and waits until it released the file, which a new one needs. */
+    private suspend fun closeFirst() = scopes.removeFirst().coroutineContext.job.cancelAndJoin()
+
     @After
     fun tearDown() {
         scopes.forEach { it.cancel() }
@@ -55,7 +60,7 @@ class ActiveAlarmsTest {
         val first = store()
         first.update { it + fire }
         first.change("fire") { it.copy(acknowledgedAt = 20) }
-        scopes.removeFirst().cancel()
+        closeFirst()
 
         assertEquals(listOf(fire.copy(acknowledgedAt = 20)), store().load())
         assertFalse("Fire in the kitchen" in file.readBytes().decodeToString())
@@ -64,7 +69,7 @@ class ActiveAlarmsTest {
     @Test
     fun `an unreadable store starts empty`() = runTest {
         store().update { it + fire }
-        scopes.removeFirst().cancel()
+        closeFirst()
         val otherKey =
             KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
                 .getPrimitive(RegistryConfiguration.get(), Aead::class.java)

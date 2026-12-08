@@ -13,7 +13,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +54,7 @@ import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
 import de.rimuru.avertly.ui.alarms.HistoryScreen
 import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
+import de.rimuru.avertly.ui.alarms.TestAlarmControl
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
@@ -345,8 +345,14 @@ private fun MainPage(
             }
         },
     ) {
+        val testPhase by viewModel.testPhase.collectAsStateWithLifecycle()
         StatusCard(issues, remote.checking && signedIn == true, addressText(choice)) {
-            viewModel.testAlarm(testTitle, testText)
+            TestAlarmControl(
+                testPhase,
+                { viewModel.testAlarm(testTitle, testText) },
+                { viewModel.testLocally(testTitle, testText) },
+                Modifier.fillMaxWidth(),
+            )
         }
         // Leaves the app, which the arrow says; without the Companion app the status card says so
         companion?.let { installed ->
@@ -447,7 +453,7 @@ private fun StatusCard(
     issues: List<Issue>,
     checking: Boolean,
     address: String?,
-    onTest: () -> Unit,
+    test: @Composable () -> Unit,
 ) {
     val ok = issues.isEmpty()
     InfoCard(
@@ -482,12 +488,8 @@ private fun StatusCard(
             }
         }
         issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
-        // Proves the status: a real alarm on this phone, without HA
-        FilledTonalButton(onClick = onTest, modifier = Modifier.align(Alignment.End)) {
-            Icon(painterResource(R.drawable.ic_notifications_active), null, Modifier.size(18.dp))
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.test_alarm_title))
-        }
+        // Proves the status: a real alarm through HA to this phone
+        test()
     }
 }
 
@@ -664,13 +666,13 @@ private fun ReliabilityPage(viewModel: HomeViewModel, onBack: () -> Unit) {
         )
         InfoCard { PermissionChecklist() }
         OutlinedButton(
-            onClick = { viewModel.testAlarm(testTitle, testText) },
+            onClick = { viewModel.testLocally(testTitle, testText) },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.test_alarm_local))
         }
         Text(
-            stringResource(R.string.setup_test_text),
+            stringResource(R.string.test_alarm_local_text),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

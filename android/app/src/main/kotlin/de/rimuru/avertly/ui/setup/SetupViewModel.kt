@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.alarms.AlarmTester
+import de.rimuru.avertly.data.alarms.TestPhase
 import de.rimuru.avertly.data.auth.LoginCoordinator
 import de.rimuru.avertly.data.auth.LoginResult
 import de.rimuru.avertly.data.auth.Session
@@ -24,6 +26,7 @@ import de.rimuru.avertly.domain.setup.PairingCodes
 import java.security.SecureRandom
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +66,8 @@ data class PairingState(
     val phase: PairingPhase = PairingPhase.REGISTERING,
     val error: SetupError? = null,
     val noCode: Boolean = false,
+    /** Waiting for the code longer than usual; still waiting. */
+    val slow: Boolean = false,
     /** Unix seconds from which "Send again" is possible. */
     val retryAt: Long = 0,
 )
@@ -89,6 +94,7 @@ constructor(
     private val pairingCodes: PairingCodes,
     private val keys: KeyStorage,
     private val controller: AlarmController,
+    private val tester: AlarmTester,
     private val wifi: WifiMonitor,
     private val clock: Clock,
 ) : ViewModel() {
@@ -246,7 +252,9 @@ constructor(
         if (pairingJob?.isActive == true) return
         pairingJob = viewModelScope.launch {
             fun phase(p: PairingPhase) = state.update {
-                it.copy(pairing = it.pairing.copy(phase = p, error = null, noCode = false))
+                it.copy(
+                    pairing = it.pairing.copy(phase = p, error = null, noCode = false, slow = false)
+                )
             }
             try {
                 phase(PairingPhase.REGISTERING)
@@ -271,7 +279,14 @@ constructor(
                     it.copy(pairing = it.pairing.copy(retryAt = clock.now() + RESEND_AFTER))
                 }
                 phase(PairingPhase.WAITING_FOR_CODE)
-                val code = withTimeoutOrNull(CODE_TIMEOUT_MS) { pairingCodes.received.first() }
+                val code = coroutineScope {
+                    val hint = launch {
+                        delay(SLOW_AFTER_MS)
+                        state.update { it.copy(pairing = it.pairing.copy(slow = true)) }
+                    }
+                    withTimeoutOrNull(CODE_TIMEOUT_MS) { pairingCodes.received.first() }
+                        .also { hint.cancel() }
+                }
                 if (code == null) {
                     state.update { it.copy(pairing = it.pairing.copy(noCode = true)) }
                     return@launch
@@ -293,7 +308,15 @@ constructor(
         }
     }
 
-    fun testAlarm(title: String, text: String) = ringTest(controller, clock, title, text)
+    val testPhase: StateFlow<TestPhase> = tester.phase
+
+    /** Through Home Assistant, like a real alarm. */
+    fun testAlarm(title: String, text: String) {
+        viewModelScope.launch { tester.run(title, text) }
+    }
+
+    /** On this phone only: sound and screen, without HA or a network. */
+    fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
     fun finish() {
         viewModelScope.launch { installation.setSetupDone(true) }
@@ -301,7 +324,10 @@ constructor(
 
     companion object {
         const val HTTP_BLOCKED = "http_blocked"
-        private const val CODE_TIMEOUT_MS = 45_000L
+        // The code usually arrives within seconds; HA allows a new one after 30 s
+        // (PAIRING_COOLDOWN)
+        private const val SLOW_AFTER_MS = 10_000L
+        private const val CODE_TIMEOUT_MS = 30_000L
         private const val RESEND_AFTER = 30L
         private const val DONE_PAUSE_MS = 800L
     }

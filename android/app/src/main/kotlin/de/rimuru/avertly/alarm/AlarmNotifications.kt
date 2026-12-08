@@ -196,15 +196,7 @@ constructor(@param:ApplicationContext private val context: Context) {
      * its own.
      */
     fun showEnded(entry: AlarmEntry, reason: EndReason?, endedBy: String?, endedAt: Long) {
-        val how =
-            when {
-                reason == EndReason.APP && endedBy != null ->
-                    context.getString(R.string.alarm_ended_by, endedBy)
-                reason == EndReason.AUTO_END -> context.getString(R.string.alarm_ended_auto)
-                reason == EndReason.ACTION || reason == EndReason.SIREN ->
-                    context.getString(R.string.alarm_ended_in_ha)
-                else -> null
-            }
+        val how = context.resources.endedHow(reason, endedBy)
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ACTIVE)
                 .setSmallIcon(R.drawable.ic_check_circle)

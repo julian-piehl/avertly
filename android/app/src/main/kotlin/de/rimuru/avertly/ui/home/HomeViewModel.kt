@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.alarms.AlarmTester
+import de.rimuru.avertly.data.alarms.TestPhase
 import de.rimuru.avertly.data.api.HaConfig
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.installation.InstallationRepository
@@ -63,6 +65,7 @@ constructor(
     private val installation: InstallationRepository,
     private val keys: KeyStorage,
     private val controller: AlarmController,
+    private val tester: AlarmTester,
     private val clock: Clock,
     val pushLog: PushLog,
 ) : ViewModel() {
@@ -198,7 +201,15 @@ constructor(
         viewModelScope.launch { installation.setDebugMode(on) }
     }
 
-    fun testAlarm(title: String, text: String) = ringTest(controller, clock, title, text)
+    val testPhase: StateFlow<TestPhase> = tester.phase
+
+    /** Through Home Assistant, like a real alarm. */
+    fun testAlarm(title: String, text: String) {
+        viewModelScope.launch { tester.run(title, text) }
+    }
+
+    /** On this phone only: sound and screen, without HA or a network. */
+    fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
     /** Access token expiry for the debug screen; never the token itself. */
     fun accessTokenExpiresAt(): Long? = session.accessTokenExpiresAt

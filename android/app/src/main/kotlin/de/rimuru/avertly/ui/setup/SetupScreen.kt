@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,7 @@ import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.ConnectionResult
+import de.rimuru.avertly.ui.alarms.TestAlarmControl
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
@@ -120,12 +122,14 @@ fun SetupScreen(
                 },
                 progress = progress,
             ) {
-                FilledTonalButton(
-                    onClick = { viewModel.testAlarm(title, text) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.test_alarm_local))
-                }
+                val testPhase by viewModel.testPhase.collectAsStateWithLifecycle()
+                TestAlarmControl(
+                    testPhase,
+                    { viewModel.testAlarm(title, text) },
+                    { viewModel.testLocally(title, text) },
+                    Modifier.fillMaxWidth(),
+                    Alignment.CenterHorizontally,
+                )
             }
         }
     }
@@ -432,6 +436,7 @@ private fun Pairing(
                 pairing.error != null -> errorText(pairing.error)
                 pairing.noCode -> stringResource(R.string.pairing_no_code)
                 pairing.phase == PairingPhase.DONE -> stringResource(R.string.pairing_done)
+                pairing.slow -> stringResource(R.string.pairing_slow)
                 else -> stringResource(phaseStatus(pairing.phase))
             }
         Text(

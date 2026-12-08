@@ -146,6 +146,8 @@ constructor(
             }
         }
         val reason = details?.endReason ?: EndReason.AUTO_END.takeIf { autoEnded }
+        // Ended by our own acknowledgement: the user knows, no note needed
+        if (reason == EndReason.ACKNOWLEDGED && entry.acknowledged) return
         notifications.showEnded(entry, reason, details?.endedBy, details?.ended ?: now)
     }
 

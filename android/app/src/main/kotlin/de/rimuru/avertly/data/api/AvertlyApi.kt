@@ -11,6 +11,8 @@ import de.rimuru.avertly.data.protocol.KeySet
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.StatusReport
+import de.rimuru.avertly.data.protocol.TestAlarmRequest
+import de.rimuru.avertly.data.protocol.TestAlarmSent
 import de.rimuru.avertly.data.server.AddressSource
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
@@ -57,6 +59,9 @@ interface AvertlyApi {
     suspend fun reportStatus(@Path("id") id: String, @Body body: StatusReport)
 
     @POST("alarms/{id}/end") suspend fun end(@Path("id") id: String, @Body body: EndRequest)
+
+    @POST("installations/{id}/test")
+    suspend fun testAlarm(@Path("id") id: String, @Body body: TestAlarmRequest): TestAlarmSent
 
     /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
     @GET suspend fun download(@Url path: String): okhttp3.ResponseBody
