@@ -76,7 +76,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] **Entities for dashboards:** a service device "Avertly" with active alarms (number, the list as attribute), an event of every alarm and counters (alarms, unacknowledged); per alarm type an event and a counter; per phone the person and the last contact (see [integration.md](integration.md#devices-and-entities))
 - [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
-- [ ] Alarm screen with pocket protection (screen off while the proximity sensor is covered, slide to acknowledge, volume buttons ignored); test alarm with a 5 second countdown sent by HA, so the phone can be locked to see the real full-screen behavior
+- [x] Alarm screen with pocket protection (screen off while the proximity sensor is covered, slide to acknowledge, volume buttons ignored); test alarm with a 5 second countdown sent by HA, so the phone can be locked to see the real full-screen behavior
 - [ ] Diagnostics; English and German on both sides
 
 **Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
