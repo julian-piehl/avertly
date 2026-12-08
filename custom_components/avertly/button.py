@@ -2,12 +2,11 @@
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alarms import AlarmManager
-from .const import DOMAIN
+from .devices import phone_device_info
 from .installations import SIGNAL_ADDED, SIGNAL_UPDATED
 from .runtime import AvertlyConfigEntry
 
@@ -36,7 +35,7 @@ class TestAlarmButton(ButtonEntity):
         self._manager = alarms.installations
         self._installation_id = installation_id
         self._attr_unique_id = f"{installation_id}_test_alarm"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, installation_id)})
+        self._attr_device_info = phone_device_info(installation_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(

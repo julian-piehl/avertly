@@ -4,24 +4,21 @@ from typing import Any
 
 from homeassistant.components.siren import ATTR_DURATION, SirenEntity, SirenEntityFeature
 from homeassistant.core import Context, HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
-from .const import DOMAIN, EndReason
+from .const import EndReason
+from .devices import alarm_type_device_info, async_version
 from .runtime import AvertlyConfigEntry
-
-MANUFACTURER = "Avertly"
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    version = str((await async_get_integration(hass, DOMAIN)).version)
+    version = await async_version(hass)
     for alarm_type in alarm_types(entry):
         async_add_entities(
             [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type, version)],
@@ -42,17 +39,7 @@ class AlarmTypeSiren(SirenEntity):
         self._alarms = alarms
         self._type = alarm_type
         self._attr_unique_id = siren_unique_id(alarm_type.alarm_type_id)
-        # A service device, clearly apart from the phones, which carry the real phone's details
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, alarm_type.alarm_type_id)},
-            name=alarm_type.name,
-            manufacturer=MANUFACTURER,
-            model="Alarm type",
-            sw_version=version,
-            # The ID that events carry as alarm_type, to copy for automations
-            serial_number=alarm_type.alarm_type_id,
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = alarm_type_device_info(alarm_type, version)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self._async_alarms_changed))

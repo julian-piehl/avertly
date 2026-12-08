@@ -5,11 +5,10 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .devices import phone_device_info
 from .installations import SIGNAL_ADDED, SIGNAL_UPDATED, InstallationManager
 from .runtime import AvertlyConfigEntry
 
@@ -39,7 +38,7 @@ class FollowAcknowledgementsSwitch(SwitchEntity):
         self._manager = manager
         self._installation_id = installation_id
         self._attr_unique_id = f"{installation_id}_follow_acknowledgements"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, installation_id)})
+        self._attr_device_info = phone_device_info(installation_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(

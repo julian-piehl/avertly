@@ -73,7 +73,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 - [ ] Key rotation: button in HA, Key rotation message, confirmation
 - [ ] Self-test in the app with notification and guided repair; result reported to HA as repair issue
-- [ ] Sensors on a main service device "Avertly" (entry-wide, without subentry), e.g. "Active alarms" with the number as state and the active alarms (title, text, type, level, start, who acknowledged, phones reached) as attributes, for dashboards with conditional and Markdown cards; counters with long-term statistics
+- [x] **Entities for dashboards:** a service device "Avertly" with active alarms (number, the list as attribute), an event of every alarm and counters (alarms, unacknowledged); per alarm type an event and a counter; per phone the person and the last contact (see [integration.md](integration.md#devices-and-entities))
 - [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
 - [ ] Alarm screen with pocket protection; test alarm with a short countdown, so the phone can be locked to see the real full-screen behavior

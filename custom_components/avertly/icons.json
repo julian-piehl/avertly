@@ -30,9 +30,35 @@
     }
   },
   "entity": {
+    "event": {
+      "alarm": {
+        "default": "mdi:alarm-light",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "triggered": "mdi:alarm-light",
+              "acknowledged": "mdi:check-circle",
+              "ended": "mdi:alarm-light-off"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "person": {
         "default": "mdi:account"
+      },
+      "active_alarms": {
+        "default": "mdi:alarm-light"
+      },
+      "alarms": {
+        "default": "mdi:counter"
+      },
+      "unacknowledged_alarms": {
+        "default": "mdi:alarm-light-off-outline"
+      },
+      "last_contact": {
+        "default": "mdi:cellphone-check"
       }
     },
     "switch": {

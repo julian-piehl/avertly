@@ -38,6 +38,8 @@ HOUR = 60 * 60
 
 SIGNAL_ADDED = f"{DOMAIN}_installation_added"
 SIGNAL_UPDATED = f"{DOMAIN}_installation_updated_{{}}"
+# The app made a request; kept apart from SIGNAL_UPDATED, which would refresh every entity
+SIGNAL_SEEN = f"{DOMAIN}_installation_seen_{{}}"
 
 
 class ApiError(Exception):
@@ -71,6 +73,8 @@ class Installation:
     companion_device_id: str | None = None
     # Acknowledging on another phone of the same user stops this one too; off for shared phones
     follow_acknowledgements: bool = True
+    # Unix seconds of the app's last request, to see when a phone dropped out
+    last_seen: int | None = None
 
     @property
     def paired(self) -> bool:
@@ -93,6 +97,7 @@ class Installation:
             "sdk_int": self.sdk_int,
             "companion_device_id": self.companion_device_id,
             "follow_acknowledgements": self.follow_acknowledgements,
+            "last_seen": self.last_seen,
         }
 
     @classmethod
@@ -168,6 +173,10 @@ class InstallationManager:
         installation = self._installations.get(installation_id)
         if installation is None or installation.user_id != user_id:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
+        # Only the app asks for its own installation, so this is its last contact
+        installation.last_seen = int(time.time())
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_SEEN.format(installation_id))
         return installation
 
     def device_id(self, installation: Installation) -> str | None:

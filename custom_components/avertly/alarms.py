@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
 from typing import Any
 
@@ -52,6 +52,22 @@ SAVE_DELAY = 1
 
 # Fired whenever an alarm starts, changes or ends; sirens follow it
 SIGNAL_ALARMS_CHANGED = f"{DOMAIN}_alarms_changed"
+# Fired with (event type, alarm, attributes) when an alarm is triggered, acknowledged by a person or ended
+SIGNAL_ALARM_EVENT = f"{DOMAIN}_alarm_event"
+ALARM_EVENT_TRIGGERED = "triggered"
+ALARM_EVENT_ACKNOWLEDGED = "acknowledged"
+ALARM_EVENT_ENDED = "ended"
+ALARM_EVENT_TYPES = [ALARM_EVENT_TRIGGERED, ALARM_EVENT_ACKNOWLEDGED, ALARM_EVENT_ENDED]
+
+
+@dataclass(slots=True)
+class Counts:
+    """Counters for long-term statistics since the sensors exist; test alarms are left out."""
+
+    alarms: int = 0
+    unacknowledged: int = 0
+    # Alarm type ID → alarms
+    by_type: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,18 +154,20 @@ class AlarmManager:
         self._last_test: dict[str, float] = {}
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
         self._alarms: dict[str, Alarm] = {}
+        self.counts = Counts()
         # Futures of `avertly.trigger` calls waiting for an alarm, woken on each change of it
         self._waiters: dict[str, set[asyncio.Future[None]]] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self._alarms = {a.alarm_id: a for a in map(Alarm.from_store, data.get("alarms", []))}
+        self.counts = Counts(**data.get("counts", {}))
         self.async_cleanup()
         for alarm in self.active:
             self._async_schedule_auto_end(alarm)
 
     def _data(self) -> dict[str, Any]:
-        return {"alarms": [a.to_store() for a in self._alarms.values()]}
+        return {"alarms": [a.to_store() for a in self._alarms.values()], "counts": asdict(self.counts)}
 
     @callback
     def _async_changed(self, context: Context | None = None) -> None:
@@ -316,6 +334,11 @@ class AlarmManager:
         self._async_schedule_auto_end(alarm)
         self._async_fire(EVENT_TRIGGERED, alarm, context, recipients=[i.installation_id for i in reached])
         self._async_log(alarm, "triggered", context)
+        if alarm.content.alarm_type != TEST_ALARM_TYPE:
+            self.counts.alarms += 1
+            by_type = self.counts.by_type
+            by_type[alarm.content.alarm_type] = by_type.get(alarm.content.alarm_type, 0) + 1
+        self._async_announce(ALARM_EVENT_TRIGGERED, alarm)
         self.async_cleanup()
         self._async_changed(context)
         return alarm
@@ -335,6 +358,7 @@ class AlarmManager:
             return
         if Status.ACKNOWLEDGED in new and not self._acknowledged_by_person_of(alarm, installation_id):
             self._async_log(alarm, "acknowledged", context, who=self.name_of(installation_id))
+            self._async_announce(ALARM_EVENT_ACKNOWLEDGED, alarm, acknowledged_by=self.name_of(installation_id))
         for reported in new:
             progress[reported] = ts
             self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
@@ -444,6 +468,9 @@ class AlarmManager:
             alarm.timer = None
         self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
         self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
+        if alarm.content.alarm_type != TEST_ALARM_TYPE and not self._acknowledged(alarm):
+            self.counts.unacknowledged += 1
+        self._async_announce(ALARM_EVENT_ENDED, alarm, reason=reason, ended_by=alarm.ended_by)
         self._async_changed(context)
         self._async_wake(alarm)
         message = ended_message(alarm.alarm_id)
@@ -545,7 +572,20 @@ class AlarmManager:
             if other != installation_id
         )
 
-    def _siren(self, alarm: Alarm) -> str | None:
+    @callback
+    def _async_announce(self, event_type: str, alarm: Alarm, **attributes: Any) -> None:
+        """For the event entities: what happened, with what a dashboard shows about it."""
+        attributes = {
+            "alarm_id": alarm.alarm_id,
+            "title": alarm.content.title,
+            "level": alarm.content.level,
+            "alarm_type": alarm.content.alarm_type,
+            "alarm_type_name": alarm.alarm_type_name,
+            **attributes,
+        }
+        async_dispatcher_send(self.hass, SIGNAL_ALARM_EVENT, event_type, alarm, attributes)
+
+    def siren_of(self, alarm: Alarm) -> str | None:
         """The alarm type's siren, which automations pick as target; none without alarm type."""
         return er.async_get(self.hass).async_get_entity_id(
             SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
@@ -560,7 +600,7 @@ class AlarmManager:
             self.hass, self.hass.config.language, LOGBOOK_DOMAIN, DOMAIN
         ) or async_get_cached_translations(self.hass, "en", LOGBOOK_DOMAIN, DOMAIN)
         message = strings.get(f"component.{DOMAIN}.{LOGBOOK_DOMAIN}.{key}", key).format(**placeholders)
-        async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self._siren(alarm), context)
+        async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self.siren_of(alarm), context)
 
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:
         self.hass.bus.async_fire(
@@ -569,7 +609,7 @@ class AlarmManager:
                 "alarm_id": alarm.alarm_id,
                 "alarm_type": alarm.content.alarm_type,
                 "alarm_type_name": alarm.alarm_type_name,
-                "entity_id": self._siren(alarm),
+                "entity_id": self.siren_of(alarm),
                 "level": alarm.content.level,
                 "title": alarm.content.title,
                 **data,

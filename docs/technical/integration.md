@@ -4,16 +4,16 @@ Domain: `avertly`. Everything should feel native in HA.
 
 Since HA 2026.8 a device belongs to exactly one config entry and at most one subentry. The layout below follows from that rule; attaching entities to the Companion app's device is no longer allowed.
 
-| Building block                          | In HA                                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Avertly                                 | A single config entry (`single_config_entry`)                                                                                   |
-| Alarm type (fire, burglary, doorbell …) | Config subentry "Alarm type" with its own service device and a siren entity: turning on triggers, turning off ends for everyone |
-| App installation                        | Its own device of the main entry, without subentry, with test button and status                                                 |
-| Trigger with extras or without a type   | Action `avertly.trigger`: an alarm type with overrides, or an alarm without type                                                |
-| Alarm progress                          | Avertly triggers in the automation editor, built on events on the HA bus                                                        |
-| State and statistics                    | Sensors and counters on a main service device "Avertly" (phase 5), logbook entries (see [Logbook](#logbook))                    |
-| Problems                                | Repair issues                                                                                                                   |
-| Support                                 | Diagnostics with redacted keys                                                                                                  |
+| Building block                          | In HA                                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Avertly                                 | A single config entry (`single_config_entry`)                                                                                       |
+| Alarm type (fire, burglary, doorbell …) | Config subentry "Alarm type" with its own service device and a siren entity: turning on triggers, turning off ends for everyone     |
+| App installation                        | Its own device of the main entry, without subentry, with test button and status                                                     |
+| Trigger with extras or without a type   | Action `avertly.trigger`: an alarm type with overrides, or an alarm without type                                                    |
+| Alarm progress                          | Avertly triggers in the automation editor, built on events on the HA bus                                                            |
+| State and statistics                    | Sensors, counters and event entities (see [Devices and entities](#devices-and-entities)), logbook entries (see [Logbook](#logbook)) |
+| Problems                                | Repair issues                                                                                                                       |
+| Support                                 | Diagnostics with redacted keys                                                                                                      |
 
 - **Recipients:** "all people", people (person → HA user → their paired installations) and individual installations, combined and without duplicates; HA labels later. An alarm that reaches nobody fails with a clear error.
 - **Installations** are created by the app through registration, not by a flow. Deleting the device in HA removes the installation and its key.
@@ -84,6 +84,22 @@ The triggers are built on these events. They stay for YAML users and carry `alar
 | `avertly_alarm_triggered` | An alarm was sent                                     | `recipients` (installation IDs)                                                                       |
 | `avertly_alarm_status`    | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`            |
 | `avertly_alarm_ended`     | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person |
+
+## Devices and entities
+
+Data lives where it belongs, as entities rather than attributes, following HA's guidance ("ask whether it should be an entity of its own"): entities get long-term statistics, translations and every dashboard card.
+
+| Device                                                                                                                             | Entities                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Avertly** (service device of the entry, model "Integration"; the place for integration settings as configuration entities later) | _Active alarms_ (number; the active alarms, newest 20, as attribute `alarms`, not recorded); _Alarm_ (event of every alarm, also without alarm type); _Alarms_ and _Unacknowledged alarms_ (counters) |
+| **Alarm type** (service device per subentry)                                                                                       | Siren; _Alarm_ (event of this type's alarms); _Alarms_ (counter)                                                                                                                                      |
+| **Phone** (device per installation)                                                                                                | _Test alarm_ (button); _Sync acknowledgements_ (configuration switch); _Person_ and _Last contact_ (diagnostic sensors)                                                                               |
+
+- **Telling them apart:** the Avertly device and the alarm types are service devices without a test button, so the phone selectors, which filter for it, never offer them. Neither can be deleted on its own; deleting a phone's device removes the installation.
+- **Events:** `triggered`, `acknowledged` (once per person, like the logbook) and `ended`. The state is the time of the last one; attributes are the alarm ID, title, level, alarm type and its name, with `acknowledged` who, with `ended` the reason and who ended it.
+- **Counters** (`state_class: total`) count from the moment they exist, survive restarts in the alarm store and leave test alarms out. Unacknowledged counts alarms that ended without any acknowledgement.
+- **Last contact** is the app's last request for its own installation (status, sync, key, test), so a phone that dropped out shows.
+- **Integration settings** later: settings set once go to the options flow ("Configure"), settings worth changing from dashboards or automations become configuration entities on the Avertly device.
 
 ## Logbook
 

@@ -14,6 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 from .alarms import AlarmManager
 from .api import async_register_views
 from .const import DOMAIN
+from .devices import is_service_device
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
 from .services import async_setup_services
@@ -21,7 +22,7 @@ from .services import async_setup_services
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
+PLATFORMS = [Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
 CLEANUP_INTERVAL = timedelta(hours=1)
 
 
@@ -78,9 +79,10 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Deleting an installation's device removes the installation and its key.
 
-    An alarm type's device goes with its subentry, so it cannot be deleted on its own.
+    An alarm type's device goes with its subentry and the integration's own device with the entry, so
+    neither can be deleted on its own.
     """
-    if device.config_subentry_id is not None:
+    if device.config_subentry_id is not None or is_service_device(entry, device):
         return False
     for domain, installation_id in device.identifiers:
         if domain == DOMAIN:

@@ -85,6 +85,56 @@
         "name": "Test alarm"
       }
     },
+    "event": {
+      "alarm": {
+        "name": "Alarm",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "triggered": "Triggered",
+              "acknowledged": "Acknowledged",
+              "ended": "Ended"
+            }
+          },
+          "alarm_id": {
+            "name": "Alarm ID"
+          },
+          "title": {
+            "name": "Title"
+          },
+          "level": {
+            "name": "Level",
+            "state": {
+              "emergency": "Emergency",
+              "alert": "Alert",
+              "info": "Info"
+            }
+          },
+          "alarm_type": {
+            "name": "Alarm type ID"
+          },
+          "alarm_type_name": {
+            "name": "Alarm type"
+          },
+          "acknowledged_by": {
+            "name": "Acknowledged by"
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "app": "Ended in the app",
+              "action": "Ended by action",
+              "siren": "Siren turned off",
+              "auto_end": "Ended automatically",
+              "acknowledged": "Ended on acknowledgement"
+            }
+          },
+          "ended_by": {
+            "name": "Ended by"
+          }
+        }
+      }
+    },
     "sensor": {
       "person": {
         "name": "Person",
@@ -93,6 +143,23 @@
             "name": "Person"
           }
         }
+      },
+      "active_alarms": {
+        "name": "Active alarms",
+        "state_attributes": {
+          "alarms": {
+            "name": "Alarms"
+          }
+        }
+      },
+      "alarms": {
+        "name": "Alarms"
+      },
+      "unacknowledged_alarms": {
+        "name": "Unacknowledged alarms"
+      },
+      "last_contact": {
+        "name": "Last contact"
       }
     },
     "siren": {

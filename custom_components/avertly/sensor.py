@@ -1,32 +1,168 @@
-"""Per installation: the person (or HA user) the phone belongs to."""
+"""Sensors: active alarms and counters on the integration's own device and per alarm type, and per phone
+the person it belongs to and its last contact."""
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.auth import EVENT_USER_UPDATED
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EVENT_STATE_CHANGED, EntityCategory
-from homeassistant.core import EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import Context, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
-from .alarms import person_of_user
-from .const import DOMAIN, PERSON_DOMAIN
-from .installations import SIGNAL_ADDED, SIGNAL_UPDATED, InstallationManager
+from .alarm_types import alarm_types
+from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, person_of_user
+from .const import PERSON_DOMAIN, Status
+from .devices import alarm_type_device_info, async_version, phone_device_info, service_device_info
+from .installations import SIGNAL_ADDED, SIGNAL_SEEN, SIGNAL_UPDATED, InstallationManager
 from .runtime import AvertlyConfigEntry
+
+# The attribute list stays small: the recorder drops all attributes above 16 KiB
+MAX_LISTED_ALARMS = 20
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
+    alarms = entry.runtime_data.alarms
     manager = entry.runtime_data.installations
+    version = await async_version(hass)
+    service = service_device_info(entry, version)
+    async_add_entities(
+        [
+            ActiveAlarmsSensor(alarms, f"{entry.entry_id}_active_alarms", service),
+            AlarmCountSensor(alarms, f"{entry.entry_id}_alarms", service, "alarms", None),
+            AlarmCountSensor(alarms, f"{entry.entry_id}_unacknowledged_alarms", service, "unacknowledged_alarms", None),
+        ]
+    )
+    for alarm_type in alarm_types(entry):
+        async_add_entities(
+            [
+                AlarmCountSensor(
+                    alarms,
+                    f"{alarm_type.alarm_type_id}_alarms",
+                    alarm_type_device_info(alarm_type, version),
+                    "alarms",
+                    alarm_type.alarm_type_id,
+                )
+            ],
+            config_subentry_id=alarm_type.alarm_type_id,
+        )
+
+    def phone_sensors(installation_id: str) -> list[SensorEntity]:
+        return [PersonSensor(manager, installation_id), LastContactSensor(manager, installation_id)]
 
     @callback
     def add(installation_id: str) -> None:
-        async_add_entities([PersonSensor(manager, installation_id)])
+        async_add_entities(phone_sensors(installation_id))
 
-    async_add_entities(PersonSensor(manager, i.installation_id) for i in manager.installations)
+    async_add_entities(sensor for i in manager.installations for sensor in phone_sensors(i.installation_id))
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADDED, add))
+
+
+class _AlarmSensor(SensorEntity):
+    """Follows every change of the alarms."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, alarms: AlarmManager, unique_id: str, device_info: DeviceInfo) -> None:
+        self._alarms = alarms
+        self._attr_unique_id = unique_id
+        self._attr_device_info = device_info
+
+    async def async_added_to_hass(self) -> None:
+        @callback
+        def changed(_context: Context | None) -> None:
+            self.async_write_ha_state()
+
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, changed))
+
+
+class ActiveAlarmsSensor(_AlarmSensor):
+    """The number of active alarms; the alarms themselves as attribute, newest first, which explains it."""
+
+    _attr_translation_key = "active_alarms"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    # The list changes with every report; history keeps the number only
+    _unrecorded_attributes = frozenset({"alarms"})
+
+    @property
+    def native_value(self) -> int:
+        return len(self._alarms.active)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        active = sorted(self._alarms.active, key=lambda a: a.content.started, reverse=True)
+        return {
+            "alarms": [
+                {
+                    "alarm_id": alarm.alarm_id,
+                    "title": alarm.content.title,
+                    "text": alarm.content.text,
+                    "level": alarm.content.level,
+                    "alarm_type": alarm.content.alarm_type,
+                    "alarm_type_name": alarm.alarm_type_name,
+                    "entity_id": self._alarms.siren_of(alarm),
+                    "started": dt_util.utc_from_timestamp(alarm.content.started).isoformat(),
+                    "acknowledged_by": self._alarms.acknowledged_by(alarm),
+                    "phones": len(alarm.progress),
+                    "phones_reached": sum(Status.DELIVERED in p for p in alarm.progress.values()),
+                }
+                for alarm in active[:MAX_LISTED_ALARMS]
+            ]
+        }
+
+
+class AlarmCountSensor(_AlarmSensor):
+    """Alarms triggered, or ended without anyone acknowledging, since the sensor exists."""
+
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(
+        self, alarms: AlarmManager, unique_id: str, device_info: DeviceInfo, key: str, alarm_type_id: str | None
+    ) -> None:
+        super().__init__(alarms, unique_id, device_info)
+        self._attr_translation_key = key
+        self._alarm_type_id = alarm_type_id
+
+    @property
+    def native_value(self) -> int:
+        counts = self._alarms.counts
+        if self._alarm_type_id is not None:
+            return counts.by_type.get(self._alarm_type_id, 0)
+        return counts.unacknowledged if self._attr_translation_key == "unacknowledged_alarms" else counts.alarms
+
+
+class LastContactSensor(SensorEntity):
+    """When the app last talked to HA: a phone that stays silent may no longer receive alarms."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "last_contact"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_should_poll = False
+
+    def __init__(self, manager: InstallationManager, installation_id: str) -> None:
+        self._manager = manager
+        self._installation_id = installation_id
+        self._attr_unique_id = f"{installation_id}_last_contact"
+        self._attr_device_info = phone_device_info(installation_id)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, SIGNAL_SEEN.format(self._installation_id), self.async_write_ha_state)
+        )
+
+    @property
+    def native_value(self) -> datetime | None:
+        installation = self._manager.get(self._installation_id)
+        if installation is None or installation.last_seen is None:
+            return None
+        return dt_util.utc_from_timestamp(installation.last_seen)
 
 
 class PersonSensor(SensorEntity):
@@ -41,7 +177,7 @@ class PersonSensor(SensorEntity):
         self._manager = manager
         self._installation_id = installation_id
         self._attr_unique_id = f"{installation_id}_person"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, installation_id)})
+        self._attr_device_info = phone_device_info(installation_id)
 
     async def async_added_to_hass(self) -> None:
         @callback
