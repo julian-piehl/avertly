@@ -109,7 +109,9 @@
         "can_end": true,
         "acknowledged": false,
         "alarm_type_name": "Fire",
-        "acknowledged_by": ["Julian"]
+        "acknowledged_by": ["Anna"],
+        "acknowledged_on": ["Pixel 9"],
+        "acknowledged_elsewhere": true
       }
     },
     {
@@ -127,9 +129,11 @@
         "can_end": false,
         "acknowledged": true,
         "alarm_type_name": "Doorbell",
-        "acknowledged_by": ["Julian", "Anna"],
+        "acknowledged_by": ["Anna"],
         "end_reason": "app",
-        "ended_by": "Anna"
+        "ended_by": "Anna",
+        "acknowledged_on": [],
+        "acknowledged_elsewhere": false
       }
     },
     {
@@ -147,7 +151,9 @@
             "can_end": true,
             "acknowledged": false,
             "alarm_type_name": "Fire",
-            "acknowledged_by": []
+            "acknowledged_by": [],
+            "acknowledged_on": [],
+            "acknowledged_elsewhere": false
           }
         ]
       }
@@ -219,6 +225,19 @@
         "ts": 1765000000,
         "data": {
           "alarm_id": "AAECAwQFBgcICQoLDA0ODw"
+        }
+      }
+    },
+    {
+      "name": "push_acknowledged",
+      "schema": "AcknowledgedMessage",
+      "value": {
+        "type": "acknowledged",
+        "id": "QEFCQ0RFRkdISUpLTE1OTw",
+        "ts": 1765000000,
+        "data": {
+          "alarm_id": "AAECAwQFBgcICQoLDA0ODw",
+          "device": "Pixel 9"
         }
       }
     },

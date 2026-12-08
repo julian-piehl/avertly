@@ -638,7 +638,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/AlarmContent"
         - type: object
-          required: [ended, can_end, acknowledged, acknowledged_by]
+          required: [ended, can_end, acknowledged, acknowledged_by, acknowledged_on, acknowledged_elsewhere]
           properties:
             ended:
               oneOf:
@@ -657,9 +657,18 @@ components:
               examples: [Fire]
             acknowledged_by:
               type: array
-              description: Who acknowledged so far, oldest first, empty if nobody; a person's name, once even if they acknowledged on several phones, or the phone's for an installation without a person.
+              description: Who else acknowledged so far, oldest first, empty if nobody; a person's name, once even if they acknowledged on several phones, or the phone's for an installation without a person. The asking installation's own user is not listed; see `acknowledged` and `acknowledged_on`.
               items:
                 type: string
+            acknowledged_on:
+              type: array
+              description: The asking installation's user acknowledged on these other phones (device names), oldest first.
+              items:
+                type: string
+              examples: [[Pixel 9]]
+            acknowledged_elsewhere:
+              type: boolean
+              description: The asking installation follows acknowledgements on its user's other phones (a switch in HA, on by default) and one of them acknowledged; the app stops ringing as if acknowledged here, without reporting it.
             end_reason:
               type: string
               enum: [app, action, siren, auto_end, acknowledged]
@@ -733,6 +742,7 @@ components:
         - $ref: "#/components/schemas/EndedMessage"
         - $ref: "#/components/schemas/KeyRotationMessage"
         - $ref: "#/components/schemas/PairingMessage"
+        - $ref: "#/components/schemas/AcknowledgedMessage"
       discriminator:
         propertyName: type
         mapping:
@@ -740,6 +750,7 @@ components:
           ended: "#/components/schemas/EndedMessage"
           key_rotation: "#/components/schemas/KeyRotationMessage"
           pairing: "#/components/schemas/PairingMessage"
+          acknowledged: "#/components/schemas/AcknowledgedMessage"
     PushHeader:
       type: object
       required: [type, id, ts]
@@ -774,6 +785,27 @@ components:
               properties:
                 alarm_id:
                   $ref: "#/components/schemas/AlarmIdValue"
+    AcknowledgedMessage:
+      description: |
+        The user acknowledged the alarm on another of their phones. Sent only to the user's other
+        phones that follow such acknowledgements and have not acknowledged yet; they stop ringing.
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: acknowledged
+            data:
+              type: object
+              required: [alarm_id, device]
+              properties:
+                alarm_id:
+                  $ref: "#/components/schemas/AlarmIdValue"
+                device:
+                  type: string
+                  description: Name of the phone it was acknowledged on.
+                  examples: [Pixel 9]
     KeyRotationMessage:
       allOf:
         - $ref: "#/components/schemas/PushHeader"

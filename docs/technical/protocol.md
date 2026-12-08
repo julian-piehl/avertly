@@ -87,6 +87,7 @@ Push (integration → app):
 | `ended`        | `alarm_id`                                                                                                  | Prototype |
 | `key_rotation` | `kid` of the new key                                                                                        | Version 1 |
 | `pairing`      | `code`: one-time code to confirm through the API                                                            | Version 1 |
+| `acknowledged` | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it              | Version 1 |
 | `update`       | e.g. "Julian acknowledged"                                                                                  | Later     |
 
 An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.

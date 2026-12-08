@@ -25,6 +25,14 @@ sealed interface PushMessage {
         PushMessage
 
     @Serializable
+    @SerialName("acknowledged")
+    data class Acknowledged(
+        override val id: String,
+        override val ts: Long,
+        val data: AcknowledgedData,
+    ) : PushMessage
+
+    @Serializable
     @SerialName("key_rotation")
     data class KeyRotation(
         override val id: String,
@@ -50,6 +58,9 @@ data class AlarmContent(
 )
 
 @Serializable data class EndedData(@SerialName("alarm_id") val alarmId: String)
+
+@Serializable
+data class AcknowledgedData(@SerialName("alarm_id") val alarmId: String, val device: String)
 
 @Serializable data class KeyRotationData(val kid: String)
 
