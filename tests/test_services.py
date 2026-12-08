@@ -78,13 +78,15 @@ async def test_alarm_type_with_overrides(
     )
 
 
-@pytest.mark.usefixtures("installation", "notify_calls")
-async def test_alarm_type_level_cannot_change(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """Otherwise a fire alarm could quietly become a notification."""
-    await add_alarm_type(hass, avertly_entry)
-    with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, entity_id=SIREN, level="info")
-    assert err.value.translation_key == "level_with_alarm_type"
+@pytest.mark.usefixtures("installation")
+async def test_alarm_type_level_can_change(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """E.g. the doorbell only as a notification at night; it stays an alarm of its type."""
+    alarm_type_id = await add_alarm_type(hass, avertly_entry)
+    await trigger(hass, entity_id=SIREN, level="info")
+    data = received(notify_calls[0], key)["data"]
+    assert (data["alarm_type"], data["level"]) == (alarm_type_id, "info")
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

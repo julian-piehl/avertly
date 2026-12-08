@@ -125,11 +125,10 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
     if (types := _targeted_types(hass, entry, data)) is not None:
         if len(types) > 1:
             raise _error("one_alarm_type")
-        if ATTR_LEVEL in data:
-            raise _error("level_with_alarm_type")
         return await async_trigger_type(
             alarms,
             types[0],
+            level=data.get(ATTR_LEVEL),
             title=data.get(ATTR_TITLE),
             text=data.get(ATTR_TEXT),
             recipients=recipients,

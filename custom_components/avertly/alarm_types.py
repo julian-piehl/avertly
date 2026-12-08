@@ -94,18 +94,19 @@ async def async_trigger_type(
     alarms: AlarmManager,
     alarm_type: AlarmType,
     *,
+    level: Level | None = None,
     title: str | None = None,
     text: str | None = None,
     recipients: Recipients | None = None,
     auto_end_after: int | None = None,
     context: Context | None = None,
 ) -> str:
-    """Trigger the type as configured; level and whether the app may end it cannot be overridden."""
+    """Trigger the type as configured; whether the app may end it cannot be overridden."""
     started = int(time.time())
     content = AlarmContent(
         alarm_id=new_id(),
         alarm_type=alarm_type.alarm_type_id,
-        level=alarm_type.level,
+        level=level or alarm_type.level,
         title=title or alarm_type.title,
         text=text if text is not None else alarm_type.text,
         started=started,

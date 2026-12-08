@@ -185,7 +185,7 @@
         },
         "level": {
           "name": "Level",
-          "description": "Only for alarms without alarm type. Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification."
+          "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Overrides the alarm type's level."
         },
         "all_people": {
           "name": "All people",
@@ -231,9 +231,6 @@
   "exceptions": {
     "no_recipients": {
       "message": "The alarm reaches no paired phone."
-    },
-    "level_with_alarm_type": {
-      "message": "The level of an alarm type cannot be changed; trigger an alarm without alarm type instead."
     },
     "title_required": {
       "message": "An alarm without an alarm type needs a title."

@@ -185,7 +185,7 @@
         },
         "level": {
           "name": "Stufe",
-          "description": "Nur für Alarme ohne Alarmtyp. Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung."
+          "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ersetzt die Stufe des Alarmtyps."
         },
         "all_people": {
           "name": "Alle Personen",
@@ -231,9 +231,6 @@
   "exceptions": {
     "no_recipients": {
       "message": "Der Alarm erreicht kein gekoppeltes Handy."
-    },
-    "level_with_alarm_type": {
-      "message": "Die Stufe eines Alarmtyps lässt sich nicht ändern; löse stattdessen einen Alarm ohne Alarmtyp aus."
     },
     "title_required": {
       "message": "Ein Alarm ohne Alarmtyp braucht einen Titel."
