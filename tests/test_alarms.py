@@ -19,10 +19,10 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.avertly.alarms import AlarmManager, Recipients
 from custom_components.avertly.const import (
     ALARM_RETENTION,
+    CUSTOM_ALARM_TYPE,
     DOMAIN,
     EVENT_ENDED,
     MAX_STORED_ALARMS,
-    TEST_ALARM_TYPE,
     EndReason,
     EndWhen,
     Level,
@@ -55,7 +55,7 @@ def alarms(avertly_entry: MockConfigEntry) -> AlarmManager:
 def content(**changes) -> AlarmContent:
     return AlarmContent(
         alarm_id=new_id(),
-        alarm_type=TEST_ALARM_TYPE,
+        alarm_type=CUSTOM_ALARM_TYPE,
         level=Level.EMERGENCY,
         title="Fire",
         started=int(time.time()),

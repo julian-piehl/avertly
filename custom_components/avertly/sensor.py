@@ -95,11 +95,11 @@ class ActiveAlarmsSensor(_AlarmSensor):
 
     @property
     def native_value(self) -> int:
-        return len(self._alarms.active)
+        return len(self._alarms.active_without_tests)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        active = sorted(self._alarms.active, key=lambda a: a.content.started, reverse=True)
+        active = sorted(self._alarms.active_without_tests, key=lambda a: a.content.started, reverse=True)
         return {
             "alarms": [
                 {

@@ -77,7 +77,7 @@ Avertly ships its own triggers and conditions for the automation editor, like th
 
 ## Events
 
-The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type and test alarms), `level` and `title`:
+The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type), `level` and `title`:
 
 | Event                     | When                                                  | Extra data                                                                                            |
 | ------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -97,7 +97,8 @@ Data lives where it belongs, as entities rather than attributes, following HA's 
 
 - **Telling them apart:** the Avertly device and the alarm types are service devices without a test button, so the phone selectors, which filter for it, never offer them. Neither can be deleted on its own; a phone is deleted through its subentry.
 - **Events:** `triggered`, `acknowledged` (once per person, like the logbook) and `ended`. The state is the time of the last one; attributes are the alarm ID, title, level, alarm type and its name, with `acknowledged` who, with `ended` the reason and who ended it.
-- **Counters** (`state_class: total`) count from the moment they exist, survive restarts in the alarm store and leave test alarms out. Unacknowledged counts alarms that ended without any acknowledgement.
+- **Test alarms** check one phone and are no alarms of the house: they show in the logbook (the proof the test worked) and in the app, but not in the entities (counters, events, active alarms) nor in the bus events, so triggers and conditions never react to them.
+- **Counters** (`state_class: total`) count from the moment they exist and survive restarts in the alarm store. Unacknowledged counts alarms that ended without any acknowledgement.
 - **Last contact** is the app's last request for its own installation (status, sync, key, test, self-test). It changes with every request, so, like Z-Wave JS's _Last seen_, it is disabled by default (HA's rule entity-disabled-by-default for noisy entities); _Alarm readiness_ covers a phone that dropped out.
 - **Integration settings** later: settings set once go to the options flow ("Configure"), settings worth changing from dashboards or automations become configuration entities on the Avertly device.
 

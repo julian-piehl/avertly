@@ -103,6 +103,11 @@ class Alarm:
     def active(self) -> bool:
         return self.ended is None
 
+    @property
+    def is_test(self) -> bool:
+        """Checks one phone, no alarm of the house: only the logbook and the app show it."""
+        return self.content.alarm_type == TEST_ALARM_TYPE
+
     def to_store(self) -> dict[str, Any]:
         return {
             "content": self.content.as_dict(),
@@ -190,6 +195,11 @@ class AlarmManager:
     @property
     def active(self) -> list[Alarm]:
         return [a for a in self._alarms.values() if a.active]
+
+    @property
+    def active_without_tests(self) -> list[Alarm]:
+        """What dashboards show as active alarms."""
+        return [a for a in self.active if not a.is_test]
 
     def active_of_type(self, alarm_type: str) -> list[Alarm]:
         return [a for a in self.active if a.content.alarm_type == alarm_type]
@@ -334,7 +344,7 @@ class AlarmManager:
         self._async_schedule_auto_end(alarm)
         self._async_fire(EVENT_TRIGGERED, alarm, context, recipients=[i.installation_id for i in reached])
         self._async_log(alarm, "triggered", context)
-        if alarm.content.alarm_type != TEST_ALARM_TYPE:
+        if not alarm.is_test:
             self.counts.alarms += 1
             by_type = self.counts.by_type
             by_type[alarm.content.alarm_type] = by_type.get(alarm.content.alarm_type, 0) + 1
@@ -495,7 +505,7 @@ class AlarmManager:
             alarm.timer = None
         self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
         self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
-        if alarm.content.alarm_type != TEST_ALARM_TYPE and not self._acknowledged(alarm):
+        if not alarm.is_test and not self._acknowledged(alarm):
             self.counts.unacknowledged += 1
         self._async_announce(ALARM_EVENT_ENDED, alarm, reason=reason, ended_by=alarm.ended_by)
         self._async_changed(context)
@@ -602,6 +612,8 @@ class AlarmManager:
     @callback
     def _async_announce(self, event_type: str, alarm: Alarm, **attributes: Any) -> None:
         """For the event entities: what happened, with what a dashboard shows about it."""
+        if alarm.is_test:
+            return
         attributes = {
             "alarm_id": alarm.alarm_id,
             "title": alarm.content.title,
@@ -631,6 +643,9 @@ class AlarmManager:
         async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self.siren_of(alarm), context)
 
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:
+        """The bus events, which the triggers are built on; a phone's test must not start automations."""
+        if alarm.is_test:
+            return
         self.hass.bus.async_fire(
             event,
             {

@@ -3,13 +3,14 @@
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
 from custom_components.avertly import async_remove_config_entry_device
-from custom_components.avertly.const import DOMAIN, Status
+from custom_components.avertly.const import DOMAIN, EVENT_TRIGGERED, Status
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.sensor import LastContactSensor
 
@@ -91,14 +92,23 @@ async def test_alarm_entities(
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
-async def test_counts_survive_a_restart_and_skip_test_alarms(
-    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation
-) -> None:
+async def test_counts_survive_a_restart(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     await trigger(hass, title="Door")
-    await avertly_entry.runtime_data.alarms.async_send_test(installation, "Test", None)
     assert await hass.config_entries.async_reload(avertly_entry.entry_id)
     await hass.async_block_till_done()
     assert value(hass, ALARMS) == "1"
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_test_alarms_are_no_alarms_of_the_house(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation
+) -> None:
+    """A phone's test shows in neither entities nor the events automations are built on."""
+    fired = async_capture_events(hass, EVENT_TRIGGERED)
+    await avertly_entry.runtime_data.alarms.async_send_test(installation, "Test", None)
+    await hass.async_block_till_done()
+    assert (value(hass, ACTIVE), value(hass, ALARMS), value(hass, EVENT)) == ("0", "0", STATE_UNKNOWN)
+    assert fired == []
 
 
 @pytest.fixture
