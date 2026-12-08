@@ -47,14 +47,14 @@ EVENT_TRIGGERED = f"{DOMAIN}_alarm_triggered"
 EVENT_STATUS = f"{DOMAIN}_alarm_status"
 EVENT_ENDED = f"{DOMAIN}_alarm_ended"
 
-# Limits, see docs/technical/protocol.md: pushes count against the Companion relay's daily quota
+# Limits against flooding phones, see docs/technical/protocol.md
 MAX_UNPAIRED = 3
 UNPAIRED_TTL = 24 * 60 * 60
 PAIRING_CODE_TTL = 10 * 60
 PAIRING_MAX_ATTEMPTS = 5
 PAIRING_COOLDOWN = 30
 PAIRING_PUSHES_PER_HOUR = 10
-# Test alarms from the app, per installation; pushes count against the relay's daily quota
+# Test alarms from the app, per installation
 TEST_ALARM_COOLDOWN = 10
 
 

@@ -132,9 +132,8 @@ paths:
       description: |
         Sends a new one-time code as `pairing` push to every Companion device of the user, encrypted
         with the installation's key. Replaces an earlier code; call again if the push does not arrive.
-        Pushes count against the Companion push relay's daily quota, which alarms need too, so this is
-        limited: only unpaired installations, one code per installation every 30 seconds, 10 pairing
-        pushes per user and hour.
+        Limited so that a client cannot flood the user's phones: only unpaired installations, one code
+        per installation every 30 seconds, 10 pairing pushes per user and hour.
       responses:
         "202":
           description: Code sent.
@@ -257,8 +256,8 @@ paths:
       description: |
         Sends a test alarm (`alarm_type` `test`, level `emergency`) to this installation only, through
         the same path as real alarms, so the whole chain is tested. The app sends the texts in its own
-        language. It ends when acknowledged. Limited to one every 10 seconds per installation, since
-        pushes count against the Companion push relay's daily quota.
+        language. It ends when acknowledged. Limited to one every 10 seconds per installation, so that a
+        client cannot flood the phone.
       requestBody:
         required: true
         content:

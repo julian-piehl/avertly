@@ -58,7 +58,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 - An installation is visible only to the HA user who registered it; anything else answers 404.
 - Request bodies are validated strictly after `spec/openapi.yaml`; unknown fields are dropped.
 - Pairing codes are 16 random bytes, single-use, valid for 10 minutes and invalidated after 5 wrong attempts. Every failure answers the same `invalid_code`.
-- Pushes the API can cause are rate limited to protect the relay quota alarms depend on ([protocol.md](protocol.md#messages)).
+- Pushes the API can cause are rate limited, so that a client cannot flood the user's phones ([protocol.md](protocol.md#messages)). They cost no relay quota.
 
 ## Android
 
