@@ -15,6 +15,8 @@ data class AlarmEntry(
     @SerialName("delay_seconds") val delaySeconds: Long = 0,
     /** When this phone acknowledged it, or learned from HA that it had. */
     @SerialName("acknowledged_at") val acknowledgedAt: Long? = null,
+    /** The user's other phone it was acknowledged on, which stopped this one; see the HA switch. */
+    @SerialName("acknowledged_elsewhere") val acknowledgedElsewhere: String? = null,
     /** When the alarm screen first showed it. */
     @SerialName("displayed_at") val displayedAt: Long? = null,
     /** Acknowledged and swiped away: its notification stays gone until the alarm ends. */
@@ -46,8 +48,15 @@ data class AlarmEntry(
     val autoEndsAt: Long?
         get() = content.autoEndAfter?.let { receivedAt - delaySeconds + it }
 
+    /** On this phone, or on another of the user's phones that this one follows. */
     val acknowledged: Boolean
-        get() = acknowledgedAt != null
+        get() = acknowledgedAt != null || acknowledgedElsewhere != null
+
+    /** The user's other phones that acknowledged, from HA if known. */
+    val acknowledgedOn: List<String>
+        get() =
+            details?.acknowledgedOn?.takeIf { it.isNotEmpty() }
+                ?: listOfNotNull(acknowledgedElsewhere)
 
     fun rings(now: Long): Boolean = !acknowledged && now < ringsUntil
 }

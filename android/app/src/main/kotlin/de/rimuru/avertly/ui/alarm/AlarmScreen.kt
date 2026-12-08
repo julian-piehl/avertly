@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
+import de.rimuru.avertly.alarm.acknowledgedByOthers
+import de.rimuru.avertly.alarm.acknowledgedByYou
 import de.rimuru.avertly.alarm.delayHint
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
@@ -210,20 +212,12 @@ private fun AlarmPage(entry: AlarmEntry) {
         delayHint(entry.delaySeconds)?.let { (hint, amount) ->
             Text(stringResource(hint, amount), color = MaterialTheme.colorScheme.error)
         }
-        if (entry.acknowledged) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.alarm_acknowledged_by_you),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        entry.details
-            ?.acknowledgedBy
-            ?.takeIf { it.isNotEmpty() }
-            ?.let {
+        val resources = context.resources
+        listOfNotNull(resources.acknowledgedByYou(entry), resources.acknowledgedByOthers(entry))
+            .forEach {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.alarm_acknowledged_by, it.joinToString()),
+                    it,
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
@@ -249,6 +243,8 @@ private fun AlarmScreenPreview() {
             acknowledged = false,
             alarmTypeName = "Fire",
             acknowledgedBy = listOf("Anna"),
+            acknowledgedOn = emptyList(),
+            acknowledgedElsewhere = false,
         )
     AvertlyTheme {
         AlarmScreen(

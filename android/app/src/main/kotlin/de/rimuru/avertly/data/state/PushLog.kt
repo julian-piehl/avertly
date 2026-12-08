@@ -23,6 +23,7 @@ class PushLog @Inject constructor() {
                 is PushDecision.Ring -> "ring (delay ${decision.delaySeconds} s)"
                 is PushDecision.Notify -> "notify (delay ${decision.delaySeconds} s)"
                 is PushDecision.End -> "end"
+                is PushDecision.AcknowledgedElsewhere -> "acknowledged elsewhere"
                 is PushDecision.PairingCode -> "pairing code"
                 is PushDecision.Ignore -> "ignored: ${decision.reason}"
             }

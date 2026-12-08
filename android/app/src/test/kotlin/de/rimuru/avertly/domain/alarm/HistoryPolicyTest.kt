@@ -30,6 +30,8 @@ class HistoryPolicyTest {
             canEnd = true,
             acknowledged = false,
             acknowledgedBy = listOf("Anna"),
+            acknowledgedOn = emptyList(),
+            acknowledgedElsewhere = false,
             endReason = EndReason.APP,
             endedBy = "Anna",
         )

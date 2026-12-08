@@ -1,6 +1,7 @@
 package de.rimuru.avertly.domain.push
 
 import de.rimuru.avertly.data.crypto.EnvelopeCrypto
+import de.rimuru.avertly.data.protocol.AcknowledgedData
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndedData
 import de.rimuru.avertly.data.protocol.KeyRotationData
@@ -11,6 +12,7 @@ import de.rimuru.avertly.data.protocol.PushMessage
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Payload checks and stale-alarm rules from docs/technical/protocol.md. */
@@ -101,6 +103,16 @@ class PushHandlerTest {
             PushDecision.End("x".padEnd(22, 'A')),
             handle(ended("x".padEnd(22, 'A'), ts = now - 3 * 3600)),
         )
+    }
+
+    @Test
+    fun `acknowledged on another phone stops this one`() = runTest {
+        val alarmId = "alarm1".padEnd(22, 'A')
+        val decision =
+            handle(PushMessage.Acknowledged(id(), now, AcknowledgedData(alarmId, "Pixel 9")))
+        assertTrue(decision is PushDecision.AcknowledgedElsewhere)
+        decision as PushDecision.AcknowledgedElsewhere
+        assertEquals(alarmId to "Pixel 9", decision.alarmId to decision.device)
     }
 
     @Test

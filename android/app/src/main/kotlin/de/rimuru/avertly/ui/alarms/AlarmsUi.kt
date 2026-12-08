@@ -246,6 +246,10 @@ private fun HistoryDetails(entry: HistoryEntry) {
         ValueRow(stringResource(R.string.alarm_acknowledged_by_you), time(it))
     }
     entry.details
+        ?.acknowledgedOn
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { ValueRow(stringResource(R.string.history_acknowledged_on), it.joinToString()) }
+    entry.details
         ?.acknowledgedBy
         ?.takeIf { it.isNotEmpty() }
         ?.let { ValueRow(stringResource(R.string.history_acknowledged_by), it.joinToString()) }

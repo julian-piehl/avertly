@@ -20,6 +20,7 @@
     <string name="alarm_new">New alarm</string>
     <string name="alarm_acknowledged_by">Acknowledged by %1$s</string>
     <string name="alarm_acknowledged_by_you">Acknowledged by you</string>
+    <string name="alarm_acknowledged_on">Acknowledged by you on %1$s</string>
     <string name="alarm_started">Started at %1$s</string>
     <string name="alarm_running">Running for %1$s</string>
     <string name="active_running">for %1$s</string>
@@ -236,4 +237,5 @@
     <string name="test_alarm_not_arrived">Home Assistant sent the test alarm, but it did not arrive within 30 seconds. Check that the Companion app is signed in on this phone and may receive notifications.</string>
     <string name="test_alarm_local_text">Rings on this phone only, without Home Assistant: checks sound and screen, also without a network.</string>
     <string name="pairing_slow">This is taking longer than usual. Still waiting…</string>
+    <string name="history_acknowledged_on">Acknowledged by you on</string>
 </resources>

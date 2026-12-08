@@ -114,15 +114,12 @@ constructor(@param:ApplicationContext private val context: Context) {
 
     private fun alarm(channel: String, entry: AlarmEntry): NotificationCompat.Builder {
         val lines = buildList {
-            if (entry.acknowledged) add(context.getString(R.string.alarm_acknowledged_by_you))
+            context.resources.acknowledgedByYou(entry)?.let(::add)
             entry.content.text?.let(::add)
             delayHint(entry.delaySeconds)?.let { (hint, amount) ->
                 add(context.getString(hint, amount))
             }
-            entry.details
-                ?.acknowledgedBy
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { add(context.getString(R.string.alarm_acknowledged_by, it.joinToString())) }
+            context.resources.acknowledgedByOthers(entry)?.let(::add)
         }
         val text = lines.joinToString("\n").ifEmpty { null }
         return NotificationCompat.Builder(context, channel)

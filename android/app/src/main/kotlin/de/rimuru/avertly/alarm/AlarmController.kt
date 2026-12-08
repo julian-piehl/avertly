@@ -55,6 +55,8 @@ constructor(
                 work.report(decision.alarm.alarmId, AlarmStatus.DELIVERED, clock.now())
             }
             is PushDecision.End -> ended(decision.alarmId)
+            is PushDecision.AcknowledgedElsewhere ->
+                acknowledgedElsewhere(decision.alarmId, decision.device)
             is PushDecision.Ignore,
             is PushDecision.PairingCode -> Unit
         }
@@ -192,6 +194,15 @@ constructor(
         (repository.details(alarmId) as? AlarmCall.Done)?.let { applyDetails(it.value) }
     }
 
+    /** Stops ringing without reporting: the user already acknowledged on another phone. */
+    private suspend fun acknowledgedElsewhere(alarmId: String, device: String) {
+        val entry = alarms.get(alarmId) ?: return
+        if (entry.acknowledged) return
+        alarms.change(alarmId) { it.copy(acknowledgedElsewhere = device) }
+        changed()
+        refresh(alarmId)
+    }
+
     private suspend fun applyDetails(details: Alarm) {
         if (details.ended != null) return ended(details.alarmId, details = details)
         alarms.change(details.alarmId) {
@@ -199,6 +210,12 @@ constructor(
                 details = details,
                 acknowledgedAt =
                     it.acknowledgedAt ?: if (details.acknowledged) clock.now() else null,
+                // Also when the push got lost
+                acknowledgedElsewhere =
+                    it.acknowledgedElsewhere
+                        ?: details.acknowledgedOn.firstOrNull()?.takeIf {
+                            details.acknowledgedElsewhere
+                        },
             )
         }
         changed()

@@ -17,6 +17,11 @@ sealed interface PushDecision {
 
     data class End(val alarmId: String) : PushDecision
 
+    /** The user acknowledged on another of their phones; [device] names it. */
+    class AcknowledgedElsewhere(val alarmId: String, val device: String) : PushDecision {
+        override fun toString() = "AcknowledgedElsewhere(<redacted>)"
+    }
+
     /** The one-time code sent to this phone's Companion app after a pairing request. */
     class PairingCode(val code: String) : PushDecision {
         override fun toString() = "PairingCode(<redacted>)"
@@ -31,6 +36,7 @@ fun PushDecision.logLine(): String =
         is PushDecision.Ring -> "Push: alarm rings"
         is PushDecision.Notify -> "Push: shown as notification"
         is PushDecision.End -> "Push: alarm ended"
+        is PushDecision.AcknowledgedElsewhere -> "Push: acknowledged on another phone"
         is PushDecision.PairingCode -> "Push: pairing code received"
         is PushDecision.Ignore -> "Push ignored: $reason"
     }
@@ -62,6 +68,8 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
                 state.markEnded(message.data.alarmId, now)
                 PushDecision.End(message.data.alarmId)
             }
+            is PushMessage.Acknowledged ->
+                PushDecision.AcknowledgedElsewhere(message.data.alarmId, message.data.device)
             is PushMessage.Pairing -> PushDecision.PairingCode(message.data.code)
             // Key rotation comes with phase 5
             is PushMessage.KeyRotation -> PushDecision.Ignore("unsupported_type")
