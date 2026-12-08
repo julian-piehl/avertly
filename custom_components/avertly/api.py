@@ -44,6 +44,29 @@ STATUS_SCHEMA = probatio.Schema(
     },
     extra=probatio.REMOVE_EXTRA,
 )
+SELF_TEST_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("ts"): int,
+        probatio.Required("app_version"): probatio.All(str, probatio.Length(min=1, max=32)),
+        probatio.Required("android_version"): probatio.All(str, probatio.Length(min=1, max=16)),
+        probatio.Required("sdk_int"): probatio.All(int, probatio.Range(min=26)),
+        probatio.Required("checks"): probatio.All(
+            [
+                probatio.Schema(
+                    {
+                        probatio.Required("name"): probatio.All(
+                            str, probatio.Length(min=1, max=32), probatio.Match(r"^[a-z0-9_]+$")
+                        ),
+                        probatio.Required("ok"): bool,
+                    },
+                    extra=probatio.REMOVE_EXTRA,
+                )
+            ],
+            probatio.Length(max=20),
+        ),
+    },
+    extra=probatio.REMOVE_EXTRA,
+)
 END_SCHEMA = probatio.Schema({probatio.Required("installation_id"): str}, extra=probatio.REMOVE_EXTRA)
 
 
@@ -61,6 +84,7 @@ def async_register_views(hass: HomeAssistant) -> None:
         AlarmStatusView,
         AlarmEndView,
         TestAlarmView,
+        SelfTestView,
     ):
         hass.http.register_view(view())
 
@@ -204,6 +228,24 @@ TEST_ALARM_SCHEMA = probatio.Schema(
         probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
     }
 )
+
+
+class SelfTestView(HomeAssistantView):
+    url = f"{API_BASE}/installations/{{installation_id}}/self-test"
+    name = f"api:{DOMAIN}:self-test"
+
+    @api
+    async def post(self, request: web.Request, installation_id: str) -> web.Response:
+        body = await _body(request, SELF_TEST_SCHEMA)
+        _manager(request).async_report_self_test(
+            request[KEY_HASS_USER].id,
+            installation_id,
+            body["app_version"],
+            body["android_version"],
+            body["sdk_int"],
+            body["checks"],
+        )
+        return web.Response(status=HTTPStatus.NO_CONTENT)
 
 
 class TestAlarmView(HomeAssistantView):

@@ -30,6 +30,14 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "readiness": {
+        "default": "mdi:check-circle",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      }
+    },
     "event": {
       "alarm": {
         "default": "mdi:alarm-light",

@@ -89,6 +89,16 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "readiness": {
+        "name": "Alarm readiness",
+        "state_attributes": {
+          "problems": {
+            "name": "Problems"
+          }
+        }
+      }
+    },
     "button": {
       "test_alarm": {
         "name": "Test alarm"
@@ -397,5 +407,35 @@
     "ended_siren": "ended by turning off the siren",
     "ended_auto_end": "ended automatically",
     "ended_acknowledged": "ended on acknowledgement"
+  },
+  "issues": {
+    "notifications": {
+      "title": "{phone}: notifications are off",
+      "description": "Avertly may not show notifications on {phone}, so alarms can neither ring nor show. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    },
+    "alarm_channels": {
+      "title": "{phone}: alarm notifications are muted",
+      "description": "An alarm notification category of Avertly is turned off or muted on {phone}, so alarms may stay silent. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    },
+    "full_screen_intent": {
+      "title": "{phone}: full-screen alarms not allowed",
+      "description": "Avertly may not show alarms full screen on {phone}; a locked phone then only shows a notification. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    },
+    "battery_optimization": {
+      "title": "{phone}: battery optimization is on",
+      "description": "Android may hold Avertly back on {phone} to save battery, which can delay or block alarms. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    },
+    "companion_app": {
+      "title": "{phone}: Companion app missing",
+      "description": "Alarms reach Avertly on {phone} through the Home Assistant Companion app, which is no longer installed. Install it again and sign in."
+    },
+    "not_reporting": {
+      "title": "{phone} stopped reporting",
+      "description": "The Avertly app on {phone} has not contacted Home Assistant for more than {hours} hours, so it may no longer receive alarms. The phone may be off or offline, the app was force-stopped or uninstalled, or its login expired. Open the Avertly app on the phone; if it is gone for good, delete the phone in the Avertly integration."
+    },
+    "unknown_check": {
+      "title": "{phone}: check \"{check}\" failed",
+      "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    }
   }
 }

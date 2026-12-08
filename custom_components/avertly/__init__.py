@@ -23,7 +23,7 @@ from .services import async_setup_services
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
 CLEANUP_INTERVAL = timedelta(hours=1)
 
 
@@ -46,6 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
     @callback
     def cleanup(_: datetime) -> None:
         installations.async_remove_expired()
+        installations.async_check_reporting()
         alarms.async_cleanup()
 
     entry.async_on_unload(async_track_time_interval(hass, cleanup, CLEANUP_INTERVAL))

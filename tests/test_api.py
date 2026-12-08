@@ -389,3 +389,27 @@ async def test_test_alarm_from_the_app(
     await hass.async_block_till_done()
     details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
     assert details["end_reason"] == "acknowledged"
+
+
+async def test_self_test_report(
+    api: Api, installation: Installation, avertly_entry, device_registry: dr.DeviceRegistry
+) -> None:
+    """Stored as failed checks; app and Android version update the phone's device."""
+    report = {
+        "ts": 1765000000,
+        "app_version": "1.1.0",
+        "android_version": "17",
+        "sdk_int": 37,
+        "checks": [{"name": "notifications", "ok": True}, {"name": "battery_optimization", "ok": False}],
+    }
+    response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
+    assert response.status == HTTPStatus.NO_CONTENT
+    assert installation.failed_checks == ["battery_optimization"]
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, installation.installation_id), avertly_entry.entry_id
+    )
+    assert (device.sw_version, device.hw_version) == ("1.1.0", "Android 17")
+
+    report["checks"] = [{"name": "Not a name", "ok": False}]
+    response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
+    assert response.status == HTTPStatus.BAD_REQUEST

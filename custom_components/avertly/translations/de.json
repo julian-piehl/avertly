@@ -89,6 +89,16 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "readiness": {
+        "name": "Alarmbereitschaft",
+        "state_attributes": {
+          "problems": {
+            "name": "Probleme"
+          }
+        }
+      }
+    },
     "button": {
       "test_alarm": {
         "name": "Testalarm"
@@ -397,5 +407,35 @@
     "ended_siren": "über die Sirene beendet",
     "ended_auto_end": "automatisch beendet",
     "ended_acknowledged": "durch Bestätigung beendet"
+  },
+  "issues": {
+    "notifications": {
+      "title": "{phone}: Benachrichtigungen sind aus",
+      "description": "Avertly darf auf {phone} keine Benachrichtigungen zeigen, Alarme können also weder klingeln noch erscheinen. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
+    "alarm_channels": {
+      "title": "{phone}: Alarmbenachrichtigungen sind stumm",
+      "description": "Eine Benachrichtigungskategorie für Alarme von Avertly ist auf {phone} ausgeschaltet oder stumm, Alarme bleiben dann womöglich still. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
+    "full_screen_intent": {
+      "title": "{phone}: Vollbild-Alarme nicht erlaubt",
+      "description": "Avertly darf Alarme auf {phone} nicht im Vollbild zeigen; ein gesperrtes Handy zeigt dann nur eine Benachrichtigung. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
+    "battery_optimization": {
+      "title": "{phone}: Akkuoptimierung ist an",
+      "description": "Android darf Avertly auf {phone} zum Akkusparen bremsen, was Alarme verzögern oder verhindern kann. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
+    "companion_app": {
+      "title": "{phone}: Companion-App fehlt",
+      "description": "Alarme erreichen Avertly auf {phone} über die Home Assistant Companion-App, die nicht mehr installiert ist. Installiere sie wieder und melde dich an."
+    },
+    "not_reporting": {
+      "title": "{phone} meldet sich nicht mehr",
+      "description": "Die Avertly-App auf {phone} hat sich seit mehr als {hours} Stunden nicht bei Home Assistant gemeldet und empfängt womöglich keine Alarme mehr. Das Handy ist vielleicht aus oder offline, die App wurde zwangsweise beendet oder deinstalliert, oder ihre Anmeldung ist abgelaufen. Öffne die Avertly-App auf dem Handy; ist es dauerhaft weg, lösche das Handy in der Avertly-Integration."
+    },
+    "unknown_check": {
+      "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",
+      "description": "Die Avertly-App auf {phone} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    }
   }
 }

@@ -13,6 +13,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
@@ -29,6 +30,7 @@ from .const import (
     UNPAIRED_TTL,
 )
 from .crypto import Key, b64decode, b64encode
+from .health import async_delete_issues, async_sync_issues, not_reporting, problems
 from .messages import PushMessage, new_id, pairing_message
 from .push import async_send
 
@@ -80,6 +82,8 @@ class Installation:
     last_seen: int | None = None
     # The phone's config subentry, created once paired
     subentry_id: str | None = None
+    # Names of the checks the last self-test report failed; None until the first report
+    failed_checks: list[str] | None = None
 
     @property
     def paired(self) -> bool:
@@ -104,6 +108,7 @@ class Installation:
             "follow_acknowledgements": self.follow_acknowledgements,
             "last_seen": self.last_seen,
             "subentry_id": self.subentry_id,
+            "failed_checks": self.failed_checks,
         }
 
     @classmethod
@@ -159,6 +164,7 @@ class InstallationManager:
                 # Phones show up in HA once paired; earlier versions created the device at registration
                 registry.async_remove_device(device.id)
         self.async_remove_expired()
+        self.async_check_reporting()
         self.entry.async_on_unload(
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_updated)
         )
@@ -189,9 +195,12 @@ class InstallationManager:
         if installation is None or installation.user_id != user_id:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
         # Only the app asks for its own installation, so this is its last contact
+        was_silent = not_reporting(installation.last_seen)
         installation.last_seen = int(time.time())
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_SEEN.format(installation_id))
+        if was_silent:
+            self._async_health_changed(installation)
         return installation
 
     def device_id(self, installation: Installation) -> str | None:
@@ -250,6 +259,7 @@ class InstallationManager:
             return
         self._pairings.pop(installation_id, None)
         self._limits.last_request.pop(installation_id, None)
+        async_delete_issues(self.hass, installation_id)
         if remove_device:
             if installation.subentry_id in self.entry.subentries:
                 # Takes the device and its entities with it
@@ -280,6 +290,46 @@ class InstallationManager:
         self.hass.config_entries.async_add_subentry(self.entry, subentry)
         installation.subentry_id = subentry.subentry_id
         self._async_save()
+
+    # Health
+
+    @callback
+    def async_report_self_test(
+        self, user_id: str, installation_id: str, app_version: str, android_version: str, sdk_int: int, checks: list
+    ) -> None:
+        installation = self.get_for_user(user_id, installation_id)
+        installation.app_version = app_version
+        installation.android_version = android_version
+        installation.sdk_int = sdk_int
+        installation.failed_checks = sorted({c["name"] for c in checks if not c["ok"]})
+        if installation.paired:
+            self._async_update_device(installation)
+        self._async_save()
+        self._async_health_changed(installation)
+
+    @callback
+    def async_check_reporting(self) -> None:
+        """Hourly: phones that just dropped out get their issue and a problem on their sensor."""
+        issues = ir.async_get(self.hass)
+        for installation in self.installations:
+            issue_id = f"{installation.installation_id}_not_reporting"
+            if (
+                installation.paired
+                and not_reporting(installation.last_seen)
+                and issues.async_get_issue(DOMAIN, issue_id) is None
+            ):
+                self._async_health_changed(installation)
+
+    @callback
+    def _async_health_changed(self, installation: Installation) -> None:
+        if installation.paired:
+            async_sync_issues(
+                self.hass,
+                installation.installation_id,
+                self.device_name(installation),
+                problems(installation.failed_checks, installation.last_seen),
+            )
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
     @callback
     def async_remove_expired(self) -> None:
@@ -329,6 +379,8 @@ class InstallationManager:
         name = device.name_by_user or device.name or installation.name
         if subentry is not None and subentry.title != name:
             self.hass.config_entries.async_update_subentry(self.entry, subentry, title=name)
+            # Issues name the phone too
+            self._async_health_changed(installation)
 
     @callback
     def _async_device_updated(self, event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
