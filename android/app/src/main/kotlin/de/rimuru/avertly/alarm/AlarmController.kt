@@ -54,8 +54,8 @@ constructor(
             is PushDecision.End -> ended(decision.alarmId)
             is PushDecision.AcknowledgedElsewhere ->
                 acknowledgedElsewhere(decision.alarmId, decision.device)
-            // An alarm may have come with a key this phone missed: HA's list has it anyway
-            is PushDecision.Ignore -> if (decision.unknownKey) work.sync()
+            // An unknown key leads to a key check, see PushReceiver
+            is PushDecision.Ignore,
             is PushDecision.KeyRotation,
             is PushDecision.PairingCode -> Unit
         }

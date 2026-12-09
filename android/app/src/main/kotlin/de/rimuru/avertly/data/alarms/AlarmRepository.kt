@@ -42,6 +42,7 @@ constructor(
     private val api: AvertlyApi,
     private val installation: InstallationRepository,
     private val keys: KeyStorage,
+    private val work: AlarmWork,
 ) {
 
     suspend fun active(): AlarmCall<List<Alarm>> = call { api.alarms(it, active = true).alarms }
@@ -74,18 +75,21 @@ constructor(
         val set = api.key(id)
         val stored = keys.kid()
         val pending = set.pending
+        val adopted = pending ?: set.current
+        if (stored != adopted.kid) {
+            // Out of step without a pending key, e.g. a confirmation got through but its answer was
+            // lost
+            keys.rotate(InstallationKey(adopted.kid, Base64Url.decode(adopted.key)))
+        }
         if (pending != null) {
-            if (stored != pending.kid) {
-                keys.rotate(InstallationKey(pending.kid, Base64Url.decode(pending.key)))
-            }
             api.confirmKey(id, KeyConfirmation(pending.kid))
             Log.i(TAG, "Key renewed")
-        } else if (stored != set.current.kid) {
-            // Out of step, e.g. a confirmation got through but its answer was lost
-            keys.rotate(InstallationKey(set.current.kid, Base64Url.decode(set.current.key)))
         }
         // Confirmed or adopted: HA encrypts with the stored key now
         keys.confirmed()
+        // Only a key that was new here can have come with alarms this phone could not read. Stray
+        // broadcasts with made-up key IDs end at the key check and never reach the sync.
+        if (stored != adopted.kid) work.sync()
     }
 
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {

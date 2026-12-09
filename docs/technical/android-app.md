@@ -31,7 +31,7 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 
 ## Key rotation
 
-As in [protocol.md](protocol.md#keys): a `key_rotation` push, or an envelope with an unknown `kid`, starts a key check right away (WorkManager, needs network; a waiting check absorbs further ones, since the push receiver is exported). Every self-test checks too, so a lost push is caught at app start or within a day. The check fetches the keys, stores a pending one first and then confirms it, so HA switches only once this phone can decrypt with the new key. The old key stays for decrypting only until HA confirmed the switch and one more hour, then it is gone. An unknown `kid` also syncs the active alarms, so the alarm behind it still rings.
+As in [protocol.md](protocol.md#keys): a `key_rotation` push, or an envelope with an unknown `kid`, starts a key check right away (WorkManager, needs network; a waiting check absorbs further ones, since the push receiver is exported). Every self-test checks too, so a lost push is caught at app start or within a day. The check fetches the keys, stores a pending one first and then confirms it, so HA switches only once this phone can decrypt with the new key. The old key stays for decrypting only until HA confirmed the switch and one more hour, then it is gone. A check that stores a key new to the phone then syncs the active alarms, so the alarm behind an unknown `kid` still rings; made-up key IDs never get past the key check.
 
 ## Self-test
 

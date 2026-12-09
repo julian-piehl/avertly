@@ -6,6 +6,7 @@ import de.rimuru.avertly.data.protocol.AlarmStatus.DELIVERED
 import de.rimuru.avertly.testing.AppTest
 import de.rimuru.avertly.testing.FakeHa
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,5 +63,19 @@ class KeyRotationTest : AppTest() {
         assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
         receive(ha.alarm())
         assertTrue(startedRinging())
+    }
+
+    @Test
+    fun `envelopes with made-up keys cost one key check and no alarm sync`() = test {
+        val keyChecks = ha.keyRequests
+        val syncs = ha.activeAlarmRequests
+        repeat(5) {
+            context.sendBroadcast(ha.push(context, ha.alarm(), with = FakeHa.newKey("stray$it")))
+        }
+        settle()
+
+        assertEquals(keyChecks + 1, ha.keyRequests)
+        assertEquals(syncs, ha.activeAlarmRequests)
+        assertFalse(startedRinging())
     }
 }

@@ -62,6 +62,8 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
     val endRequests = mutableListOf<String>()
     val selfTests = mutableListOf<SelfTestReport>()
     val confirmedKeys = mutableListOf<String>()
+    var keyRequests = 0
+    var activeAlarmRequests = 0
 
     private var counter = 0
 
@@ -140,6 +142,7 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     override suspend fun key(id: String): KeySet {
         online()
+        keyRequests++
         return KeySet(currentKey, pendingKey)
     }
 
@@ -168,6 +171,7 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     override suspend fun alarms(installationId: String, active: Boolean): AlarmList {
         online()
+        if (active) activeAlarmRequests++
         return AlarmList(alarms.values.filter { !active || it.ended == null })
     }
 
