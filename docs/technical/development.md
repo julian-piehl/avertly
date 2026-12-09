@@ -24,14 +24,14 @@ Development happens in VS Code on WSL2.
 
 ## Local environment
 
-| Part        | Setup                                                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Python      | uv; test dependencies in the `test` dependency group, locked in `uv.lock`. `uv sync`, then `uv run pytest`                       |
-| Java        | JDK 21 (Temurin) in WSL; needed by Gradle and the ktfmt hook                                                                     |
-| Android SDK | Command-line tools in WSL under `~/Android/Sdk` (`ANDROID_HOME`); Gradle installs platforms and build tools on demand            |
-| Android app | `cd android && ./gradlew assembleDebug testDebugUnitTest`                                                                        |
-| Devices     | Android Studio on Windows only for emulator, device connection and previews; the Windows SDK is not shared with WSL              |
-| Dev stack   | `docker compose -f dev/compose.yaml up -d`: HA at `:8123` with the integration mounted, Scalar at `:8080`, Prism mock at `:4010` |
+| Part        | Setup                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Python      | uv; test dependencies in the `test` dependency group, locked in `uv.lock`. `uv sync`, then `uv run pytest`                                                                                                    |
+| Java        | JDK 21 (Temurin) in WSL; needed by Gradle and the ktfmt hook                                                                                                                                                  |
+| Android SDK | Command-line tools in WSL under `~/Android/Sdk` (`ANDROID_HOME`); Gradle installs platforms and build tools on demand; `sdk.dir` in git-ignored `android/local.properties` for tools that miss `ANDROID_HOME` |
+| Android app | `cd android && ./gradlew assembleDebug testDebugUnitTest`                                                                                                                                                     |
+| Devices     | Android Studio on Windows only for emulator, device connection and previews; the Windows SDK is not shared with WSL                                                                                           |
+| Dev stack   | `docker compose -f dev/compose.yaml up -d`: HA at `:8123` with the integration mounted, Scalar at `:8080`, Prism mock at `:4010`                                                                              |
 
 Builds run in WSL because the Windows SDK ships Windows binaries and Gradle over `\\wsl.localhost` is slow.
 
@@ -39,7 +39,7 @@ Android: AGP 9 with built-in Kotlin, versions in `android/gradle/libs.versions.t
 
 ## Formatting
 
-pre-commit hooks plus format-on-save in VS Code (recommended extensions in `.vscode/extensions.json`).
+pre-commit hooks plus format-on-save in VS Code (recommended extensions in `.vscode/extensions.json`). Kotlin is the exception: the Kotlin by JetBrains extension (language server, imports `android/` via `intellij.projects`) formats differently than ktfmt, so format-on-save is off for Kotlin.
 
 | Files                | Tool                               | Key settings                                                                                                                          |
 | -------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |

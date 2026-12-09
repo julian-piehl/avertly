@@ -6,6 +6,7 @@
     "esbenp.prettier-vscode",
     "tombi-toml.tombi",
     "foxundermoon.shell-format",
-    "redhat.vscode-yaml"
+    "redhat.vscode-yaml",
+    "jetbrains.kotlin-server"
   ]
 }

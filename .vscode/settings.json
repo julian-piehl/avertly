@@ -9,5 +9,8 @@
   "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[shellscript]": { "editor.defaultFormatter": "foxundermoon.shell-format" },
-  "shellformat.useEditorConfig": true
+  "shellformat.useEditorConfig": true,
+  // ktfmt via pre-commit formats Kotlin; the LSP formatter would differ
+  "[kotlin]": { "editor.formatOnSave": false },
+  "intellij.projects": [{ "type": "gradle", "path": "android" }]
 }

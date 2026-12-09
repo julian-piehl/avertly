@@ -21,6 +21,12 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 ```
 
+VS Code and its extensions run in non-interactive shells that skip the usual `~/.bashrc`, so also point Gradle at the SDK in the git-ignored `android/local.properties`; the Kotlin extension needs it to import the project:
+
+```sh
+echo "sdk.dir=$HOME/Android/Sdk" > android/local.properties
+```
+
 On WSL2, keep the SDK inside WSL. Android Studio on Windows is only used for the emulator, device connection and Compose previews.
 
 ## Setup
