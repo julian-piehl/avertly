@@ -365,9 +365,13 @@ private fun MainPage(
             issues,
             remote.checking && signedIn == true,
             addressText(choice),
-            stringResource(R.string.status_offline_note).takeIf {
-                remote.offline && !longUnreachable
-            },
+            Issue(
+                    stringResource(R.string.issue_unreachable),
+                    stringResource(R.string.status_offline_note),
+                    stringResource(R.string.retry),
+                    viewModel::refresh,
+                )
+                .takeIf { remote.offline && !longUnreachable },
         ) {
             TestAlarmControl(
                 testState,
@@ -476,7 +480,8 @@ private fun StatusCard(
     issues: List<Issue>,
     checking: Boolean,
     address: String?,
-    note: String?,
+    /** Worth knowing, but alarms still work: shown neutral, not as a problem. */
+    note: Issue?,
     test: @Composable () -> Unit,
 ) {
     val ok = issues.isEmpty()
@@ -509,15 +514,10 @@ private fun StatusCard(
                 )
                 if (ok && address != null)
                     Text(address, style = MaterialTheme.typography.bodyMedium)
-                if (ok && note != null)
-                    Text(
-                        note,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
             }
         }
         issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        if (ok) note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
         // Proves the status: a real alarm through HA to this phone
         test()
     }
