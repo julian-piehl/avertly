@@ -16,6 +16,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.alarms.AlarmCall
+import de.rimuru.avertly.data.alarms.AlarmRepository
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,6 +40,20 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
                 .build(),
         )
 
+    /**
+     * Fetches and confirms a new key right away, after a key rotation push or an envelope with an
+     * unknown key. A waiting check absorbs further ones, so stray broadcasts cannot pile up.
+     */
+    fun checkKey() =
+        workManager.enqueueUniqueWork(
+            KEY,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<KeySyncWorker>()
+                .setConstraints(online)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
+                .build(),
+        )
+
     /** A newer request replaces a waiting one. */
     fun now() =
         workManager.enqueueUniqueWork(
@@ -53,6 +68,7 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
     private companion object {
         const val DAILY = "self-test"
         const val NOW = "self-test-now"
+        const val KEY = "key-check"
         const val BACKOFF_MINUTES = 1L
     }
 }
@@ -67,6 +83,21 @@ constructor(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
         when (selfTest.run()) {
+            AlarmCall.Retry -> Result.retry()
+            else -> Result.success()
+        }
+}
+
+@HiltWorker
+class KeySyncWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: AlarmRepository,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result =
+        when (repository.syncKey()) {
             AlarmCall.Retry -> Result.retry()
             else -> Result.success()
         }

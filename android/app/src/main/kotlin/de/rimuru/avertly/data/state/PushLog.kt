@@ -25,6 +25,7 @@ class PushLog @Inject constructor() {
                 is PushDecision.End -> "end"
                 is PushDecision.AcknowledgedElsewhere -> "acknowledged elsewhere"
                 is PushDecision.PairingCode -> "pairing code"
+                is PushDecision.KeyRotation -> "key rotation"
                 is PushDecision.Ignore -> "ignored: ${decision.reason}"
             }
         entries.update { (listOf(PushLogEntry(time, summary)) + it).take(MAX) }

@@ -30,6 +30,10 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 - **Companion app:** alarms come through it, so it is a requirement: setup shows a step with a Play Store link right after the welcome screen while it is missing, and the status card shows it as a problem with the same link if it is uninstalled later.
 - **Manufacturer restrictions:** Xiaomi needs Autostart enabled, Samsung must not put the app to sleep. Setup points to both.
 
+## Key rotation
+
+As in [protocol.md](protocol.md#keys): a `key_rotation` push, or an envelope with an unknown `kid`, starts a key check right away (WorkManager, needs network; a waiting check absorbs further ones, since the push receiver is exported). Every self-test checks too, so a lost push is caught at app start or within a day. The check fetches the keys, stores a pending one first and then confirms it, so HA switches only once this phone can decrypt with the new key. The old key stays one more hour for decrypting only, then it is gone.
+
 ## Self-test
 
 Checks what the alarm path needs, the same as setup and the status card show:

@@ -1,11 +1,16 @@
 package de.rimuru.avertly.data.alarms
 
+import android.util.Log
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.auth.InvalidGrantException
+import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.keys.InstallationKey
+import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndRequest
+import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
@@ -33,7 +38,11 @@ sealed interface AlarmCall<out T> {
 @Singleton
 class AlarmRepository
 @Inject
-constructor(private val api: AvertlyApi, private val installation: InstallationRepository) {
+constructor(
+    private val api: AvertlyApi,
+    private val installation: InstallationRepository,
+    private val keys: KeyStorage,
+) {
 
     suspend fun active(): AlarmCall<List<Alarm>> = call { api.alarms(it, active = true).alarms }
 
@@ -57,6 +66,26 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
         api.reportSelfTest(it, report)
     }
 
+    /**
+     * Takes a key HA has pending: stored first, then confirmed, so HA switches only once this phone
+     * can decrypt with it (docs/technical/protocol.md#keys).
+     */
+    suspend fun syncKey(): AlarmCall<Unit> = call { id ->
+        val set = api.key(id)
+        val stored = keys.kid()
+        val pending = set.pending
+        if (pending != null) {
+            if (stored != pending.kid) {
+                keys.rotate(InstallationKey(pending.kid, Base64Url.decode(pending.key)))
+            }
+            api.confirmKey(id, KeyConfirmation(pending.kid))
+            Log.i(TAG, "Key renewed")
+        } else if (stored != set.current.kid) {
+            // Out of step, e.g. a confirmation got through but its answer was lost
+            keys.rotate(InstallationKey(set.current.kid, Base64Url.decode(set.current.key)))
+        }
+    }
+
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {
         val id = installation.local.first().id ?: return AlarmCall.SignedOut
         return try {
@@ -73,3 +102,5 @@ constructor(private val api: AvertlyApi, private val installation: InstallationR
         }
     }
 }
+
+private const val TAG = "AlarmRepository"

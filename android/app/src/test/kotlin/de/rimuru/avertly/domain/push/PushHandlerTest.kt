@@ -144,13 +144,13 @@ class PushHandlerTest {
     }
 
     @Test
-    fun `unknown or unsupported payloads are ignored`() = runTest {
+    fun `unknown payloads are ignored, key rotation is not`() = runTest {
         val unknown = """{"type":"update","id":"${id()}","ts":$now,"data":{}}""".encodeToByteArray()
         val extras =
             mapOf("v" to "1", "kid" to kid, "p" to EnvelopeCrypto.encrypt(kid, secret, unknown))
         assertEquals(PushDecision.Ignore("unsupported_payload"), handler.handle(extras))
         val rotation = PushMessage.KeyRotation(id(), now, KeyRotationData("CAkKCwwNDg8"))
-        assertEquals(PushDecision.Ignore("unsupported_type"), handle(rotation))
+        assertEquals(PushDecision.KeyRotation, handle(rotation))
     }
 }
 

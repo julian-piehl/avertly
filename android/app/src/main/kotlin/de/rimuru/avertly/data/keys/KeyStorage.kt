@@ -3,10 +3,12 @@ package de.rimuru.avertly.data.keys
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.di.KeyStore
+import de.rimuru.avertly.domain.push.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -20,36 +22,76 @@ fun interface KeyRing {
 
 /**
  * Stores the installation key encrypted with Tink, whose keyset is protected by the Android
- * Keystore.
+ * Keystore. After a rotation the old key stays for [RETIRED_FOR] seconds, for decrypting pushes
+ * sent just before the switch (docs/technical/protocol.md#keys).
  */
 @Singleton
 class KeyStorage
 @Inject
-constructor(@param:KeyStore private val store: DataStore<Preferences>, private val aead: Aead) :
-    KeyRing {
+constructor(
+    @param:KeyStore private val store: DataStore<Preferences>,
+    private val aead: Aead,
+    private val clock: Clock,
+) : KeyRing {
     val hasKey: Flow<Boolean> = store.data.map { it[SEALED_KEY] != null }
 
     suspend fun save(key: InstallationKey) {
-        val plain = "${key.kid}.${Base64Url.encode(key.secret)}".encodeToByteArray()
-        store.edit { it[SEALED_KEY] = Base64Url.encode(aead.encrypt(plain, ASSOCIATED_DATA)) }
+        store.edit { it[SEALED_KEY] = seal(key) }
     }
 
-    /** Only the key ID, e.g. for the debug screen. */
-    suspend fun kid(): String? = keys().keys.firstOrNull()
+    /** [key] becomes current; the one before keeps decrypting for a while. */
+    suspend fun rotate(key: InstallationKey) {
+        val old = current()
+        store.edit {
+            it[SEALED_KEY] = seal(key)
+            if (old != null && old.kid != key.kid) {
+                it[SEALED_RETIRED] = seal(old)
+                it[RETIRED_UNTIL] = clock.now() + RETIRED_FOR
+            }
+        }
+    }
+
+    /** Only the current key's ID, e.g. for the debug screen. */
+    suspend fun kid(): String? = current()?.kid
 
     suspend fun clear() {
-        store.edit { it.remove(SEALED_KEY) }
+        store.edit {
+            it.remove(SEALED_KEY)
+            it.remove(SEALED_RETIRED)
+            it.remove(RETIRED_UNTIL)
+        }
     }
 
     override suspend fun keys(): Map<String, ByteArray> {
-        val sealed = store.data.first()[SEALED_KEY] ?: return emptyMap()
+        val prefs = store.data.first()
+        val current = prefs[SEALED_KEY]?.let(::unseal) ?: return emptyMap()
+        val retired =
+            prefs[SEALED_RETIRED]
+                ?.takeIf { (prefs[RETIRED_UNTIL] ?: 0) > clock.now() }
+                ?.let(::unseal)
+        return listOfNotNull(retired, current).associate { it.kid to it.secret }
+    }
+
+    private suspend fun current(): InstallationKey? = store.data.first()[SEALED_KEY]?.let(::unseal)
+
+    private fun seal(key: InstallationKey): String {
+        val plain = "${key.kid}.${Base64Url.encode(key.secret)}".encodeToByteArray()
+        return Base64Url.encode(aead.encrypt(plain, ASSOCIATED_DATA))
+    }
+
+    private fun unseal(sealed: String): InstallationKey {
         val (kid, secret) =
             aead.decrypt(Base64Url.decode(sealed), ASSOCIATED_DATA).decodeToString().split('.')
-        return mapOf(kid to Base64Url.decode(secret))
+        return InstallationKey(kid, Base64Url.decode(secret))
     }
 
     private companion object {
         val SEALED_KEY = stringPreferencesKey("installation_key")
+        val SEALED_RETIRED = stringPreferencesKey("retired_key")
+        val RETIRED_UNTIL = longPreferencesKey("retired_until")
         val ASSOCIATED_DATA = "avertly installation key".encodeToByteArray()
+
+        /** Like PushHandler.MAX_AGE: older alarms do not ring anyway. */
+        const val RETIRED_FOR = 60 * 60L
     }
 }

@@ -7,6 +7,7 @@ import de.rimuru.avertly.data.protocol.ApiError
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationRegistration
+import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.KeySet
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
@@ -35,6 +36,9 @@ interface AvertlyApi {
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
     @GET("installations/{id}/key") suspend fun key(@Path("id") id: String): KeySet
+
+    @POST("installations/{id}/key/confirm")
+    suspend fun confirmKey(@Path("id") id: String, @Body body: KeyConfirmation)
 
     @POST("installations/{id}/pairing") suspend fun requestPairing(@Path("id") id: String)
 

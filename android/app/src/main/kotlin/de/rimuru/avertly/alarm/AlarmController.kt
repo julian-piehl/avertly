@@ -58,6 +58,7 @@ constructor(
             is PushDecision.AcknowledgedElsewhere ->
                 acknowledgedElsewhere(decision.alarmId, decision.device)
             is PushDecision.Ignore,
+            is PushDecision.KeyRotation,
             is PushDecision.PairingCode -> Unit
         }
     }

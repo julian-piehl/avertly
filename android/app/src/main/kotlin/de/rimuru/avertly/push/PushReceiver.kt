@@ -9,6 +9,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.push.Clock
@@ -33,6 +34,8 @@ class PushReceiver : BroadcastReceiver() {
 
         fun pushLog(): PushLog
 
+        fun selfTestWork(): SelfTestWork
+
         fun clock(): Clock
 
         @ApplicationScope fun scope(): CoroutineScope
@@ -50,6 +53,11 @@ class PushReceiver : BroadcastReceiver() {
                 deps.pushLog().add(deps.clock().now(), decision)
                 Log.i(TAG, decision.logLine())
                 if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
+                if (
+                    decision is PushDecision.KeyRotation ||
+                        (decision is PushDecision.Ignore && decision.unknownKey)
+                )
+                    deps.selfTestWork().checkKey()
                 deps.controller().apply(decision)
             } finally {
                 pending.finish()

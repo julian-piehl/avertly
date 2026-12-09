@@ -1,6 +1,7 @@
 package de.rimuru.avertly.domain.push
 
 import de.rimuru.avertly.data.crypto.EnvelopeCrypto
+import de.rimuru.avertly.data.crypto.EnvelopeError
 import de.rimuru.avertly.data.crypto.EnvelopeException
 import de.rimuru.avertly.data.keys.KeyRing
 import de.rimuru.avertly.data.protocol.AlarmContent
@@ -27,7 +28,14 @@ sealed interface PushDecision {
         override fun toString() = "PairingCode(<redacted>)"
     }
 
-    data class Ignore(val reason: String) : PushDecision
+    /** HA has a new key for this phone: fetch and confirm it. */
+    data object KeyRotation : PushDecision
+
+    data class Ignore(val reason: String) : PushDecision {
+        /** Maybe a key this phone missed: worth checking with HA. */
+        val unknownKey: Boolean
+            get() = reason == EnvelopeError.UNKNOWN_KID.code
+    }
 }
 
 /** What happened to a push, for the log: the outcome only, never the content. */
@@ -38,6 +46,7 @@ fun PushDecision.logLine(): String =
         is PushDecision.End -> "Push: alarm ended"
         is PushDecision.AcknowledgedElsewhere -> "Push: acknowledged on another phone"
         is PushDecision.PairingCode -> "Push: pairing code received"
+        is PushDecision.KeyRotation -> "Push: key rotation"
         is PushDecision.Ignore -> "Push ignored: $reason"
     }
 
@@ -71,8 +80,7 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
             is PushMessage.Acknowledged ->
                 PushDecision.AcknowledgedElsewhere(message.data.alarmId, message.data.device)
             is PushMessage.Pairing -> PushDecision.PairingCode(message.data.code)
-            // Key rotation comes with phase 5
-            is PushMessage.KeyRotation -> PushDecision.Ignore("unsupported_type")
+            is PushMessage.KeyRotation -> PushDecision.KeyRotation
         }
     }
 

@@ -54,6 +54,8 @@ constructor(
     suspend fun run(): AlarmCall<Unit> {
         val checks = check()
         if (!installation.local.first().paired) return AlarmCall.Done(Unit)
+        // A key rotation whose push got lost is picked up here at the latest
+        if (repository.syncKey() == AlarmCall.Retry) return AlarmCall.Retry
         return repository.reportSelfTest(
             SelfTestReport(
                 ts = clock.now(),
