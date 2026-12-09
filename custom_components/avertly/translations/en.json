@@ -38,8 +38,8 @@
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
-            "all_people": "Every paired phone, also those added later.",
-            "people": "Every paired phone of these people.",
+            "all_people": "Every phone with Avertly, also those added later.",
+            "people": "Every phone of these people with Avertly.",
             "phones": "Individual phones, in addition to the people.",
             "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
             "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
@@ -65,8 +65,8 @@
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
-            "all_people": "Every paired phone, also those added later.",
-            "people": "Every paired phone of these people.",
+            "all_people": "Every phone with Avertly, also those added later.",
+            "people": "Every phone of these people with Avertly.",
             "phones": "Individual phones, in addition to the people.",
             "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
             "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
@@ -289,11 +289,11 @@
         },
         "all_people": {
           "name": "All people",
-          "description": "Every paired phone."
+          "description": "Every phone with Avertly."
         },
         "people": {
           "name": "People",
-          "description": "Every paired phone of these people."
+          "description": "Every phone of these people with Avertly."
         },
         "phones": {
           "name": "Phones",
@@ -330,7 +330,7 @@
   },
   "exceptions": {
     "no_recipients": {
-      "message": "The alarm reaches no paired phone."
+      "message": "The alarm reaches no phone with Avertly."
     },
     "title_required": {
       "message": "An alarm without an alarm type needs a title."
