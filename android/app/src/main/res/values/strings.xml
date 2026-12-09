@@ -133,6 +133,8 @@
     <string name="permission_notifications_detail">Shows the alarm and lets you end it</string>
     <string name="permission_alarm_categories">Alarm categories</string>
     <string name="permission_alarm_categories_detail">On and not turned down, so alarms ring and show</string>
+    <string name="permission_alarm_sound">Do Not Disturb</string>
+    <string name="permission_alarm_sound_detail">Lets alarms through, so emergencies ring</string>
     <string name="permission_full_screen">Full-screen alarms</string>
     <string name="permission_full_screen_detail">Shows the alarm over the lock screen</string>
     <string name="permission_battery">No battery optimization</string>
@@ -248,6 +250,8 @@
     <string name="permission_notifications_off">Notifications are off</string>
     <string name="permission_alarm_channels">Alarm notifications are muted</string>
     <string name="permission_alarm_channels_detail">An alarm notification category is turned off or turned down</string>
+    <string name="permission_alarm_sound_off">Do Not Disturb blocks alarms</string>
+    <string name="permission_alarm_sound_off_detail">Emergencies stay silent while it is on. Allow alarms in its settings.</string>
     <string name="permission_full_screen_off">Full-screen alarms not allowed</string>
     <string name="permission_battery_off">Battery optimization is on</string>
 </resources>

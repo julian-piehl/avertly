@@ -28,7 +28,9 @@ class PermissionsState(private val context: Context) {
     /** How many of them alarms are missing. */
     val missing: Int
         get() =
-            with(current) { listOf(notifications, fullScreen, batteryExempt, alarmChannels) }
+            with(current) {
+                    listOf(notifications, fullScreen, batteryExempt, alarmChannels, alarmSound)
+                }
                 .count { !it }
 
     fun refresh() {
@@ -71,6 +73,14 @@ fun PermissionChecklist() {
             fix.takeUnless { permissions.alarmChannels },
         ) {
             context.startActivity(SettingsIntents.notifications(context))
+        }
+        CheckRow(
+            check(permissions.alarmSound),
+            stringResource(R.string.permission_alarm_sound),
+            stringResource(R.string.permission_alarm_sound_detail),
+            fix.takeUnless { permissions.alarmSound },
+        ) {
+            SettingsIntents.openDoNotDisturb(context)
         }
         CheckRow(
             check(permissions.fullScreen),

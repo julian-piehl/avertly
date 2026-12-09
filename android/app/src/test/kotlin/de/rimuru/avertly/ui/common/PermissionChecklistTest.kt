@@ -2,6 +2,7 @@ package de.rimuru.avertly.ui.common
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -55,5 +56,18 @@ class PermissionChecklistTest {
         compose.onNodeWithText(text(R.string.fix)).performClick()
         val opened = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
+    }
+
+    @Test
+    fun `Do Not Disturb that mutes alarms is listed with its settings`() {
+        shadowOf(compose.activity.getSystemService(AudioManager::class.java))
+            .setIsStreamMute(AudioManager.STREAM_ALARM, true)
+        compose.setContent { PermissionChecklist() }
+
+        compose.onNodeWithText(text(R.string.permission_alarm_sound)).assertExists()
+        compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
+        compose.onNodeWithText(text(R.string.fix)).performClick()
+        val opened = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, opened.action)
     }
 }

@@ -422,6 +422,10 @@
       "title": "{phone}: alarm notifications are muted",
       "description": "An alarm notification category of Avertly is turned off or muted on {phone}, so alarms may stay silent. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
     },
+    "alarm_sound": {
+      "title": "{phone}: Do Not Disturb blocks alarms",
+      "description": "Do Not Disturb on {phone} is set so that it mutes alarms, e.g. Total silence or a mode without the alarms exception; emergencies then stay silent while it is on. On {phone}, allow alarms in the Do Not Disturb settings; the Avertly app has a button to open them."
+    },
     "full_screen_intent": {
       "title": "{phone}: full-screen alarms not allowed",
       "description": "Avertly may not show alarms full screen on {phone}; a locked phone then only shows a notification. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."

@@ -422,6 +422,10 @@
       "title": "{phone}: Alarmbenachrichtigungen sind stumm",
       "description": "Eine Benachrichtigungskategorie für Alarme von Avertly ist auf {phone} ausgeschaltet oder stumm, Alarme bleiben dann womöglich still. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
+    "alarm_sound": {
+      "title": "{phone}: „Nicht stören“ blockiert Alarme",
+      "description": "„Nicht stören“ ist auf {phone} so eingestellt, dass es auch Alarme stummschaltet; Notfälle bleiben dann stumm, solange es an ist. Erlaube auf {phone} Alarme in den Einstellungen von „Nicht stören“; die Avertly-App hat einen Button, der sie öffnet."
+    },
     "full_screen_intent": {
       "title": "{phone}: Vollbild-Alarme nicht erlaubt",
       "description": "Avertly darf Alarme auf {phone} nicht im Vollbild zeigen; ein gesperrtes Handy zeigt dann nur eine Benachrichtigung. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."

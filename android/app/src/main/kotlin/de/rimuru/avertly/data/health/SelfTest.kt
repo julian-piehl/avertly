@@ -35,6 +35,7 @@ constructor(
         return listOf(
             SelfTestCheck(NOTIFICATIONS, permissions.notifications),
             SelfTestCheck(ALARM_CHANNELS, permissions.alarmChannels),
+            SelfTestCheck(ALARM_SOUND, permissions.alarmSound),
             SelfTestCheck(FULL_SCREEN_INTENT, permissions.fullScreen),
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
@@ -69,6 +70,7 @@ constructor(
     companion object {
         const val NOTIFICATIONS = "notifications"
         const val ALARM_CHANNELS = "alarm_channels"
+        const val ALARM_SOUND = "alarm_sound"
         const val FULL_SCREEN_INTENT = "full_screen_intent"
         const val BATTERY_OPTIMIZATION = "battery_optimization"
         const val COMPANION_APP = "companion_app"

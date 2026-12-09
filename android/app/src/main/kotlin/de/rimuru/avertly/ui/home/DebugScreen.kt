@@ -82,6 +82,7 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         add("http_always" to "${config.allowHttpAlways}")
         add("notifications" to "${permissions.notifications}")
         add("alarm_channels" to "${permissions.alarmChannels}")
+        add("alarm_sound" to "${permissions.alarmSound}")
         add("full_screen" to "${permissions.fullScreen}")
         add("battery_exempt" to "${permissions.batteryExempt}")
         pushes.forEachIndexed { i, push ->

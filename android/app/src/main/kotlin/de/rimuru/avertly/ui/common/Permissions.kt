@@ -2,8 +2,10 @@ package de.rimuru.avertly.ui.common
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -18,6 +20,11 @@ data class Permissions(
     val batteryExempt: Boolean,
     /** The channels alarms ring and show through are neither off nor turned down by the user. */
     val alarmChannels: Boolean = true,
+    /**
+     * Do Not Disturb lets alarms through: Total silence or a mode that blocks alarms mutes the
+     * alarm stream for every app, whatever its volume, and there is no way around it.
+     */
+    val alarmSound: Boolean = true,
 ) {
     companion object {
         fun read(context: Context) =
@@ -33,6 +40,10 @@ data class Permissions(
                         .getSystemService(PowerManager::class.java)
                         .isIgnoringBatteryOptimizations(context.packageName),
                 alarmChannels = alarmChannelsOk(context),
+                alarmSound =
+                    !context
+                        .getSystemService(AudioManager::class.java)
+                        .isStreamMute(AudioManager.STREAM_ALARM),
             )
 
         private fun alarmChannelsOk(context: Context): Boolean {
@@ -70,6 +81,15 @@ object SettingsIntents {
     @SuppressLint("BatteryLife")
     fun batteryExemption(context: Context) =
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
+
+    /** Do Not Disturb, where alarms are let through; the sound settings where it is missing. */
+    fun openDoNotDisturb(context: Context) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+        }
+    }
 
     fun appDetails(context: Context) =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))

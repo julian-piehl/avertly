@@ -17,6 +17,7 @@ enum class Problem {
     HOME_NOT_RECOGNIZED,
     NOTIFICATIONS,
     ALARM_CHANNELS,
+    ALARM_SOUND,
     FULL_SCREEN,
     BATTERY,
 }
@@ -87,6 +88,7 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                     }
                     if (!permissions.notifications) add(Problem.NOTIFICATIONS)
                     if (!permissions.alarmChannels) add(Problem.ALARM_CHANNELS)
+                    if (!permissions.alarmSound) add(Problem.ALARM_SOUND)
                     if (!permissions.fullScreen) add(Problem.FULL_SCREEN)
                     if (!permissions.batteryExempt) add(Problem.BATTERY)
                 }

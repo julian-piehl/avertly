@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from custom_components.avertly.const import SELF_TEST_CHECKS
+
 TRANSLATIONS = Path(__file__).parent.parent / "custom_components" / "avertly" / "translations"
 
 
@@ -24,3 +26,8 @@ def test_english_and_german_match() -> None:
     placeholders = re.compile(r"\{(\w+)\}")
     differ = [k for k in en if set(placeholders.findall(en[k])) != set(placeholders.findall(de[k]))]
     assert differ == [], "placeholders differ"
+
+
+def test_every_self_test_check_has_its_own_issue_text() -> None:
+    issues = json.loads((TRANSLATIONS / "en.json").read_text())["issues"]
+    assert [check for check in SELF_TEST_CHECKS if check not in issues] == []

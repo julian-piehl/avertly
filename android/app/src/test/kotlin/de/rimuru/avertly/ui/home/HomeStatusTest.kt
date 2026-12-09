@@ -127,6 +127,7 @@ class HomeStatusTest {
                         fullScreen = false,
                         batteryExempt = false,
                         alarmChannels = false,
+                        alarmSound = false,
                     ),
             )
         assertEquals(
@@ -134,6 +135,7 @@ class HomeStatusTest {
                 Problem.COMPANION_MISSING,
                 Problem.NOTIFICATIONS,
                 Problem.ALARM_CHANNELS,
+                Problem.ALARM_SOUND,
                 Problem.FULL_SCREEN,
                 Problem.BATTERY,
             ),

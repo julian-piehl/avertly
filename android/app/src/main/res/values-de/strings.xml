@@ -131,6 +131,8 @@
     <string name="permission_notifications_detail">Zeigt den Alarm und lässt ihn beenden</string>
     <string name="permission_alarm_categories">Alarmkategorien</string>
     <string name="permission_alarm_categories_detail">An und nicht heruntergestuft, damit Alarme klingeln und erscheinen</string>
+    <string name="permission_alarm_sound">Nicht stören</string>
+    <string name="permission_alarm_sound_detail">Lässt Alarme durch, damit Notfälle klingeln</string>
     <string name="permission_full_screen">Vollbild-Alarme</string>
     <string name="permission_full_screen_detail">Zeigt den Alarm über dem Sperrbildschirm</string>
     <string name="permission_battery">Keine Akku-Optimierung</string>
@@ -245,6 +247,8 @@
     <string name="permission_notifications_off">Benachrichtigungen sind aus</string>
     <string name="permission_alarm_channels">Alarmbenachrichtigungen sind stumm</string>
     <string name="permission_alarm_channels_detail">Eine Benachrichtigungskategorie für Alarme ist aus oder heruntergestuft</string>
+    <string name="permission_alarm_sound_off">„Nicht stören“ blockiert Alarme</string>
+    <string name="permission_alarm_sound_off_detail">Notfälle bleiben stumm, solange es an ist. Erlaube Alarme in seinen Einstellungen.</string>
     <string name="permission_full_screen_off">Vollbild-Alarme nicht erlaubt</string>
     <string name="permission_battery_off">Akku-Optimierung ist an</string>
 </resources>

@@ -344,6 +344,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         when (check) {
             SelfTest.NOTIFICATIONS -> R.string.permission_notifications_off
             SelfTest.ALARM_CHANNELS -> R.string.permission_alarm_channels
+            SelfTest.ALARM_SOUND -> R.string.permission_alarm_sound_off
             SelfTest.FULL_SCREEN_INTENT -> R.string.permission_full_screen_off
             SelfTest.BATTERY_OPTIMIZATION -> R.string.permission_battery_off
             else -> R.string.issue_companion_missing

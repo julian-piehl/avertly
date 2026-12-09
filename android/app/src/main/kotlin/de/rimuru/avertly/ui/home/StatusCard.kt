@@ -141,6 +141,14 @@ internal fun status(
                     ) {
                         context.startActivity(SettingsIntents.notifications(context))
                     }
+                Problem.ALARM_SOUND ->
+                    Issue(
+                        stringResource(R.string.permission_alarm_sound_off),
+                        stringResource(R.string.permission_alarm_sound_off_detail),
+                        fix,
+                    ) {
+                        SettingsIntents.openDoNotDisturb(context)
+                    }
                 Problem.FULL_SCREEN ->
                     Issue(
                         stringResource(R.string.permission_full_screen),

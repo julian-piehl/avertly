@@ -108,4 +108,11 @@ KEY_HANDOUTS_PER_HOUR = 5
 # More new keys than this within a day raise a repair hint: someone else may use the login
 KEY_HANDOUTS_HINT = 3
 # Self-test checks with their own repair issue text; others are shown by name
-SELF_TEST_CHECKS = ("notifications", "alarm_channels", "full_screen_intent", "battery_optimization", "companion_app")
+SELF_TEST_CHECKS = (
+    "notifications",
+    "alarm_channels",
+    "alarm_sound",
+    "full_screen_intent",
+    "battery_optimization",
+    "companion_app",
+)
