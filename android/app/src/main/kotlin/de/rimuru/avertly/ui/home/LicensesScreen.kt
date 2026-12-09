@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
+import com.mikepenz.aboutlibraries.ui.compose.m3.style.m3VariantTextStyles
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryActionMode
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import de.rimuru.avertly.R
@@ -32,6 +36,17 @@ fun LicensesScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
             detailMode = LibraryDetailMode.Sheet,
             actionMode = LibraryActionMode.Chips,
+            variantTextStyles = sheetTextStyles(),
         )
     }
 }
+
+/** A large, centered title and readable, centered text in the sheet, like the Companion app. */
+@Composable
+private fun sheetTextStyles() =
+    MaterialTheme.typography.let {
+        LibraryDefaults.m3VariantTextStyles(
+            sheetTitleTextStyle = it.headlineMedium.copy(textAlign = TextAlign.Center),
+            sheetBodyTextStyle = it.bodyLarge.copy(textAlign = TextAlign.Center),
+        )
+    }
