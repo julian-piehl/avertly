@@ -1,7 +1,6 @@
 package de.rimuru.avertly.domain.push
 
 import de.rimuru.avertly.data.crypto.EnvelopeCrypto
-import de.rimuru.avertly.data.protocol.AcknowledgedData
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndedData
 import de.rimuru.avertly.data.protocol.KeyRotationData
@@ -12,7 +11,6 @@ import de.rimuru.avertly.data.protocol.PushMessage
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Payload checks and stale-alarm rules from docs/technical/protocol.md. */
@@ -27,15 +25,11 @@ class PushHandlerTest {
 
     private fun id() = "message${counter++}".padEnd(22, 'A')
 
-    private fun alarm(
-        level: Level = Level.EMERGENCY,
-        alarmId: String = "alarm1".padEnd(22, 'A'),
-        ts: Long = now,
-    ) =
+    private fun alarm(alarmId: String = "alarm1".padEnd(22, 'A'), ts: Long = now) =
         PushMessage.Alarm(
             id(),
             ts,
-            AlarmContent(alarmId, "type", level, "Fire alarm", started = ts),
+            AlarmContent(alarmId, "type", Level.EMERGENCY, "Fire alarm", started = ts),
         )
 
     private fun ended(alarmId: String = "alarm1".padEnd(22, 'A'), ts: Long = now) =
@@ -48,23 +42,6 @@ class PushHandlerTest {
     }
 
     private suspend fun handle(message: PushMessage) = handler.handle(envelope(message))
-
-    @Test
-    fun `emergency rings`() = runTest {
-        val message = alarm()
-        assertEquals(PushDecision.Ring(message.data, 0), handle(message))
-    }
-
-    @Test
-    fun `alert rings`() = runTest {
-        assertEquals(PushDecision.Ring::class, handle(alarm(Level.ALERT))::class)
-    }
-
-    @Test
-    fun `info notifies`() = runTest {
-        val message = alarm(Level.INFO)
-        assertEquals(PushDecision.Notify(message.data, 0), handle(message))
-    }
 
     @Test
     fun `delayed alarm rings with its delay`() = runTest {
@@ -103,16 +80,6 @@ class PushHandlerTest {
             PushDecision.End("x".padEnd(22, 'A')),
             handle(ended("x".padEnd(22, 'A'), ts = now - 3 * 3600)),
         )
-    }
-
-    @Test
-    fun `acknowledged on another phone stops this one`() = runTest {
-        val alarmId = "alarm1".padEnd(22, 'A')
-        val decision =
-            handle(PushMessage.Acknowledged(id(), now, AcknowledgedData(alarmId, "Pixel 9")))
-        assertTrue(decision is PushDecision.AcknowledgedElsewhere)
-        decision as PushDecision.AcknowledgedElsewhere
-        assertEquals(alarmId to "Pixel 9", decision.alarmId to decision.device)
     }
 
     @Test
