@@ -1,0 +1,177 @@
+package de.rimuru.avertly.alarm
+
+import android.app.Notification
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.HiltAndroidTest
+import de.rimuru.avertly.R
+import de.rimuru.avertly.data.alarms.AlarmWork
+import de.rimuru.avertly.data.protocol.AcknowledgedData
+import de.rimuru.avertly.data.protocol.AlarmStatus.ACKNOWLEDGED
+import de.rimuru.avertly.data.protocol.AlarmStatus.DELIVERED
+import de.rimuru.avertly.data.protocol.EndedData
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.protocol.PushMessage
+import de.rimuru.avertly.testing.AppTest
+import javax.inject.Inject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** From HA's push to HA hearing back: docs/technical/android-app.md#alarms. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+class AlarmDeliveryTest : AppTest() {
+    @Inject lateinit var controller: AlarmController
+    @Inject lateinit var work: AlarmWork
+
+    private fun ended(alarmId: String) =
+        PushMessage.Ended(ha.id("message"), clock.now, EndedData(alarmId))
+
+    private fun Notification.action(text: Int) =
+        actions.orEmpty().find { it.title == context.getString(text) }
+
+    @Test
+    fun `an emergency rings and is reported delivered`() = test {
+        val push = ha.alarm()
+        receive(push)
+
+        assertTrue(startedRinging())
+        assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
+    }
+
+    @Test
+    fun `an info alarm only notifies`() = test {
+        val push = ha.alarm("Washing machine done", Level.INFO)
+        receive(push)
+
+        assertFalse(startedRinging())
+        val shown = notification(push.data.alarmId)!!
+        assertEquals(AlarmNotifications.CHANNEL_INFO, shown.channelId)
+        assertEquals("Washing machine done", shown.title)
+        assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
+    }
+
+    @Test
+    fun `acknowledging from the notification is reported and silences the alarm`() = test {
+        receive(ha.alarm("Fire"))
+        val push = ha.alarm("Water")
+        receive(push)
+        // The first alarm keeps ringing in the service's notification; this one has its own
+        val waiting = notification(push.data.alarmId)!!
+
+        waiting.action(R.string.alarm_acknowledge)!!.actionIntent.send()
+        settle()
+
+        assertTrue(push.data.alarmId to ACKNOWLEDGED in ha.reports)
+        val silent = notification(push.data.alarmId)!!
+        assertEquals(AlarmNotifications.CHANNEL_ACTIVE, silent.channelId)
+        assertNull(silent.action(R.string.alarm_acknowledge))
+    }
+
+    @Test
+    fun `reports wait for a connection and arrive in order`() = test {
+        ha.reachable = false
+        val push = ha.alarm()
+        receive(push)
+        controller.acknowledge(push.data.alarmId)
+        settle()
+        assertEquals(emptyList<Any>(), ha.reports)
+
+        ha.reachable = true
+        retryWork()
+
+        assertEquals(
+            listOf(push.data.alarmId to DELIVERED, push.data.alarmId to ACKNOWLEDGED),
+            ha.reports,
+        )
+    }
+
+    @Test
+    fun `an alarm ended in HA leaves a note how it ended`() = test {
+        val push = ha.alarm("Fire")
+        receive(push)
+        ha.end(push.data.alarmId)
+
+        receive(ended(push.data.alarmId))
+
+        val note = notification(push.data.alarmId)!!
+        assertEquals(context.getString(R.string.alarm_ended, "Fire"), note.title)
+        assertEquals(context.getString(R.string.alarm_ended_in_ha), note.text)
+    }
+
+    @Test
+    fun `acknowledged on the user's other phone, this one stops without reporting it`() = test {
+        val push = ha.alarm()
+        receive(push)
+
+        receive(
+            PushMessage.Acknowledged(
+                ha.id("message"),
+                clock.now,
+                AcknowledgedData(push.data.alarmId, "Pixel Tablet"),
+            )
+        )
+
+        assertFalse(push.data.alarmId to ACKNOWLEDGED in ha.reports)
+        val shown = notification(push.data.alarmId)!!
+        assertEquals(AlarmNotifications.CHANNEL_ACTIVE, shown.channelId)
+        assertTrue("Pixel Tablet" in shown.text!!)
+    }
+
+    @Test
+    fun `a late alarm brings the others in line with HA`() = test {
+        val earlier = ha.alarm("Fire")
+        receive(earlier)
+        // Its Ended message got lost
+        ha.end(earlier.data.alarmId)
+
+        receive(ha.alarm("Water", late = 60))
+
+        assertEquals(
+            context.getString(R.string.alarm_ended, "Fire"),
+            notification(earlier.data.alarmId)!!.title,
+        )
+    }
+
+    @Test
+    fun `alarms missed while unreachable ring with the next sync`() = test {
+        // The push never arrived
+        val missed = ha.alarm("Fire")
+
+        work.sync()
+        settle()
+
+        assertTrue(startedRinging())
+        assertEquals(listOf(missed.data.alarmId to DELIVERED), ha.reports)
+    }
+
+    @Test
+    fun `ending for everyone asks HA and leaves no note`() = test {
+        val push = ha.alarm(canEnd = true)
+        receive(push)
+
+        controller.endForEveryone(push.data.alarmId)
+        settle()
+
+        assertEquals(listOf(push.data.alarmId), ha.endRequests)
+        assertNull(notification(push.data.alarmId))
+    }
+
+    @Test
+    fun `an alarm type that forbids ending cannot be ended from the app`() = test {
+        receive(ha.alarm("Fire"))
+        val push = ha.alarm("Water", canEnd = false)
+        receive(push)
+        assertNull(notification(push.data.alarmId)!!.action(R.string.alarm_end))
+
+        controller.endForEveryone(push.data.alarmId)
+        settle()
+
+        assertEquals(emptyList<String>(), ha.endRequests)
+        assertNotNull(notification(push.data.alarmId))
+    }
+}

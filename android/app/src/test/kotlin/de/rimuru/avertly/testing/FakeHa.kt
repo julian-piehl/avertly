@@ -1,0 +1,213 @@
+package de.rimuru.avertly.testing
+
+import android.content.Context
+import android.content.Intent
+import de.rimuru.avertly.data.api.AvertlyApi
+import de.rimuru.avertly.data.api.HaConfig
+import de.rimuru.avertly.data.crypto.Base64Url
+import de.rimuru.avertly.data.crypto.EnvelopeCrypto
+import de.rimuru.avertly.data.protocol.Alarm
+import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.AlarmList
+import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.EndReason
+import de.rimuru.avertly.data.protocol.EndRequest
+import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.protocol.InstallationKey
+import de.rimuru.avertly.data.protocol.InstallationRegistration
+import de.rimuru.avertly.data.protocol.KeyConfirmation
+import de.rimuru.avertly.data.protocol.KeyRotationData
+import de.rimuru.avertly.data.protocol.KeySet
+import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.protocol.PairingConfirmation
+import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.PushMessage
+import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.protocol.StatusReport
+import de.rimuru.avertly.data.protocol.TestAlarmRequest
+import de.rimuru.avertly.data.protocol.TestAlarmSent
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
+
+/**
+ * The integration as the app sees it: its API in memory, and the pushes it sends through the
+ * Companion app. Tests change what HA knows and check what the app told it.
+ */
+@Singleton
+class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
+    /** Off: every call fails like a lost connection. */
+    var reachable = true
+
+    val installationId = "installation1".padEnd(22, 'A')
+    var paired = true
+    var currentKey = newKey("key1")
+    var pendingKey: InstallationKey? = null
+
+    /** The confirmation is lost on the way, as when the phone switches networks. */
+    var confirmationLost = false
+
+    /** Alarms HA keeps for this phone, by ID. */
+    val alarms = mutableMapOf<String, Alarm>()
+
+    /** What the app reported, in order. */
+    val reports = mutableListOf<Pair<String, AlarmStatus>>()
+    val endRequests = mutableListOf<String>()
+    val selfTests = mutableListOf<SelfTestReport>()
+    val confirmedKeys = mutableListOf<String>()
+
+    private var counter = 0
+
+    fun id(prefix: String) = "$prefix${counter++}".padEnd(22, 'A')
+
+    /** Starts an alarm in HA and returns the push it sends, [late] seconds after its start. */
+    fun alarm(
+        title: String = "Fire in the kitchen",
+        level: Level = Level.EMERGENCY,
+        late: Long = 0,
+        canEnd: Boolean = true,
+    ): PushMessage.Alarm {
+        val started = clock.now - late
+        val content = AlarmContent(id("alarm"), "fire", level, title, started = started)
+        alarms[content.alarmId] =
+            Alarm(
+                content.alarmId,
+                content.alarmType,
+                level,
+                title,
+                started = started,
+                ended = null,
+                canEnd = canEnd,
+                acknowledged = false,
+                alarmTypeName = "Fire",
+                acknowledgedBy = emptyList(),
+                acknowledgedOn = emptyList(),
+                acknowledgedElsewhere = false,
+            )
+        return PushMessage.Alarm(id("message"), started, content)
+    }
+
+    /** Renews the key like the button in HA; returns the push that announces it. */
+    fun renewKey(name: String): PushMessage.KeyRotation {
+        val key = newKey(name)
+        pendingKey = key
+        return PushMessage.KeyRotation(id("message"), clock.now, KeyRotationData(key.kid))
+    }
+
+    /** Ends an alarm in HA, like a person or automation would. */
+    fun end(alarmId: String, reason: EndReason = EndReason.ACTION, by: String? = "Kitchen") {
+        alarms[alarmId] =
+            alarms.getValue(alarmId).copy(ended = clock.now, endReason = reason, endedBy = by)
+    }
+
+    /** The broadcast the Companion app delivers for [message], encrypted with the current key. */
+    fun push(context: Context, message: PushMessage, with: InstallationKey = currentKey): Intent {
+        val plaintext =
+            ProtocolJson.encodeToString(PushMessage.serializer(), message).encodeToByteArray()
+        return Intent("de.rimuru.avertly.action.PUSH")
+            .setPackage(context.packageName)
+            .putExtra("v", "1")
+            .putExtra("kid", with.kid)
+            .putExtra("p", EnvelopeCrypto.encrypt(with.kid, Base64Url.decode(with.key), plaintext))
+    }
+
+    private fun online() {
+        if (!reachable) throw IOException("unreachable")
+    }
+
+    private fun refuse(code: Int): Nothing =
+        throw HttpException(Response.error<Unit>(code, "{}".toResponseBody()))
+
+    private fun known(alarmId: String) = alarms[alarmId] ?: refuse(404)
+
+    override suspend fun register(body: InstallationRegistration): Installation {
+        online()
+        return installation(installationId)
+    }
+
+    override suspend fun installation(id: String): Installation {
+        online()
+        if (id != installationId) refuse(404)
+        return Installation(installationId, "Pixel 9", paired)
+    }
+
+    override suspend fun key(id: String): KeySet {
+        online()
+        return KeySet(currentKey, pendingKey)
+    }
+
+    override suspend fun confirmKey(id: String, body: KeyConfirmation) {
+        online()
+        if (confirmationLost) throw IOException("lost")
+        val pending = pendingKey
+        when (body.kid) {
+            currentKey.kid -> Unit
+            pending?.kid -> {
+                currentKey = pending
+                pendingKey = null
+            }
+            else -> refuse(400)
+        }
+        confirmedKeys += body.kid
+    }
+
+    override suspend fun requestPairing(id: String) = online()
+
+    override suspend fun confirmPairing(id: String, body: PairingConfirmation): Installation {
+        online()
+        paired = true
+        return installation(id)
+    }
+
+    override suspend fun alarms(installationId: String, active: Boolean): AlarmList {
+        online()
+        return AlarmList(alarms.values.filter { !active || it.ended == null })
+    }
+
+    override suspend fun alarm(id: String, installationId: String): Alarm {
+        online()
+        return known(id)
+    }
+
+    override suspend fun reportStatus(id: String, body: StatusReport) {
+        online()
+        known(id)
+        reports += id to body.status
+    }
+
+    override suspend fun end(id: String, body: EndRequest) {
+        online()
+        if (!known(id).canEnd) refuse(403)
+        endRequests += id
+        end(id, EndReason.APP, by = null)
+    }
+
+    override suspend fun testAlarm(id: String, body: TestAlarmRequest): TestAlarmSent {
+        online()
+        return TestAlarmSent(alarm(body.title).data.alarmId)
+    }
+
+    override suspend fun reportSelfTest(id: String, body: SelfTestReport) {
+        online()
+        selfTests += body
+    }
+
+    override suspend fun download(path: String): ResponseBody = refuse(404)
+
+    override suspend fun haConfig(): HaConfig = refuse(404)
+
+    companion object {
+        /** A key with a recognizable, made-up secret; never a real one. */
+        fun newKey(name: String) =
+            InstallationKey(
+                name.padEnd(11, 'A'),
+                Base64Url.encode(
+                    ByteArray(EnvelopeCrypto.KEY_SIZE) { (name.hashCode() + it).toByte() }
+                ),
+            )
+    }
+}

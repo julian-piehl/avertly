@@ -10,7 +10,7 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 | Storage              | DataStore + Tink + Android Keystore                                                                         |
 | Background work      | WorkManager                                                                                                 |
 | UI                   | Compose with Material 3; a small back stack of its own for the few pages                                    |
-| Tests                | JUnit, kotlinx-coroutines-test, MockWebServer                                                               |
+| Tests                | JUnit, kotlinx-coroutines-test, Turbine, Robolectric, Compose UI tests, Hilt testing, MockWebServer         |
 | Data models          | Written by hand after `spec/openapi.yaml`, checked against `spec/fixtures/examples.json`; API calls by hand |
 
 - **Languages:** English and German, more later.
@@ -76,5 +76,7 @@ Checks what the alarm path needs, the same as setup and the status card show:
 ## Tests
 
 - Rules in [principles.md](principles.md#tests); no fixed coverage percentage.
+- **Plain JVM tests** for logic without Android: crypto, push decisions, policies, login.
+- **App tests** (`testing/AppTest`) run the real app on Robolectric, built by Hilt with test modules that replace only the Android Keystore, the clock, the stores and the network. Behind the API sits `FakeHa`, the integration in memory, which also sends the pushes. Tests act like Android and HA (push, notification tap, lost connection, time) and check what the user and HA get; work queued in WorkManager runs as it would on the phone.
 - CI runs lint and the JVM unit tests. Emulator tests on the oldest and the newest supported Android version are planned.
 - Crypto is tested against the shared vectors in `spec/fixtures/`.

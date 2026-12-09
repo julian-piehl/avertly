@@ -56,6 +56,9 @@ android {
 
     // Shared test vectors
     sourceSets.getByName("test").resources.directories.add("../../spec/fixtures")
+
+    // Robolectric needs the app's resources and manifest
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 // Licenses of all bundled libraries for the About page, from the dependencies. No network: the
@@ -97,4 +100,16 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
+    kspTest(libs.kotlin.metadata.jvm)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.turbine)
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    // The empty activity Compose tests render into
+    debugImplementation(libs.compose.ui.test.manifest)
 }
