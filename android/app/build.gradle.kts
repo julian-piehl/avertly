@@ -64,7 +64,8 @@ android {
 // Licenses of all bundled libraries for the About page, from the dependencies. No network: the
 // license texts come from config/licenses, one paragraph per line so they flow on a phone (Apache
 // 2.0
-// from SPDX's license-list-data, BSD from protobuf with only its line breaks joined)
+// from SPDX's license-list-data, BSD from protobuf with only its line breaks joined); adding one:
+// docs/technical/development.md#licenses-of-bundled-libraries
 aboutLibraries {
     offlineMode = true
     collect { configPath = file("config") }

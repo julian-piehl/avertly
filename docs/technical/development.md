@@ -29,6 +29,16 @@ Setup and everyday commands are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - Incremental KSP is off (`ksp.incremental=false`): it failed now and then with "Number of loaded files in snapshots differs", and Hilt is fast enough without.
 - Builds run in WSL, not on Windows: the Windows SDK ships Windows binaries, and Gradle over `\\wsl.localhost` is slow. Android Studio on Windows is only used for the emulator, device connection and Compose previews.
 
+## Licenses of bundled libraries
+
+The app's licenses page is generated at build time by AboutLibraries from the Gradle dependencies, in offline mode: builds need no network and come out the same every time. License texts therefore come from the repository, not from the plugin's download:
+
+- `android/app/config/licenses/` holds one JSON file per license, named after its SPDX ID in lower case, with `hash` (the SPDX ID), `name`, `url` and `content`. The content has one paragraph per line, so it flows on a phone.
+- `android/app/config/libraries/` holds entries for what is bundled without a Gradle dependency (the Material Symbols icons).
+- `LicenseTextsTest` fails when a library has no license or a license has no text, e.g. after a dependency with a new license came in.
+
+To add a license, take its text verbatim from SPDX (`https://raw.githubusercontent.com/spdx/license-list-data/main/text/<SPDX-ID>.txt`, already one paragraph per line) and add it as `content` of a new file in `config/licenses/`, with the SPDX ID as `hash`. A license whose text carries the author's copyright (BSD, MIT) is taken from the library's own license file instead, with only its line breaks joined, because SPDX has a template there. Then rebuild and run the test.
+
 ## Formatting
 
 pre-commit hooks plus format-on-save in VS Code (recommended extensions in `.vscode/extensions.json`). Kotlin is the exception: the Kotlin by JetBrains extension (language server, imports `android/` via `intellij.projects`) formats differently than ktfmt, so format-on-save is off for Kotlin.
