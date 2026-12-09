@@ -41,12 +41,13 @@ fun LicensesScreen(onBack: () -> Unit) {
     }
 }
 
-/** A large, centered title and readable, centered text in the sheet, like the Companion app. */
+/** The sheet's sizes as in the Companion app: a large, centered title, readable centered text. */
 @Composable
 private fun sheetTextStyles() =
     MaterialTheme.typography.let {
         LibraryDefaults.m3VariantTextStyles(
-            sheetTitleTextStyle = it.headlineMedium.copy(textAlign = TextAlign.Center),
+            sheetTitleTextStyle = it.headlineLarge.copy(textAlign = TextAlign.Center),
+            sheetMetaTextStyle = it.bodyLarge,
             sheetBodyTextStyle = it.bodyLarge.copy(textAlign = TextAlign.Center),
         )
     }
