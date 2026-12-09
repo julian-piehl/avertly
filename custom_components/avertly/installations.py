@@ -543,12 +543,3 @@ def companion_devices(hass: HomeAssistant, user_id: str) -> list[str]:
         if entry.data.get(COMPANION_USER_ID) == user_id
         for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
     ]
-
-
-def companion_user_id(hass: HomeAssistant, device_id: str) -> str | None:
-    """HA user of the Companion app registration that owns the device."""
-    device = dr.async_get(hass).async_get(device_id)
-    entry = hass.config_entries.async_get_entry(device.config_entry_id) if device else None
-    if entry is None or entry.domain != COMPANION_DOMAIN:
-        return None
-    return entry.data.get(COMPANION_USER_ID)
