@@ -44,12 +44,17 @@ class KeyStorageTest {
     }
 
     @Test
-    fun `the old key decrypts for an hour after a rotation, then only the new one`() = runTest {
+    fun `the old key decrypts until HA confirmed the switch, then for an hour`() = runTest {
         storage.save(old)
         storage.rotate(new)
         assertEquals(new.kid, storage.kid())
+        now += 24 * 60 * 60
         assertEquals(setOf(old.kid, new.kid), storage.keys().keys)
-        now += 60 * 60
+
+        storage.confirmed()
+        now += 60 * 60 - 1
+        assertEquals(setOf(old.kid, new.kid), storage.keys().keys)
+        now += 1
         assertEquals(setOf(new.kid), storage.keys().keys)
     }
 

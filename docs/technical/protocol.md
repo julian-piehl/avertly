@@ -132,7 +132,8 @@ Key rotation:
 2. It immediately sends a Key rotation message with the new `kid`, still encrypted with the old key. The message never carries the key itself, so someone holding the old key learns only that a rotation happened.
 3. The app fetches the keys through the API (only for the installation's own user, and only with a login through the app), stores the pending one and confirms it with `POST /installations/{id}/key/confirm`. If the push was lost, the app picks the pending key up at its next contact (app start, daily self-test), and an envelope with an unknown `kid` makes it check at once.
 4. Until confirmed, pushes use the old key. On confirmation the integration switches to the new key and deletes the old one.
-5. The app keeps the old key for one more hour, for decrypting only: a push sent just before the switch may arrive late, and alarms older than an hour do not ring anyway.
+5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway. A second renewal before the confirmation replaces only the new key; the old one, still in use by HA, stays.
+6. A push with an unknown `kid` starts the key check and a sync of the active alarms, so an alarm encrypted with a key the phone missed still rings.
 
 ## Shared fixtures
 

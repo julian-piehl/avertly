@@ -84,6 +84,8 @@ constructor(
             // Out of step, e.g. a confirmation got through but its answer was lost
             keys.rotate(InstallationKey(set.current.kid, Base64Url.decode(set.current.key)))
         }
+        // Confirmed or adopted: HA encrypts with the stored key now
+        keys.confirmed()
     }
 
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {

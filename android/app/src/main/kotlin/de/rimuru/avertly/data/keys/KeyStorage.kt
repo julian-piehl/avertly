@@ -22,8 +22,9 @@ fun interface KeyRing {
 
 /**
  * Stores the installation key encrypted with Tink, whose keyset is protected by the Android
- * Keystore. After a rotation the old key stays for [RETIRED_FOR] seconds, for decrypting pushes
- * sent just before the switch (docs/technical/protocol.md#keys).
+ * Keystore. After a rotation the old key stays until HA confirmed the switch, since HA encrypts
+ * with it until then, and [RETIRED_FOR] seconds longer for pushes sent just before
+ * (docs/technical/protocol.md#keys).
  */
 @Singleton
 class KeyStorage
@@ -42,16 +43,24 @@ constructor(
         }
     }
 
-    /** [key] becomes current; the one before keeps decrypting for a while. */
+    /** [key] becomes current; the one before keeps decrypting until [confirmed]. */
     suspend fun rotate(key: InstallationKey) {
-        val old = current()
         store.edit {
+            val old = it[SEALED_KEY]?.let(::unseal)
+            if (old?.kid == key.kid) return@edit
             it[SEALED_KEY] = seal(key)
             it[KEY_SINCE] = clock.now()
-            if (old != null && old.kid != key.kid) {
-                it[SEALED_RETIRED] = seal(old)
-                it[RETIRED_UNTIL] = clock.now() + RETIRED_FOR
-            }
+            if (old == null) return@edit
+            // A key HA never switched to is just replaced: HA still uses the retired one
+            if (it[RETIRED_UNTIL] != UNCONFIRMED) it[SEALED_RETIRED] = seal(old)
+            it[RETIRED_UNTIL] = UNCONFIRMED
+        }
+    }
+
+    /** HA uses the current key now; the retired one stays a little longer for late pushes. */
+    suspend fun confirmed() {
+        store.edit {
+            if (it[RETIRED_UNTIL] == UNCONFIRMED) it[RETIRED_UNTIL] = clock.now() + RETIRED_FOR
         }
     }
 
@@ -102,5 +111,8 @@ constructor(
 
         /** Like PushHandler.MAX_AGE: older alarms do not ring anyway. */
         const val RETIRED_FOR = 60 * 60L
+
+        /** Kept until HA confirmed the switch. */
+        const val UNCONFIRMED = Long.MAX_VALUE
     }
 }
