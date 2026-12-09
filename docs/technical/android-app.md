@@ -9,13 +9,12 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 | Crypto               | AES-GCM via javax.crypto                                                                                    |
 | Storage              | DataStore + Tink + Android Keystore                                                                         |
 | Background work      | WorkManager                                                                                                 |
-| UI                   | Compose with Material 3 and Navigation                                                                      |
-| Tests                | JUnit, MockK, Turbine, Compose testing                                                                      |
+| UI                   | Compose with Material 3; a small back stack of its own for the few pages                                    |
+| Tests                | JUnit, kotlinx-coroutines-test, MockWebServer                                                               |
 | Data models          | Written by hand after `spec/openapi.yaml`, checked against `spec/fixtures/examples.json`; API calls by hand |
 
 - **Languages:** English and German, more later.
 - **Dark mode** follows the system setting, without a manual switch; Android 12+ uses the system's dynamic colors.
-- **No alarm history** in version 1.
 - Behavior of levels, sound, vibration and login: see [architecture.md](architecture.md).
 
 ## Receiving and alarming
@@ -23,7 +22,7 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 - **Receiver:** `de.rimuru.avertly.push.PushReceiver`, exported, action `de.rimuru.avertly.action.PUSH`. It decrypts, applies the payload checks and stale-alarm rules from [protocol.md](protocol.md), then starts the alarm. Anyone may send to it; only valid envelopes have an effect.
 - **Full screen:** a notification with a full-screen intent opens the alarm activity above the lock screen and turns the screen on. Since Android 14 this needs the full-screen intent permission (`canUseFullScreenIntent`), which the user can revoke; setup links to its settings page.
 - **Screen off:** while the phone is in use, Android shows the alarm only as a banner. Like an incoming call, it becomes the full-screen alarm once the screen turns off: the service posts the alarm again as a new notification, because Android evaluates full-screen intents only for new notifications, not for updates.
-- **Sound and vibration:** a foreground service of type `mediaPlayback` plays on the alarm stream (`USAGE_ALARM`), so silent mode does not mute it. Volume ramps up over about 10 seconds; vibration runs from the start. Starting it from the background relies on the battery optimization exemption.
+- **Sound and vibration:** a foreground service of type `mediaPlayback` plays; `emergency` on the alarm stream (`USAGE_ALARM`), so silent mode does not mute it, `alert` on the ring stream (see [Alarms](#alarms)). Volume ramps up over about 10 seconds; vibration runs from the start. Starting it from the background relies on the battery optimization exemption.
 - **Without notification permission:** Android still lets the service ring but hides its notification, so neither the full-screen intent nor the stop action exist. Opening the app while an alarm rings shows the alarm screen with its stop button; the test alarm opens it directly the same way. Setup lists the permission as missing.
 - **Fallback:** if the service cannot start, a notification on a channel with a looping alarm sound takes over.
 - **Stopped state:** Android delivers no broadcasts to an app that was never opened or was force-stopped. Setup opens the app anyway; after a force stop, alarms stay silent until the app is opened again. The app cannot notice this itself, but HA does: the phone stops reporting (see [Self-test](#self-test)).
@@ -78,5 +77,5 @@ Checks what the alarm path needs, the same as setup and the status card show:
 
 - Cover a lot from the start; critical parts completely.
 - Tests must not slow development down and must not test the same thing twice. No fixed coverage percentage.
-- CI runs emulator tests on the oldest and the newest supported Android version.
+- CI runs lint and the JVM unit tests. Emulator tests on the oldest and the newest supported Android version are planned.
 - Crypto is tested against the shared vectors in `spec/fixtures/`.

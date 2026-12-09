@@ -35,14 +35,14 @@ Binding rules for the app and the integration. Every change follows them; every 
 - **Rotation** ([protocol.md](protocol.md#keys)): by the _Renew key_ button, e.g. if a key may have leaked, and by itself every 90 days. The push announcing it carries only the new key ID; the key comes from the API, which answers only the installation's own user through the app's login. The old key stays in use until the app confirms the new one, so a lost push never cuts a phone off; the app keeps the old key one more hour for late pushes.
 - **App:** stored encrypted like the refresh token.
 - **Integration:** stored in `.storage/avertly.installations`, written as a private file.
-- Never logged and never shown. Diagnostics redact them; debug mode shows only the key ID; the dev tools redact them too.
+- Never logged and never shown. Diagnostics leave them out; debug mode shows only the key ID; the dev tools redact them too.
 
 ## Push
 
 - AES-256-GCM with a random 12-byte nonce per message and the AAD `avertly:<v>:<kid>` ([protocol.md](protocol.md#envelope)).
 - The receiver is exported because the Companion app must reach it; only envelopes that decrypt with a known key have an effect. Replays, messages from the future and stale alarms are handled as in [protocol.md](protocol.md#payload).
 - **Active alarms and the alarm history** (7 days) are kept on the phone encrypted like the refresh token (Tink AEAD, key in the Android Keystore, the list's name as associated data), so decrypted contents never reach the disk in plain text.
-- Logs name only the outcome of a push (rings, notification, ended, pairing code received) or the reason it was ignored, never its content.
+- Logs name only the outcome of a push (rings, notification, ended, pairing code received, key rotation) or the reason it was ignored, never its content.
 
 ## Transport
 

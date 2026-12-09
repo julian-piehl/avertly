@@ -71,13 +71,13 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 5 – Operation and maintenance
 
-- [ ] Key rotation: button in HA, Key rotation message, confirmation
+- [x] Key rotation: button in HA and every 90 days, Key rotation message, confirmation by the app; the old key stays an hour on the phone (see [protocol.md](protocol.md#keys))
 - [x] Self-test in the app with notification and guided repair; result reported to HA as repair issues and an _Alarm readiness_ sensor per phone, and phones that stop reporting for 48 hours (see [android-app.md](android-app.md#self-test), [integration.md](integration.md#health))
 - [x] **Entities for dashboards:** a service device "Avertly" with active alarms (number, the list as attribute), an event of every alarm and counters (alarms, unacknowledged); per alarm type an event and a counter; per phone the person and the last contact (see [integration.md](integration.md#devices-and-entities))
 - [ ] Dedicated dashboard card, if HA's own cards are not enough
 - [ ] Home network beyond Wi-Fi: VPN and Ethernet
 - [x] Alarm screen with pocket protection (screen off while the proximity sensor is covered, slide to acknowledge, volume buttons ignored); test alarm with a 5 second countdown sent by HA, so the phone can be locked to see the real full-screen behavior
-- [ ] Diagnostics; English and German on both sides
+- [x] Diagnostics, safe to share (see [integration.md](integration.md#diagnostics)); English and German on both sides, checked by a test and Android lint
 
 **Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
 

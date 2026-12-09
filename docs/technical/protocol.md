@@ -75,7 +75,7 @@ Checks after decryption, failing with:
 - **Maximum age:** an `alarm` older than 1 hour is not rung; it is shown as a normal notification only. `ended` is always accepted.
 - **Delayed:** an `alarm` between 30 seconds and 1 hour old rings and shows the delay. Normal pushes arrive within seconds; with an alarm, even a short delay is worth knowing.
 - **Already ended:** the app remembers ended `alarm_id`s for at least the maximum age. An `alarm` arriving after its `ended` (push order is not guaranteed) stays silent.
-- **Check before ringing (version 1):** an `alarm` older than 2 minutes is checked against the API first (3 second timeout). If it has ended, it is dropped; if the check fails, it rings anyway.
+- **Sync after a late alarm:** an `alarm` 30 seconds or more late rings at once and makes the app sync the active alarms; one that ended meanwhile stops then. Ringing never waits for the network.
 
 ## Messages
 
@@ -112,6 +112,7 @@ API (app → integration), base path `/api/avertly`:
 | `POST /alarms/{alarm_id}/end`              | End for everyone; allowed unless the alarm type forbids it  |
 
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
+- **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([security.md](security.md#api-integration)).
 - **Relay quota:** the Companion push relay allows 500 notifications per device and day, but notification commands such as `command_broadcast_intent` neither count nor are blocked once the quota is used up (the relay's fixed list of exempt messages, `functions/android.js` in `home-assistant/mobile-apps-fcm-push`); local push over the Companion app's persistent connection does not count either. So Avertly's pushes cost no quota, and alarms still arrive when other notifications used it up. The exemption is a hand-maintained list; see the open checks in [roadmap.md](roadmap.md).
 - **Limits:** pushes the API can cause are limited so that a client cannot flood the user's phones:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
@@ -148,7 +149,7 @@ Key rotation:
 
 ## Debugging
 
-Debugging must be possible without weakening security. Diagnostics show keys only redacted.
+Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's debug screen shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#logging-and-debug-mode)).
 
 ## Versioning
 

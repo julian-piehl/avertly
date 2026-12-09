@@ -10,12 +10,12 @@ avertly/
 │  ├─ openapi.yaml              # API + message schemas
 │  └─ fixtures/                 # shared test vectors (crypto, messages)
 ├─ tests/                       # integration tests (pytest)
-├─ docs/                        # user docs
+├─ docs/                        # user docs (planned, phase 6)
 │  └─ technical/                # architecture, protocol, decisions
 ├─ dev/                         # local dev env (HA test instance, Scalar, Prism)
 ├─ .gitea/workflows/           # CI
 ├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
-└─ hacs.json, pyproject.toml, uv.lock, .editorconfig
+└─ pyproject.toml, uv.lock, .editorconfig (hacs.json with the release pipeline)
 ```
 
 Everything in the repository is written in English: code, comments, docs.
@@ -77,11 +77,11 @@ Short and to the point. Never explain what the code already shows.
 
 - Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). `.gitea/workflows/ci.yaml` runs pre-commit, the Python tests, hassfest (HA's own validation of manifest, translations, services and icons, through `dev/dev.py hassfest`, which needs Docker on the runner) and Android lint, unit tests, debug and release build; JDK and SDK are installed per job. `dev/dev.py check` runs the same locally. Android lint fails on warnings too; intentional ones are suppressed in place with the reason.
 - GitHub is only a public push mirror plus the place for releases. No CI runs on GitHub.
-- The Gitea CI creates GitHub releases through the API, with the APK and the integration ZIP.
+- The Gitea CI will create GitHub releases through the API, with the APK and the integration ZIP (phase 6).
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.
 - Marketplace accepts only public GitHub repositories. `hacs.json` must be included in the release; installing from a ZIP asset is possible.
 - Play Store comes later; at first the app is distributed as APK in the releases.
-- Renovate keeps dependencies up to date, configured so it does not flood the repo with PRs.
+- Renovate is to keep dependencies up to date, configured so it does not flood the repo with PRs (not set up yet).
 - Outside contributions are not planned for now.
 
 ## Changelog
