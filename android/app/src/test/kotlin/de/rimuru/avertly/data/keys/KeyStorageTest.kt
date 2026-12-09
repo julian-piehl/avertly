@@ -1,11 +1,7 @@
 package de.rimuru.avertly.data.keys
 
-import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.aead.AeadConfig
 import de.rimuru.avertly.di.preferencesStore
+import de.rimuru.avertly.testing.TestAead
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
@@ -21,11 +17,7 @@ class KeyStorageTest {
     private val dir: File = Files.createTempDirectory("keys").toFile()
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var now = 1_765_000_000L
-    private val aead: Aead =
-        AeadConfig.register().let {
-            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
-                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-        }
+    private val aead = TestAead()
     private val storage =
         KeyStorage(
             preferencesStore(scope) { File(dir, "keys.preferences_pb") },
@@ -64,4 +56,16 @@ class KeyStorageTest {
         storage.rotate(new)
         assertEquals(setOf(new.kid), storage.keys().keys)
     }
+
+    @Test
+    fun `a key the Keystore can no longer open counts as missing until HA's replaces it`() =
+        runTest {
+            storage.save(old)
+            aead.loseKeyset()
+            assertEquals(emptyMap<String, ByteArray>(), storage.keys())
+            assertEquals(null, storage.kid())
+            // What the key check does with a missing key
+            storage.rotate(new)
+            assertEquals(setOf(new.kid), storage.keys().keys)
+        }
 }

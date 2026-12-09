@@ -4,15 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.aead.AeadConfig
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.di.preferencesStore
 import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.testing.TestAead
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -36,17 +32,13 @@ import org.junit.runner.RunWith
 class ActiveAlarmsTest {
     private val dir: File = Files.createTempDirectory("alarms").toFile()
     private val file = File(dir, "alarms.preferences_pb")
-    private val aead: Aead =
-        AeadConfig.register().let {
-            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
-                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-        }
+    private val aead = TestAead()
     private val scopes = mutableListOf<CoroutineScope>()
 
     /** A new store on the same file, like the app after its process was killed. */
-    private fun store(key: Aead = aead): ActiveAlarms {
+    private fun store(): ActiveAlarms {
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also(scopes::add)
-        return ActiveAlarms(preferencesStore(scope) { file }, key)
+        return ActiveAlarms(preferencesStore(scope) { file }, aead)
     }
 
     private val fire =
@@ -79,10 +71,8 @@ class ActiveAlarmsTest {
     fun `an unreadable store starts empty`() = runTest {
         store().update { it + fire }
         closeFirst()
-        val otherKey =
-            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
-                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-        assertEquals(emptyList<AlarmEntry>(), store(otherKey).load())
+        aead.loseKeyset()
+        assertEquals(emptyList<AlarmEntry>(), store().load())
     }
 
     @Test

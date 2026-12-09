@@ -4,10 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.aead.AeadConfig
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -52,13 +48,7 @@ object TestAppModule {
 
     @Provides @Singleton fun clock(clock: TestClock): Clock = clock
 
-    @Provides
-    @Singleton
-    fun aead(): Aead {
-        AeadConfig.register()
-        return KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
-            .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-    }
+    @Provides @Singleton fun aead(): Aead = TestAead()
 
     @Provides
     @Singleton

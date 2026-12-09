@@ -66,6 +66,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 - Exported components: only the launcher activity and the push receiver. The login callback lands on the launcher activity.
 - `PendingIntent`s are immutable.
+- **Lost Keystore keys:** some system updates invalidate Keystore keys. Whatever can no longer be decrypted counts as missing, never as an error: the installation key is fetched from HA again at the next key check (an unknown `kid` triggers one), a login is gone (sign in again), alarm lists start empty and the sync refills them.
 - Nothing of the app goes into Android backups or device transfer: keys and tokens are bound to this phone's Keystore and useless elsewhere, and settings without them only lead to a broken half-setup. A new phone is set up again.
 - No WebView.
 

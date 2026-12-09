@@ -9,6 +9,7 @@ import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.di.AuthStore
 import de.rimuru.avertly.domain.push.Clock
+import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +73,14 @@ constructor(
     }
 
     private suspend fun refresh(): TokenResponse {
-        val credentials = credentials() ?: throw InvalidGrantException()
+        val credentials =
+            credentials()
+                ?: run {
+                    // Also drops credentials the Keystore can no longer open: signing in again
+                    // helps
+                    store.edit { it.remove(SEALED) }
+                    throw InvalidGrantException()
+                }
         val response =
             try {
                 tokens.refresh(
@@ -93,10 +101,17 @@ constructor(
         expiresAt = clock.now() + response.expiresIn
     }
 
+    /** Null without a login, or if the Keystore can no longer open it. */
     private suspend fun credentials(): Credentials? {
         val sealed = store.data.first()[SEALED] ?: return null
-        val plain = aead.decrypt(Base64Url.decode(sealed), ASSOCIATED_DATA)
-        return Json.decodeFromString(Credentials.serializer(), plain.decodeToString())
+        return try {
+            val plain = aead.decrypt(Base64Url.decode(sealed), ASSOCIATED_DATA)
+            Json.decodeFromString(Credentials.serializer(), plain.decodeToString())
+        } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 
     private suspend fun save(credentials: Credentials) {

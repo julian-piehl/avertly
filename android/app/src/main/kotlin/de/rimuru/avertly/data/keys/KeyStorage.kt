@@ -9,6 +9,7 @@ import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.di.KeyStore
 import de.rimuru.avertly.domain.push.Clock
+import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -96,11 +97,20 @@ constructor(
         return Base64Url.encode(aead.encrypt(plain, ASSOCIATED_DATA))
     }
 
-    private fun unseal(sealed: String): InstallationKey {
-        val (kid, secret) =
-            aead.decrypt(Base64Url.decode(sealed), ASSOCIATED_DATA).decodeToString().split('.')
-        return InstallationKey(kid, Base64Url.decode(secret))
-    }
+    /**
+     * Null if the Keystore can no longer open it, e.g. after some system updates: the key counts as
+     * missing, and the next key check stores HA's again instead of failing every push for good.
+     */
+    private fun unseal(sealed: String): InstallationKey? =
+        try {
+            val (kid, secret) =
+                aead.decrypt(Base64Url.decode(sealed), ASSOCIATED_DATA).decodeToString().split('.')
+            InstallationKey(kid, Base64Url.decode(secret))
+        } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     private companion object {
         val SEALED_KEY = stringPreferencesKey("installation_key")

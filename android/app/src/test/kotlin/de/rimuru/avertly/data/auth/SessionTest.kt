@@ -1,14 +1,10 @@
 package de.rimuru.avertly.data.auth
 
-import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
-import com.google.crypto.tink.KeysetHandle
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.aead.AeadConfig
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.di.preferencesStore
+import de.rimuru.avertly.testing.TestAead
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
@@ -34,11 +30,7 @@ class SessionTest {
     private var now = 1_765_000_000L
     private val login = PendingLogin(LoginTarget(base), "state", "verifier-".padEnd(43, 'v'))
 
-    private val aead: Aead =
-        AeadConfig.register().let {
-            KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
-                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-        }
+    private val aead = TestAead()
 
     private val addresses =
         object : AddressSource {
@@ -130,6 +122,17 @@ class SessionTest {
         server.enqueue(
             MockResponse.Builder().code(400).body("""{"error":"invalid_grant"}""").build()
         )
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is InvalidGrantException)
+        assertFalse(session.signedIn.first())
+    }
+
+    @Test
+    fun `a login the Keystore can no longer open signs out`() = runTest {
+        server.enqueue(tokens("access-1"))
+        val session = session()
+        session.signIn(login, "code-1")
+        session.invalidateAccessToken()
+        aead.loseKeyset()
         assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is InvalidGrantException)
         assertFalse(session.signedIn.first())
     }
