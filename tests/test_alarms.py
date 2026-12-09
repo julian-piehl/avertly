@@ -28,6 +28,7 @@ from custom_components.avertly.const import (
     Level,
     Status,
 )
+from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.messages import AlarmContent, new_id
 
@@ -151,6 +152,27 @@ async def test_unreachable_phone_does_not_stop_the_alarm(
     alarm = await alarms.async_trigger(content(), [installation, other], alarm_type_name=None, can_end=True)
     assert list(alarm.progress) == [installation.installation_id]
     assert len(notify_calls) == 1
+
+
+async def test_a_failing_phone_does_not_keep_the_others_ringing(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_read_only_user: User,
+    notify_calls: list[ServiceCall],
+    key: Key,
+) -> None:
+    """The end reaches every phone, also when sending to one fails unexpectedly."""
+    other = await pair(hass, manager, hass_read_only_user, "Tablet")
+    alarm = await alarms.async_trigger(content(), [other, installation], alarm_type_name=None, can_end=True)
+
+    async def broken(_: ServiceCall) -> None:
+        raise RuntimeError("broken notify action")
+
+    hass.services.async_register("notify", "mobile_app_tablet", broken)
+    await alarms.async_end(alarm, EndReason.ACTION)
+    assert received(notify_calls[-1], key)["type"] == "ended"
 
 
 @pytest.mark.usefixtures("notify_calls")

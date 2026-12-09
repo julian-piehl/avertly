@@ -453,6 +453,8 @@
     "logbook_ended_action": "durch eine Aktion beendet",
     "logbook_ended_siren": "über die Sirene beendet",
     "logbook_ended_auto_end": "automatisch beendet",
-    "logbook_ended_acknowledged": "durch Bestätigung beendet"
+    "logbook_ended_acknowledged": "durch Bestätigung beendet",
+    "test_alarm_title": "Testalarm",
+    "test_alarm_text": "Von Home Assistant gesendet. Wenn du das hörst und siehst, funktionieren Alarme."
   }
 }

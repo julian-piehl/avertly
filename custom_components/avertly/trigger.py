@@ -3,13 +3,13 @@
 from typing import Any, ClassVar, override
 
 import probatio
-from homeassistant.const import CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerConfig, TriggerNotTriggeredReporter
 from homeassistant.helpers.typing import ConfigType
 
+from .alarm_types import target_options_schema
 from .const import ATTR_PEOPLE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
 
 ATTR_STATUS = "status"
@@ -18,21 +18,11 @@ ATTR_REASON = "reason"
 PEOPLE = {probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids}
 
 
-def _options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
-    return probatio.Schema(
-        {
-            # Required like the targets of HA's own triggers; a label or area selects several types
-            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
-            probatio.Required(CONF_OPTIONS, default=dict): options,
-        }
-    )
-
-
 class AlarmTrigger(Trigger):
     """Fires on one of Avertly's events for the targeted alarm types; the event's data become trigger variables."""
 
     _event: ClassVar[str]
-    _schema: ClassVar[probatio.Schema] = _options_schema({})
+    _schema: ClassVar[probatio.Schema] = target_options_schema({})
     _description: ClassVar[str]
 
     @override
@@ -83,7 +73,7 @@ class _PersonTrigger(AlarmTrigger):
 
 class AlarmAcknowledged(_PersonTrigger):
     _event = EVENT_STATUS
-    _schema = _options_schema(PEOPLE)
+    _schema = target_options_schema(PEOPLE)
     _description = "Avertly alarm {title} acknowledged"
 
     def _matches(self, data: dict[str, Any]) -> bool:
@@ -92,7 +82,7 @@ class AlarmAcknowledged(_PersonTrigger):
 
 class AlarmStatus(_PersonTrigger):
     _event = EVENT_STATUS
-    _schema = _options_schema(
+    _schema = target_options_schema(
         {
             **PEOPLE,
             probatio.Required(ATTR_STATUS, default=[Status.DELIVERED, Status.DISPLAYED]): [
@@ -108,7 +98,9 @@ class AlarmStatus(_PersonTrigger):
 
 class AlarmEnded(AlarmTrigger):
     _event = EVENT_ENDED
-    _schema = _options_schema({probatio.Required(ATTR_REASON, default=list(EndReason)): [probatio.Coerce(EndReason)]})
+    _schema = target_options_schema(
+        {probatio.Required(ATTR_REASON, default=list(EndReason)): [probatio.Coerce(EndReason)]}
+    )
     _description = "Avertly alarm {title} ended"
 
     def _matches(self, data: dict[str, Any]) -> bool:

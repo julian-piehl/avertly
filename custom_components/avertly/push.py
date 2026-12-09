@@ -15,6 +15,7 @@ from .const import (
     DOMAIN,
 )
 from .crypto import Key, encrypt
+from .devices import display_name
 from .messages import PushMessage
 
 NOTIFY_DOMAIN = "notify"
@@ -31,7 +32,7 @@ def notify_action(hass: HomeAssistant, device_id: str) -> str:
     raise HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key="target_unavailable",
-        translation_placeholders={"device": (device.name_by_user or device.name or device_id) if device else device_id},
+        translation_placeholders={"device": (display_name(device) if device else None) or device_id},
     )
 
 

@@ -14,9 +14,10 @@ from homeassistant.const import ATTR_ENTITY_PICTURE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from .alarms import Alarm
-from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID, TEST_ALARM_MAX_DELAY, Status
+from .alarms import Alarm, person_of_user
+from .const import API_BASE, APP_CALLBACK, DOMAIN, TEST_ALARM_MAX_DELAY, Status
 from .crypto import b64encode
+from .devices import display_name
 from .installations import ApiError, Installation, InstallationManager
 from .runtime import AvertlyData, loaded_entry
 
@@ -177,13 +178,11 @@ class AuthCallbackView(HomeAssistantView):
 
 
 def _user_picture(hass: HomeAssistant, user_id: str) -> str | None:
-    """The picture of the person linked to the user; read on every request, so changes show up."""
-    for state in hass.states.async_all(PERSON_DOMAIN):
-        if state.attributes.get(PERSON_USER_ID) == user_id:
-            picture = state.attributes.get(ATTR_ENTITY_PICTURE)
-            # Only HA's own paths: the app sends its token along
-            return picture if isinstance(picture, str) and picture.startswith("/api/") else None
-    return None
+    """The picture of the person linked to the user."""
+    person = person_of_user(hass, user_id)
+    picture = person.attributes.get(ATTR_ENTITY_PICTURE) if person else None
+    # Only HA's own paths: the app sends its token along
+    return picture if isinstance(picture, str) and picture.startswith("/api/") else None
 
 
 def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
@@ -196,7 +195,7 @@ def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
     if picture := _user_picture(request.app[KEY_HASS], user.id):
         data["user_picture"] = picture
     if installation.companion_device_id and (companion := registry.async_get(installation.companion_device_id)):
-        data["companion_device_name"] = companion.name_by_user or companion.name
+        data["companion_device_name"] = display_name(companion)
     return data
 
 

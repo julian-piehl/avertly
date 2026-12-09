@@ -32,7 +32,8 @@ from .const import (
     UNPAIRED_TTL,
 )
 from .crypto import Key, b64decode, b64encode
-from .health import async_delete_issues, async_sync_issues, not_reporting, problems
+from .devices import display_name
+from .health import NOT_REPORTING, async_delete_issues, async_sync_issues, issue_id, not_reporting, problems
 from .messages import PushMessage, key_rotation_message, new_id, pairing_message
 from .push import async_send
 
@@ -162,20 +163,15 @@ class InstallationManager:
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self._installations = {i["installation_id"]: Installation.from_store(i) for i in data.get("installations", [])}
-        registry = dr.async_get(self.hass)
         for installation in self._installations.values():
             if installation.paired:
                 # Also moves phones of earlier versions, which had no subentry, into one
                 self._async_ensure_subentry(installation)
                 self._async_update_device(installation)
-            elif device := registry.async_get_device_by_identifier(
-                (DOMAIN, installation.installation_id), self.entry.entry_id
-            ):
+            elif device := self._device(installation.installation_id):
                 # Phones show up in HA once paired; earlier versions created the device at registration
-                registry.async_remove_device(device.id)
-        self.async_remove_expired()
-        self.async_check_reporting()
-        self.async_renew_old_keys()
+                dr.async_get(self.hass).async_remove_device(device.id)
+        self.async_hourly()
         self.entry.async_on_unload(
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_updated)
         )
@@ -217,19 +213,18 @@ class InstallationManager:
                 self._async_health_changed(installation)
         return installation
 
+    def _device(self, installation_id: str) -> dr.DeviceEntry | None:
+        """The installation's Avertly device; it exists once paired."""
+        return dr.async_get(self.hass).async_get_device_by_identifier((DOMAIN, installation_id), self.entry.entry_id)
+
     def device_id(self, installation: Installation) -> str | None:
-        """ID of the installation's Avertly device."""
-        device = dr.async_get(self.hass).async_get_device_by_identifier(
-            (DOMAIN, installation.installation_id), self.entry.entry_id
-        )
+        device = self._device(installation.installation_id)
         return device.id if device else None
 
     def device_name(self, installation: Installation) -> str:
         """The device's current name in HA, which follows the Companion device or was set by the user."""
-        device = dr.async_get(self.hass).async_get_device_by_identifier(
-            (DOMAIN, installation.installation_id), self.entry.entry_id
-        )
-        return (device.name_by_user or device.name or installation.name) if device else installation.name
+        device = self._device(installation.installation_id)
+        return (display_name(device) if device else None) or installation.name
 
     def by_companion_device(self, device_id: str) -> Installation | None:
         return next((i for i in self._installations.values() if i.companion_device_id == device_id), None)
@@ -279,10 +274,8 @@ class InstallationManager:
             if installation.subentry_id in self.entry.subentries:
                 # Takes the device and its entities with it
                 self.hass.config_entries.async_remove_subentry(self.entry, installation.subentry_id)
-            else:
-                registry = dr.async_get(self.hass)
-                if device := registry.async_get_device_by_identifier((DOMAIN, installation_id), self.entry.entry_id):
-                    registry.async_remove_device(device.id)
+            elif device := self._device(installation_id):
+                dr.async_get(self.hass).async_remove_device(device.id)
         self._async_save()
 
     @callback
@@ -327,11 +320,10 @@ class InstallationManager:
         """Hourly: phones that just dropped out get their issue and a problem on their sensor."""
         issues = ir.async_get(self.hass)
         for installation in self.installations:
-            issue_id = f"{installation.installation_id}_not_reporting"
             if (
                 installation.paired
                 and not_reporting(installation.last_seen)
-                and issues.async_get_issue(DOMAIN, issue_id) is None
+                and issues.async_get_issue(DOMAIN, issue_id(installation.installation_id, NOT_REPORTING)) is None
             ):
                 self._async_health_changed(installation)
 
@@ -345,6 +337,13 @@ class InstallationManager:
                 problems(installation.failed_checks, installation.last_seen),
             )
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
+
+    @callback
+    def async_hourly(self) -> None:
+        """Upkeep at load and every hour."""
+        self.async_remove_expired()
+        self.async_check_reporting()
+        self.async_renew_old_keys()
 
     @callback
     def async_remove_expired(self) -> None:
@@ -367,7 +366,7 @@ class InstallationManager:
         """The paired phone's device in its subentry; name, manufacturer and model follow the Companion device."""
         registry = dr.async_get(self.hass)
         companion = registry.async_get(installation.companion_device_id) if installation.companion_device_id else None
-        existing = registry.async_get_device_by_identifier((DOMAIN, installation.installation_id), self.entry.entry_id)
+        existing = self._device(installation.installation_id)
         if existing is not None and existing.config_subentry_id != installation.subentry_id:
             registry.async_update_device(existing.id, new_config_subentry_id=installation.subentry_id)
             entities = er.async_get(self.hass)
@@ -377,7 +376,7 @@ class InstallationManager:
             config_entry_id=self.entry.entry_id,
             config_subentry_id=installation.subentry_id,
             identifiers={(DOMAIN, installation.installation_id)},
-            name=(companion.name_by_user or companion.name) if companion else installation.name,
+            name=(display_name(companion) if companion else None) or installation.name,
             manufacturer=companion.manufacturer if companion else None,
             model=companion.model if companion else installation.device_model,
             sw_version=installation.app_version,
@@ -391,7 +390,7 @@ class InstallationManager:
     def _async_update_title(self, installation: Installation, device: dr.DeviceEntry) -> None:
         """The subentry, a section of the integration page, is named like the phone's device."""
         subentry = self.entry.subentries.get(installation.subentry_id or "")
-        name = device.name_by_user or device.name or installation.name
+        name = display_name(device) or installation.name
         if subentry is not None and subentry.title != name:
             self.hass.config_entries.async_update_subentry(self.entry, subentry, title=name)
             # Issues name the phone too
@@ -480,8 +479,6 @@ class InstallationManager:
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
 
-    # Sending
-
     # Keys
 
     async def async_renew_key(self, installation_id: str) -> None:
@@ -532,6 +529,8 @@ class InstallationManager:
                     self.async_renew_key(installation.installation_id),
                     f"{DOMAIN} renew key",
                 )
+
+    # Sending
 
     async def async_send(self, installation: Installation, message: PushMessage) -> None:
         if installation.companion_device_id is None:

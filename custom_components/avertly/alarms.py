@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
 from typing import Any
@@ -12,7 +12,7 @@ from homeassistant.components.logbook import DOMAIN as LOGBOOK_DOMAIN
 from homeassistant.components.logbook import async_log_entry
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -23,6 +23,9 @@ from homeassistant.helpers.translation import async_get_cached_translations
 
 from .const import (
     ALARM_RETENTION,
+    ATTR_ALL_PEOPLE,
+    ATTR_PEOPLE,
+    ATTR_PHONES,
     DOMAIN,
     EVENT_ENDED,
     EVENT_STATUS,
@@ -38,7 +41,7 @@ from .const import (
     Status,
 )
 from .installations import ApiError, Installation, InstallationManager
-from .messages import AlarmContent, acknowledged_message, alarm_message, ended_message, new_id
+from .messages import AlarmContent, PushMessage, acknowledged_message, alarm_message, ended_message, new_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,6 +80,15 @@ class Recipients:
     all_people: bool = False
     people: tuple[str, ...] = ()
     phones: tuple[str, ...] = ()
+
+    @classmethod
+    def from_data(cls, data: Mapping[str, Any]) -> Recipients:
+        """From an alarm type's data or an action call."""
+        return cls(
+            all_people=data.get(ATTR_ALL_PEOPLE, False),
+            people=tuple(data.get(ATTR_PEOPLE, ())),
+            phones=tuple(data.get(ATTR_PHONES, ())),
+        )
 
 
 @dataclass(slots=True, kw_only=True)
@@ -140,12 +152,9 @@ def siren_unique_id(alarm_type_id: str) -> str:
     return f"{alarm_type_id}_siren"
 
 
-def person_of_user(hass: HomeAssistant, user_id: str) -> tuple[str, str] | None:
-    """Entity ID and name of the person linked to the user."""
-    for state in hass.states.async_all(PERSON_DOMAIN):
-        if state.attributes.get(PERSON_USER_ID) == user_id:
-            return state.entity_id, state.name
-    return None
+def person_of_user(hass: HomeAssistant, user_id: str) -> State | None:
+    """The state of the person linked to the user; read each time, so changes show up."""
+    return next((s for s in hass.states.async_all(PERSON_DOMAIN) if s.attributes.get(PERSON_USER_ID) == user_id), None)
 
 
 class AlarmManager:
@@ -280,7 +289,7 @@ class AlarmManager:
         if installation is None:
             return installation_id
         if person := person_of_user(self.hass, installation.user_id):
-            return person[1]
+            return person.name
         return self.installations.device_name(installation)
 
     # Recipients
@@ -335,17 +344,14 @@ class AlarmManager:
             progress={i.installation_id: {} for i in targets},
         )
         self._alarms[alarm.alarm_id] = alarm
-        results = await asyncio.gather(
-            *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
-        )
-        reached = [i for i, r in zip(targets, results, strict=True) if not isinstance(r, Exception)]
-        for installation, result in zip(targets, results, strict=True):
-            if isinstance(result, Exception):
-                _LOGGER.warning("Alarm not sent to %s: %s", installation.name, result)
+        errors = await self._async_send_all(targets, message, "Alarm")
+        reached = [i for i, error in zip(targets, errors, strict=True) if error is None]
+        for installation, error in zip(targets, errors, strict=True):
+            if error is not None:
                 del alarm.progress[installation.installation_id]
         if not reached:
             del self._alarms[alarm.alarm_id]
-            error = next(r for r in results if isinstance(r, Exception))
+            error = next(e for e in errors if e is not None)
             if isinstance(error, HomeAssistantError):
                 raise error
             raise HomeAssistantError(str(error)) from error
@@ -399,16 +405,15 @@ class AlarmManager:
         if source is None:
             return
         message = acknowledged_message(alarm.alarm_id, self.installations.device_name(source))
-        for other_id in alarm.progress:
-            other = self.installations.get(other_id)
-            if other is None or other_id == installation_id or other.user_id != source.user_id or not other.paired:
-                continue
-            if not self.acknowledged_elsewhere(alarm, other_id):
-                continue
-            try:
-                await self.installations.async_send(other, message)
-            except HomeAssistantError as err:
-                _LOGGER.warning("Acknowledgement not sent to %s: %s", other.name, err)
+        others = [
+            other
+            for other_id in alarm.progress
+            if other_id != installation_id
+            and (other := self.installations.get(other_id)) is not None
+            and other.user_id == source.user_id
+            and self.acknowledged_elsewhere(alarm, other_id)
+        ]
+        await self._async_send_all(others, message, "Acknowledgement")
 
     def _ends_on_acknowledgement(self, alarm: Alarm) -> bool:
         match alarm.end_when_acknowledged:
@@ -520,14 +525,21 @@ class AlarmManager:
         self._async_announce(ALARM_EVENT_ENDED, alarm, reason=reason, ended_by=alarm.ended_by)
         self._async_changed(context)
         self._async_wake(alarm)
-        message = ended_message(alarm.alarm_id)
-        for installation_id_ in alarm.progress:
-            if (installation := self.installations.get(installation_id_)) is None or not installation.paired:
-                continue
-            try:
-                await self.installations.async_send(installation, message)
-            except HomeAssistantError as err:
-                _LOGGER.warning("End of alarm not sent to %s: %s", installation.name, err)
+        recipients = [i for i in map(self.installations.get, alarm.progress) if i is not None]
+        await self._async_send_all(recipients, ended_message(alarm.alarm_id), "End of alarm")
+
+    async def _async_send_all(
+        self, targets: list[Installation], message: PushMessage, what: str
+    ) -> list[BaseException | None]:
+        """Send to all at once, so one slow or failing phone holds up none of the others; the error per target."""
+        results = await asyncio.gather(
+            *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
+        )
+        errors = [r if isinstance(r, BaseException) else None for r in results]
+        for installation, error in zip(targets, errors, strict=True):
+            if error is not None:
+                _LOGGER.warning("%s not sent to %s: %s", what, self.installations.device_name(installation), error)
+        return errors
 
     async def async_wait(self, alarm: Alarm, until: str, timeout: float) -> str:
         """Wait for the first acknowledgement or the end: `acknowledged`, `ended` or `timeout`."""
@@ -606,7 +618,7 @@ class AlarmManager:
             "installation_id": installation_id,
             "device_id": self.installations.device_id(installation),
             "user_id": installation.user_id,
-            "person": person[0] if person else None,
+            "person": person.entity_id if person else None,
         }
 
     @callback
@@ -640,16 +652,20 @@ class AlarmManager:
             SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
         )
 
-    @callback
-    def _async_log(self, alarm: Alarm, key: str, context: Context, **placeholders: str) -> None:
-        """A logbook entry named after the alarm's title, at its siren, in HA's language."""
-        if LOGBOOK_DOMAIN not in self.hass.config.components:
-            return
-        # In `common`, since translation files have no logbook section
+    def text(self, key: str, **placeholders: str) -> str:
+        """A text from the translations' `common` section, in HA's language."""
         strings = async_get_cached_translations(
             self.hass, self.hass.config.language, "common", DOMAIN
         ) or async_get_cached_translations(self.hass, "en", "common", DOMAIN)
-        message = strings.get(f"component.{DOMAIN}.common.logbook_{key}", key).format(**placeholders)
+        return strings.get(f"component.{DOMAIN}.common.{key}", key).format(**placeholders)
+
+    @callback
+    def _async_log(self, alarm: Alarm, key: str, context: Context, **placeholders: str) -> None:
+        """A logbook entry named after the alarm's title, at its siren; in `common`, as translation
+        files have no logbook section."""
+        if LOGBOOK_DOMAIN not in self.hass.config.components:
+            return
+        message = self.text(f"logbook_{key}", **placeholders)
         async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self.siren_of(alarm), context)
 
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:

@@ -91,11 +91,7 @@ def _recipients(data: dict) -> Recipients | None:
     """Recipients given in the call, or None to use the default."""
     if not any(key in data for key in (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES)):
         return None
-    return Recipients(
-        all_people=data.get(ATTR_ALL_PEOPLE, False),
-        people=tuple(data.get(ATTR_PEOPLE, ())),
-        phones=tuple(data.get(ATTR_PHONES, ())),
-    )
+    return Recipients.from_data(data)
 
 
 async def _async_trigger(call: ServiceCall) -> ServiceResponse:

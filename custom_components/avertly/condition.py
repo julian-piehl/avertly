@@ -4,32 +4,22 @@ from collections.abc import Callable
 from typing import Any, ClassVar, Unpack, override
 
 import probatio
-from homeassistant.const import CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.condition import Condition, ConditionCheckParams, ConditionConfig
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 
-from .alarm_types import alarm_types_of_target
+from .alarm_types import alarm_types_of_target, target_options_schema
 from .alarms import SIGNAL_ALARMS_CHANGED, Alarm, person_of_user
 from .const import ATTR_PEOPLE, Status
 from .runtime import loaded_entry
 
 
-def _options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
-    return probatio.Schema(
-        {
-            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
-            probatio.Required(CONF_OPTIONS, default=dict): options,
-        }
-    )
-
-
 class AlarmCondition(Condition):
     """True while an active alarm of the targeted alarm types matches."""
 
-    _schema: ClassVar[probatio.Schema] = _options_schema({})
+    _schema: ClassVar[probatio.Schema] = target_options_schema({})
 
     @override
     @classmethod
@@ -66,7 +56,7 @@ class AlarmCondition(Condition):
 class AlarmAcknowledged(AlarmCondition):
     """An active alarm was acknowledged, by anyone or by one of the chosen people."""
 
-    _schema = _options_schema({probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids})
+    _schema = target_options_schema({probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids})
 
     def _matches(self, alarm: Alarm) -> bool:
         entry = loaded_entry(self._hass)
@@ -79,7 +69,7 @@ class AlarmAcknowledged(AlarmCondition):
                 return True
             installation = entry.runtime_data.installations.get(installation_id)
             person = person_of_user(self._hass, installation.user_id) if installation else None
-            if person and person[0] in people:
+            if person and person.entity_id in people:
                 return True
         return False
 

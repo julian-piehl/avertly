@@ -16,8 +16,9 @@ from homeassistant.util import dt as dt_util
 from .alarm_types import alarm_types
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, person_of_user
 from .const import KEY_MAX_AGE, PERSON_DOMAIN, Status
-from .devices import alarm_type_device_info, async_version, phone_device_info, service_device_info
-from .installations import SIGNAL_ADDED, SIGNAL_SEEN, SIGNAL_UPDATED, InstallationManager
+from .devices import alarm_type_device_info, async_version, service_device_info
+from .entity import PhoneEntity, async_setup_phones
+from .installations import SIGNAL_SEEN, SIGNAL_UPDATED
 from .runtime import AvertlyConfigEntry
 
 # The attribute list stays small: the recorder drops all attributes above 16 KiB
@@ -52,22 +53,12 @@ async def async_setup_entry(
             config_subentry_id=alarm_type.alarm_type_id,
         )
 
-    @callback
-    def add(installation_id: str) -> None:
-        if installation := manager.get(installation_id):
-            async_add_entities(
-                [
-                    PersonSensor(manager, installation_id),
-                    LastContactSensor(manager, installation_id),
-                    NextKeyRenewalSensor(manager, installation_id),
-                ],
-                config_subentry_id=installation.subentry_id,
-            )
-
-    for installation in manager.installations:
-        if installation.paired:
-            add(installation.installation_id)
-    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADDED, add))
+    async_setup_phones(
+        hass,
+        entry,
+        async_add_entities,
+        lambda i: [PersonSensor(manager, i), LastContactSensor(manager, i), NextKeyRenewalSensor(manager, i)],
+    )
 
 
 class _AlarmSensor(SensorEntity):
@@ -144,77 +135,44 @@ class AlarmCountSensor(_AlarmSensor):
         return counts.unacknowledged if self._attr_translation_key == "unacknowledged_alarms" else counts.alarms
 
 
-class LastContactSensor(SensorEntity):
+class LastContactSensor(PhoneEntity, SensorEntity):
     """When the app last talked to HA: a phone that stays silent may no longer receive alarms."""
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "last_contact"
+    _key = "last_contact"
+    _signal = SIGNAL_SEEN
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     # Noisy: changes with every request of the app; Alarm readiness covers dropping out
     _attr_entity_registry_enabled_default = False
-    _attr_should_poll = False
-
-    def __init__(self, manager: InstallationManager, installation_id: str) -> None:
-        self._manager = manager
-        self._installation_id = installation_id
-        self._attr_unique_id = f"{installation_id}_last_contact"
-        self._attr_device_info = phone_device_info(installation_id)
-
-    async def async_added_to_hass(self) -> None:
-        self.async_on_remove(
-            async_dispatcher_connect(self.hass, SIGNAL_SEEN.format(self._installation_id), self.async_write_ha_state)
-        )
 
     @property
     def native_value(self) -> datetime | None:
-        installation = self._manager.get(self._installation_id)
+        installation = self._installation
         if installation is None or installation.last_seen is None:
             return None
         return dt_util.utc_from_timestamp(installation.last_seen)
 
 
-class NextKeyRenewalSensor(SensorEntity):
+class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
     """When the phone's key renews by itself; changes only with a renewal, so the logbook stays quiet."""
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "next_key_renewal"
+    _key = "next_key_renewal"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_should_poll = False
-
-    def __init__(self, manager: InstallationManager, installation_id: str) -> None:
-        self._manager = manager
-        self._installation_id = installation_id
-        self._attr_unique_id = f"{installation_id}_next_key_renewal"
-        self._attr_device_info = phone_device_info(installation_id)
-
-    async def async_added_to_hass(self) -> None:
-        self.async_on_remove(
-            async_dispatcher_connect(self.hass, SIGNAL_UPDATED.format(self._installation_id), self.async_write_ha_state)
-        )
 
     @property
     def native_value(self) -> datetime | None:
-        installation = self._manager.get(self._installation_id)
+        installation = self._installation
         if installation is None or installation.key_created is None:
             return None
         return dt_util.utc_from_timestamp(installation.key_created + KEY_MAX_AGE)
 
 
-class PersonSensor(SensorEntity):
+class PersonSensor(PhoneEntity, SensorEntity):
     """The person's name, or the HA user's if no person is linked; the person entity as attribute."""
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "person"
+    _key = "person"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_should_poll = False
-
-    def __init__(self, manager: InstallationManager, installation_id: str) -> None:
-        self._manager = manager
-        self._installation_id = installation_id
-        self._attr_unique_id = f"{installation_id}_person"
-        self._attr_device_info = phone_device_info(installation_id)
 
     async def async_added_to_hass(self) -> None:
         @callback
@@ -225,18 +183,19 @@ class PersonSensor(SensorEntity):
             await self._async_refresh()
             self.async_write_ha_state()
 
+        # Its own refresh instead of the base's subscription: the user's name is read asynchronously
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_UPDATED.format(self._installation_id), refresh))
         self.async_on_remove(self.hass.bus.async_listen(EVENT_STATE_CHANGED, refresh, event_filter=person_changed))
         self.async_on_remove(self.hass.bus.async_listen(EVENT_USER_UPDATED, refresh))
         await self._async_refresh()
 
     async def _async_refresh(self) -> None:
-        installation = self._manager.get(self._installation_id)
+        installation = self._installation
         if installation is None:
             return
         if person := person_of_user(self.hass, installation.user_id):
-            self._attr_native_value = person[1]
-            self._attr_extra_state_attributes = {"person": person[0]}
+            self._attr_native_value = person.name
+            self._attr_extra_state_attributes = {"person": person.entity_id}
             return
         user = await self.hass.auth.async_get_user(installation.user_id)
         self._attr_native_value = user.name if user else None

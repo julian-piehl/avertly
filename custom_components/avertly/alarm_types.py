@@ -4,21 +4,21 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+import probatio
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
 from .alarms import AlarmManager, Recipients
 from .const import (
-    ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
     ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_LEVEL,
-    ATTR_PEOPLE,
-    ATTR_PHONES,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
@@ -50,11 +50,7 @@ class AlarmType:
             level=Level(data[ATTR_LEVEL]),
             title=data.get(ATTR_TITLE) or subentry.title,
             text=data.get(ATTR_TEXT),
-            recipients=Recipients(
-                all_people=data[ATTR_ALL_PEOPLE],
-                people=tuple(data.get(ATTR_PEOPLE, ())),
-                phones=tuple(data.get(ATTR_PHONES, ())),
-            ),
+            recipients=Recipients.from_data(data),
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             can_end=data[ATTR_CAN_END],
             end_when_acknowledged=EndWhen(data.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER)),
@@ -70,6 +66,17 @@ def alarm_type(entry: ConfigEntry, alarm_type_id: str) -> AlarmType | None:
     if subentry is None or subentry.subentry_type != SUBENTRY_ALARM_TYPE:
         return None
     return AlarmType.from_subentry(subentry)
+
+
+def target_options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
+    """Triggers and conditions: alarm types as target, required like the targets of HA's own; a label
+    or area selects several."""
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
+            probatio.Required(CONF_OPTIONS, default=dict): options,
+        }
+    )
 
 
 def alarm_types_of_target(hass: HomeAssistant, entry: ConfigEntry, target: dict[str, Any]) -> list[AlarmType]:

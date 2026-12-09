@@ -1,12 +1,16 @@
 """Device information shared by the platforms, see docs/technical/integration.md#devices-and-entities."""
 
+from typing import TYPE_CHECKING
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry, DeviceEntryType, DeviceInfo
 from homeassistant.loader import async_get_integration
 
-from .alarm_types import AlarmType
 from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from .alarm_types import AlarmType
 
 MANUFACTURER = "Avertly"
 
@@ -28,6 +32,11 @@ def service_device_info(entry: ConfigEntry, version: str) -> DeviceInfo:
         sw_version=version,
         entry_type=DeviceEntryType.SERVICE,
     )
+
+
+def display_name(device: DeviceEntry) -> str | None:
+    """The name HA shows: the user's, else the integration's."""
+    return device.name_by_user or device.name
 
 
 def is_service_device(entry: ConfigEntry, device: DeviceEntry) -> bool:

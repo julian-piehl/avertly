@@ -453,6 +453,8 @@
     "logbook_ended_action": "ended by an action",
     "logbook_ended_siren": "ended by turning off the siren",
     "logbook_ended_auto_end": "ended automatically",
-    "logbook_ended_acknowledged": "ended on acknowledgement"
+    "logbook_ended_acknowledged": "ended on acknowledgement",
+    "test_alarm_title": "Test alarm",
+    "test_alarm_text": "Sent from Home Assistant. If you hear and see this, alarms work."
   }
 }
