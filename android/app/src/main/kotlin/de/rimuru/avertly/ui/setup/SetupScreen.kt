@@ -6,13 +6,11 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +35,7 @@ import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.ui.alarms.TestAlarmControl
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.LocationAccess
@@ -294,26 +293,15 @@ private fun HomeNetwork(
         }
     }
     if (httpWarning) {
-        AlertDialog(
-            onDismissRequest = { httpWarning = false },
-            title = { Text(stringResource(R.string.http_always)) },
-            text = { Text(stringResource(R.string.http_always_warning)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        httpWarning = false
-                        viewModel.continueWithoutHomeNetwork()
-                    }
-                ) {
-                    Text(stringResource(R.string.http_always_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { httpWarning = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
+        ConfirmDialog(
+            stringResource(R.string.http_always),
+            stringResource(R.string.http_always_warning),
+            stringResource(R.string.http_always_confirm),
+            { httpWarning = false },
+        ) {
+            httpWarning = false
+            viewModel.continueWithoutHomeNetwork()
+        }
     }
 }
 

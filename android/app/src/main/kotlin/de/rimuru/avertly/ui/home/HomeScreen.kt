@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +54,7 @@ import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
 import de.rimuru.avertly.ui.alarms.TestAlarmControl
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
@@ -662,7 +661,12 @@ private fun ConnectionPage(
     }
 
     if (httpWarning) {
-        ConfirmDialog(R.string.http_always, R.string.http_always_warning, { httpWarning = false }) {
+        ConfirmDialog(
+            stringResource(R.string.http_always),
+            stringResource(R.string.http_always_warning),
+            stringResource(R.string.http_always_confirm),
+            { httpWarning = false },
+        ) {
             viewModel.setAllowHttpAlways(true)
             httpWarning = false
         }
@@ -792,7 +796,12 @@ private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: (
         }
     }
     if (confirmSignOut) {
-        ConfirmDialog(R.string.sign_out, R.string.sign_out_text, { confirmSignOut = false }) {
+        ConfirmDialog(
+            stringResource(R.string.sign_out),
+            stringResource(R.string.sign_out_text),
+            stringResource(R.string.sign_out),
+            { confirmSignOut = false },
+        ) {
             viewModel.signOut()
             confirmSignOut = false
         }
@@ -876,16 +885,3 @@ private const val GPL_NAME = "GNU GPL v3"
 private const val UNLOCK_TAPS = 7
 private const val FOCUS_DELAY_MS = 150L
 private const val HIGHLIGHT_MS = 1500L
-
-@Composable
-private fun ConfirmDialog(title: Int, text: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(text)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ok)) } },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}

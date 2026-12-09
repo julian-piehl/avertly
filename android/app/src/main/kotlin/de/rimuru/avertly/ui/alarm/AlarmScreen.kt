@@ -13,7 +13,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarms.runningFor
+import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import java.util.Date
 
@@ -156,26 +156,15 @@ fun AlarmScreen(
     confirmEnd
         ?.let { id -> pages.find { it.alarmId == id } }
         ?.let { entry ->
-            AlertDialog(
-                onDismissRequest = { confirmEnd = null },
-                title = { Text(stringResource(R.string.alarm_end_confirm, entry.content.title)) },
-                text = { Text(stringResource(R.string.alarm_end_confirm_text)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            confirmEnd = null
-                            onEnd(entry.alarmId)
-                        }
-                    ) {
-                        Text(stringResource(R.string.alarm_end))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmEnd = null }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
+            ConfirmDialog(
+                stringResource(R.string.alarm_end_confirm, entry.content.title),
+                stringResource(R.string.alarm_end_confirm_text),
+                stringResource(R.string.alarm_end),
+                { confirmEnd = null },
+            ) {
+                confirmEnd = null
+                onEnd(entry.alarmId)
+            }
         }
 }
 
