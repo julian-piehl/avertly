@@ -227,9 +227,15 @@ class KeyView(HomeAssistantView):
 
     @api
     async def get(self, request: web.Request, installation_id: str) -> web.Response:
+        """Only the state, never key material, so stray envelopes can make the app check freely."""
         installation = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id)
-        keys = {"current": installation.key, "pending": installation.pending_key}
-        return self.json({name: {"kid": k.kid, "key": b64encode(k.secret)} for name, k in keys.items() if k})
+        kid = installation.key.kid if installation.key else None
+        return self.json({"kid": kid, "renew": installation.renew_key or kid is None})
+
+    @api
+    async def post(self, request: web.Request, installation_id: str) -> web.Response:
+        key = _manager(request).async_new_key(request[KEY_HASS_USER].id, installation_id)
+        return self.json({"kid": key.kid, "key": b64encode(key.secret)}, HTTPStatus.CREATED)
 
 
 class KeyConfirmView(HomeAssistantView):

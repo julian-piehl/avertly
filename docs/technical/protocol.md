@@ -126,14 +126,17 @@ API (app → integration), base path `/api/avertly`:
 - **One key per installation.** Rotation and revocation work per device, and a leaked key affects only that device.
 - Keys are exchanged only through the authenticated API, never through push.
 
-Key rotation:
+- **Handed out once.** `POST /installations/{id}/key` creates a new key and returns it; no key ever leaves HA a second time, as with the secret of HA's own mobile_app registration. A phone that lost its key (reinstall, a Keystore key gone after a system update) or whose response got lost simply asks for a new one. The state (`GET …/key`: current key ID and whether HA asks for a new key) contains no key material.
 
-1. The integration creates a new key as pending: when the _Renew key_ button of a phone is pressed, or by itself when the current key is 90 days old. Pressing again while one is pending replaces it.
-2. It immediately sends a Key rotation message with the new `kid`, still encrypted with the old key. The message never carries the key itself, so someone holding the old key learns only that a rotation happened.
-3. The app fetches the keys through the API (only for the installation's own user, and only with a login through the app), stores the pending one and confirms it with `POST /installations/{id}/key/confirm`. If the push was lost, the app picks the pending key up at its next contact (app start, daily self-test), and an envelope with an unknown `kid` makes it check at once.
-4. Until confirmed, pushes use the old key. On confirmation the integration switches to the new key and deletes the old one.
-5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway. A second renewal before the confirmation replaces only the new key; the old one, still in use by HA, stays.
-6. A push with an unknown `kid` starts the key check. Only if the check stores a key that is new on the phone does a sync of the active alarms follow, so an alarm encrypted with a key the phone missed still rings, while envelopes with made-up key IDs from other apps cost at most one key check and never a sync.
+Getting and renewing keys:
+
+1. After registration the app asks for its first key and confirms it with `POST /installations/{id}/key/confirm`; only then can HA send it pushes, the pairing code included.
+2. HA asks for a new key when the _Renew key_ button of a phone is pressed, or by itself when the current key is 90 days old: it marks the renewal in the key state and sends a Key rotation message, encrypted with the current key. The message carries nothing, so someone holding the current key learns only that a renewal was asked for.
+3. The app then asks for a new key, stores it and confirms it. If the push was lost, the app sees the request at its next key check (app start, daily self-test). A response that got lost costs only another request; HA replaces the unconfirmed key and never sends it again.
+4. Until confirmed, pushes use the current key. On confirmation the integration switches to the new key, deletes the old one and clears the renewal request.
+5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway.
+6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the phone missed still rings, while envelopes with made-up key IDs from other apps cost at most one check.
+7. **A stolen login** can get a key too, but the phone notices: HA's current `kid` is no longer its own, so at the next push or check it asks for a new key itself and the stolen one stops working. The login alone already reads alarms through the API; the key adds no access, and revoking the login in HA ends both.
 
 ## Shared fixtures
 

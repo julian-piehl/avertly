@@ -50,27 +50,27 @@
       }
     },
     {
-      "name": "key_set",
-      "schema": "KeySet",
+      "name": "new_key",
+      "schema": "Key",
       "value": {
-        "current": {
-          "kid": "AAECAwQFBgc",
-          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
-        }
+        "kid": "CAkKCwwNDg8",
+        "key": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
       }
     },
     {
-      "name": "key_set_rotating",
-      "schema": "KeySet",
+      "name": "key_state",
+      "schema": "KeyState",
       "value": {
-        "current": {
-          "kid": "AAECAwQFBgc",
-          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
-        },
-        "pending": {
-          "kid": "CAkKCwwNDg8",
-          "key": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
-        }
+        "kid": "AAECAwQFBgc",
+        "renew": false
+      }
+    },
+    {
+      "name": "key_state_first",
+      "schema": "KeyState",
+      "value": {
+        "kid": null,
+        "renew": true
       }
     },
     {
@@ -252,9 +252,7 @@
         "type": "key_rotation",
         "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
         "ts": 1765000000,
-        "data": {
-          "kid": "CAkKCwwNDg8"
-        }
+        "data": {}
       }
     },
     {

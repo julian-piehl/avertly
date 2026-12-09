@@ -44,7 +44,7 @@ class InterceptorTest {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught = e }
         try {
-            val error = runCatching { api.key("installation") }.exceptionOrNull()
+            val error = runCatching { api.keyState("installation") }.exceptionOrNull()
             client.dispatcher.executorService.apply {
                 shutdown()
                 awaitTermination(5, TimeUnit.SECONDS)

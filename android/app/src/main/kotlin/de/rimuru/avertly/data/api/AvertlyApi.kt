@@ -6,9 +6,10 @@ import de.rimuru.avertly.data.protocol.AlarmList
 import de.rimuru.avertly.data.protocol.ApiError
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.protocol.InstallationKey
 import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeyConfirmation
-import de.rimuru.avertly.data.protocol.KeySet
+import de.rimuru.avertly.data.protocol.KeyState
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.SelfTestReport
@@ -34,7 +35,11 @@ interface AvertlyApi {
 
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
-    @GET("installations/{id}/key") suspend fun key(@Path("id") id: String): KeySet
+    /** Whether this phone needs a new key; never key material. */
+    @GET("installations/{id}/key") suspend fun keyState(@Path("id") id: String): KeyState
+
+    /** A new pending key, handed out this once. */
+    @POST("installations/{id}/key") suspend fun newKey(@Path("id") id: String): InstallationKey
 
     @POST("installations/{id}/key/confirm")
     suspend fun confirmKey(@Path("id") id: String, @Body body: KeyConfirmation)

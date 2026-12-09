@@ -20,7 +20,8 @@ info:
     Typical setup flow:
 
     1. `POST /installations` registers the app.
-    2. `GET /installations/{installation_id}/key` fetches its key.
+    2. `POST /installations/{installation_id}/key` hands out its key, and
+       `POST /installations/{installation_id}/key/confirm` puts it into use.
     3. `POST /installations/{installation_id}/pairing` makes the integration send a `pairing` push
        to all Companion devices of the user.
     4. The app that can decrypt it confirms the code with `POST /installations/{installation_id}/pairing/confirm`.
@@ -85,7 +86,8 @@ paths:
       operationId: registerInstallation
       summary: Register an app installation
       description: |
-        The installation belongs to the user of the access token. Registering creates its key.
+        The installation belongs to the user of the access token. It has no key yet; the app gets one
+        with `POST /installations/{installation_id}/key`.
         A user has at most 3 unpaired installations; a 4th registration removes the oldest unpaired one.
         Unpaired installations are removed after 24 hours.
       requestBody:
@@ -141,7 +143,8 @@ paths:
         Sends a new one-time code as `pairing` push to every Companion device of the user, encrypted
         with the installation's key. Replaces an earlier code; call again if the push does not arrive.
         Limited so that a client cannot flood the user's phones: only unpaired installations, one code
-        per installation every 30 seconds, 10 pairing pushes per user and hour.
+        per installation every 30 seconds, 10 pairing pushes per user and hour. Needs a confirmed key:
+        `409 no_key` without one.
       responses:
         "202":
           description: Code sent.
@@ -195,24 +198,50 @@ paths:
       - $ref: "#/components/parameters/InstallationId"
     get:
       tags: [Keys]
-      operationId: getKey
-      summary: Fetch the installation's key
+      operationId: getKeyState
+      summary: Check whether the app needs a new key
       description: |
-        During a rotation the response also contains the pending key. Pushes keep using `current`
-        until the app confirms `pending`.
+        Never contains key material, so the app may check as often as it likes, e.g. after an
+        envelope with an unknown `kid`, which any app on the phone can send.
       responses:
         "200":
-          description: Current key and, during a rotation, the pending one.
+          description: The ID of the key pushes use, and whether HA asks for a new one.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KeySet"
+                $ref: "#/components/schemas/KeyState"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Keys]
+      operationId: newKey
+      summary: Hand out a new key
+      description: |
+        Creates a new key and returns it. Every key is handed out exactly once and can never be
+        fetched again; a key the app lost, or whose response got lost, is replaced by calling this
+        again. The new key is pending: pushes keep using the current one until the app confirms it,
+        and a later call replaces a pending key that was not confirmed. At most 5 keys per
+        installation and hour; more than 3 within a day raise a repair issue in HA, since someone
+        else may be using the login.
+      responses:
+        "201":
+          description: The new, pending key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Key"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
 
   /installations/{installation_id}/key/confirm:
     parameters:
@@ -223,7 +252,7 @@ paths:
       summary: Confirm the pending key
       description: |
         The app stored the pending key: it becomes current and pushes use it from now on; the old
-        key is removed. Confirming the current key again answers 204 too, so a retry after a lost
+        key is removed, and so is a renewal request. Confirming the current key again answers 204 too, so a retry after a lost
         response does no harm. Any other `kid` answers 400 `unknown_kid`.
       requestBody:
         required: true
@@ -655,14 +684,20 @@ components:
           pattern: "^[A-Za-z0-9_-]+$"
           minLength: 43
           maxLength: 43
-    KeySet:
+    KeyState:
       type: object
-      required: [current]
+      required: [kid, renew]
       properties:
-        current:
-          $ref: "#/components/schemas/Key"
-        pending:
-          $ref: "#/components/schemas/Key"
+        kid:
+          description: Key pushes are encrypted with; null until the app confirmed its first key.
+          oneOf:
+            - $ref: "#/components/schemas/KeyId"
+            - type: "null"
+        renew:
+          type: boolean
+          description: |
+            HA asks for a new key: after the _Renew key_ button, when the key is 90 days old, or while
+            there is none.
     KeyConfirmation:
       type: object
       required: [kid]
@@ -888,11 +923,11 @@ components:
             type:
               const: key_rotation
             data:
+              description: |
+                HA asks for a new key (`POST /installations/{installation_id}/key`). Carries nothing, so
+                someone holding the current key learns only that a renewal was asked for.
               type: object
-              required: [kid]
-              properties:
-                kid:
-                  $ref: "#/components/schemas/KeyId"
+              additionalProperties: false
     PairingMessage:
       allOf:
         - $ref: "#/components/schemas/PushHeader"

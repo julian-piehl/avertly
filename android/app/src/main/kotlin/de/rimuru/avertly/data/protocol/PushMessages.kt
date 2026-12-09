@@ -62,7 +62,8 @@ data class AlarmContent(
 @Serializable
 data class AcknowledgedData(@SerialName("alarm_id") val alarmId: String, val device: String)
 
-@Serializable data class KeyRotationData(val kid: String)
+/** Carries nothing: HA only asks for a new key. */
+@Serializable data object KeyRotationData
 
 @Serializable
 data class PairingData(val code: String) {

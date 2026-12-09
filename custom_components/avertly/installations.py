@@ -12,7 +12,6 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
@@ -20,6 +19,7 @@ from .const import (
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
     DOMAIN,
+    KEY_HANDOUTS_PER_HOUR,
     KEY_MAX_AGE,
     LAST_SEEN_STEP,
     MAX_UNPAIRED,
@@ -32,7 +32,7 @@ from .const import (
 )
 from .crypto import Key, b64decode, b64encode
 from .devices import display_name
-from .health import NOT_REPORTING, async_delete_issues, async_sync_issues, issue_id, not_reporting, problems
+from .health import async_delete_issues, async_sync_issues, issued_problems, not_reporting, problems
 from .messages import PushMessage, key_rotation_message, new_id, pairing_message
 from .push import async_send
 
@@ -42,6 +42,7 @@ STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.installations"
 SAVE_DELAY = 1
 HOUR = 60 * 60
+DAY = 24 * HOUR
 
 SIGNAL_ADDED = f"{DOMAIN}_installation_added"
 SIGNAL_UPDATED = f"{DOMAIN}_installation_updated_{{}}"
@@ -72,7 +73,8 @@ class Installation:
     user_id: str
     name: str
     created: int
-    key: Key
+    # The key pushes use; None until the app confirmed its first one
+    key: Key | None = None
     app_version: str | None = None
     device_model: str | None = None
     android_version: str | None = None
@@ -86,10 +88,14 @@ class Installation:
     subentry_id: str | None = None
     # Names of the checks the last self-test report failed; None until the first report
     failed_checks: list[str] | None = None
-    # A new key waiting for the app's confirmation; pushes use `key` until then
+    # A new key handed out and waiting for the app's confirmation; pushes use `key` until then
     pending_key: Key | None = None
     # Unix seconds the current key became current, for the automatic renewal
-    key_created: int
+    key_created: int | None = None
+    # HA asks the app for a new key: the renew button or the key's age
+    renew_key: bool = False
+    # Unix seconds of the keys handed out within the last day, for the rate limit and the hint
+    key_handouts: list[int] = field(default_factory=list)
 
     @property
     def paired(self) -> bool:
@@ -104,8 +110,8 @@ class Installation:
             "user_id": self.user_id,
             "name": self.name,
             "created": self.created,
-            "kid": self.key.kid,
-            "key": b64encode(self.key.secret),
+            "kid": self.key.kid if self.key else None,
+            "key": b64encode(self.key.secret) if self.key else None,
             "app_version": self.app_version,
             "device_model": self.device_model,
             "android_version": self.android_version,
@@ -118,15 +124,25 @@ class Installation:
             "pending_kid": self.pending_key.kid if self.pending_key else None,
             "pending_key": b64encode(self.pending_key.secret) if self.pending_key else None,
             "key_created": self.key_created,
+            "renew_key": self.renew_key,
+            "key_handouts": self.key_handouts,
         }
 
     @classmethod
     def from_store(cls, data: dict[str, Any]) -> Installation:
         values = dict(data)
-        key = Key(values.pop("kid"), b64decode(values.pop("key")))
-        pending_kid, pending_key = values.pop("pending_kid"), values.pop("pending_key")
-        pending = Key(pending_kid, b64decode(pending_key)) if pending_kid else None
-        return cls(key=key, pending_key=pending, **values)
+        return cls(
+            key=_key(values.pop("kid"), values.pop("key")),
+            pending_key=_key(values.pop("pending_kid"), values.pop("pending_key")),
+            **values,
+        )
+
+    def recent_key_handouts(self, now: float) -> list[int]:
+        return [t for t in self.key_handouts if t > now - DAY]
+
+
+def _key(kid: str | None, secret: str | None) -> Key | None:
+    return Key(kid, b64decode(secret)) if kid and secret else None
 
 
 @dataclass(slots=True)
@@ -240,8 +256,6 @@ class InstallationManager:
             user_id=user_id,
             name=name,
             created=int(time.time()),
-            key=Key.generate(),
-            key_created=int(time.time()),
             app_version=app_version,
             device_model=device_model,
             android_version=android_version,
@@ -309,16 +323,21 @@ class InstallationManager:
         self._async_health_changed(installation)
 
     @callback
-    def async_check_reporting(self) -> None:
-        """Hourly: phones that just dropped out get their issue and a problem on their sensor."""
-        issues = ir.async_get(self.hass)
+    def async_check_health(self) -> None:
+        """Hourly: issues that time alone changes, e.g. a phone that dropped out or a day of new keys that passed."""
         for installation in self.installations:
-            if (
-                installation.paired
-                and not_reporting(installation.last_seen)
-                and issues.async_get_issue(DOMAIN, issue_id(installation.installation_id, NOT_REPORTING)) is None
+            if installation.paired and set(self._problems(installation)) != issued_problems(
+                self.hass, installation.installation_id
             ):
                 self._async_health_changed(installation)
+
+    @staticmethod
+    def _problems(installation: Installation) -> list[str]:
+        return problems(
+            installation.failed_checks,
+            installation.last_seen,
+            len(installation.recent_key_handouts(time.time())),
+        )
 
     @callback
     def _async_health_changed(self, installation: Installation) -> None:
@@ -327,7 +346,7 @@ class InstallationManager:
                 self.hass,
                 installation.installation_id,
                 self.device_name(installation),
-                problems(installation.failed_checks, installation.last_seen),
+                self._problems(installation),
             )
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
@@ -335,7 +354,7 @@ class InstallationManager:
     def async_hourly(self) -> None:
         """Upkeep at load and every hour."""
         self.async_remove_expired()
-        self.async_check_reporting()
+        self.async_check_health()
         self.async_renew_old_keys()
 
     @callback
@@ -405,6 +424,8 @@ class InstallationManager:
         installation = self.get_for_user(user_id, installation_id)
         if installation.paired:
             raise ApiError(HTTPStatus.CONFLICT, "already_paired", "The installation is already paired.")
+        if (key := installation.key) is None:
+            raise ApiError(HTTPStatus.CONFLICT, "no_key", "Confirm a key before pairing.")
         now = time.time()
         if (wait := self._limits.last_request.get(installation_id, -PAIRING_COOLDOWN) + PAIRING_COOLDOWN - now) > 0:
             raise _rate_limited(wait)
@@ -426,7 +447,7 @@ class InstallationManager:
         for code, device_id in codes.items():
             pushes.append(now)
             try:
-                await async_send(self.hass, device_id, installation.key, pairing_message(code))
+                await async_send(self.hass, device_id, key, pairing_message(code))
             except HomeAssistantError as err:
                 _LOGGER.debug("Pairing push to %s failed: %s", device_id, err)
             else:
@@ -468,23 +489,23 @@ class InstallationManager:
 
     # Keys
 
-    async def async_renew_key(self, installation_id: str) -> None:
-        """A new pending key; the app fetches and confirms it, see protocol.md#keys.
+    @callback
+    def async_new_key(self, user_id: str, installation_id: str) -> Key:
+        """A new pending key, handed out this once; see protocol.md#keys.
 
-        Renewing again while one is pending replaces it. If the push gets lost, the app picks the
-        key up at its next contact, so a failed send is no error.
+        A later call replaces a pending key that was never confirmed, e.g. because its answer got lost.
         """
-        installation = self.get(installation_id)
-        if installation is None or not installation.paired:
-            raise HomeAssistantError("Only paired phones have a key to renew")
+        installation = self.get_for_user(user_id, installation_id)
+        now = time.time()
+        recent = installation.recent_key_handouts(now)
+        if len(last_hour := [t for t in recent if t > now - HOUR]) >= KEY_HANDOUTS_PER_HOUR:
+            raise _rate_limited(last_hour[0] + HOUR - now)
         installation.pending_key = Key.generate()
+        installation.key_handouts = [*recent, int(now)]
         self._async_save()
-        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
-        _LOGGER.info("Key renewal started for %s", self.device_name(installation))
-        try:
-            await self.async_send(installation, key_rotation_message(installation.pending_key.kid))
-        except HomeAssistantError as err:
-            _LOGGER.warning("Key rotation push to %s failed, the app picks it up later: %s", installation.name, err)
+        _LOGGER.info("New key handed out to %s", self.device_name(installation))
+        self._async_health_changed(installation)
+        return installation.pending_key
 
     @callback
     def async_confirm_key(self, user_id: str, installation_id: str, kid: str) -> None:
@@ -494,19 +515,42 @@ class InstallationManager:
             installation.key = installation.pending_key
             installation.pending_key = None
             installation.key_created = int(time.time())
+            installation.renew_key = False
             self._async_save()
             async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
             _LOGGER.info("Key renewed for %s", self.device_name(installation))
-        elif kid != installation.key.kid:
+        elif installation.key is None or kid != installation.key.kid:
             # The current key again is a retry after a lost response
             raise ApiError(HTTPStatus.BAD_REQUEST, "unknown_kid", "This key is not pending.")
+
+    async def async_renew_key(self, installation_id: str) -> None:
+        """Asks the app for a new key; pushes keep the current one until the app confirmed it.
+
+        If the push gets lost, the app sees the request at its next key check, so a failed send is no error.
+        """
+        installation = self.get(installation_id)
+        if installation is None or not installation.paired:
+            raise HomeAssistantError("Only paired phones have a key to renew")
+        installation.renew_key = True
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
+        _LOGGER.info("Key renewal asked of %s", self.device_name(installation))
+        try:
+            await self.async_send(installation, key_rotation_message())
+        except HomeAssistantError as err:
+            _LOGGER.warning("Key renewal push to %s failed, the app sees it later: %s", installation.name, err)
 
     @callback
     def async_renew_old_keys(self) -> None:
         """Hourly: keys older than KEY_MAX_AGE renew by themselves."""
         now = time.time()
         for installation in self.installations:
-            if installation.paired and not installation.pending_key and now - installation.key_created > KEY_MAX_AGE:
+            if (
+                installation.paired
+                and not installation.renew_key
+                and installation.key_created is not None
+                and now - installation.key_created > KEY_MAX_AGE
+            ):
                 self.entry.async_create_background_task(
                     self.hass,
                     self.async_renew_key(installation.installation_id),
@@ -516,7 +560,7 @@ class InstallationManager:
     # Sending
 
     async def async_send(self, installation: Installation, message: PushMessage) -> None:
-        if installation.companion_device_id is None:
+        if installation.companion_device_id is None or installation.key is None:
             raise HomeAssistantError(f"{installation.name} is not paired")
         await async_send(self.hass, installation.companion_device_id, installation.key, message)
 

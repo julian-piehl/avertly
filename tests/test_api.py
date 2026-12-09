@@ -11,6 +11,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_TYPE_NORMAL, User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_capture_events,
@@ -23,6 +24,8 @@ from custom_components.avertly.const import (
     DOMAIN,
     EVENT_ENDED,
     EVENT_STATUS,
+    KEY_HANDOUTS_HINT,
+    KEY_HANDOUTS_PER_HOUR,
     KEY_MAX_AGE,
     MAX_UNPAIRED,
     PAIRING_COOLDOWN,
@@ -31,7 +34,7 @@ from custom_components.avertly.const import (
     TEST_ALARM_COOLDOWN,
     UNPAIRED_TTL,
 )
-from custom_components.avertly.crypto import Key, b64decode
+from custom_components.avertly.crypto import Key, b64decode, b64encode
 from custom_components.avertly.installations import Installation, InstallationManager
 
 from .conftest import NOTIFY_ACTION, add_alarm_type, add_companion_device, received
@@ -79,8 +82,13 @@ async def register(api: Api, **changes) -> dict:
 
 
 async def fetch_key(api: Api, installation_id: str) -> Key:
-    current = (await (await api("get", f"/installations/{installation_id}/key")).json())["current"]
-    return Key(current["kid"], b64decode(current["key"]))
+    """The app's first key: handed out, then confirmed."""
+    path = f"/installations/{installation_id}/key"
+    response = await api("post", path)
+    assert response.status == HTTPStatus.CREATED
+    body = await response.json()
+    assert (await api("post", f"{path}/confirm", {"kid": body["kid"]})).status == HTTPStatus.NO_CONTENT
+    return Key(body["kid"], b64decode(body["key"]))
 
 
 async def pair(api: Api, installation_id: str, code: str) -> ClientResponse:
@@ -249,6 +257,7 @@ async def test_code_expires(api: Api, notify_calls: list[ServiceCall], freezer: 
 async def test_pairing_limits(api: Api, freezer: FrozenDateTimeFactory) -> None:
     """One code per installation every 30 seconds, 10 pairing pushes per user and hour."""
     first = (await register(api))["installation_id"]
+    await fetch_key(api, first)
     assert (await api("post", f"/installations/{first}/pairing")).status == HTTPStatus.ACCEPTED
     response = await api("post", f"/installations/{first}/pairing")
     assert (response.status, await error(response)) == (HTTPStatus.TOO_MANY_REQUESTS, "rate_limited")
@@ -265,8 +274,17 @@ async def test_pairing_limits(api: Api, freezer: FrozenDateTimeFactory) -> None:
     assert (await api("post", f"/installations/{first}/pairing")).status == HTTPStatus.ACCEPTED
 
 
+async def test_pairing_needs_a_confirmed_key(api: Api) -> None:
+    """The code goes out encrypted, so the phone must hold a key HA uses."""
+    installation_id = (await register(api))["installation_id"]
+    await api("post", f"/installations/{installation_id}/key")
+    response = await api("post", f"/installations/{installation_id}/pairing")
+    assert (response.status, await error(response)) == (HTTPStatus.CONFLICT, "no_key")
+
+
 async def test_pairing_without_companion_device(api: Api) -> None:
     installation_id = (await register(api))["installation_id"]
+    await fetch_key(api, installation_id)
     response = await api("post", f"/installations/{installation_id}/pairing")
     assert (response.status, await error(response)) == (HTTPStatus.CONFLICT, "no_companion_device")
 
@@ -493,58 +511,102 @@ async def test_delayed_test_alarm(
     assert (await api("post", path, {"title": "Probealarm", "delay": 61})).status == HTTPStatus.BAD_REQUEST
 
 
-async def test_key_rotation(
-    hass: HomeAssistant, api: Api, installation: Installation, notify_calls: list[ServiceCall]
-) -> None:
-    """The push names only the new key; pushes keep the old key until the app confirms the new one."""
-    old = installation.key
-    path = f"/installations/{installation.installation_id}/key"
-    await hass.services.async_call("button", "press", {"entity_id": "button.pixel_9_renew_key"}, blocking=True)
-    pending = installation.pending_key
-    assert received(notify_calls.pop(), old) | {"ts": 0, "id": ""} == {
-        "type": "key_rotation",
-        "ts": 0,
-        "id": "",
-        "data": {"kid": pending.kid},
-    }
-    keys = await (await api("get", path)).json()
-    assert (keys["current"]["kid"], keys["pending"]["kid"]) == (old.kid, pending.kid)
-    assert b64decode(keys["pending"]["key"]) == pending.secret
-    assert installation.key is old
-    assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["key_renewal_pending"]
-
-    response = await api("post", f"{path}/confirm", {"kid": "A" * 11})
-    assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "unknown_kid")
-    for _ in range(2):  # A retry after a lost response does no harm
-        assert (await api("post", f"{path}/confirm", {"kid": pending.kid})).status == HTTPStatus.NO_CONTENT
-    assert (installation.key, installation.pending_key) == (pending, None)
-    renewal = dt_util.parse_datetime(hass.states.get("sensor.pixel_9_next_key_renewal").state)
-    assert renewal.timestamp() == installation.key_created + KEY_MAX_AGE
-    assert await (await api("get", path)).json() == {"current": {"kid": pending.kid, "key": keys["pending"]["key"]}}
-
-
 async def renew_key(hass: HomeAssistant) -> None:
     await hass.services.async_call("button", "press", {"entity_id": "button.pixel_9_renew_key"}, blocking=True)
 
 
-async def test_lost_key_rotation_push(hass: HomeAssistant, installation: Installation) -> None:
-    """A renewal whose push cannot be sent is no error: the app picks the key up at its next check."""
+async def key_state(api: Api, installation: Installation) -> dict:
+    return await (await api("get", f"/installations/{installation.installation_id}/key")).json()
+
+
+async def test_key_renewal(
+    hass: HomeAssistant, api: Api, installation: Installation, notify_calls: list[ServiceCall]
+) -> None:
+    """The push only asks for a new key; pushes keep the current one until the app confirms the new one."""
+    old = installation.key
+    path = f"/installations/{installation.installation_id}/key"
+    await renew_key(hass)
+    assert received(notify_calls.pop(), old) | {"ts": 0, "id": ""} == {
+        "type": "key_rotation",
+        "ts": 0,
+        "id": "",
+        "data": {},
+    }
+    assert await key_state(api, installation) == {"kid": old.kid, "renew": True}
+    assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["key_renewal_pending"]
+
+    response = await api("post", path)
+    assert response.status == HTTPStatus.CREATED
+    new = await response.json()
+    assert installation.key is old
+
+    response = await api("post", f"{path}/confirm", {"kid": "A" * 11})
+    assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "unknown_kid")
+    for _ in range(2):  # A retry after a lost response does no harm
+        assert (await api("post", f"{path}/confirm", {"kid": new["kid"]})).status == HTTPStatus.NO_CONTENT
+    assert (installation.key.kid, b64encode(installation.key.secret)) == (new["kid"], new["key"])
+    assert await key_state(api, installation) == {"kid": new["kid"], "renew": False}
+    renewal = dt_util.parse_datetime(hass.states.get("sensor.pixel_9_next_key_renewal").state)
+    assert renewal.timestamp() == installation.key_created + KEY_MAX_AGE
+
+
+async def test_a_key_is_handed_out_only_once(api: Api, installation: Installation) -> None:
+    """A lost answer costs a new key; the unconfirmed one is gone, and the state never holds key material."""
+    path = f"/installations/{installation.installation_id}/key"
+    lost = await (await api("post", path)).json()
+    again = await (await api("post", path)).json()
+    assert again["kid"] != lost["kid"]
+    assert (await api("post", f"{path}/confirm", {"kid": lost["kid"]})).status == HTTPStatus.BAD_REQUEST
+    assert (await api("post", f"{path}/confirm", {"kid": again["kid"]})).status == HTTPStatus.NO_CONTENT
+    assert set(await key_state(api, installation)) == {"kid", "renew"}
+
+
+async def test_a_new_installation_asks_for_its_first_key(api: Api) -> None:
+    installation_id = (await register(api))["installation_id"]
+    state = await (await api("get", f"/installations/{installation_id}/key")).json()
+    assert state == {"kid": None, "renew": True}
+
+
+async def test_new_keys_are_limited(api: Api, installation: Installation, freezer: FrozenDateTimeFactory) -> None:
+    path = f"/installations/{installation.installation_id}/key"
+    # The fixture's pairing already took one
+    for _ in range(KEY_HANDOUTS_PER_HOUR - 1):
+        assert (await api("post", path)).status == HTTPStatus.CREATED
+    response = await api("post", path)
+    assert (response.status, await error(response)) == (HTTPStatus.TOO_MANY_REQUESTS, "rate_limited")
+    assert 0 < int(response.headers["Retry-After"]) <= 3600
+    freezer.tick(timedelta(hours=1))
+    assert (await api("post", path)).status == HTTPStatus.CREATED
+
+
+async def test_unusually_many_new_keys_raise_a_hint(
+    hass: HomeAssistant, api: Api, installation: Installation, freezer: FrozenDateTimeFactory
+) -> None:
+    """Someone else may use the login; the hint goes once a day passed without as many."""
+    issue = f"{installation.installation_id}_key_renewals"
+    path = f"/installations/{installation.installation_id}/key"
+    for _ in range(KEY_HANDOUTS_HINT - 1):
+        await api("post", path)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is None
+    await api("post", path)
+    found = ir.async_get(hass).async_get_issue(DOMAIN, issue)
+    assert (found.severity, found.translation_placeholders["phone"]) == (ir.IssueSeverity.WARNING, "Pixel 9")
+    # Alarms still work: readiness is about ringing
+    assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["problems"] == []
+
+    freezer.tick(timedelta(days=1, hours=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is None
+
+
+async def test_lost_key_renewal_push(hass: HomeAssistant, api: Api, installation: Installation) -> None:
+    """A renewal whose push cannot be sent is no error: the app sees it at its next key check."""
     old = installation.key
     hass.services.async_remove("notify", NOTIFY_ACTION)
     await renew_key(hass)
     assert installation.key is old
-    assert installation.pending_key is not None
-
-
-@pytest.mark.usefixtures("notify_calls")
-async def test_renewing_again_replaces_only_the_pending_key(hass: HomeAssistant, installation: Installation) -> None:
-    """Pushes stay with the key the app has until it confirms the newest one."""
-    old = installation.key
-    await renew_key(hass)
-    first = installation.pending_key
-    await renew_key(hass)
-    assert installation.key is old
-    assert installation.pending_key.kid != first.kid
+    assert (await key_state(api, installation))["renew"]
 
 
 @pytest.mark.usefixtures("notify_calls")
@@ -555,9 +617,9 @@ async def test_keys_renew_by_themselves(
     freezer.tick(timedelta(seconds=KEY_MAX_AGE - 3600))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert installation.pending_key is None
+    assert not installation.renew_key
     freezer.tick(timedelta(hours=2))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert installation.pending_key is not None
+    assert installation.renew_key
     assert installation.key is old

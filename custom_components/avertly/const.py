@@ -103,5 +103,9 @@ NOT_REPORTING_AFTER = 48 * 60 * 60
 LAST_SEEN_STEP = 60
 # Installation keys renew by themselves after this many seconds
 KEY_MAX_AGE = 90 * 24 * 60 * 60
+# New keys an installation may get per hour; normally one every 90 days, more only after lost answers
+KEY_HANDOUTS_PER_HOUR = 5
+# More new keys than this within a day raise a repair hint: someone else may use the login
+KEY_HANDOUTS_HINT = 3
 # Self-test checks with their own repair issue text; others are shown by name
 SELF_TEST_CHECKS = ("notifications", "alarm_channels", "full_screen_intent", "battery_optimization", "companion_app")

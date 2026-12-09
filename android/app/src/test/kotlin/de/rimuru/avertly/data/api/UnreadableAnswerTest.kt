@@ -30,7 +30,7 @@ class UnreadableAnswerTest {
     private fun key(bytes: Int) =
         """{"kid":"${Base64Url.encode(ByteArray(8))}","key":"${Base64Url.encode(ByteArray(bytes) { 7 })}"}"""
 
-    private suspend fun failure() = runCatching { api.key("installation") }.exceptionOrNull()
+    private suspend fun failure() = runCatching { api.newKey("installation") }.exceptionOrNull()
 
     @Test
     fun `a page that is not the API's is a failed request`() = runTest {
@@ -40,7 +40,7 @@ class UnreadableAnswerTest {
 
     @Test
     fun `a key of the wrong size is never taken and its bytes never reported`() = runTest {
-        answer("""{"current":${key(16)}}""")
+        answer(key(16))
         val error = failure()
         assertTrue(error is IOException)
         assertFalse(Base64Url.encode(ByteArray(16) { 7 }) in error!!.stackTraceToString())
@@ -48,7 +48,7 @@ class UnreadableAnswerTest {
 
     @Test
     fun `a key of the protocol's size is taken`() = runTest {
-        answer("""{"current":${key(32)}}""")
-        assertEquals(32, api.key("installation").current.decoded.secret.size)
+        answer(key(32))
+        assertEquals(32, api.newKey("installation").decoded.secret.size)
     }
 }

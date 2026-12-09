@@ -17,7 +17,7 @@ import de.rimuru.avertly.data.protocol.InstallationKey
 import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.KeyRotationData
-import de.rimuru.avertly.data.protocol.KeySet
+import de.rimuru.avertly.data.protocol.KeyState
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
@@ -48,11 +48,18 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     /** Off: HA removed the installation, e.g. its device was deleted. */
     var knowsInstallation = true
-    var currentKey = newKey("key1")
+    /** The key pushes use; the setup's first handout confirms it again. */
+    var currentKey = keyNamed("key1")
     var pendingKey: InstallationKey? = null
+
+    /** HA asks for a new key, as after the renew button. */
+    var renew = false
 
     /** The confirmation is lost on the way, as when the phone switches networks. */
     var confirmationLost = false
+
+    /** HA takes the confirmation, but its answer is lost on the way back. */
+    var confirmationAnswerLost = false
 
     /** Alarms HA keeps for this phone, by ID. */
     val alarms = mutableMapOf<String, Alarm>()
@@ -63,6 +70,9 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
     val selfTests = mutableListOf<SelfTestReport>()
     val confirmedKeys = mutableListOf<String>()
     var keyRequests = 0
+
+    /** Keys handed out so far; the n-th is named `key<n>`. */
+    var keyHandouts = 0
     var activeAlarmRequests = 0
 
     private var counter = 0
@@ -96,11 +106,10 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
         return PushMessage.Alarm(id("message"), started, content)
     }
 
-    /** Renews the key like the button in HA; returns the push that announces it. */
-    fun renewKey(name: String): PushMessage.KeyRotation {
-        val key = newKey(name)
-        pendingKey = key
-        return PushMessage.KeyRotation(id("message"), clock.now, KeyRotationData(key.kid))
+    /** Asks for a new key like the button in HA; returns the push that announces it. */
+    fun renewKey(): PushMessage.KeyRotation {
+        renew = true
+        return PushMessage.KeyRotation(id("message"), clock.now, KeyRotationData)
     }
 
     /** Ends an alarm in HA, like a person or automation would. */
@@ -140,10 +149,15 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
         return Installation(installationId, "Pixel 9", paired)
     }
 
-    override suspend fun key(id: String): KeySet {
+    override suspend fun keyState(id: String): KeyState {
         online()
         keyRequests++
-        return KeySet(currentKey, pendingKey)
+        return KeyState(currentKey.kid, renew)
+    }
+
+    override suspend fun newKey(id: String): InstallationKey {
+        online()
+        return keyNamed("key${++keyHandouts}").also { pendingKey = it }
     }
 
     override suspend fun confirmKey(id: String, body: KeyConfirmation) {
@@ -155,10 +169,12 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
             pending?.kid -> {
                 currentKey = pending
                 pendingKey = null
+                renew = false
             }
             else -> refuse(400)
         }
         confirmedKeys += body.kid
+        if (confirmationAnswerLost) throw IOException("lost")
     }
 
     override suspend fun requestPairing(id: String) = online()
@@ -209,7 +225,7 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     companion object {
         /** A key with a recognizable, made-up secret; never a real one. */
-        fun newKey(name: String) =
+        fun keyNamed(name: String) =
             InstallationKey(
                 name.padEnd(11, 'A'),
                 Base64Url.encode(

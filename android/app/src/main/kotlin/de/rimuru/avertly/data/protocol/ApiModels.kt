@@ -59,7 +59,7 @@ data class InstallationKey(val kid: String, val key: String) {
     override fun toString() = "InstallationKey(kid=$kid, key=<redacted>)"
 }
 
-@Serializable data class KeySet(val current: InstallationKey, val pending: InstallationKey? = null)
+@Serializable data class KeyState(val kid: String?, val renew: Boolean)
 
 @Serializable data class KeyConfirmation(val kid: String)
 

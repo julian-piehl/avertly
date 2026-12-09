@@ -17,9 +17,9 @@ import org.junit.runner.RunWith
 class KeyRotationTest : AppTest() {
     @Test
     fun `the app takes a renewed key and confirms it`() = test {
-        receive(ha.renewKey("key2"))
+        receive(ha.renewKey())
 
-        assertEquals(FakeHa.newKey("key2").kid, ha.currentKey.kid)
+        assertEquals(FakeHa.keyNamed("key2").kid, ha.currentKey.kid)
         val push = ha.alarm()
         receive(push)
         assertTrue(startedRinging())
@@ -29,7 +29,7 @@ class KeyRotationTest : AppTest() {
     fun `the old key keeps working until HA confirmed the switch`() = test {
         val old = ha.currentKey
         ha.confirmationLost = true
-        receive(ha.renewKey("key2"))
+        receive(ha.renewKey())
         // HA keeps encrypting with the old key while it waits for the confirmation
         clock.now += 2 * 60 * 60
 
@@ -42,8 +42,8 @@ class KeyRotationTest : AppTest() {
     fun `a second renewal before the confirmation keeps the key HA still uses`() = test {
         val old = ha.currentKey
         ha.confirmationLost = true
-        receive(ha.renewKey("key2"))
-        receive(ha.renewKey("key3"))
+        receive(ha.renewKey())
+        receive(ha.renewKey())
         clock.now += 2 * 60 * 60
 
         receive(ha.alarm(), push = { ha.push(it, ha.alarm(), with = old) })
@@ -52,17 +52,36 @@ class KeyRotationTest : AppTest() {
     }
 
     @Test
-    fun `an alarm with a key the phone missed still rings`() = test {
-        // HA switched, but the answer to the confirmation was lost
-        ha.currentKey = FakeHa.newKey("key2")
-        val push = ha.alarm()
+    fun `an alarm with a key the phone does not hold still rings and the phone takes a new key`() =
+        test {
+            // e.g. someone took a key with this phone's login, or the phone lost its own
+            ha.currentKey = FakeHa.keyNamed("other")
+            val push = ha.alarm()
 
-        receive(push)
+            receive(push)
 
-        assertTrue(startedRinging())
-        assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
-        receive(ha.alarm())
-        assertTrue(startedRinging())
+            assertTrue(startedRinging())
+            assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
+            assertEquals(FakeHa.keyNamed("key2").kid, ha.currentKey.kid)
+            receive(ha.alarm())
+            assertTrue(startedRinging())
+        }
+
+    @Test
+    fun `a confirmation whose answer got lost is settled by the retry without a new key`() = test {
+        val old = ha.currentKey
+        ha.confirmationAnswerLost = true
+        receive(ha.renewKey())
+        ha.confirmationAnswerLost = false
+        val handouts = ha.keyHandouts
+        // The failed check's retry settles it
+        retryWork()
+        clock.now += 2 * 60 * 60
+
+        receive(ha.alarm(), push = { ha.push(it, ha.alarm(), with = old) })
+
+        assertEquals(handouts, ha.keyHandouts)
+        assertFalse(startedRinging())
     }
 
     @Test
@@ -70,11 +89,12 @@ class KeyRotationTest : AppTest() {
         val keyChecks = ha.keyRequests
         val syncs = ha.activeAlarmRequests
         repeat(5) {
-            context.sendBroadcast(ha.push(context, ha.alarm(), with = FakeHa.newKey("stray$it")))
+            context.sendBroadcast(ha.push(context, ha.alarm(), with = FakeHa.keyNamed("stray$it")))
         }
         settle()
 
         assertEquals(keyChecks + 1, ha.keyRequests)
+        assertEquals(1, ha.keyHandouts)
         assertEquals(syncs, ha.activeAlarmRequests)
         assertFalse(startedRinging())
     }

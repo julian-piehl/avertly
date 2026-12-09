@@ -85,8 +85,8 @@ class SelfTestTest : AppTest() {
 
     @Test
     fun `a key renewal whose push got lost is picked up`() = test {
-        ha.renewKey("key2")
+        ha.renewKey()
         selfTest()
-        assertEquals(FakeHa.newKey("key2").kid, ha.currentKey.kid)
+        assertEquals(FakeHa.keyNamed("key2").kid, ha.currentKey.kid)
     }
 }

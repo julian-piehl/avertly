@@ -88,9 +88,9 @@ def acknowledged_message(alarm_id: str, device: str, **header: Any) -> PushMessa
     return PushMessage(type="acknowledged", data={"alarm_id": alarm_id, "device": device}, **header)
 
 
-def key_rotation_message(kid: str, **header: Any) -> PushMessage:
-    """Only the new key's ID: the key itself is fetched through the API."""
-    return PushMessage(type="key_rotation", data={"kid": kid}, **header)
+def key_rotation_message(**header: Any) -> PushMessage:
+    """Asks the app for a new key; carries nothing, the app gets the key through the API."""
+    return PushMessage(type="key_rotation", data={}, **header)
 
 
 def pairing_message(code: str, **header: Any) -> PushMessage:

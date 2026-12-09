@@ -441,6 +441,10 @@
       "title": "{phone} stopped reporting",
       "description": "The Avertly app on {phone} has not contacted Home Assistant for more than {hours} hours, so it may no longer receive alarms. The phone may be off or offline, the app was force-stopped or uninstalled, or its login expired. Open the Avertly app on the phone; if it is gone for good, delete the phone in the Avertly integration."
     },
+    "key_renewals": {
+      "title": "{phone} asked for unusually many new keys",
+      "description": "The Avertly app on {phone} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile → Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the phone replaces a key someone else took. This hint disappears within a day after the last new key."
+    },
     "unknown_check": {
       "title": "{phone}: check \"{check}\" failed",
       "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."

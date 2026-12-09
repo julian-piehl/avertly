@@ -66,28 +66,27 @@ constructor(
     }
 
     /**
-     * Takes a key HA has pending: stored first, then confirmed, so HA switches only once this phone
-     * can decrypt with it (docs/technical/protocol.md#keys).
+     * Asks for a new key when HA wants one or uses a key this phone does not hold: stored first,
+     * then confirmed, so HA switches only once this phone can decrypt with it
+     * (docs/technical/protocol.md#keys). The check itself never carries key material, so stray
+     * broadcasts with made-up key IDs cost only the check.
      */
     suspend fun syncKey(): AlarmCall<Unit> = call { id ->
-        val set = api.key(id)
+        val state = api.keyState(id)
         val stored = keys.kid()
-        val pending = set.pending
-        val adopted = pending ?: set.current
-        if (stored != adopted.kid) {
-            // Out of step without a pending key, e.g. a confirmation got through but its answer was
-            // lost
-            keys.rotate(adopted.decoded)
+        if (stored != null && stored == state.kid) {
+            // HA encrypts with the stored key, e.g. after a confirmation whose answer got lost
+            keys.confirmed()
+            if (!state.renew) return@call
         }
-        if (pending != null) {
-            api.confirmKey(id, KeyConfirmation(pending.kid))
-            Log.i(TAG, "Key renewed")
-        }
-        // Confirmed or adopted: HA encrypts with the stored key now
+        val key = api.newKey(id).decoded
+        keys.rotate(key)
+        api.confirmKey(id, KeyConfirmation(key.kid))
         keys.confirmed()
-        // Only a key that was new here can have come with alarms this phone could not read. Stray
-        // broadcasts with made-up key IDs end at the key check and never reach the sync.
-        if (stored != adopted.kid) work.sync()
+        Log.i(TAG, "Key renewed")
+        // HA used a key this phone did not hold (lost, or taken with this login elsewhere): alarms
+        // sent with it only come through the sync
+        if (stored != state.kid) work.sync()
     }
 
     private suspend fun <T> call(block: suspend (installationId: String) -> T): AlarmCall<T> {

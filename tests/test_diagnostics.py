@@ -33,7 +33,7 @@ async def test_diagnostics_are_safe_to_share(
     await hass.services.async_call(
         DOMAIN, "trigger", {"title": "Burglary at the back door", "text": "Window open"}, blocking=True
     )
-    await avertly_entry.runtime_data.installations.async_renew_key(installation.installation_id)
+    avertly_entry.runtime_data.installations.async_new_key(installation.user_id, installation.installation_id)
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id
     )

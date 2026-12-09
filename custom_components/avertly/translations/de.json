@@ -441,6 +441,10 @@
       "title": "{phone} meldet sich nicht mehr",
       "description": "Die Avertly-App auf {phone} hat sich seit mehr als {hours} Stunden nicht bei Home Assistant gemeldet und empfängt womöglich keine Alarme mehr. Das Handy ist vielleicht aus oder offline, die App wurde zwangsweise beendet oder deinstalliert, oder ihre Anmeldung ist abgelaufen. Öffne die Avertly-App auf dem Handy; ist es dauerhaft weg, lösche das Handy in der Avertly-Integration."
     },
+    "key_renewals": {
+      "title": "{phone} hat ungewöhnlich viele neue Schlüssel angefordert",
+      "description": "Die Avertly-App auf {phone} hat innerhalb eines Tages mehr als {count} neue Schlüssel bekommen. Die App fordert einen an, wenn sie ihren Schlüssel verloren hat, z. B. nach einer Neuinstallation. Ist das nicht der Grund, nutzt womöglich jemand anderes deine Home-Assistant-Anmeldung für die Avertly-App. Lösche unter [Profil → Sicherheit](/profile/security) die Avertly-Anmeldungen, die du nicht kennst. Alarme funktionieren weiter: Das Handy ersetzt einen Schlüssel, den jemand anderes genommen hat. Dieser Hinweis verschwindet spätestens einen Tag nach dem letzten neuen Schlüssel."
+    },
     "unknown_check": {
       "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",
       "description": "Die Avertly-App auf {phone} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."

@@ -88,9 +88,11 @@ def _phone(manager: InstallationManager, installation: Installation) -> dict[str
         "created": installation.created,
         "last_seen": installation.last_seen,
         "failed_checks": installation.failed_checks,
-        "kid": installation.key.kid,
+        "kid": installation.key.kid if installation.key else None,
         "key_created": installation.key_created,
         "pending_kid": installation.pending_key.kid if installation.pending_key else None,
+        "renew_key": installation.renew_key,
+        "key_handouts": installation.key_handouts,
     }
 
 

@@ -116,7 +116,7 @@ class PushHandlerTest {
         val extras =
             mapOf("v" to "1", "kid" to kid, "p" to EnvelopeCrypto.encrypt(kid, secret, unknown))
         assertEquals(PushDecision.Ignore("unsupported_payload"), handler.handle(extras))
-        val rotation = PushMessage.KeyRotation(id(), now, KeyRotationData("CAkKCwwNDg8"))
+        val rotation = PushMessage.KeyRotation(id(), now, KeyRotationData)
         assertEquals(PushDecision.KeyRotation, handle(rotation))
     }
 }

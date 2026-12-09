@@ -127,7 +127,8 @@ Data lives where it belongs, as entities rather than attributes, following HA's 
 - **Own phones:** when a user acknowledges on one phone, HA sends an `acknowledged` push to the user's other phones that still ring, so a person with two phones does not acknowledge twice. The switch is on by default; turned off, e.g. for a tablet several people share or a child's phone, that phone rings until acknowledged there. "All acknowledged" counts a phone stopped this way as acknowledged. The API lists the asking phone's own user in `acknowledged_on` (the other phones by name) instead of `acknowledged_by`, so the app says "acknowledged by you on Pixel 9" rather than naming the user as someone else.
 - **Name:** the app registers with the phone's name from the Android settings, which the Companion app also uses as default. Once paired, the device's name follows the linked Companion device, including later renames. A name the user gives the Avertly device in HA wins and is never overwritten.
 - **Device information:** "Connected via" links to the Companion device (`via_device_id`, clickable in HA). Manufacturer and model come from the Companion device, software version is the app version, hardware version the Android version, serial number the installation ID (also shown in the app's debug mode). App and Android version come from registration and are updated by every self-test report.
-- **Pairing:** every Companion device of the user gets its own code, so the confirmed code tells which device the app runs on.
+- **Pairing:** every Companion device of the user gets its own code, so the confirmed code tells which device the app runs on. The code is encrypted with the installation's key, so pairing needs a confirmed key (`409 no_key`).
+- **Keys** ([protocol.md](protocol.md#keys)): `POST …/key` hands out a new key exactly once, at most 5 per installation and hour; the timestamps of the last day's handouts are stored with the installation, so a restart does not reset the limit or the hint. _Renew key_ and the 90-day renewal only set `renew_key` and send the push; the app asks for the key itself.
 
 ## Health
 
@@ -135,13 +136,14 @@ Whether a phone can ring, from the app's [self-test](android-app.md#self-test) a
 
 - **Repair issues** (severity error, not fixable in HA) per phone and problem, so each explains its own fix on the phone: one per failed check (unknown check names get a generic text), and `not_reporting` when the app made no request for 48 hours. The app reports daily, but Android may delay that by hours. Not reporting catches what the app cannot report: force-stopped, uninstalled, phone off, login expired. An issue goes away with the next report or request that no longer shows the problem, and with the phone.
 - **Alarm readiness** per phone: a binary sensor of class problem, on while there is any of these problems, with them as attribute `problems`; unknown until the first report.
-- An hourly check finds phones that just stopped reporting; issues name the phone and follow renames.
+- **Unusually many new keys** (more than 3 within a day) raise the issue `key_renewals`, severity warning: alarms still work, so it is no readiness problem. It points to the user's logins under Profile → Security and goes away once a day passed without that many.
+- An hourly check updates the issues that time alone changes (a phone that stopped reporting, a day of new keys that passed); issues name the phone and follow renames.
 
 ## Diagnostics
 
 HA's _Download diagnostics_ on the integration and on each device, for bug reports. It must be safe to share, since HA offers no private variant and such files often end up in public issues:
 
-- **Contents:** alarm types (settings; recipients as counts), phones (HA's device name, not the one from Android's settings, which often contains the owner's name; versions, pairing, last contact, failed checks, key ID, key age, pending key ID), counters, and the kept alarms with times, levels, per-phone progress and how they ended. A phone's device gives that phone and its alarms; the service devices give everything.
+- **Contents:** alarm types (settings; recipients as counts), phones (HA's device name, not the one from Android's settings, which often contains the owner's name; versions, pairing, last contact, failed checks, key ID, key age, pending key ID, renewal request, times of the last day's new keys), counters, and the kept alarms with times, levels, per-phone progress and how they ended. A phone's device gives that phone and its alarms; the service devices give everything.
 - **Never included:** keys and pairing codes; they are not read at all.
 - **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
 - **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).

@@ -449,6 +449,22 @@ def cmd_end(args: argparse.Namespace) -> None:
 # Direct pushes, bypassing Home Assistant and the Companion app
 
 
+def stored_key(installation_id: str) -> tuple[str, str]:
+    """Key ID and key of the installation from the dev HA's storage, read inside the container: the file is root's."""
+    reply = subprocess.run(
+        [*COMPOSE, "exec", "-T", "homeassistant", "cat", "/config/.storage/avertly.installations"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if reply.returncode:
+        raise DevError("the dev HA's storage is not readable; is the dev stack up (`dev/dev.py up`)?")
+    for stored in json.loads(reply.stdout)["data"]["installations"]:
+        if stored["installation_id"] == installation_id and stored.get("kid"):
+            return stored["kid"], stored["key"]
+    raise DevError(f"installation {installation_id} has no key in the dev HA; pair the app first")
+
+
 def cmd_push(args: argparse.Namespace) -> None:
     sys.path.insert(0, str(ROOT))
     from custom_components.avertly.const import Level
@@ -461,13 +477,10 @@ def cmd_push(args: argparse.Namespace) -> None:
         new_id,
     )
 
-    # The key the phone got through pairing, fetched like the app does; only kept in memory
+    # The API hands each key out once, to the app; the dev HA's storage has the one pushes use. Only kept in memory.
     installation = args.installation or setting("AVERTLY_INSTALLATION")
-    with app_login() as token:
-        status, body = ha_request("GET", f"/api/avertly/installations/{installation}/key", token=token)
-    if status != 200 or not isinstance(body, dict):
-        raise DevError(f"Key of installation {installation} not available: HTTP {status} {redacted(body)}")
-    key = Key(body["current"]["kid"], b64decode(body["current"]["key"]))
+    kid, secret = stored_key(installation)
+    key = Key(kid, b64decode(secret))
     now = int(time.time())
     kind = args.kind
 

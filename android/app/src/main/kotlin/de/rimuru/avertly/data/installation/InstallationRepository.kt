@@ -18,6 +18,7 @@ import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationRegistration
+import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.server.NoAddress
@@ -109,8 +110,11 @@ constructor(
         installation.installationId
     }
 
+    /** A new key, stored and then confirmed: HA hands each key out only once. */
     suspend fun fetchKey(id: String) = call {
-        keys.save(api.key(id).current.decoded)
+        val key = api.newKey(id).decoded
+        keys.save(key)
+        api.confirmKey(id, KeyConfirmation(key.kid))
     }
 
     suspend fun requestPairing(id: String) = call { api.requestPairing(id) }

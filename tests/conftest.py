@@ -82,11 +82,19 @@ async def installation(
     notify_calls: list[ServiceCall],
 ) -> Installation:
     """The phone's installation, registered and paired like the app does it."""
-    installation = manager.async_register(hass_admin_user.id, DEVICE_NAME, "1.0.0", "Pixel 9", "16", 36)
+    installation = register(manager, hass_admin_user.id, DEVICE_NAME, "Pixel 9")
     await manager.async_request_pairing(hass_admin_user.id, installation.installation_id)
     code = received(notify_calls.pop(), installation.key)["data"]["code"]
     manager.async_confirm_pairing(hass_admin_user.id, installation.installation_id, code)
     await hass.async_block_till_done()
+    return installation
+
+
+def register(manager: InstallationManager, user_id: str, name: str, model: str) -> Installation:
+    """Registers like the app and confirms the first key it gets."""
+    installation = manager.async_register(user_id, name, "1.0.0", model, "16", 36)
+    key = manager.async_new_key(user_id, installation.installation_id)
+    manager.async_confirm_key(user_id, installation.installation_id, key.kid)
     return installation
 
 
