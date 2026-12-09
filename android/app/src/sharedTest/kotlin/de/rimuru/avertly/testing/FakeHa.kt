@@ -26,6 +26,7 @@ import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
+import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,10 +37,11 @@ import retrofit2.Response
 
 /**
  * The integration as the app sees it: its API in memory, and the pushes it sends through the
- * Companion app. Tests change what HA knows and check what the app told it.
+ * Companion app. Tests change what HA knows and check what the app told it. Shared by the JVM tests
+ * and the device tests; its time is the app's [Clock].
  */
 @Singleton
-class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
+class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     /** Off: every call fails like a lost connection. */
     var reachable = true
 
@@ -86,7 +88,7 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
         late: Long = 0,
         canEnd: Boolean = true,
     ): PushMessage.Alarm {
-        val started = clock.now - late
+        val started = clock.now() - late
         val content = AlarmContent(id("alarm"), "fire", level, title, started = started)
         alarms[content.alarmId] =
             Alarm(
@@ -109,13 +111,13 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
     /** Asks for a new key like the button in HA; returns the push that announces it. */
     fun renewKey(): PushMessage.KeyRotation {
         renew = true
-        return PushMessage.KeyRotation(id("message"), clock.now, KeyRotationData)
+        return PushMessage.KeyRotation(id("message"), clock.now(), KeyRotationData)
     }
 
     /** Ends an alarm in HA, like a person or automation would. */
     fun end(alarmId: String, reason: EndReason = EndReason.ACTION, by: String? = "Kitchen") {
         alarms[alarmId] =
-            alarms.getValue(alarmId).copy(ended = clock.now, endReason = reason, endedBy = by)
+            alarms.getValue(alarmId).copy(ended = clock.now(), endReason = reason, endedBy = by)
     }
 
     /** The broadcast the Companion app delivers for [message], encrypted with the current key. */

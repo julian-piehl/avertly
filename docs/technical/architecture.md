@@ -32,7 +32,7 @@ Levels are configurable sets of properties and can be extended later. Three leve
 
 | Level       | Purpose                                        | Silent / Do Not Disturb                             | Display                       |
 | ----------- | ---------------------------------------------- | --------------------------------------------------- | ----------------------------- |
-| `emergency` | Alert everyone immediately, e.g. fire          | Always bypassed                                     | Full screen, sound, vibration |
+| `emergency` | Alert everyone immediately, e.g. fire          | Bypassed, except Total silence                      | Full screen, sound, vibration |
 | `alert`     | Needs interaction, carries info, e.g. doorbell | Follows the phone profile: sound, vibrate or silent | Full screen anyway            |
 | `info`      | Notice without urgency                         | Follows the phone profile                           | Normal notification           |
 

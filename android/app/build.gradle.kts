@@ -42,6 +42,11 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.0.0"
+
+        // Device tests: the app with Hilt's test application, each test in its own process with
+        // cleared data, as the app's stores are files that would outlive a test
+        testInstrumentationRunner = "de.rimuru.avertly.testing.HiltTestRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     compileOptions {
@@ -56,9 +61,15 @@ android {
 
     // Shared test vectors
     sourceSets.getByName("test").resources.directories.add("../../spec/fixtures")
+    // FakeHa and what else the JVM tests and the device tests share
+    sourceSets.getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
+    sourceSets.getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
 
     // Robolectric needs the app's resources and manifest
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+    }
 }
 
 // Licenses of all bundled libraries for the About page, from the dependencies. No network: the
@@ -115,4 +126,23 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     // The empty activity Compose tests render into
     debugImplementation(libs.compose.ui.test.manifest)
+
+    // Device tests, run by dev/dev.py check --device
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.uiautomator)
+    androidTestImplementation(libs.hilt.android.testing)
+    androidTestImplementation(libs.androidx.work.runtime)
+    kspAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.kotlin.metadata.jvm)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
+}
+
+// The orchestrator and its services as APKs, for dev/dev.py check --device, which installs them
+// with
+// the configured adb (Gradle's connected tests only see devices of the WSL adb)
+tasks.register<Copy>("deviceTestTools") {
+    from(configurations.named("androidTestUtil"))
+    into(layout.buildDirectory.dir("device-test-tools"))
 }

@@ -4,21 +4,17 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.google.crypto.tink.Aead
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
-import de.rimuru.avertly.data.api.AvertlyApi
-import de.rimuru.avertly.data.auth.PlainHttp
 import de.rimuru.avertly.di.AlarmStore
 import de.rimuru.avertly.di.AppModule
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.di.AuthStore
 import de.rimuru.avertly.di.InstallationStore
 import de.rimuru.avertly.di.KeyStore
-import de.rimuru.avertly.di.NetworkModule
 import de.rimuru.avertly.di.PushStore
 import de.rimuru.avertly.di.ServerStore
 import de.rimuru.avertly.di.preferencesStore
@@ -29,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
-import okhttp3.OkHttpClient
 
 /**
  * Replaces what tests cannot use: the Android Keystore (missing on the JVM), the real clock, the
@@ -95,15 +90,4 @@ object TestAppModule {
         preferencesStore(CoroutineScope(SupervisorJob() + dispatcher)) {
             File(context.filesDir, "datastore/$name.preferences_pb")
         }
-}
-
-/** HA is [FakeHa]; nothing goes over the network. */
-@Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [NetworkModule::class])
-abstract class TestNetworkModule {
-    @Binds abstract fun api(ha: FakeHa): AvertlyApi
-
-    companion object {
-        @Provides @Singleton @PlainHttp fun plainHttp(): OkHttpClient = OkHttpClient()
-    }
 }

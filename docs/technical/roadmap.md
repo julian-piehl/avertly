@@ -80,7 +80,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] Alarm screen with pocket protection (screen off while the proximity sensor is covered, slide to acknowledge, volume buttons ignored); test alarm with a 5 second countdown sent by HA, so the phone can be locked to see the real full-screen behavior
 - [x] Diagnostics, safe to share (see [integration.md](integration.md#diagnostics)); English and German on both sides, checked by a test and Android lint
 - [x] Tests reviewed against the [core principles](principles.md#tests): app tests on Robolectric with a fake HA for the alarm path, the ringing service, key rotation and the self-test; Compose tests for the alarm screen and slider; duplicates removed (see [android-app.md](android-app.md#tests))
-- [ ] Emulator tests for what Robolectric only simulates: full screen over the lock screen, real audio on the alarm stream; run locally with `dev/dev.py check --device` and before every release
+- [x] Device tests for what Robolectric only simulates: full screen over the lock screen, real audio on the alarm stream; run locally with `dev/dev.py check --device emulator` and before every release (see [android-app.md](android-app.md#tests))
 
 **Done when** everything can be played through on the phone and in the HA test instance, and tests pass on both sides.
 

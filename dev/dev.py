@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "android"
 APK = ANDROID / "app/build/outputs/apk/debug/app-debug.apk"
 RELEASE_APK = ANDROID / "app/build/outputs/apk/release/app-release.apk"
+DEVICE_TEST_APK = ANDROID / "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+DEVICE_TEST_TOOLS = ANDROID / "app/build/device-test-tools"
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "dev/compose.yaml")]
 ENV_FILE = ROOT / "dev/.env"
 INTEGRATION = ROOT / "custom_components/avertly"
@@ -35,6 +37,8 @@ WATCH_QUIET = 2
 
 PACKAGE = "de.rimuru.avertly"
 LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
+TEST_RUNNER = f"{PACKAGE}.test/{PACKAGE}.testing.HiltTestRunner"
+ORCHESTRATOR = "androidx.test.orchestrator/androidx.test.orchestrator.AndroidTestOrchestrator"
 RECEIVER = f"{PACKAGE}/.push.PushReceiver"
 PUSH_ACTION = f"{PACKAGE}.action.PUSH"
 # Every tag the app logs with, plus crashes
@@ -572,6 +576,46 @@ def cmd_check(args: argparse.Namespace) -> None:
     cmd_hassfest(args)
     # The release build runs R8, which fails on missing keep rules
     run(["./gradlew", "lintDebug", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
+    if args.device:
+        device_tests()
+    else:
+        print("Device tests skipped; `dev/dev.py check --device emulator` runs them")
+
+
+def device_tests() -> None:
+    """The app's device tests with the configured adb, as Gradle's connected tests only see the WSL adb.
+
+    Like those, the orchestrator runs each test in its own process with the app's data cleared.
+    """
+    run(["./gradlew", "assembleDebug", "assembleDebugAndroidTest", "deviceTestTools"], cwd=ANDROID)
+    sdk = int(
+        subprocess.run(
+            adb_command("shell", "getprop", "ro.build.version.sdk"),
+            capture_output=True,
+            text=True,
+            env=tool_env(),
+            check=True,
+        ).stdout
+    )
+    # Android 11+ hides other apps; Gradle installs the orchestrator queryable too
+    queryable = ["--force-queryable"] if sdk >= 30 else []
+    for tool in sorted(DEVICE_TEST_TOOLS.glob("*.apk")):
+        adb("install", "-r", "-t", *queryable, adb_file(tool))
+    adb("install", "-r", "-t", adb_file(APK))
+    adb("install", "-r", "-t", adb_file(DEVICE_TEST_APK))
+    instrument = (
+        "CLASSPATH=$(pm path androidx.test.services) app_process / androidx.test.services.shellexecutor.ShellMain"
+        f" am instrument -w -e targetInstrumentation {TEST_RUNNER} -e clearPackageData true {ORCHESTRATOR}"
+    )
+    print("$ adb shell am instrument …", file=sys.stderr)
+    result = subprocess.run(
+        adb_command("shell", instrument), capture_output=True, text=True, env=tool_env(), check=False
+    )
+    print(result.stdout.strip())
+    # am instrument exits 0 on failures too; an empty run fails as well
+    passed = re.search(r"^OK \((\d+) tests?\)", result.stdout, re.MULTILINE)
+    if not passed or passed.group(1) == "0":
+        raise DevError("device tests failed")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -651,16 +695,23 @@ def parser() -> argparse.ArgumentParser:
         "--installation", help="installation ID from the app's debug screen (default: AVERTLY_INSTALLATION)"
     )
 
-    add("check", cmd_check, "run everything CI runs")
+    check = add("check", cmd_check, "run everything CI runs; with --device also the device tests")
+    # Not the shared option: no default device, as the tests clear the app's data there
+    check.add_argument(
+        "-d", "--device", help="also run the device tests there (emulator, phone, …); clears the app's data"
+    )
     return root
 
 
 def main() -> int:
     args = parser().parse_args()
-    if args.uses_env:
+    device_tests_on = args.device if args.handler is cmd_check else None
+    if args.uses_env or device_tests_on:
         load_env()
     try:
-        if args.uses_device and (wanted := args.device or os.environ.get("AVERTLY_DEVICE")):
+        if device_tests_on:
+            select_device(device_tests_on)
+        elif args.uses_device and (wanted := args.device or os.environ.get("AVERTLY_DEVICE")):
             select_device(wanted)
         args.handler(args)
     except DevError as err:
