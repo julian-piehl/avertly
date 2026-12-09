@@ -73,6 +73,11 @@
       "follow_acknowledgements": {
         "default": "mdi:check-all"
       }
+    },
+    "button": {
+      "renew_key": {
+        "default": "mdi:key-change"
+      }
     }
   }
 }

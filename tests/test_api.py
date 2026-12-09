@@ -22,6 +22,7 @@ from custom_components.avertly.const import (
     DOMAIN,
     EVENT_ENDED,
     EVENT_STATUS,
+    KEY_MAX_AGE,
     MAX_UNPAIRED,
     PAIRING_COOLDOWN,
     PAIRING_MAX_ATTEMPTS,
@@ -481,3 +482,47 @@ async def test_delayed_test_alarm(
     freezer.tick(TEST_ALARM_COOLDOWN - 1)
     assert (await api("post", path, {"title": "Probealarm"})).status == HTTPStatus.TOO_MANY_REQUESTS
     assert (await api("post", path, {"title": "Probealarm", "delay": 61})).status == HTTPStatus.BAD_REQUEST
+
+
+async def test_key_rotation(
+    hass: HomeAssistant, api: Api, installation: Installation, notify_calls: list[ServiceCall]
+) -> None:
+    """The push names only the new key; pushes keep the old key until the app confirms the new one."""
+    old = installation.key
+    path = f"/installations/{installation.installation_id}/key"
+    await hass.services.async_call("button", "press", {"entity_id": "button.pixel_9_renew_key"}, blocking=True)
+    pending = installation.pending_key
+    assert received(notify_calls.pop(), old) | {"ts": 0, "id": ""} == {
+        "type": "key_rotation",
+        "ts": 0,
+        "id": "",
+        "data": {"kid": pending.kid},
+    }
+    keys = await (await api("get", path)).json()
+    assert (keys["current"]["kid"], keys["pending"]["kid"]) == (old.kid, pending.kid)
+    assert b64decode(keys["pending"]["key"]) == pending.secret
+    assert installation.key is old
+    assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["key_renewal_pending"]
+
+    response = await api("post", f"{path}/confirm", {"kid": "A" * 11})
+    assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "unknown_kid")
+    for _ in range(2):  # A retry after a lost response does no harm
+        assert (await api("post", f"{path}/confirm", {"kid": pending.kid})).status == HTTPStatus.NO_CONTENT
+    assert (installation.key, installation.pending_key) == (pending, None)
+    assert await (await api("get", path)).json() == {"current": {"kid": pending.kid, "key": keys["pending"]["key"]}}
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_keys_renew_by_themselves(
+    hass: HomeAssistant, installation: Installation, freezer: FrozenDateTimeFactory
+) -> None:
+    old = installation.key
+    freezer.tick(timedelta(seconds=KEY_MAX_AGE - 3600))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert installation.pending_key is None
+    freezer.tick(timedelta(hours=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert installation.pending_key is not None
+    assert installation.key is old

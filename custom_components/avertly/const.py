@@ -99,5 +99,7 @@ PERSON_USER_ID = "user_id"
 
 # The app reports daily, but Android may delay that by hours; silent this long counts as dropped out
 NOT_REPORTING_AFTER = 48 * 60 * 60
+# Installation keys renew by themselves after this many seconds
+KEY_MAX_AGE = 90 * 24 * 60 * 60
 # Self-test checks with their own repair issue text; others are shown by name
 SELF_TEST_CHECKS = ("notifications", "alarm_channels", "full_screen_intent", "battery_optimization", "companion_app")

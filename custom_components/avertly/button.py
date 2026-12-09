@@ -1,6 +1,7 @@
-"""Test alarm button per installation."""
+"""Test alarm and key renewal buttons per installation."""
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -19,7 +20,10 @@ async def async_setup_entry(
     @callback
     def add(installation_id: str) -> None:
         if installation := alarms.installations.get(installation_id):
-            async_add_entities([TestAlarmButton(alarms, installation_id)], config_subentry_id=installation.subentry_id)
+            async_add_entities(
+                [TestAlarmButton(alarms, installation_id), RenewKeyButton(alarms, installation_id)],
+                config_subentry_id=installation.subentry_id,
+            )
 
     for installation in alarms.installations.installations:
         if installation.paired:
@@ -56,3 +60,17 @@ class TestAlarmButton(ButtonEntity):
         await self._alarms.async_send_test(
             installation, "Avertly test alarm", "Sent from Home Assistant", context=self._context
         )
+
+
+class RenewKeyButton(TestAlarmButton):
+    """Gives the phone a new key, e.g. if the old one may have leaked; also every 90 days by itself."""
+
+    _attr_translation_key = "renew_key"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, alarms: AlarmManager, installation_id: str) -> None:
+        super().__init__(alarms, installation_id)
+        self._attr_unique_id = f"{installation_id}_renew_key"
+
+    async def async_press(self) -> None:
+        await self._manager.async_renew_key(self._installation_id)

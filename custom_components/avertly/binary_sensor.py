@@ -61,4 +61,7 @@ class ReadinessSensor(BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"problems": self._problems() or []}
+        installation = self._manager.get(self._installation_id)
+        # Not a problem: the old key keeps working until the app confirms the new one
+        pending = installation is not None and installation.pending_key is not None
+        return {"problems": self._problems() or [], "key_renewal_pending": pending}

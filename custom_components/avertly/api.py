@@ -37,6 +37,10 @@ REGISTRATION_SCHEMA = probatio.Schema(
     extra=probatio.REMOVE_EXTRA,
 )
 PAIRING_CONFIRMATION_SCHEMA = probatio.Schema({probatio.Required("code"): str}, extra=probatio.REMOVE_EXTRA)
+KEY_CONFIRM_SCHEMA = probatio.Schema(
+    {probatio.Required("kid"): probatio.All(str, probatio.Match(r"^[A-Za-z0-9_-]{11}\Z"))},
+    extra=probatio.REMOVE_EXTRA,
+)
 STATUS_SCHEMA = probatio.Schema(
     {
         probatio.Required("installation_id"): str,
@@ -78,6 +82,7 @@ def async_register_views(hass: HomeAssistant) -> None:
         InstallationsView,
         InstallationView,
         KeyView,
+        KeyConfirmView,
         PairingView,
         PairingConfirmView,
         AlarmsView,
@@ -215,8 +220,20 @@ class KeyView(HomeAssistantView):
 
     @api
     async def get(self, request: web.Request, installation_id: str) -> web.Response:
-        key = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id).key
-        return self.json({"current": {"kid": key.kid, "key": b64encode(key.secret)}})
+        installation = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id)
+        keys = {"current": installation.key, "pending": installation.pending_key}
+        return self.json({name: {"kid": k.kid, "key": b64encode(k.secret)} for name, k in keys.items() if k})
+
+
+class KeyConfirmView(HomeAssistantView):
+    url = f"{API_BASE}/installations/{{installation_id}}/key/confirm"
+    name = f"api:{DOMAIN}:key-confirm"
+
+    @api
+    async def post(self, request: web.Request, installation_id: str) -> web.Response:
+        body = await _body(request, KEY_CONFIRM_SCHEMA)
+        _manager(request).async_confirm_key(request[KEY_HASS_USER].id, installation_id, body["kid"])
+        return web.Response(status=HTTPStatus.NO_CONTENT)
 
 
 class PairingView(HomeAssistantView):

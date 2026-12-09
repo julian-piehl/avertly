@@ -21,6 +21,7 @@ from .const import (
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
     DOMAIN,
+    KEY_MAX_AGE,
     MAX_UNPAIRED,
     PAIRING_CODE_TTL,
     PAIRING_COOLDOWN,
@@ -31,7 +32,7 @@ from .const import (
 )
 from .crypto import Key, b64decode, b64encode
 from .health import async_delete_issues, async_sync_issues, not_reporting, problems
-from .messages import PushMessage, new_id, pairing_message
+from .messages import PushMessage, key_rotation_message, new_id, pairing_message
 from .push import async_send
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,6 +85,10 @@ class Installation:
     subentry_id: str | None = None
     # Names of the checks the last self-test report failed; None until the first report
     failed_checks: list[str] | None = None
+    # A new key waiting for the app's confirmation; pushes use `key` until then
+    pending_key: Key | None = None
+    # Unix seconds the current key became current, for the automatic renewal
+    key_created: int | None = None
 
     @property
     def paired(self) -> bool:
@@ -109,16 +114,20 @@ class Installation:
             "last_seen": self.last_seen,
             "subentry_id": self.subentry_id,
             "failed_checks": self.failed_checks,
+            "pending_kid": self.pending_key.kid if self.pending_key else None,
+            "pending_key": b64encode(self.pending_key.secret) if self.pending_key else None,
+            "key_created": self.key_created,
         }
 
     @classmethod
     def from_store(cls, data: dict[str, Any]) -> Installation:
         # Fields of earlier versions, e.g. `manual` of the pasted-key bridge, are dropped
         values = {k: v for k, v in data.items() if k in _STORED_FIELDS}
-        return cls(key=Key(data["kid"], b64decode(data["key"])), **values)
+        pending = Key(data["pending_kid"], b64decode(data["pending_key"])) if data.get("pending_kid") else None
+        return cls(key=Key(data["kid"], b64decode(data["key"])), pending_key=pending, **values)
 
 
-_STORED_FIELDS = {f.name for f in fields(Installation)} - {"key"}
+_STORED_FIELDS = {f.name for f in fields(Installation)} - {"key", "pending_key"}
 
 
 @dataclass(slots=True)
@@ -165,6 +174,7 @@ class InstallationManager:
                 registry.async_remove_device(device.id)
         self.async_remove_expired()
         self.async_check_reporting()
+        self.async_renew_old_keys()
         self.entry.async_on_unload(
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_updated)
         )
@@ -239,6 +249,7 @@ class InstallationManager:
             name=name,
             created=int(time.time()),
             key=Key.generate(),
+            key_created=int(time.time()),
             app_version=app_version,
             device_model=device_model,
             android_version=android_version,
@@ -466,6 +477,57 @@ class InstallationManager:
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
 
     # Sending
+
+    # Keys
+
+    async def async_renew_key(self, installation_id: str) -> None:
+        """A new pending key; the app fetches and confirms it, see protocol.md#keys.
+
+        Renewing again while one is pending replaces it. If the push gets lost, the app picks the
+        key up at its next contact, so a failed send is no error.
+        """
+        installation = self.get(installation_id)
+        if installation is None or not installation.paired:
+            raise HomeAssistantError("Only paired phones have a key to renew")
+        installation.pending_key = Key.generate()
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
+        _LOGGER.info("Key renewal started for %s", self.device_name(installation))
+        try:
+            await self.async_send(installation, key_rotation_message(installation.pending_key.kid))
+        except HomeAssistantError as err:
+            _LOGGER.warning("Key rotation push to %s failed, the app picks it up later: %s", installation.name, err)
+
+    @callback
+    def async_confirm_key(self, user_id: str, installation_id: str, kid: str) -> None:
+        """The app stored the pending key: switch to it and forget the old one."""
+        installation = self.get_for_user(user_id, installation_id)
+        if installation.pending_key and kid == installation.pending_key.kid:
+            installation.key = installation.pending_key
+            installation.pending_key = None
+            installation.key_created = int(time.time())
+            self._async_save()
+            async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
+            _LOGGER.info("Key renewed for %s", self.device_name(installation))
+        elif kid != installation.key.kid:
+            # The current key again is a retry after a lost response
+            raise ApiError(HTTPStatus.BAD_REQUEST, "unknown_kid", "This key is not pending.")
+
+    @callback
+    def async_renew_old_keys(self) -> None:
+        """Hourly: keys older than KEY_MAX_AGE renew by themselves."""
+        now = time.time()
+        for installation in self.installations:
+            if installation.key_created is None:
+                # Keys of earlier versions count from the update
+                installation.key_created = int(now)
+                self._async_save()
+            elif installation.paired and not installation.pending_key and now - installation.key_created > KEY_MAX_AGE:
+                self.entry.async_create_background_task(
+                    self.hass,
+                    self.async_renew_key(installation.installation_id),
+                    f"{DOMAIN} renew key",
+                )
 
     async def async_send(self, installation: Installation, message: PushMessage) -> None:
         if installation.companion_device_id is None:

@@ -47,6 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
     def cleanup(_: datetime) -> None:
         installations.async_remove_expired()
         installations.async_check_reporting()
+        installations.async_renew_old_keys()
         alarms.async_cleanup()
 
     entry.async_on_unload(async_track_time_interval(hass, cleanup, CLEANUP_INTERVAL))
