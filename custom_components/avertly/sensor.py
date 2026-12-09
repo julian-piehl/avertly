@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .alarm_types import alarm_types
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, person_of_user
-from .const import PERSON_DOMAIN, Status
+from .const import KEY_MAX_AGE, PERSON_DOMAIN, Status
 from .devices import alarm_type_device_info, async_version, phone_device_info, service_device_info
 from .installations import SIGNAL_ADDED, SIGNAL_SEEN, SIGNAL_UPDATED, InstallationManager
 from .runtime import AvertlyConfigEntry
@@ -56,7 +56,11 @@ async def async_setup_entry(
     def add(installation_id: str) -> None:
         if installation := manager.get(installation_id):
             async_add_entities(
-                [PersonSensor(manager, installation_id), LastContactSensor(manager, installation_id)],
+                [
+                    PersonSensor(manager, installation_id),
+                    LastContactSensor(manager, installation_id),
+                    NextKeyRenewalSensor(manager, installation_id),
+                ],
                 config_subentry_id=installation.subentry_id,
             )
 
@@ -168,6 +172,34 @@ class LastContactSensor(SensorEntity):
         if installation is None or installation.last_seen is None:
             return None
         return dt_util.utc_from_timestamp(installation.last_seen)
+
+
+class NextKeyRenewalSensor(SensorEntity):
+    """When the phone's key renews by itself; changes only with a renewal, so the logbook stays quiet."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "next_key_renewal"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_should_poll = False
+
+    def __init__(self, manager: InstallationManager, installation_id: str) -> None:
+        self._manager = manager
+        self._installation_id = installation_id
+        self._attr_unique_id = f"{installation_id}_next_key_renewal"
+        self._attr_device_info = phone_device_info(installation_id)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, SIGNAL_UPDATED.format(self._installation_id), self.async_write_ha_state)
+        )
+
+    @property
+    def native_value(self) -> datetime | None:
+        installation = self._manager.get(self._installation_id)
+        if installation is None or installation.key_created is None:
+            return None
+        return dt_util.utc_from_timestamp(installation.key_created + KEY_MAX_AGE)
 
 
 class PersonSensor(SensorEntity):

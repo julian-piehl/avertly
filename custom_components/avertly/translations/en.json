@@ -190,6 +190,9 @@
       },
       "last_contact": {
         "name": "Last contact"
+      },
+      "next_key_renewal": {
+        "name": "Next key renewal"
       }
     },
     "siren": {

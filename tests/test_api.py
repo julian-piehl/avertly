@@ -11,6 +11,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_TYPE_NORMAL, User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_capture_events,
     async_fire_time_changed,
@@ -509,6 +510,8 @@ async def test_key_rotation(
     for _ in range(2):  # A retry after a lost response does no harm
         assert (await api("post", f"{path}/confirm", {"kid": pending.kid})).status == HTTPStatus.NO_CONTENT
     assert (installation.key, installation.pending_key) == (pending, None)
+    renewal = dt_util.parse_datetime(hass.states.get("sensor.pixel_9_next_key_renewal").state)
+    assert renewal.timestamp() == installation.key_created + KEY_MAX_AGE
     assert await (await api("get", path)).json() == {"current": {"kid": pending.kid, "key": keys["pending"]["key"]}}
 
 

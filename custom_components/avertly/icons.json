@@ -67,6 +67,9 @@
       },
       "last_contact": {
         "default": "mdi:cellphone-check"
+      },
+      "next_key_renewal": {
+        "default": "mdi:key-chain-variant"
       }
     },
     "switch": {
