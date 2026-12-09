@@ -309,8 +309,8 @@ def ha_request(
     anonymous: bool = False,
     form: dict | None = None,
 ) -> tuple[int, object]:
-    """A request to the dev HA, by default with the long-lived token from `dev/.env`; returns the status
-    and the parsed body. HA's login endpoints are called `anonymous`, `form` sends form data.
+    """A request to the dev HA with a token from `app_login`; returns the status and the parsed body.
+    HA's login endpoints are called `anonymous`, `form` sends form data.
     """
     url = ha_url()
     if form is not None:
@@ -318,7 +318,7 @@ def ha_request(
     else:
         body, headers = None if data is None else json.dumps(data).encode(), {"Content-Type": "application/json"}
     if not anonymous:
-        headers["Authorization"] = f"Bearer {token or setting('AVERTLY_HA_TOKEN')}"
+        headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(f"{url}{path}", method=method, data=body, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=30) as reply:
@@ -389,7 +389,9 @@ def app_login() -> Iterator[str]:
 
 
 def call_action(action: str, data: dict, *, response: bool = False) -> dict | None:
-    status, body = ha_request("POST", f"/api/services/avertly/{action}{'?return_response' if response else ''}", data)
+    path = f"/api/services/avertly/{action}{'?return_response' if response else ''}"
+    with app_login() as token:
+        status, body = ha_request("POST", path, data, token=token)
     if status >= 400:
         raise DevError(f"avertly.{action} failed: HTTP {status} {body}")
     return body.get("service_response") if response and isinstance(body, dict) else None
