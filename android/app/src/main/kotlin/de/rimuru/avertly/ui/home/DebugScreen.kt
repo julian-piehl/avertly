@@ -22,8 +22,8 @@ import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.Page
-import de.rimuru.avertly.ui.common.Permissions
 import de.rimuru.avertly.ui.common.WifiAccess
+import de.rimuru.avertly.ui.common.rememberPermissions
 import java.time.Instant
 
 /**
@@ -42,7 +42,7 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
     val ssid by viewModel.ssid.collectAsStateWithLifecycle()
     val ha by viewModel.haAddresses.collectAsStateWithLifecycle()
     val pushes by viewModel.pushLog.recent.collectAsStateWithLifecycle()
-    val permissions = Permissions.read(context)
+    val permissions = rememberPermissions().current
 
     val lines = buildList {
         add("app" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")

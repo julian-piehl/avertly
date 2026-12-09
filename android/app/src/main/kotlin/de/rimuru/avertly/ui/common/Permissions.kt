@@ -11,7 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import de.rimuru.avertly.alarm.AlarmNotifications
 
-/** What the alarm path needs from the system, checked on every return to the setup screen. */
+/** What the alarm path needs from the system; see [rememberPermissions]. */
 data class Permissions(
     val notifications: Boolean,
     val fullScreen: Boolean,

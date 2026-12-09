@@ -1,0 +1,236 @@
+package de.rimuru.avertly.ui.home
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.ui.common.CheckRow
+import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.SettingsIntents
+import de.rimuru.avertly.ui.common.rememberCompanionPackage
+import de.rimuru.avertly.ui.common.rememberLocationRequest
+import de.rimuru.avertly.ui.common.rememberNotificationRequest
+import de.rimuru.avertly.ui.common.rememberPermissions
+import de.rimuru.avertly.ui.setup.Step
+import de.rimuru.avertly.ui.setup.errorText
+
+/** Something that keeps alarms from working, with its fix. */
+internal data class Issue(
+    val title: String,
+    val detail: String?,
+    val fix: String?,
+    val onFix: () -> Unit,
+)
+
+/** The status card's problems and note as texts with their fixes; see [HomeStatus]. */
+@Composable
+internal fun status(
+    viewModel: HomeViewModel,
+    fixStep: (Step) -> Unit,
+    openConnection: (ConnectionFocus) -> Unit,
+): Pair<List<Issue>, Issue?> {
+    val context = LocalContext.current
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val choice by viewModel.choice.collectAsStateWithLifecycle()
+    val remote by viewModel.remote.collectAsStateWithLifecycle()
+    val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
+    val internet by viewModel.internet.collectAsStateWithLifecycle()
+    val permissions = rememberPermissions()
+    val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
+    val notifications = rememberNotificationRequest(permissions::refresh)
+    val fix = stringResource(R.string.fix)
+    val status =
+        HomeStatus.of(
+            StatusFacts(
+                companionInstalled = rememberCompanionPackage() != null,
+                signedIn = signedIn,
+                config = config,
+                choice = choice,
+                remote = remote,
+                longUnreachable = longUnreachable,
+                internet = internet,
+                locationAccess = location.access,
+                locationOn = location.locationOn,
+                permissions = permissions.current,
+            )
+        )
+    val issues =
+        status.problems.map { problem ->
+            when (problem) {
+                Problem.COMPANION_MISSING ->
+                    Issue(
+                        stringResource(R.string.issue_companion_missing),
+                        stringResource(R.string.issue_companion_missing_detail),
+                        stringResource(R.string.companion_install),
+                    ) {
+                        context.startActivity(CompanionApp.storeIntent(context))
+                    }
+                Problem.SIGNED_OUT ->
+                    Issue(
+                        stringResource(R.string.error_signed_out),
+                        null,
+                        stringResource(R.string.setup_login_button),
+                    ) {
+                        fixStep(Step.LOGIN)
+                    }
+                Problem.NO_ADDRESS ->
+                    Issue(
+                        stringResource(R.string.issue_no_address),
+                        (choice as? AddressChoice.None)?.let { noAddressText(it.reason) },
+                        fix,
+                    ) {
+                        openConnection(ConnectionFocus.ADDRESSES)
+                    }
+                Problem.UNREACHABLE ->
+                    Issue(
+                        stringResource(R.string.issue_unreachable),
+                        remote.error?.let { errorText(it) },
+                        stringResource(R.string.retry),
+                        viewModel::refresh,
+                    )
+                Problem.NOT_PAIRED ->
+                    Issue(
+                        stringResource(R.string.check_paired_no),
+                        null,
+                        stringResource(R.string.setup_pairing_again),
+                    ) {
+                        fixStep(Step.PAIRING)
+                    }
+                Problem.HOME_NETWORK_MISSING ->
+                    Issue(stringResource(R.string.check_home_missing), null, fix) {
+                        fixStep(Step.HOME_NETWORK)
+                    }
+                Problem.HOME_NOT_RECOGNIZED ->
+                    Issue(
+                        stringResource(R.string.issue_location),
+                        locationText(location.access, location.locationOn),
+                        fix,
+                    ) {
+                        fixStep(Step.HOME_NETWORK)
+                    }
+                Problem.NOTIFICATIONS ->
+                    Issue(
+                        stringResource(R.string.permission_notifications),
+                        stringResource(R.string.permission_notifications_detail),
+                        fix,
+                        notifications,
+                    )
+                Problem.ALARM_CHANNELS ->
+                    Issue(
+                        stringResource(R.string.permission_alarm_channels),
+                        stringResource(R.string.permission_alarm_channels_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.notifications(context))
+                    }
+                Problem.FULL_SCREEN ->
+                    Issue(
+                        stringResource(R.string.permission_full_screen),
+                        stringResource(R.string.permission_full_screen_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.fullScreen(context))
+                    }
+                Problem.BATTERY ->
+                    Issue(
+                        stringResource(R.string.permission_battery),
+                        stringResource(R.string.permission_battery_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.batteryExemption(context))
+                    }
+            }
+        }
+    val note =
+        when (status.note) {
+            StatusNote.NO_INTERNET ->
+                Issue(
+                    stringResource(R.string.issue_no_internet),
+                    stringResource(R.string.status_no_internet_note),
+                    null,
+                ) {}
+            StatusNote.HA_UNREACHABLE ->
+                Issue(
+                    stringResource(R.string.issue_unreachable),
+                    stringResource(R.string.status_offline_note),
+                    stringResource(R.string.retry),
+                    viewModel::refresh,
+                )
+            null -> null
+        }
+    return issues to note
+}
+
+@Composable
+private fun locationText(access: LocationAccess, locationOn: Boolean) =
+    stringResource(
+        when {
+            !locationOn -> R.string.location_off
+            access == LocationAccess.WHILE_IN_USE -> R.string.location_while_in_use
+            access == LocationAccess.APPROXIMATE -> R.string.location_precise_approximate
+            else -> R.string.location_missing
+        }
+    )
+
+/** Green when alarms work, otherwise the problems with their fixes right here. */
+@Composable
+internal fun StatusCard(
+    issues: List<Issue>,
+    checking: Boolean,
+    address: String?,
+    /** Worth knowing, but alarms still work: shown neutral, not as a problem. */
+    note: Issue?,
+    test: @Composable () -> Unit,
+) {
+    val ok = issues.isEmpty()
+    InfoCard(
+        color =
+            if (ok) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.errorContainer
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painterResource(if (ok) R.drawable.ic_check_circle else R.drawable.ic_error),
+                null,
+                Modifier.size(40.dp),
+                tint =
+                    if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            )
+            Column(Modifier.padding(start = 16.dp)) {
+                Text(
+                    when {
+                        !ok ->
+                            pluralStringResource(R.plurals.status_issues, issues.size, issues.size)
+                        checking -> stringResource(R.string.status_checking)
+                        else -> stringResource(R.string.status_ready)
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (ok && address != null)
+                    Text(address, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
+        // Proves the status: a real alarm through HA to this phone
+        test()
+    }
+}
