@@ -22,7 +22,7 @@ import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.Page
-import de.rimuru.avertly.ui.common.WifiAccess
+import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberPermissions
 import java.time.Instant
 
@@ -41,7 +41,10 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
     val ssid by viewModel.ssid.collectAsStateWithLifecycle()
     val ha by viewModel.haAddresses.collectAsStateWithLifecycle()
     val pushes by viewModel.pushLog.recent.collectAsStateWithLifecycle()
+    val tokenExpires by viewModel.accessTokenExpiresAt.collectAsStateWithLifecycle()
+    // Both read again whenever the screen comes back, e.g. from Android's settings
     val permissions = rememberPermissions().current
+    val location = rememberLocationRequest()
 
     val lines = buildList {
         add("app" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
@@ -56,8 +59,7 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         add("signed_in" to "$signedIn")
         add(
             "access_token_expires" to
-                (viewModel.accessTokenExpiresAt()?.let { Instant.ofEpochSecond(it).toString() }
-                    ?: "-")
+                (tokenExpires?.let { Instant.ofEpochSecond(it).toString() } ?: "-")
         )
         add("internal_url" to (config.internalUrl ?: "-"))
         add("external_url" to (config.externalUrl ?: "-"))
@@ -75,10 +77,11 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         )
         add("home_networks" to config.homeSsids.joinToString().ifEmpty { "-" })
         add("wifi" to (ssid ?: "-"))
-        add("location_access" to WifiAccess.read(context).name.lowercase())
-        add("location_on" to "${WifiAccess.locationOn(context)}")
+        add("location_access" to location.access.name.lowercase())
+        add("location_on" to "${location.locationOn}")
         add("http_always" to "${config.allowHttpAlways}")
         add("notifications" to "${permissions.notifications}")
+        add("alarm_channels" to "${permissions.alarmChannels}")
         add("full_screen" to "${permissions.fullScreen}")
         add("battery_exempt" to "${permissions.batteryExempt}")
         pushes.forEachIndexed { i, push ->

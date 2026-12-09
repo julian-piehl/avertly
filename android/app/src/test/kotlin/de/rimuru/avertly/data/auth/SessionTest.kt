@@ -172,4 +172,21 @@ class SessionTest {
         assertFalse("access-secret" in error!!.stackTraceToString())
         assertTrue(session.signedIn.first())
     }
+
+    @Test
+    fun `the shown token expiry follows sign-in, refresh and sign-out`() = runTest {
+        server.enqueue(tokens("access-1"))
+        val session = session()
+        session.signIn(login, "code-1")
+        assertEquals(now + 1800, session.accessTokenExpiresAt.value)
+        session.invalidateAccessToken()
+        assertEquals(null, session.accessTokenExpiresAt.value)
+        now += 100
+        server.enqueue(tokens("access-2", refresh = null))
+        session.accessToken()
+        assertEquals(now + 1800, session.accessTokenExpiresAt.value)
+        server.enqueue(MockResponse.Builder().build())
+        session.signOut()
+        assertEquals(null, session.accessTokenExpiresAt.value)
+    }
 }

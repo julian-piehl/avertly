@@ -13,6 +13,9 @@ import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -44,9 +47,10 @@ constructor(
 
     val signedIn: Flow<Boolean> = store.data.map { it[SEALED] != null }
 
-    /** Unix seconds until the current access token expires; for the debug screen. */
-    val accessTokenExpiresAt: Long?
-        get() = expiresAt.takeIf { accessToken != null }
+    private val expiry = MutableStateFlow<Long?>(null)
+
+    /** Unix seconds the current access token expires, null without one; for the debug screen. */
+    val accessTokenExpiresAt: StateFlow<Long?> = expiry.asStateFlow()
 
     suspend fun signIn(login: PendingLogin, code: String) = mutex.withLock {
         val response = tokens.exchange(login, code)
@@ -61,7 +65,7 @@ constructor(
     }
 
     /** After a 401: the next call refreshes. */
-    suspend fun invalidateAccessToken() = mutex.withLock { accessToken = null }
+    suspend fun invalidateAccessToken() = mutex.withLock { forget() }
 
     /** Revokes the refresh token in HA (best effort) and forgets it. */
     suspend fun signOut() = mutex.withLock {
@@ -69,7 +73,7 @@ constructor(
             runCatching { tokens.revoke(addresses.current().base, it.refreshToken) }
         }
         store.edit { it.remove(SEALED) }
-        accessToken = null
+        forget()
     }
 
     private suspend fun refresh(): TokenResponse {
@@ -99,6 +103,12 @@ constructor(
     private fun remember(response: TokenResponse) {
         accessToken = response.accessToken
         expiresAt = clock.now() + response.expiresIn
+        expiry.value = expiresAt
+    }
+
+    private fun forget() {
+        accessToken = null
+        expiry.value = null
     }
 
     /** Null without a login, or if the Keystore can no longer open it. */

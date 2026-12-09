@@ -107,5 +107,3 @@ fun rememberNotificationRequest(onResult: () -> Unit): () -> Unit {
         )
         .request
 }
-
-fun Context.openAppSettings() = startActivity(SettingsIntents.appDetails(this))

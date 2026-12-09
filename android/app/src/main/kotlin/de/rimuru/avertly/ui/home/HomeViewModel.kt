@@ -244,7 +244,7 @@ constructor(
     fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
     /** Access token expiry for the debug screen; never the token itself. */
-    fun accessTokenExpiresAt(): Long? = session.accessTokenExpiresAt
+    val accessTokenExpiresAt: StateFlow<Long?> = session.accessTokenExpiresAt
 }
 
 /** Like HA's "not reporting" limit for phones (NOT_REPORTING_AFTER in the integration). */
