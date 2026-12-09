@@ -75,7 +75,6 @@ Checks what the alarm path needs, the same as setup and the status card show:
 
 ## Tests
 
-- Cover a lot from the start; critical parts completely.
-- Tests must not slow development down and must not test the same thing twice. No fixed coverage percentage.
+- Rules in [principles.md](principles.md#tests); no fixed coverage percentage.
 - CI runs lint and the JVM unit tests. Emulator tests on the oldest and the newest supported Android version are planned.
 - Crypto is tested against the shared vectors in `spec/fixtures/`.

@@ -11,7 +11,7 @@ Avertly shows Home Assistant alarms as real full-screen alarms on Android. The r
 - `spec/`: OpenAPI spec, message schemas and shared test vectors
 - `docs/technical/`: architecture and decisions; read [docs/technical/README.md](docs/technical/README.md) first
 
-Current state and next steps: [docs/technical/roadmap.md](docs/technical/roadmap.md).
+**Read [docs/technical/principles.md](docs/technical/principles.md) first: the core principles are binding.** Current state and next steps: [docs/technical/roadmap.md](docs/technical/roadmap.md).
 
 ## Commands
 
@@ -44,8 +44,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 
 ## Tests
 
-- Cover critical parts (crypto, protocol, alarm delivery) completely; no fixed coverage percentage.
-- Do not test the same behavior twice; tests must not slow development down.
+- Follow [principles.md](docs/technical/principles.md#tests): critical parts completely, one behavior per test through the public interface, fakes over mocks, the lowest level that can prove it.
 - Crypto on both sides is tested against `spec/fixtures/`.
 
 ## Commits

@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up Avertly for development. Outside contributions are not planned for now; this is for the maintainer and future helpers. Design and decisions live in [docs/technical/](docs/technical/README.md); AI assistants read [AGENTS.md](AGENTS.md).
+How to set up Avertly for development. Outside contributions are not planned for now; this is for the maintainer and future helpers. The [core principles](docs/technical/principles.md) are binding; design and decisions live in [docs/technical/](docs/technical/README.md); AI assistants read [AGENTS.md](AGENTS.md).
 
 The GitHub repository is a mirror: issues are welcome, pull requests are not merged. Avertly is licensed under [GPL-3.0](LICENSE) by its only copyright holder; code by others would remain theirs, so before accepting contributions a contributor agreement (CLA) has to be decided.
 

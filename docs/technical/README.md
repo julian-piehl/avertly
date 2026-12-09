@@ -4,6 +4,7 @@ Single source of truth for how Avertly is designed and built.
 
 | Document                           | Content                                           |
 | ---------------------------------- | ------------------------------------------------- |
+| [principles.md](principles.md)     | Core principles, binding for all work             |
 | [architecture.md](architecture.md) | Principles, transport, levels, reliability, login |
 | [protocol.md](protocol.md)         | Envelope, encryption, messages, keys              |
 | [security.md](security.md)         | Binding security rules for app and integration    |

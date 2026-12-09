@@ -1,0 +1,35 @@
+# Core principles
+
+Binding for everyone working on Avertly, people and AI assistants alike. When rules elsewhere seem to conflict with these, these win; ask instead of guessing.
+
+## An alarm may save a life
+
+- **Reliability before features.** A missed alarm is the worst failure. Every path has a fallback, and a doubtful case rings rather than stays silent.
+- **Never wait before ringing.** Ringing does not depend on the network, the API or anything else that can hang.
+- **Stable over clever.** Prefer the proven, documented way over a smart one; change the alarm path only with tests that prove it still works.
+
+## Security without compromise
+
+- [security.md](security.md) is binding for every change. Where we do something ourselves (crypto, login, keys), we follow the RFCs and platform guidelines exactly.
+- Secrets (keys, tokens, codes, alarm contents) never reach logs, debug output, diagnostics or anything shared.
+
+## Native, honest and quiet
+
+- **Native:** in HA it behaves like HA's own integrations (devices, entities, actions, triggers, repairs, diagnostics); on Android like a good Android app. Before building something, check how HA, Android, the Companion app and well-known projects do it, and follow that.
+- **Honest:** never show a state the app does not know. "Couldn't check" is not "failed", and a promise ("alarms still arrive") is only made when it is true.
+- **Understandable and not annoying:** short texts a user grasps at once; no logbook spam, no notifications without a reason, no warnings that come up so often that they get ignored.
+
+## Way of working
+
+- **Discuss before deciding.** Open questions, larger or hard-to-reverse changes and anything unclear are agreed with the maintainer first. Rejected options are not offered again without saying so.
+- **Look things up, never invent.** Current docs of HA, Android and libraries over memory; facts that cannot be verified are marked as such.
+- **Spec first, docs as source of truth.** `spec/openapi.yaml` changes before API code; `docs/technical/` changes in the same commit as the code it describes.
+- **Consistent:** reuse constants, helpers and wording instead of writing them out again.
+
+## Tests
+
+- **Critical parts completely:** the alarm path (push, decrypt, ring, show, acknowledge, report), crypto, keys, login and address policy. Everything else where a test protects real behavior.
+- **Smart, not grown:** one behavior per test, tested through the public interface, not implementation details. No test checks the same thing twice; tests that no longer match the code are fixed or removed, not kept.
+- **Fakes over mocks,** as in the HA Companion app and Google's Now in Android: small interfaces with test versions (`Clock`, `KeyRing`). Turbine for Flows, `runTest` instead of waiting.
+- **The right level:** plain JVM tests first; Robolectric with Compose UI tests for Android APIs and screens on the JVM; tests on an emulator only for what needs real Android (foreground service, audio, full screen).
+- **Both sides against the same fixtures** (`spec/fixtures/`), so app and integration cannot drift apart.
