@@ -18,61 +18,73 @@ from .alarms import Alarm
 from .const import API_BASE, APP_CALLBACK, DOMAIN, PERSON_DOMAIN, PERSON_USER_ID, TEST_ALARM_MAX_DELAY, Status
 from .crypto import b64encode
 from .installations import ApiError, Installation, InstallationManager
-from .runtime import AvertlyData
+from .runtime import AvertlyData, loaded_entry
 
+CLIENT_PATH = f"{API_BASE}/client"
 CLIENT_PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Avertly</title>
 <link rel="redirect_uri" href="auth-callback"></head>
 <body>Avertly app login for Home Assistant.</body></html>
 """
 
-REGISTRATION_SCHEMA = probatio.Schema(
+# Fields shared by several bodies, with the limits of spec/openapi.yaml
+APP_VERSION = probatio.All(str, probatio.Length(min=1, max=32))
+ANDROID_VERSION = probatio.All(str, probatio.Length(min=1, max=16))
+SDK_INT = probatio.All(int, probatio.Range(min=26))
+
+
+def _schema(fields: dict[probatio.Marker, Any]) -> probatio.Schema:
+    """Unknown fields are dropped, so newer apps can send more."""
+    return probatio.Schema(fields, extra=probatio.REMOVE_EXTRA)
+
+
+REGISTRATION_SCHEMA = _schema(
     {
         probatio.Required("name"): probatio.All(str, probatio.Length(min=1, max=64)),
-        probatio.Required("app_version"): str,
-        probatio.Required("device_model"): str,
-        probatio.Required("android_version"): probatio.All(str, probatio.Length(min=1, max=16)),
-        probatio.Required("sdk_int"): probatio.All(int, probatio.Range(min=26)),
-    },
-    extra=probatio.REMOVE_EXTRA,
+        probatio.Required("app_version"): APP_VERSION,
+        probatio.Required("device_model"): probatio.All(str, probatio.Length(min=1, max=64)),
+        probatio.Required("android_version"): ANDROID_VERSION,
+        probatio.Required("sdk_int"): SDK_INT,
+    }
 )
-PAIRING_CONFIRMATION_SCHEMA = probatio.Schema({probatio.Required("code"): str}, extra=probatio.REMOVE_EXTRA)
-KEY_CONFIRM_SCHEMA = probatio.Schema(
-    {probatio.Required("kid"): probatio.All(str, probatio.Match(r"^[A-Za-z0-9_-]{11}\Z"))},
-    extra=probatio.REMOVE_EXTRA,
-)
-STATUS_SCHEMA = probatio.Schema(
+PAIRING_CONFIRMATION_SCHEMA = _schema({probatio.Required("code"): str})
+KEY_CONFIRM_SCHEMA = _schema({probatio.Required("kid"): probatio.All(str, probatio.Match(r"^[A-Za-z0-9_-]{11}\Z"))})
+STATUS_SCHEMA = _schema(
     {
         probatio.Required("installation_id"): str,
         probatio.Required("status"): probatio.Coerce(Status),
         probatio.Required("ts"): int,
-    },
-    extra=probatio.REMOVE_EXTRA,
+    }
 )
-SELF_TEST_SCHEMA = probatio.Schema(
+SELF_TEST_SCHEMA = _schema(
     {
         probatio.Required("ts"): int,
-        probatio.Required("app_version"): probatio.All(str, probatio.Length(min=1, max=32)),
-        probatio.Required("android_version"): probatio.All(str, probatio.Length(min=1, max=16)),
-        probatio.Required("sdk_int"): probatio.All(int, probatio.Range(min=26)),
+        probatio.Required("app_version"): APP_VERSION,
+        probatio.Required("android_version"): ANDROID_VERSION,
+        probatio.Required("sdk_int"): SDK_INT,
         probatio.Required("checks"): probatio.All(
             [
-                probatio.Schema(
+                _schema(
                     {
                         probatio.Required("name"): probatio.All(
                             str, probatio.Length(min=1, max=32), probatio.Match(r"^[a-z0-9_]+$")
                         ),
                         probatio.Required("ok"): bool,
-                    },
-                    extra=probatio.REMOVE_EXTRA,
+                    }
                 )
             ],
             probatio.Length(max=20),
         ),
-    },
-    extra=probatio.REMOVE_EXTRA,
+    }
 )
-END_SCHEMA = probatio.Schema({probatio.Required("installation_id"): str}, extra=probatio.REMOVE_EXTRA)
+TEST_ALARM_SCHEMA = _schema(
+    {
+        probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=100)),
+        probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
+        probatio.Optional("delay", default=0): probatio.All(int, probatio.Range(min=0, max=TEST_ALARM_MAX_DELAY)),
+    }
+)
+END_SCHEMA = _schema({probatio.Required("installation_id"): str})
 
 
 def async_register_views(hass: HomeAssistant) -> None:
@@ -102,10 +114,9 @@ def _error(err: ApiError) -> web.Response:
 
 def _data(request: web.Request) -> AvertlyData:
     """Views are registered once; the config entry may be missing or not loaded."""
-    entries = request.app[KEY_HASS].config_entries.async_loaded_entries(DOMAIN)
-    if not entries:
+    if (entry := loaded_entry(request.app[KEY_HASS])) is None:
         raise ApiError(HTTPStatus.SERVICE_UNAVAILABLE, "not_ready", "Avertly is not set up.")
-    return entries[0].runtime_data
+    return entry.runtime_data
 
 
 def _manager(request: web.Request) -> InstallationManager:
@@ -145,9 +156,6 @@ def api[**P](handler: Callable[P, Awaitable[web.Response]]) -> Callable[P, Await
             return _error(err)
 
     return wrapper
-
-
-CLIENT_PATH = f"{API_BASE}/client"
 
 
 class ClientView(HomeAssistantView):
@@ -256,15 +264,6 @@ class PairingConfirmView(HomeAssistantView):
         body = await _body(request, PAIRING_CONFIRMATION_SCHEMA)
         installation = manager.async_confirm_pairing(request[KEY_HASS_USER].id, installation_id, body["code"])
         return self.json(_as_api(request, installation))
-
-
-TEST_ALARM_SCHEMA = probatio.Schema(
-    {
-        probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=100)),
-        probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
-        probatio.Optional("delay", default=0): probatio.All(int, probatio.Range(min=0, max=TEST_ALARM_MAX_DELAY)),
-    }
-)
 
 
 class SelfTestView(HomeAssistantView):

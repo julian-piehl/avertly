@@ -545,9 +545,14 @@ components:
           examples: [Pixel 9]
         app_version:
           type: string
+          minLength: 1
+          maxLength: 32
           examples: [1.0.0]
         device_model:
           type: string
+          minLength: 1
+          maxLength: 64
+          description: Manufacturer and model.
           examples: [Google Pixel 9]
         android_version:
           type: string

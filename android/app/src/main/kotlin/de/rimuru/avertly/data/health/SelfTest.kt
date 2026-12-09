@@ -1,13 +1,12 @@
 package de.rimuru.avertly.data.health
 
 import android.content.Context
-import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
-import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmRepository
 import de.rimuru.avertly.data.installation.InstallationRepository
+import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.server.CompanionApp
@@ -59,9 +58,9 @@ constructor(
         return repository.reportSelfTest(
             SelfTestReport(
                 ts = clock.now(),
-                appVersion = BuildConfig.VERSION_NAME,
-                androidVersion = Build.VERSION.RELEASE,
-                sdkInt = Build.VERSION.SDK_INT,
+                appVersion = ThisPhone.appVersion,
+                androidVersion = ThisPhone.androidVersion,
+                sdkInt = ThisPhone.sdkInt,
                 checks = checks,
             )
         )

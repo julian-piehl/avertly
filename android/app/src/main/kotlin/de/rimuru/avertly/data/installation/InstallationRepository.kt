@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
-import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.apiError
 import de.rimuru.avertly.data.api.isHaPath
@@ -99,10 +98,10 @@ constructor(
             api.register(
                 InstallationRegistration(
                     name = deviceName(),
-                    appVersion = BuildConfig.VERSION_NAME,
-                    deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
-                    androidVersion = Build.VERSION.RELEASE,
-                    sdkInt = Build.VERSION.SDK_INT,
+                    appVersion = ThisPhone.appVersion,
+                    deviceModel = ThisPhone.deviceModel,
+                    androidVersion = ThisPhone.androidVersion,
+                    sdkInt = ThisPhone.sdkInt,
                 )
             )
         store.edit {
@@ -178,9 +177,10 @@ constructor(
 
     /** The name from the Android settings, which the Companion app uses as default too. */
     private fun deviceName(): String =
-        Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf {
-            it.isNotBlank()
-        } ?: Build.MODEL
+        (Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf {
+                it.isNotBlank()
+            } ?: Build.MODEL)
+            .take(ThisPhone.MAX_NAME)
 
     private suspend fun <T> call(block: suspend () -> T): T =
         try {

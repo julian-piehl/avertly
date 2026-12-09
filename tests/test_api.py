@@ -314,7 +314,15 @@ async def test_other_users_installation_is_invisible(
 
 
 @pytest.mark.parametrize(
-    "body", [{}, REGISTRATION | {"sdk_int": 25}, REGISTRATION | {"name": ""}, REGISTRATION | {"name": "x" * 65}]
+    "body",
+    [
+        {},
+        REGISTRATION | {"sdk_int": 25},
+        REGISTRATION | {"name": ""},
+        REGISTRATION | {"name": "x" * 65},
+        REGISTRATION | {"device_model": "x" * 65},
+        REGISTRATION | {"app_version": "x" * 33},
+    ],
 )
 async def test_invalid_registration(api: Api, body: dict) -> None:
     response = await api("post", "/installations", body)
