@@ -45,6 +45,9 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     val installationId = "installation1".padEnd(22, 'A')
     var paired = true
+
+    /** Off: HA removed the installation, e.g. its device was deleted. */
+    var knowsInstallation = true
     var currentKey = newKey("key1")
     var pendingKey: InstallationKey? = null
 
@@ -131,7 +134,7 @@ class FakeHa @Inject constructor(private val clock: TestClock) : AvertlyApi {
 
     override suspend fun installation(id: String): Installation {
         online()
-        if (id != installationId) refuse(404)
+        if (id != installationId || !knowsInstallation) refuse(404)
         return Installation(installationId, "Pixel 9", paired)
     }
 
