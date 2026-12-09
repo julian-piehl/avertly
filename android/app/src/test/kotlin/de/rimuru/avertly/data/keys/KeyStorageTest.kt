@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.keys
 
+import app.cash.turbine.test
 import de.rimuru.avertly.di.preferencesStore
 import de.rimuru.avertly.testing.TestAead
 import java.io.File
@@ -68,4 +69,15 @@ class KeyStorageTest {
             storage.rotate(new)
             assertEquals(setOf(new.kid), storage.keys().keys)
         }
+
+    @Test
+    fun `the shown key follows a renewal`() = runTest {
+        storage.save(old)
+        storage.info.test {
+            assertEquals(KeyInfo(old.kid, now), awaitItem())
+            now += 60
+            storage.rotate(new)
+            assertEquals(KeyInfo(new.kid, now), awaitItem())
+        }
+    }
 }

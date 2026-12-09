@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.installation.LocalInstallation
 import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.keys.KeyInfo
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
@@ -112,8 +113,7 @@ constructor(
             .map { it != null && clock.now() - it > UNREACHABLE_WARN_AFTER }
             .stateIn(viewModelScope, started, false)
     val haAddresses = MutableStateFlow<HaConfig?>(null)
-    val kid = MutableStateFlow<String?>(null)
-    val keySince = MutableStateFlow<Long?>(null)
+    val key: StateFlow<KeyInfo?> = keys.info.stateIn(viewModelScope, started, null)
 
     /** The profile picture, in memory only and loaded again on every refresh. */
     val picture = MutableStateFlow<android.graphics.Bitmap?>(null)
@@ -146,8 +146,6 @@ constructor(
     fun refresh() {
         refreshing?.cancel()
         refreshing = viewModelScope.launch {
-            kid.value = keys.kid()
-            keySince.value = keys.since()
             if (!session.signedIn.first()) {
                 remote.value = RemoteState(checking = false)
                 return@launch

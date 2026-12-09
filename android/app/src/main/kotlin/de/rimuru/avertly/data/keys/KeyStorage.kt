@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Known keys by kid. */
+/** What may be shown of the current key: its ID and since when it is stored, in Unix seconds. */
+data class KeyInfo(val kid: String, val since: Long?)
+
 fun interface KeyRing {
     suspend fun keys(): Map<String, ByteArray>
 }
@@ -35,7 +38,13 @@ constructor(
     private val aead: Aead,
     private val clock: Clock,
 ) : KeyRing {
-    val hasKey: Flow<Boolean> = store.data.map { it[SEALED_KEY] != null }
+    /**
+     * The current key's ID and when it was stored, following every change; for the debug screen.
+     */
+    val info: Flow<KeyInfo?> =
+        store.data.map { prefs ->
+            prefs[SEALED_KEY]?.let(::unseal)?.let { KeyInfo(it.kid, prefs[KEY_SINCE]) }
+        }
 
     suspend fun save(key: InstallationKey) {
         store.edit {
@@ -64,9 +73,6 @@ constructor(
             if (it[RETIRED_UNTIL] == UNCONFIRMED) it[RETIRED_UNTIL] = clock.now() + RETIRED_FOR
         }
     }
-
-    /** When the current key was stored, in Unix seconds; for the debug screen. */
-    suspend fun since(): Long? = store.data.first()[KEY_SINCE]
 
     /** Only the current key's ID, e.g. for the debug screen. */
     suspend fun kid(): String? = current()?.kid
