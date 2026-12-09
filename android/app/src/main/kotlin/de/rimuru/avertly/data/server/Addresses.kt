@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.data.api.blockingInInterceptor
 import de.rimuru.avertly.di.ServerStore
 import java.io.IOException
 import javax.inject.Inject
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -154,7 +154,7 @@ class HttpPolicyInterceptor @Inject constructor(private val addresses: AddressSo
         val url = chain.request().url
         if (!url.isHttps) {
             val base = "${url.scheme}://${url.host}:${url.port}"
-            val allowed = runBlocking {
+            val allowed = blockingInInterceptor {
                 addresses.httpAllowed(base) || addresses.httpAllowed(origin(url))
             }
             if (!allowed) throw IOException("plain http blocked: ${NoAddress.HttpBlocked.message}")

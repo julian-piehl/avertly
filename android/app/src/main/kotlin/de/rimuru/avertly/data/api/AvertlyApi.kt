@@ -17,7 +17,6 @@ import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
 import de.rimuru.avertly.data.server.AddressSource
 import javax.inject.Inject
-import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -94,7 +93,7 @@ data class HaConfig(
 class CurrentAddressInterceptor @Inject constructor(private val addresses: AddressSource) :
     Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val base = runBlocking { addresses.current().base }.toHttpUrl()
+        val base = blockingInInterceptor { addresses.current().base }.toHttpUrl()
         val url =
             chain
                 .request()
@@ -114,7 +113,7 @@ class AuthInterceptor @Inject constructor(private val session: Session) : Interc
         val first = chain.proceed(authorized(chain))
         if (first.code != 401) return first
         first.close()
-        runBlocking { session.invalidateAccessToken() }
+        blockingInInterceptor { session.invalidateAccessToken() }
         return chain.proceed(authorized(chain))
     }
 
@@ -122,7 +121,7 @@ class AuthInterceptor @Inject constructor(private val session: Session) : Interc
         chain
             .request()
             .newBuilder()
-            .header("Authorization", "Bearer ${runBlocking { session.accessToken() }}")
+            .header("Authorization", "Bearer ${blockingInInterceptor { session.accessToken() }}")
             .build()
 }
 

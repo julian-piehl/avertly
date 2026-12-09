@@ -6,6 +6,7 @@ import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.di.preferencesStore
 import de.rimuru.avertly.testing.TestAead
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -156,5 +157,19 @@ class SessionTest {
         server.enqueue(MockResponse.Builder().code(500).body("refresh-secret echoed").build())
         val error = runCatching { session().signIn(login, "code-1") }.exceptionOrNull()!!
         assertFalse("refresh-secret" in error.message.orEmpty())
+    }
+
+    @Test
+    fun `an answer that is no token response is a failed request that keeps the login`() = runTest {
+        server.enqueue(tokens("access-1"))
+        val session = session()
+        session.signIn(login, "code-1")
+        session.invalidateAccessToken()
+        // e.g. cut short; a captive portal's page fails the same way
+        server.enqueue(MockResponse.Builder().body("""{"access_token":"access-secret"""").build())
+        val error = runCatching { session.accessToken() }.exceptionOrNull()
+        assertTrue(error is IOException && error !is InvalidGrantException)
+        assertFalse("access-secret" in error!!.stackTraceToString())
+        assertTrue(session.signedIn.first())
     }
 }

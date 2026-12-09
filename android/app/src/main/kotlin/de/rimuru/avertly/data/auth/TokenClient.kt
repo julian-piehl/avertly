@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.auth
 
+import de.rimuru.avertly.data.api.UnreadableAnswer
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,12 @@ class TokenClient @Inject constructor(@param:PlainHttp private val http: OkHttpC
         call(base, path, *fields).use { response ->
             val body = response.body.string()
             when {
-                response.isSuccessful -> json.decodeFromString(TokenResponse.serializer(), body)
+                response.isSuccessful ->
+                    try {
+                        json.decodeFromString(TokenResponse.serializer(), body)
+                    } catch (_: IllegalArgumentException) {
+                        throw UnreadableAnswer()
+                    }
                 response.code == 400 && "invalid_grant" in body -> throw InvalidGrantException()
                 // The body may echo request data; only the status is reported
                 else -> throw IOException("token endpoint answered ${response.code}")

@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.data.api.AuthInterceptor
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.CurrentAddressInterceptor
+import de.rimuru.avertly.data.api.ReadableAnswers
 import de.rimuru.avertly.data.auth.PlainHttp
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.server.HttpPolicyInterceptor
@@ -20,6 +21,9 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    val converter =
+        ReadableAnswers(ProtocolJson.asConverterFactory("application/json".toMediaType()))
+
     /** Without a token: login, token refresh, connection test. Redirects are not followed. */
     @Provides
     @Singleton
@@ -42,7 +46,7 @@ object NetworkModule {
         Retrofit.Builder()
             .baseUrl(AvertlyApi.PLACEHOLDER_BASE)
             .client(plain.newBuilder().addInterceptor(address).addInterceptor(auth).build())
-            .addConverterFactory(ProtocolJson.asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(converter)
             .build()
             .create(AvertlyApi::class.java)
 }

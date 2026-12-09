@@ -6,8 +6,8 @@ import org.junit.Test
 class InstallationKeyTest {
     @Test
     fun `the secret is never printed`() {
-        val key = InstallationKey("kid", "secret".encodeToByteArray())
+        val key = InstallationKey("kidkidkidki", ByteArray(32) { 42 })
         assertFalse(key.secret.contentToString() in key.toString())
-        assertFalse("secret" in key.toString().substringAfter("secret="))
+        assertFalse("42" in key.toString())
     }
 }

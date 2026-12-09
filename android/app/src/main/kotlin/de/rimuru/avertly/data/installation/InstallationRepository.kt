@@ -15,8 +15,6 @@ import de.rimuru.avertly.data.api.apiError
 import de.rimuru.avertly.data.api.isHaPath
 import de.rimuru.avertly.data.auth.InvalidGrantException
 import de.rimuru.avertly.data.auth.Session
-import de.rimuru.avertly.data.crypto.Base64Url
-import de.rimuru.avertly.data.keys.InstallationKey
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationRegistration
@@ -112,8 +110,7 @@ constructor(
     }
 
     suspend fun fetchKey(id: String) = call {
-        val current = api.key(id).current
-        keys.save(InstallationKey(current.kid, Base64Url.decode(current.key)))
+        keys.save(api.key(id).current.decoded)
     }
 
     suspend fun requestPairing(id: String) = call { api.requestPairing(id) }

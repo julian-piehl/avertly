@@ -1,7 +1,9 @@
 package de.rimuru.avertly.data.protocol
 
+import de.rimuru.avertly.data.crypto.Base64Url
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // HTTP API bodies, written by hand after spec/openapi.yaml and checked against
 // spec/fixtures/examples.json.
@@ -49,6 +51,11 @@ data class SelfTestReport(
 
 @Serializable
 data class InstallationKey(val kid: String, val key: String) {
+    /**
+     * Built while decoding, so a key that breaks the protocol makes the whole answer unreadable.
+     */
+    @Transient val decoded = de.rimuru.avertly.data.keys.InstallationKey(kid, Base64Url.decode(key))
+
     override fun toString() = "InstallationKey(kid=$kid, key=<redacted>)"
 }
 

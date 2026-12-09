@@ -3,9 +3,7 @@ package de.rimuru.avertly.data.alarms
 import android.util.Log
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.auth.InvalidGrantException
-import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.installation.InstallationRepository
-import de.rimuru.avertly.data.keys.InstallationKey
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmStatus
@@ -79,7 +77,7 @@ constructor(
         if (stored != adopted.kid) {
             // Out of step without a pending key, e.g. a confirmation got through but its answer was
             // lost
-            keys.rotate(InstallationKey(adopted.kid, Base64Url.decode(adopted.key)))
+            keys.rotate(adopted.decoded)
         }
         if (pending != null) {
             api.confirmKey(id, KeyConfirmation(pending.kid))
