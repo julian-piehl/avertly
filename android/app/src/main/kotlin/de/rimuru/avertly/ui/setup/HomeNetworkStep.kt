@@ -1,0 +1,84 @@
+package de.rimuru.avertly.ui.setup
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.ui.common.ConfirmDialog
+import de.rimuru.avertly.ui.common.HomeNetworkEditor
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.LocationRows
+import de.rimuru.avertly.ui.common.StepLayout
+import de.rimuru.avertly.ui.common.StepProgress
+import de.rimuru.avertly.ui.common.rememberLocationRequest
+
+@Composable
+internal fun HomeNetwork(
+    viewModel: SetupViewModel,
+    progress: StepProgress?,
+    back: (() -> Unit)?,
+    repair: Boolean,
+    onDone: () -> Unit,
+) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
+    var httpWarning by remember { mutableStateOf(false) }
+    val http = listOfNotNull(config.internalUrl, config.externalUrl).any(AddressPolicy::isHttp)
+    val done =
+        config.homeSsids.isNotEmpty() &&
+            location.access == LocationAccess.ALWAYS &&
+            location.locationOn
+    StepLayout(
+        R.drawable.ic_wifi,
+        stringResource(R.string.setup_home_title),
+        stringResource(
+            if (http) R.string.setup_home_text_required else R.string.setup_home_text_optional
+        ),
+        stringResource(if (repair) R.string.finish else R.string.next),
+        { if (repair) onDone() else viewModel.go(Step.LOGIN) },
+        progress = progress,
+        onBack = back,
+        primaryEnabled = done,
+        secondary =
+            when {
+                http -> stringResource(R.string.setup_home_without)
+                repair -> null
+                else -> stringResource(R.string.later)
+            },
+        onSecondary = { if (http) httpWarning = true else viewModel.continueWithoutHomeNetwork() },
+    ) {
+        InfoCard { LocationRows(location) }
+        InfoCard {
+            Text(
+                stringResource(R.string.setup_home_networks),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            HomeNetworkEditor(
+                config.homeSsids,
+                ssid,
+                viewModel::addHomeNetwork,
+                viewModel::removeHomeNetwork,
+            )
+        }
+    }
+    if (httpWarning) {
+        ConfirmDialog(
+            stringResource(R.string.http_always),
+            stringResource(R.string.http_always_warning),
+            stringResource(R.string.http_always_confirm),
+            { httpWarning = false },
+        ) {
+            httpWarning = false
+            viewModel.continueWithoutHomeNetwork()
+        }
+    }
+}

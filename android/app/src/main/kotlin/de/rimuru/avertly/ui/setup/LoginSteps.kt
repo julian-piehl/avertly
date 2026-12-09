@@ -1,0 +1,97 @@
+package de.rimuru.avertly.ui.setup
+
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rimuru.avertly.R
+import de.rimuru.avertly.ui.common.CheckRow
+import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.StepLayout
+import de.rimuru.avertly.ui.common.StepProgress
+
+@Composable
+internal fun Login(
+    ui: SetupUi,
+    viewModel: SetupViewModel,
+    progress: StepProgress?,
+    back: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    StepLayout(
+        R.drawable.ic_login,
+        stringResource(R.string.setup_login_title),
+        stringResource(R.string.setup_login_text),
+        stringResource(R.string.setup_login_button),
+        {
+            viewModel.loginUrl()?.let {
+                CustomTabsIntent.Builder().build().launchUrl(context, it.toUri())
+            }
+        },
+        progress = progress,
+        onBack = back,
+        primaryEnabled = !ui.busy,
+    ) {
+        if (ui.busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.setup_login_finishing),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ui.loginError?.let {
+            Text(
+                when (it) {
+                    SetupViewModel.HTTP_BLOCKED -> stringResource(R.string.setup_login_http_blocked)
+                    "access_denied" -> stringResource(R.string.setup_login_cancelled)
+                    else -> stringResource(R.string.setup_login_failed)
+                },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun Addresses(viewModel: SetupViewModel, progress: StepProgress?) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    StepLayout(
+        R.drawable.ic_language,
+        stringResource(R.string.setup_addresses_title),
+        stringResource(R.string.setup_addresses_text),
+        stringResource(R.string.next),
+        { viewModel.go(Step.PAIRING) },
+        progress = progress,
+    ) {
+        InfoCard { AddressSummary(config.internalUrl, config.externalUrl, config.homeSsids) }
+    }
+}
+
+@Composable
+fun AddressSummary(internal: String?, external: String?, homeSsids: Set<String>) {
+    val none = stringResource(R.string.not_set)
+    CheckRow(
+        if (internal != null) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_internal),
+        internal ?: none,
+    )
+    CheckRow(
+        if (external != null) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_external),
+        external ?: stringResource(R.string.address_external_none),
+    )
+    CheckRow(
+        if (homeSsids.isNotEmpty()) CheckState.OK else CheckState.PENDING,
+        stringResource(R.string.address_home_network),
+        homeSsids.joinToString().ifEmpty { none },
+    )
+}
