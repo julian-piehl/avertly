@@ -165,6 +165,7 @@ private fun issues(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
+    val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
     var permissions by remember { mutableStateOf(Permissions.read(context)) }
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     LifecycleResumeEffect(Unit) {
@@ -217,8 +218,10 @@ private fun issues(
                         }
                     )
                 }
+            // No connection for a while is normal, e.g. on the go: alarms still arrive by push
             remote.error
                 ?.takeIf { choice is AddressChoice.Using && it !is SetupError.NoAddress }
+                ?.takeUnless { remote.offline && !longUnreachable }
                 ?.let {
                     add(
                         Issue(
@@ -357,7 +360,15 @@ private fun MainPage(
         },
     ) {
         val testState by viewModel.testState.collectAsStateWithLifecycle()
-        StatusCard(issues, remote.checking && signedIn == true, addressText(choice)) {
+        val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
+        StatusCard(
+            issues,
+            remote.checking && signedIn == true,
+            addressText(choice),
+            stringResource(R.string.status_offline_note).takeIf {
+                remote.offline && !longUnreachable
+            },
+        ) {
             TestAlarmControl(
                 testState,
                 { viewModel.testAlarm(testTitle, testText) },
@@ -465,6 +476,7 @@ private fun StatusCard(
     issues: List<Issue>,
     checking: Boolean,
     address: String?,
+    note: String?,
     test: @Composable () -> Unit,
 ) {
     val ok = issues.isEmpty()
@@ -497,6 +509,12 @@ private fun StatusCard(
                 )
                 if (ok && address != null)
                     Text(address, style = MaterialTheme.typography.bodyMedium)
+                if (ok && note != null)
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
             }
         }
         issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
@@ -554,6 +572,7 @@ private fun ConnectionPage(
                 when {
                     remote.checking -> CheckState.RUNNING
                     remote.paired == true -> CheckState.OK
+                    remote.error != null -> CheckState.UNKNOWN
                     else -> CheckState.FAILED
                 },
                 stringResource(R.string.check_paired),
@@ -764,10 +783,11 @@ private fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: (
                 ValueRow(
                     stringResource(R.string.account_companion_device),
                     installation?.companionDeviceName
-                        ?: stringResource(
-                            if (remote.checking) R.string.status_checking
-                            else R.string.check_paired_no
-                        ),
+                        ?: when {
+                            remote.checking -> stringResource(R.string.status_checking)
+                            remote.paired == false -> stringResource(R.string.check_paired_no)
+                            else -> "-"
+                        },
                 )
                 ValueRow(stringResource(R.string.account_this_phone), installation?.name ?: "-")
             }

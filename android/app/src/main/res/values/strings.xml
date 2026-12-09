@@ -193,6 +193,7 @@
     <string name="section_security">Security</string>
     <string name="section_advanced">Advanced</string>
     <string name="status_checking">Checking…</string>
+    <string name="status_offline_note">Home Assistant not reachable right now: alarms still arrive, acknowledgements are sent later.</string>
     <string name="status_ready">Ready for alarms</string>
     <string name="home_network_explanation">On these Wi-Fi networks Avertly uses the local address.</string>
     <string name="companion_server_name">Server name in the Companion app</string>

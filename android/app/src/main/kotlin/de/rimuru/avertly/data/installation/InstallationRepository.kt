@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.BuildConfig
@@ -21,8 +22,10 @@ import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.PairingConfirmation
+import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.di.InstallationStore
+import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,6 +66,7 @@ constructor(
     private val api: AvertlyApi,
     private val keys: KeyStorage,
     private val session: Session,
+    private val clock: Clock,
 ) {
     val local: Flow<LocalInstallation> =
         store.data.map { LocalInstallation(it[ID], it[PAIRED] ?: false, it[SETUP_DONE] ?: false) }
@@ -125,16 +129,34 @@ constructor(
     suspend fun refresh(): Installation? = call {
         val id = store.data.first()[ID] ?: return@call null
         try {
-            api.installation(id).also { setPaired(it.paired) }
+            api.installation(id).also { installation ->
+                store.edit {
+                    it[PAIRED] = installation.paired
+                    it[LAST_KNOWN] = ProtocolJson.encodeToString(installation)
+                }
+            }
         } catch (e: HttpException) {
             if (e.code() != 404) throw e
             store.edit {
                 it.remove(ID)
+                it.remove(LAST_KNOWN)
                 it[PAIRED] = false
             }
             null
         }
     }
+
+    /**
+     * HA's last answer about this installation, shown while HA cannot be reached. Names only, no
+     * secrets (docs/technical/security.md).
+     */
+    suspend fun lastKnown(): Installation? =
+        store.data.first()[LAST_KNOWN]?.let {
+            runCatching { ProtocolJson.decodeFromString<Installation>(it) }.getOrNull()
+        }
+
+    /** When HA last answered any call, in Unix seconds; null before the first answer. */
+    val lastContact: Flow<Long?> = store.data.map { it[LAST_CONTACT] }
 
     suspend fun haConfig() = call { api.haConfig() }
 
@@ -162,7 +184,7 @@ constructor(
 
     private suspend fun <T> call(block: suspend () -> T): T =
         try {
-            block()
+            block().also { store.edit { it[LAST_CONTACT] = clock.now() } }
         } catch (e: HttpException) {
             val retryAfter = e.response()?.headers()?.get("Retry-After")?.toLongOrNull()
             throw SetupError.Api(e.apiError()?.error ?: "http_${e.code()}", retryAfter)
@@ -179,6 +201,8 @@ constructor(
         val PAIRED = booleanPreferencesKey("paired")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
         val DEBUG_MODE = booleanPreferencesKey("debug_mode")
+        val LAST_KNOWN = stringPreferencesKey("last_known")
+        val LAST_CONTACT = longPreferencesKey("last_contact")
         const val MAX_PICTURE_BYTES = 2 * 1024 * 1024
     }
 }

@@ -191,6 +191,7 @@
     <string name="section_security">Sicherheit</string>
     <string name="section_advanced">Erweitert</string>
     <string name="status_checking">Wird geprüft …</string>
+    <string name="status_offline_note">Home Assistant gerade nicht erreichbar: Alarme kommen trotzdem an, Bestätigungen werden später gesendet.</string>
     <string name="status_ready">Bereit für Alarme</string>
     <string name="home_network_explanation">In diesen WLANs verwendet Avertly die lokale Adresse.</string>
     <string name="companion_server_name">Servername in der Companion App</string>

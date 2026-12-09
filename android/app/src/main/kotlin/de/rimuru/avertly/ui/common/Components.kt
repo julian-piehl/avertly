@@ -296,6 +296,9 @@ enum class CheckState {
     FAILED,
     RUNNING,
     PENDING,
+
+    /** Could not be checked, e.g. HA unreachable: neither good nor a failure. */
+    UNKNOWN,
 }
 
 /** A checklist line: state icon, label, optional detail and a fix button when it fails. */
@@ -323,6 +326,12 @@ fun CheckRow(
                         painterResource(R.drawable.ic_error),
                         null,
                         tint = MaterialTheme.colorScheme.error,
+                    )
+                CheckState.UNKNOWN ->
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        null,
+                        tint = MaterialTheme.colorScheme.outline,
                     )
                 CheckState.PENDING ->
                     Box(

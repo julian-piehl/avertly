@@ -43,7 +43,10 @@ sealed interface AddressChoice {
     data class None(val reason: NoAddress) : AddressChoice
 }
 
-/** Result of asking HA about the installation: null while checking. */
+/**
+ * Result of asking HA about the installation. While checking or when HA cannot be reached,
+ * [installation] is HA's last answer, so names stay visible; only HA's answer decides [paired].
+ */
 data class RemoteState(
     val checking: Boolean = true,
     val installation: Installation? = null,
@@ -53,6 +56,10 @@ data class RemoteState(
 ) {
     val paired: Boolean?
         get() = if (checking || error != null) null else installation?.paired ?: false
+
+    /** No connection: alarms still arrive by push, only acknowledgements wait. */
+    val offline: Boolean
+        get() = error is SetupError.Network
 }
 
 @HiltViewModel
@@ -91,6 +98,12 @@ constructor(
             .stateIn(viewModelScope, started, null)
 
     val remote = MutableStateFlow(RemoteState())
+
+    /** HA has not answered for [UNREACHABLE_WARN_AFTER] seconds: then it is a problem. */
+    val longUnreachable: StateFlow<Boolean> =
+        installation.lastContact
+            .map { it != null && clock.now() - it > UNREACHABLE_WARN_AFTER }
+            .stateIn(viewModelScope, started, false)
     val haAddresses = MutableStateFlow<HaConfig?>(null)
     val kid = MutableStateFlow<String?>(null)
 
@@ -119,7 +132,8 @@ constructor(
                 remote.value = RemoteState(checking = false)
                 return@launch
             }
-            remote.value = RemoteState()
+            val lastKnown = installation.lastKnown()
+            remote.value = RemoteState(installation = lastKnown)
             remote.value =
                 try {
                     installation.refresh().let {
@@ -127,7 +141,7 @@ constructor(
                         RemoteState(checking = false, installation = it, unknown = it == null)
                     }
                 } catch (e: SetupError) {
-                    RemoteState(checking = false, error = e)
+                    RemoteState(checking = false, installation = lastKnown, error = e)
                 }
             runCatching { installation.haConfig() }
                 .onSuccess { ha ->
@@ -214,3 +228,6 @@ constructor(
     /** Access token expiry for the debug screen; never the token itself. */
     fun accessTokenExpiresAt(): Long? = session.accessTokenExpiresAt
 }
+
+/** Like HA's "not reporting" limit for phones (NOT_REPORTING_AFTER in the integration). */
+private const val UNREACHABLE_WARN_AFTER = 48 * 3600L
