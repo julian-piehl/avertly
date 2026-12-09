@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.media.MediaPlayer
 import android.os.Looper
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +20,7 @@ import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.alarm.AlarmService
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.protocol.PushMessage
+import java.time.Duration
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.test.TestDispatcher
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowMediaPlayer
 
 /**
  * The real app on Robolectric with [FakeHa] behind the API: set up and paired, with notifications
@@ -63,7 +66,13 @@ abstract class AppTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         // What AvertlyApp does at start
         notifications.createChannels()
+        // Every sound plays, unless a test breaks it
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(60_000, 0) }
+        ShadowMediaPlayer.setCreateListener { player, _ -> players += player }
     }
+
+    /** Every media player the app created, in order. */
+    val players = mutableListOf<MediaPlayer>()
 
     /** Runs [block] once the app went through its setup with [ha]. */
     fun test(block: suspend TestScope.() -> Unit) =
@@ -89,8 +98,11 @@ abstract class AppTest {
     suspend fun TestScope.settle() {
         val ran = mutableSetOf<UUID>()
         while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            testScheduler.advanceUntilIdle()
+            val main = shadowOf(Looper.getMainLooper())
+            do {
+                main.idle()
+                testScheduler.advanceUntilIdle()
+            } while (!main.isIdle)
             val waiting = queuedWork().filter { it.id !in ran && it.runAttemptCount == 0 }
             if (waiting.isEmpty()) break
             waiting.forEach {
@@ -98,6 +110,14 @@ abstract class AppTest {
                 WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(it.id)
             }
         }
+    }
+
+    /** Lets [seconds] pass for the app: its clock, its timers and its coroutines. */
+    suspend fun TestScope.passTime(seconds: Long) {
+        clock.now += seconds
+        testScheduler.advanceTimeBy(seconds * 1000)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+        settle()
     }
 
     /** Retries work that failed, as WorkManager would after its backoff. */

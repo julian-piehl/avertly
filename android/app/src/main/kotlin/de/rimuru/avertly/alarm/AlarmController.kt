@@ -1,8 +1,5 @@
 package de.rimuru.avertly.alarm
 
-import android.content.Context
-import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmHistory
@@ -36,8 +33,8 @@ import kotlinx.coroutines.launch
 class AlarmController
 @Inject
 constructor(
-    @param:ApplicationContext private val context: Context,
     private val notifications: AlarmNotifications,
+    private val service: ServiceStarter,
     private val alarms: ActiveAlarms,
     private val history: AlarmHistory,
     private val work: AlarmWork,
@@ -277,15 +274,7 @@ constructor(
         val entries = alarms.entries.value
         val now = clock.now()
         notifications.render(entries, now)
-        AlarmPolicy.ringing(entries, now)?.let(::startService)
-    }
-
-    private fun startService(ringing: AlarmEntry) {
-        try {
-            ContextCompat.startForegroundService(context, AlarmService.intent(context))
-        } catch (_: IllegalStateException) {
-            // Includes ForegroundServiceStartNotAllowedException
-            notifications.showFallback(ringing)
-        }
+        val ringing = AlarmPolicy.ringing(entries, now) ?: return
+        if (!service.startRinging()) notifications.showFallback(ringing)
     }
 }
