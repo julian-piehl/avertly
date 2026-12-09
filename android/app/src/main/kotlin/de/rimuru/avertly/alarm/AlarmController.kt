@@ -70,13 +70,13 @@ constructor(
             else list + AlarmEntry(content, now, delaySeconds, local = local).also { added = true }
         }
         if (!added) return
-        if (!local) {
-            work.report(content.alarmId, AlarmStatus.DELIVERED, now)
-            scope.launch { refresh(content.alarmId) }
-            // A late alarm hints at missed messages: other alarms may have ended meanwhile
-            if (delaySeconds >= PushHandler.DELAYED_AFTER) work.sync()
-        }
+        // Ringing first, everything else after
         changed()
+        if (local) return
+        work.report(content.alarmId, AlarmStatus.DELIVERED, now)
+        scope.launch { refresh(content.alarmId) }
+        // A late alarm hints at missed messages: other alarms may have ended meanwhile
+        if (delaySeconds >= PushHandler.DELAYED_AFTER) work.sync()
     }
 
     fun ringTest(content: AlarmContent) {
@@ -90,8 +90,8 @@ constructor(
         if (entry.local) return ended(alarmId, byMe = true)
         val now = clock.now()
         alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
-        if (!entry.local) work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
         changed()
+        work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
     }
 
     suspend fun acknowledgeAll() {
@@ -242,16 +242,7 @@ constructor(
     }
 
     private suspend fun missed(alarm: Alarm, now: Long) {
-        val content =
-            AlarmContent(
-                alarm.alarmId,
-                alarm.alarmType,
-                alarm.level,
-                alarm.title,
-                alarm.text,
-                alarm.started,
-                alarm.autoEndAfter,
-            )
+        val content = alarm.content
         val delay = maxOf(0, now - alarm.started)
         when {
             alarm.level == Level.INFO || delay > PushHandler.MAX_AGE -> {

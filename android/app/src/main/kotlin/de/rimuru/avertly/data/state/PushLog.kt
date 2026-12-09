@@ -1,6 +1,7 @@
 package de.rimuru.avertly.data.state
 
 import de.rimuru.avertly.domain.push.PushDecision
+import de.rimuru.avertly.domain.push.logLine
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,17 +19,7 @@ class PushLog @Inject constructor() {
     val recent: StateFlow<List<PushLogEntry>> = entries
 
     fun add(time: Long, decision: PushDecision) {
-        val summary =
-            when (decision) {
-                is PushDecision.Ring -> "ring (delay ${decision.delaySeconds} s)"
-                is PushDecision.Notify -> "notify (delay ${decision.delaySeconds} s)"
-                is PushDecision.End -> "end"
-                is PushDecision.AcknowledgedElsewhere -> "acknowledged elsewhere"
-                is PushDecision.PairingCode -> "pairing code"
-                is PushDecision.KeyRotation -> "key rotation"
-                is PushDecision.Ignore -> "ignored: ${decision.reason}"
-            }
-        entries.update { (listOf(PushLogEntry(time, summary)) + it).take(MAX) }
+        entries.update { (listOf(PushLogEntry(time, decision.logLine())) + it).take(MAX) }
     }
 
     private companion object {

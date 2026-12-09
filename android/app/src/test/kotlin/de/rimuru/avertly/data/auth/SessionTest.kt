@@ -1,6 +1,5 @@
 package de.rimuru.avertly.data.auth
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
@@ -9,6 +8,7 @@ import com.google.crypto.tink.aead.AeadConfig
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.AddressSource
+import de.rimuru.avertly.di.preferencesStore
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +51,7 @@ class SessionTest {
 
     private fun session() =
         Session(
-            PreferenceDataStoreFactory.create(scope = storeScope) {
+            preferencesStore(storeScope) {
                 File(dir, "auth.preferences_pb")
             },
             aead,

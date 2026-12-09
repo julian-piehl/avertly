@@ -2,7 +2,6 @@ package de.rimuru.avertly.testing
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
@@ -26,6 +25,7 @@ import de.rimuru.avertly.di.KeyStore
 import de.rimuru.avertly.di.NetworkModule
 import de.rimuru.avertly.di.PushStore
 import de.rimuru.avertly.di.ServerStore
+import de.rimuru.avertly.di.preferencesStore
 import de.rimuru.avertly.domain.push.Clock
 import java.io.File
 import javax.inject.Singleton
@@ -102,7 +102,7 @@ object TestAppModule {
         dispatcher: TestDispatcher,
         name: String,
     ): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = CoroutineScope(SupervisorJob() + dispatcher)) {
+        preferencesStore(CoroutineScope(SupervisorJob() + dispatcher)) {
             File(context.filesDir, "datastore/$name.preferences_pb")
         }
 }

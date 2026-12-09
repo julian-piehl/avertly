@@ -51,7 +51,7 @@ class PushReceiver : BroadcastReceiver() {
                 val decision = deps.handler().handle(extras)
                 // Never log message contents
                 deps.pushLog().add(deps.clock().now(), decision)
-                Log.i(TAG, decision.logLine())
+                Log.i(TAG, "Push: ${decision.logLine()}")
                 if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
                 if (
                     decision is PushDecision.KeyRotation ||

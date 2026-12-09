@@ -38,16 +38,18 @@ sealed interface PushDecision {
     }
 }
 
-/** What happened to a push, for the log: the outcome only, never the content. */
+/**
+ * What happened to a push, for logcat and the debug screen: the outcome only, never the content.
+ */
 fun PushDecision.logLine(): String =
     when (this) {
-        is PushDecision.Ring -> "Push: alarm rings"
-        is PushDecision.Notify -> "Push: shown as notification"
-        is PushDecision.End -> "Push: alarm ended"
-        is PushDecision.AcknowledgedElsewhere -> "Push: acknowledged on another phone"
-        is PushDecision.PairingCode -> "Push: pairing code received"
-        is PushDecision.KeyRotation -> "Push: key rotation"
-        is PushDecision.Ignore -> "Push ignored: $reason"
+        is PushDecision.Ring -> "ring (delay $delaySeconds s)"
+        is PushDecision.Notify -> "notify (delay $delaySeconds s)"
+        is PushDecision.End -> "end"
+        is PushDecision.AcknowledgedElsewhere -> "acknowledged elsewhere"
+        is PushDecision.PairingCode -> "pairing code"
+        is PushDecision.KeyRotation -> "key rotation"
+        is PushDecision.Ignore -> "ignored: $reason"
     }
 
 /** Turns a received broadcast into a decision, following docs/technical/protocol.md. */

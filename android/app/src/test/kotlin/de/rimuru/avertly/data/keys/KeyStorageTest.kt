@@ -1,11 +1,11 @@
 package de.rimuru.avertly.data.keys
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
+import de.rimuru.avertly.di.preferencesStore
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +28,7 @@ class KeyStorageTest {
         }
     private val storage =
         KeyStorage(
-            PreferenceDataStoreFactory.create(scope = scope) { File(dir, "keys.preferences_pb") },
+            preferencesStore(scope) { File(dir, "keys.preferences_pb") },
             aead,
         ) {
             now

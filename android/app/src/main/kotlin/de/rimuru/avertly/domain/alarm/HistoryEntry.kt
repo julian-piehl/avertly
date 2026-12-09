@@ -55,16 +55,7 @@ data class HistoryEntry(
         /** An ended alarm that HA sent to this installation but the phone has no record of. */
         fun of(alarm: Alarm) =
             HistoryEntry(
-                    content =
-                        AlarmContent(
-                            alarm.alarmId,
-                            alarm.alarmType,
-                            alarm.level,
-                            alarm.title,
-                            alarm.text,
-                            alarm.started,
-                            alarm.autoEndAfter,
-                        ),
+                    content = alarm.content,
                     endedAt = alarm.ended ?: alarm.started,
                 )
                 .with(alarm)

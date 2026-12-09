@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.alarms
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -7,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import java.io.IOException
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,12 +40,19 @@ abstract class EncryptedList<T>(
 
     suspend fun load(): List<T> = mutex.withLock { ensureLoaded() }
 
-    /** Applies [transform] to the current list and saves the result. */
+    /**
+     * Applies [transform] to the current list and saves the result. A failed save keeps the change
+     * in memory: an alarm still rings, and after a restart the sync with HA fills the gap.
+     */
     suspend fun update(transform: (List<T>) -> List<T>): List<T> = mutex.withLock {
         val updated = transform(ensureLoaded())
         if (updated != state.value) {
             state.value = updated
-            store.edit { it[key] = encrypt(updated) }
+            try {
+                store.edit { it[key] = encrypt(updated) }
+            } catch (e: IOException) {
+                Log.w(TAG, "Not saved: ${e::class.simpleName}")
+            }
         }
         updated
     }
@@ -77,3 +86,5 @@ abstract class EncryptedList<T>(
             null
         }
 }
+
+private const val TAG = "EncryptedList"

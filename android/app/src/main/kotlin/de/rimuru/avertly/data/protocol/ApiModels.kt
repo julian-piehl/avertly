@@ -77,7 +77,11 @@ data class Alarm(
     @SerialName("acknowledged_elsewhere") val acknowledgedElsewhere: Boolean,
     @SerialName("end_reason") val endReason: EndReason? = null,
     @SerialName("ended_by") val endedBy: String? = null,
-)
+) {
+    /** What the alarm's push carried. */
+    val content: AlarmContent
+        get() = AlarmContent(alarmId, alarmType, level, title, text, started, autoEndAfter)
+}
 
 @Serializable
 enum class EndReason {
