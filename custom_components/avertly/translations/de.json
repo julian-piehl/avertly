@@ -335,6 +335,9 @@
     "title_required": {
       "message": "Ein Alarm ohne Alarmtyp braucht einen Titel."
     },
+    "title_too_long": {
+      "message": "Der Titel ist zu lang für eine Push-Nachricht."
+    },
     "unknown_alarm": {
       "message": "Unbekannter Alarm."
     },

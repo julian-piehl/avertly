@@ -150,6 +150,18 @@ async def test_end_unknown_alarm(hass: HomeAssistant) -> None:
     assert err.value.translation_key == "unknown_alarm"
 
 
+@pytest.mark.usefixtures("installation")
+async def test_title_too_long(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall]
+) -> None:
+    """A long text is shortened, a title is not: the alarm is refused and nothing stays active."""
+    with pytest.raises(ServiceValidationError) as err:
+        await trigger(hass, title="x" * 2000)
+    assert err.value.translation_key == "title_too_long"
+    assert not notify_calls
+    assert not avertly_entry.runtime_data.alarms.all
+
+
 @pytest.mark.usefixtures("avertly_entry")
 async def test_no_phone(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError) as err:

@@ -322,6 +322,10 @@ class AlarmManager:
         targets = list(targets)
         if not targets:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_recipients")
+        try:
+            message = alarm_message(content, ts=content.started)
+        except ValueError:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="title_too_long") from None
         # Known before sending: a fast phone may report back while others are still being sent to
         alarm = Alarm(
             content=content,
@@ -331,7 +335,6 @@ class AlarmManager:
             progress={i.installation_id: {} for i in targets},
         )
         self._alarms[alarm.alarm_id] = alarm
-        message = alarm_message(content, ts=content.started)
         results = await asyncio.gather(
             *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
         )

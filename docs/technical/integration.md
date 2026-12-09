@@ -113,7 +113,7 @@ Data lives where it belongs, as entities rather than attributes, following HA's 
 ## Sending
 
 - The target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. Renaming the phone therefore breaks nothing, and `mobile_app` internals are not imported.
-- Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit.
+- Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit; an alarm whose title alone does not fit is refused before anything is sent or stored.
 
 ## Brand
 
