@@ -34,7 +34,7 @@ from custom_components.avertly.const import (
 from custom_components.avertly.crypto import Key, b64decode
 from custom_components.avertly.installations import Installation, InstallationManager
 
-from .conftest import add_alarm_type, add_companion_device, received
+from .conftest import NOTIFY_ACTION, add_alarm_type, add_companion_device, received
 
 BASE = "/api/avertly"
 # The app's client ID on the address it signed in through
@@ -513,6 +513,30 @@ async def test_key_rotation(
     renewal = dt_util.parse_datetime(hass.states.get("sensor.pixel_9_next_key_renewal").state)
     assert renewal.timestamp() == installation.key_created + KEY_MAX_AGE
     assert await (await api("get", path)).json() == {"current": {"kid": pending.kid, "key": keys["pending"]["key"]}}
+
+
+async def renew_key(hass: HomeAssistant) -> None:
+    await hass.services.async_call("button", "press", {"entity_id": "button.pixel_9_renew_key"}, blocking=True)
+
+
+async def test_lost_key_rotation_push(hass: HomeAssistant, installation: Installation) -> None:
+    """A renewal whose push cannot be sent is no error: the app picks the key up at its next check."""
+    old = installation.key
+    hass.services.async_remove("notify", NOTIFY_ACTION)
+    await renew_key(hass)
+    assert installation.key is old
+    assert installation.pending_key is not None
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_renewing_again_replaces_only_the_pending_key(hass: HomeAssistant, installation: Installation) -> None:
+    """Pushes stay with the key the app has until it confirms the newest one."""
+    old = installation.key
+    await renew_key(hass)
+    first = installation.pending_key
+    await renew_key(hass)
+    assert installation.key is old
+    assert installation.pending_key.kid != first.kid
 
 
 @pytest.mark.usefixtures("notify_calls")

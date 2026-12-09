@@ -113,10 +113,6 @@ async def test_prototype_entry_is_not_migrated(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("installation")
-async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    assert await hass.config_entries.async_unload(avertly_entry.entry_id)
-
-
 async def test_device_follows_the_companion_device(
     hass: HomeAssistant,
     avertly_entry: MockConfigEntry,

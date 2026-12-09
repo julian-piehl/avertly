@@ -167,10 +167,6 @@ async def test_companion_action_missing(hass: HomeAssistant, companion_device: d
     assert err.value.translation_placeholders == {"device": companion_device.name}
 
 
-async def test_unload(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    assert await hass.config_entries.async_unload(avertly_entry.entry_id)
-
-
 async def until_waiting(entry: MockConfigEntry) -> None:
     """Let the action run until it waits for the alarm."""
     for _ in range(100):
@@ -222,6 +218,25 @@ async def test_wait_times_out(
     freezer.tick(61)
     async_fire_time_changed(hass)
     assert (await call)["result"] == "timeout"
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_unloading_ends_a_waiting_action(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """An automation waiting for the alarm gets an error instead of waiting forever."""
+    call = asyncio.ensure_future(
+        hass.services.async_call(
+            DOMAIN,
+            "trigger",
+            {"title": "Fire", "wait_for": "ended", "timeout": 600},
+            blocking=True,
+            return_response=True,
+        )
+    )
+    await until_waiting(avertly_entry)
+    assert await hass.config_entries.async_unload(avertly_entry.entry_id)
+    with pytest.raises(HomeAssistantError) as err:
+        await call
+    assert err.value.translation_key == "not_loaded"
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
