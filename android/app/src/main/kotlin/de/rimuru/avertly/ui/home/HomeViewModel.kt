@@ -112,6 +112,7 @@ constructor(
             .stateIn(viewModelScope, started, false)
     val haAddresses = MutableStateFlow<HaConfig?>(null)
     val kid = MutableStateFlow<String?>(null)
+    val keySince = MutableStateFlow<Long?>(null)
 
     /** The profile picture, in memory only and loaded again on every refresh. */
     val picture = MutableStateFlow<android.graphics.Bitmap?>(null)
@@ -154,6 +155,7 @@ constructor(
         refreshing?.cancel()
         refreshing = viewModelScope.launch {
             kid.value = keys.kid()
+            keySince.value = keys.since()
             if (!session.signedIn.first()) {
                 remote.value = RemoteState(checking = false)
                 return@launch

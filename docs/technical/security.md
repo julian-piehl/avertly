@@ -72,7 +72,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## Logging and debug mode
 
 - No secrets in logs: keys, tokens, codes, PKCE values and decrypted push contents never appear, at any log level.
-- Debug mode shows identifiers and state only: installation ID, key ID, addresses and the chosen one, Wi-Fi and permission state, token expiry, recent push decisions. Its copy button exports the same, nothing more.
+- Debug mode shows identifiers and state only: installation ID, key ID and since when it is in use, addresses and the chosen one, Wi-Fi and permission state, token expiry, recent push decisions. Its copy button exports the same, nothing more.
 
 ## Dependencies
 

@@ -38,6 +38,7 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val kid by viewModel.kid.collectAsStateWithLifecycle()
+    val keySince by viewModel.keySince.collectAsStateWithLifecycle()
     val ssid by viewModel.ssid.collectAsStateWithLifecycle()
     val ha by viewModel.haAddresses.collectAsStateWithLifecycle()
     val pushes by viewModel.pushLog.recent.collectAsStateWithLifecycle()
@@ -52,6 +53,7 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         add("installation_id" to (local?.id ?: "-"))
         add("paired" to "${local?.paired}")
         add("key_id" to (kid ?: "-"))
+        add("key_since" to (keySince?.let { Instant.ofEpochSecond(it).toString() } ?: "-"))
         add("signed_in" to "$signedIn")
         add(
             "access_token_expires" to

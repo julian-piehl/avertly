@@ -36,7 +36,10 @@ constructor(
     val hasKey: Flow<Boolean> = store.data.map { it[SEALED_KEY] != null }
 
     suspend fun save(key: InstallationKey) {
-        store.edit { it[SEALED_KEY] = seal(key) }
+        store.edit {
+            it[SEALED_KEY] = seal(key)
+            it[KEY_SINCE] = clock.now()
+        }
     }
 
     /** [key] becomes current; the one before keeps decrypting for a while. */
@@ -44,12 +47,16 @@ constructor(
         val old = current()
         store.edit {
             it[SEALED_KEY] = seal(key)
+            it[KEY_SINCE] = clock.now()
             if (old != null && old.kid != key.kid) {
                 it[SEALED_RETIRED] = seal(old)
                 it[RETIRED_UNTIL] = clock.now() + RETIRED_FOR
             }
         }
     }
+
+    /** When the current key was stored, in Unix seconds; for the debug screen. */
+    suspend fun since(): Long? = store.data.first()[KEY_SINCE]
 
     /** Only the current key's ID, e.g. for the debug screen. */
     suspend fun kid(): String? = current()?.kid
@@ -59,6 +66,7 @@ constructor(
             it.remove(SEALED_KEY)
             it.remove(SEALED_RETIRED)
             it.remove(RETIRED_UNTIL)
+            it.remove(KEY_SINCE)
         }
     }
 
@@ -89,6 +97,7 @@ constructor(
         val SEALED_KEY = stringPreferencesKey("installation_key")
         val SEALED_RETIRED = stringPreferencesKey("retired_key")
         val RETIRED_UNTIL = longPreferencesKey("retired_until")
+        val KEY_SINCE = longPreferencesKey("key_since")
         val ASSOCIATED_DATA = "avertly installation key".encodeToByteArray()
 
         /** Like PushHandler.MAX_AGE: older alarms do not ring anyway. */
