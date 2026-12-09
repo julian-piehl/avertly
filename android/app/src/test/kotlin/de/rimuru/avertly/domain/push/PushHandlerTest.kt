@@ -56,7 +56,7 @@ class PushHandlerTest {
     }
 
     @Test
-    fun `alert rings until phase 4`() = runTest {
+    fun `alert rings`() = runTest {
         assertEquals(PushDecision.Ring::class, handle(alarm(Level.ALERT))::class)
     }
 

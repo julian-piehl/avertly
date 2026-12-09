@@ -13,6 +13,7 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.protocol.PushMessage
 import de.rimuru.avertly.testing.AppTest
 import javax.inject.Inject
+import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -70,6 +71,39 @@ class AlarmDeliveryTest : AppTest() {
         val silent = notification(push.data.alarmId)!!
         assertEquals(AlarmNotifications.CHANNEL_ACTIVE, silent.channelId)
         assertNull(silent.action(R.string.alarm_acknowledge))
+    }
+
+    /** The user swipes the notification away: Android removes it and tells the app. */
+    private suspend fun TestScope.swipe(alarmId: String) {
+        val shown = notification(alarmId)!!
+        notifications.cancel(alarmId)
+        shown.deleteIntent.send()
+        settle()
+    }
+
+    @Test
+    fun `an alarm swiped away before acknowledging comes back`() = test {
+        receive(ha.alarm("Fire"))
+        val push = ha.alarm("Water")
+        receive(push)
+
+        swipe(push.data.alarmId)
+
+        assertNotNull(notification(push.data.alarmId))
+    }
+
+    @Test
+    fun `an acknowledged alarm may be swiped away`() = test {
+        receive(ha.alarm("Fire"))
+        val push = ha.alarm("Water")
+        receive(push)
+        controller.acknowledge(push.data.alarmId)
+        settle()
+
+        swipe(push.data.alarmId)
+        receive(ha.alarm("Smoke"))
+
+        assertNull(notification(push.data.alarmId))
     }
 
     @Test
