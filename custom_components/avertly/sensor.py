@@ -154,11 +154,13 @@ class LastContactSensor(PhoneEntity, SensorEntity):
 
 
 class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
-    """When the phone's key renews by itself; changes only with a renewal, so the logbook stays quiet."""
+    """When the phone's key renews by itself; disabled by default."""
 
     _key = "next_key_renewal"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Hardly needed day to day; the diagnostics have it too
+    _attr_entity_registry_enabled_default = False
 
     @property
     def native_value(self) -> datetime | None:

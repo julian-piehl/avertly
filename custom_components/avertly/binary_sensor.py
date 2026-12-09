@@ -37,7 +37,4 @@ class ReadinessSensor(PhoneEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        installation = self._installation
-        # Not a problem: the current key keeps working until the app confirms a new one
-        pending = installation is not None and installation.renew_key
-        return {"problems": self._problems() or [], "key_renewal_pending": pending}
+        return {"problems": self._problems() or []}

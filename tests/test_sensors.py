@@ -7,12 +7,13 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
 from custom_components.avertly import async_remove_config_entry_device
-from custom_components.avertly.const import DOMAIN, EVENT_TRIGGERED, Status
+from custom_components.avertly.const import DOMAIN, EVENT_TRIGGERED, KEY_MAX_AGE, Status
 from custom_components.avertly.installations import Installation, InstallationManager
-from custom_components.avertly.sensor import LastContactSensor
+from custom_components.avertly.sensor import LastContactSensor, NextKeyRenewalSensor
 
 from .conftest import add_alarm_type
 
@@ -127,6 +128,40 @@ async def test_test_alarms_are_no_alarms_of_the_house(
     await hass.async_block_till_done()
     assert (value(hass, ACTIVE), value(hass, ALARMS), value(hass, EVENT)) == ("0", "0", STATE_UNKNOWN)
     assert fired == []
+
+
+@pytest.mark.usefixtures("installation")
+async def test_rarely_needed_phone_sensors_are_disabled_by_default(entity_registry: er.EntityRegistry) -> None:
+    for entity_id in ("sensor.pixel_9_last_contact", "sensor.pixel_9_next_key_renewal"):
+        assert entity_registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+
+
+@pytest.fixture
+def next_key_renewal_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disabled by default; before the phone is paired, so its entity is created enabled."""
+    monkeypatch.setattr(NextKeyRenewalSensor, "_attr_entity_registry_enabled_default", True)
+
+
+async def test_next_key_renewal(
+    next_key_renewal_enabled: None,
+    hass: HomeAssistant,
+    manager: InstallationManager,
+    hass_admin_user: User,
+    installation: Installation,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """90 days after the current key became current; moves with a confirmed renewal."""
+
+    def shown() -> float:
+        return dt_util.parse_datetime(value(hass, "sensor.pixel_9_next_key_renewal")).timestamp()
+
+    assert shown() == installation.key_created + KEY_MAX_AGE
+    first = shown()
+    freezer.tick(60)
+    key = manager.async_new_key(hass_admin_user.id, installation.installation_id)
+    manager.async_confirm_key(hass_admin_user.id, installation.installation_id, key.kid)
+    await hass.async_block_till_done()
+    assert shown() == first + 60
 
 
 @pytest.fixture

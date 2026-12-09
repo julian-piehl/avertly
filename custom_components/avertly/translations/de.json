@@ -100,9 +100,6 @@
         "state_attributes": {
           "problems": {
             "name": "Probleme"
-          },
-          "key_renewal_pending": {
-            "name": "Schlüsselerneuerung ausstehend"
           }
         }
       }

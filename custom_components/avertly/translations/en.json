@@ -100,9 +100,6 @@
         "state_attributes": {
           "problems": {
             "name": "Problems"
-          },
-          "key_renewal_pending": {
-            "name": "Key renewal pending"
           }
         }
       }

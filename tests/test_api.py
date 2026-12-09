@@ -12,7 +12,6 @@ from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_capture_events,
     async_fire_time_changed,
@@ -533,7 +532,6 @@ async def test_key_renewal(
         "data": {},
     }
     assert await key_state(api, installation) == {"kid": old.kid, "renew": True}
-    assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["key_renewal_pending"]
 
     response = await api("post", path)
     assert response.status == HTTPStatus.CREATED
@@ -546,8 +544,6 @@ async def test_key_renewal(
         assert (await api("post", f"{path}/confirm", {"kid": new["kid"]})).status == HTTPStatus.NO_CONTENT
     assert (installation.key.kid, b64encode(installation.key.secret)) == (new["kid"], new["key"])
     assert await key_state(api, installation) == {"kid": new["kid"], "renew": False}
-    renewal = dt_util.parse_datetime(hass.states.get("sensor.pixel_9_next_key_renewal").state)
-    assert renewal.timestamp() == installation.key_created + KEY_MAX_AGE
 
 
 async def test_a_key_is_handed_out_only_once(api: Api, installation: Installation) -> None:
