@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.VibrationAttributes
@@ -170,9 +171,27 @@ class AlarmService : LifecycleService() {
         }
     }
 
-    private fun startSound(usage: Int, uri: android.net.Uri) {
+    /**
+     * Plays the chosen sound, or a system alarm sound if it cannot be played, e.g. a deleted
+     * ringtone. Without any, vibration and the alarm screen remain.
+     */
+    private fun startSound(usage: Int, uri: Uri) {
         player =
-            MediaPlayer().apply {
+            listOfNotNull(uri, systemAlarmSound()).distinct().firstNotNullOfOrNull {
+                play(usage, it)
+            }
+        if (player == null) {
+            Log.w(TAG, "No alarm sound could be played")
+            return
+        }
+        Log.i(TAG, "Alarm sound started")
+        ramp = lifecycleScope.launch { rampVolume() }
+    }
+
+    private fun play(usage: Int, uri: Uri): MediaPlayer? {
+        val player = MediaPlayer()
+        return try {
+            player.apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(usage)
@@ -195,9 +214,25 @@ class AlarmService : LifecycleService() {
                 prepare()
                 start()
             }
-        Log.i(TAG, "Alarm sound started")
-        ramp = lifecycleScope.launch { rampVolume() }
+        } catch (e: Exception) {
+            // IOException, IllegalStateException, SecurityException and others from the source
+            Log.w(TAG, "Alarm sound not playable: ${e.javaClass.simpleName}")
+            player.release()
+            null
+        }
     }
+
+    /** The first alarm sound that comes with the system, independent of the user's choice. */
+    private fun systemAlarmSound(): Uri? =
+        try {
+            RingtoneManager(this)
+                .apply { setType(RingtoneManager.TYPE_ALARM) }
+                .let { manager ->
+                    manager.cursor.use { if (it.moveToFirst()) manager.getRingtoneUri(0) else null }
+                }
+        } catch (_: RuntimeException) {
+            null
+        }
 
     private fun setAlarmVolume(volume: Int) {
         try {
