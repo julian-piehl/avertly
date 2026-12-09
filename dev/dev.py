@@ -1,7 +1,8 @@
 #!/usr/bin/env -S uv run python
 """Development helper for Avertly; run from the repository root, see CONTRIBUTING.md.
 
-Settings come from the environment or `dev/.env` (see `dev/.env.example`). Tokens and keys are never printed.
+Settings come from the environment or `dev/.env` (see `dev/.env.example`), which only the commands that use HA or
+adb read. Tokens and keys are never printed.
 """
 
 import argparse
@@ -36,7 +37,19 @@ PACKAGE = "de.rimuru.avertly"
 LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
 RECEIVER = f"{PACKAGE}/.push.PushReceiver"
 PUSH_ACTION = f"{PACKAGE}.action.PUSH"
-LOG_TAGS = ["PushReceiver:*", "AlarmService:*", "AlarmWork:*", "AndroidRuntime:E", "*:S"]
+# Every tag the app logs with, plus crashes
+APP_LOG_TAGS = [
+    "PushReceiver",
+    "AlarmService",
+    "AlarmWork",
+    "AlarmRepository",
+    "EncryptedList",
+    "PreferencesStore",
+    "ApplicationScope",
+    "Http",
+    "ConnectionTest",
+]
+LOG_TAGS = [*(f"{tag}:*" for tag in APP_LOG_TAGS), "AndroidRuntime:E", "*:S"]
 
 PUSH_KINDS = {
     "alarm": "emergency alarm, rings",
@@ -534,7 +547,7 @@ def cmd_hassfest(_: argparse.Namespace) -> None:
         subprocess.run(["docker", "rm", container], capture_output=True, check=False)
 
 
-def cmd_check(_: argparse.Namespace) -> None:
+def cmd_check(args: argparse.Namespace) -> None:
     """What CI runs. New files must be known to git for pre-commit to check them."""
     untracked = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True
@@ -543,7 +556,7 @@ def cmd_check(_: argparse.Namespace) -> None:
         print(f"Note: {len(untracked)} untracked files are skipped by pre-commit; `git add -N .` includes them")
     run(["pre-commit", "run", "--all-files"])
     run(["uv", "run", "pytest"])
-    cmd_hassfest(_)
+    cmd_hassfest(args)
     # The release build runs R8, which fails on missing keep rules
     run(["./gradlew", "lintDebug", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
 
@@ -554,19 +567,25 @@ def parser() -> argparse.ArgumentParser:
 
     device = argparse.ArgumentParser(add_help=False)
     device.add_argument(
-        "-d",
-        "--device",
-        default=os.environ.get("AVERTLY_DEVICE"),
-        help="phone, emulator, or part of a serial or model (default: AVERTLY_DEVICE)",
+        "-d", "--device", help="phone, emulator, or part of a serial or model (default: AVERTLY_DEVICE)"
     )
+    follow = argparse.ArgumentParser(add_help=False)
+    follow.add_argument("--follow", action="store_true", help="keep following the log until Ctrl+C")
 
     def add(
-        name: str, handler, help_: str, *, uses_device: bool = False, parents: Sequence[argparse.ArgumentParser] = ()
+        name: str,
+        handler,
+        help_: str,
+        *,
+        uses_device: bool = False,
+        uses_env: bool = False,
+        parents: Sequence[argparse.ArgumentParser] = (),
     ) -> argparse.ArgumentParser:
+        """A command; `uses_env` for those that need `dev/.env`, which every adb command does for AVERTLY_ADB."""
         sub = commands.add_parser(
             name, help=help_, description=help_, parents=[*([device] if uses_device else []), *parents]
         )
-        sub.set_defaults(handler=handler)
+        sub.set_defaults(handler=handler, uses_env=uses_env or uses_device, uses_device=uses_device)
         return sub
 
     release = argparse.ArgumentParser(add_help=False)
@@ -581,16 +600,16 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="uninstall first: removes the key, data and all permissions, like a first install",
     )
-    api = add("api", cmd_api, "call the integration API like the app, e.g. `api get installations/<id>`")
+    api = add("api", cmd_api, "call the integration API like the app, e.g. `api get installations/<id>`", uses_env=True)
     api.add_argument("method", choices=["get", "post", "delete"])
     api.add_argument("path", help="below /api/avertly/, e.g. installations or installations/<id>/pairing")
     api.add_argument("body", nargs="?", help="JSON request body")
-    add("logs", cmd_logs, "app logs: received pushes and crashes", uses_device=True).add_argument(
-        "--follow", action="store_true", help="keep following the log until Ctrl+C"
+    add("logs", cmd_logs, "app logs: pushes, failures and crashes", uses_device=True, parents=[follow])
+    add("pair", cmd_pair, "pair with a phone for wireless debugging", uses_env=True).add_argument(
+        "address", help="ip:pairing-port"
     )
-    add("pair", cmd_pair, "pair with a phone for wireless debugging").add_argument("address", help="ip:pairing-port")
-    add("connect", cmd_connect, "connect to a paired phone").add_argument("address", help="ip:port")
-    add("devices", cmd_devices, "list connected devices")
+    add("connect", cmd_connect, "connect to a paired phone", uses_env=True).add_argument("address", help="ip:port")
+    add("devices", cmd_devices, "list connected devices", uses_env=True)
     add(
         "doze", cmd_doze, "force Doze like after a long idle time, e.g. to test push priority", uses_device=True
     ).add_argument("state", choices=["on", "off", "status"])
@@ -600,16 +619,15 @@ def parser() -> argparse.ArgumentParser:
     add("down", cmd_down, "stop the dev stack")
     add("restart", cmd_restart, "restart Home Assistant, e.g. after integration changes")
     add("watch", cmd_watch, "restart Home Assistant whenever the integration changes, until Ctrl+C")
-    add("ha-logs", cmd_ha_logs, "Home Assistant log lines about Avertly from the last 10 minutes").add_argument(
-        "--follow", action="store_true", help="keep following the log until Ctrl+C"
-    )
+    add("ha-logs", cmd_ha_logs, "Home Assistant log lines about Avertly from the last 10 minutes", parents=[follow])
 
-    trigger = add("trigger", cmd_trigger, "trigger an alarm through Home Assistant; prints the alarm ID")
+    trigger = add("trigger", cmd_trigger, "trigger an alarm through Home Assistant; prints the alarm ID", uses_env=True)
     trigger.add_argument("title", nargs="?", default="Test alarm")
     trigger.add_argument("--text")
-    trigger.add_argument("--level", choices=["emergency", "info"], default="emergency")
+    # HA's action schema checks it, so the levels live in one place
+    trigger.add_argument("--level", default="emergency", help="alarm level (default: emergency)")
     trigger.add_argument("--auto-end", type=int, metavar="SECONDS")
-    add("end", cmd_end, "end an alarm, or all active alarms").add_argument("alarm_id", nargs="?")
+    add("end", cmd_end, "end an alarm, or all active alarms", uses_env=True).add_argument("alarm_id", nargs="?")
 
     push = add("push", cmd_push, "send a push straight to the app over adb, without Home Assistant", uses_device=True)
     push.formatter_class = argparse.RawDescriptionHelpFormatter
@@ -625,11 +643,12 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    load_env()
     args = parser().parse_args()
+    if args.uses_env:
+        load_env()
     try:
-        if getattr(args, "device", None):
-            select_device(args.device)
+        if args.uses_device and (wanted := args.device or os.environ.get("AVERTLY_DEVICE")):
+            select_device(wanted)
         args.handler(args)
     except DevError as err:
         print(f"error: {err}", file=sys.stderr)
