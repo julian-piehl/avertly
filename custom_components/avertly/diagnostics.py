@@ -17,7 +17,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from .alarm_types import AlarmType
 from .alarms import Alarm
 from .const import DOMAIN
-from .installations import Installation
+from .installations import Installation, InstallationManager
 from .runtime import AvertlyConfigEntry
 
 TO_REDACT = {"title", "text", "ended_by", "user_id", "people"}
@@ -28,7 +28,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Avertly
     return async_redact_data(
         {
             "alarm_types": [_alarm_type(t) for t in data.alarm_types],
-            "phones": [_phone(i) for i in data.installations.installations],
+            "phones": [_phone(data.installations, i) for i in data.installations.installations],
             "counts": asdict(data.alarms.counts),
             "alarms": [_alarm(a) for a in data.alarms.all],
         },
@@ -45,7 +45,7 @@ async def async_get_device_diagnostics(
         if domain == DOMAIN and (installation := data.installations.get(identifier)):
             return async_redact_data(
                 {
-                    "phone": _phone(installation),
+                    "phone": _phone(data.installations, installation),
                     "alarms": [_alarm(a) for a in data.alarms.all if identifier in a.progress],
                 },
                 TO_REDACT,
@@ -72,11 +72,13 @@ def _alarm_type(alarm_type: AlarmType) -> dict[str, Any]:
     }
 
 
-def _phone(installation: Installation) -> dict[str, Any]:
+def _phone(manager: InstallationManager, installation: Installation) -> dict[str, Any]:
+    # The device's name as HA shows it; the name the app registered with comes from Android's
+    # settings and often contains the owner's name, so it is left out
     return {
         "installation_id": installation.installation_id,
         "user_id": installation.user_id,
-        "name": installation.name,
+        "name": manager.device_name(installation),
         "app_version": installation.app_version,
         "device_model": installation.device_model,
         "android_version": installation.android_version,

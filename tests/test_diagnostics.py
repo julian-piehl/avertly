@@ -28,6 +28,8 @@ async def test_diagnostics_are_safe_to_share(
     device_registry: dr.DeviceRegistry,
 ) -> None:
     assert await async_setup_component(hass, "diagnostics", {})
+    # From Android's settings, often with the owner's name; HA's device is called "Pixel 9"
+    installation.name = "Pixel 9 of Julian"
     await hass.services.async_call(
         DOMAIN, "trigger", {"title": "Burglary at the back door", "text": "Window open"}, blocking=True
     )
@@ -43,9 +45,10 @@ async def test_diagnostics_are_safe_to_share(
         dumped = json.dumps(diagnostics)
         for secret in (installation.key.secret, installation.pending_key.secret):
             assert b64encode(secret) not in dumped
-        for private in ("Burglary", "Window open", installation.user_id):
+        for private in ("Burglary", "Window open", installation.user_id, "Pixel 9 of Julian"):
             assert private not in dumped
         phone = diagnostics["phones"][0] if "phones" in diagnostics else diagnostics["phone"]
         # IDs stay, to match the app's debug screen
+        assert phone["name"] == "Pixel 9"
         assert (phone["kid"], phone["pending_kid"]) == (installation.key.kid, installation.pending_key.kid)
         assert diagnostics["alarms"][0]["title"] == REDACTED
