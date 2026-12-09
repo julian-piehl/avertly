@@ -1,0 +1,92 @@
+package de.rimuru.avertly.data.health
+
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.HiltAndroidTest
+import de.rimuru.avertly.alarm.AlarmNotifications
+import de.rimuru.avertly.data.protocol.SelfTestCheck
+import de.rimuru.avertly.testing.AppTest
+import de.rimuru.avertly.testing.FakeHa
+import javax.inject.Inject
+import kotlinx.coroutines.test.TestScope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** The daily check whether this phone can ring: docs/technical/android-app.md#self-test. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+// Robolectric's system service never grants full-screen alarms, which Android 14 made a check
+@Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+class SelfTestTest : AppTest() {
+    @Inject lateinit var work: SelfTestWork
+
+    private val power
+        get() = shadowOf(context.getSystemService(PowerManager::class.java))
+
+    private val warning
+        get() =
+            shadowOf(context.getSystemService(NotificationManager::class.java))
+                .allNotifications
+                .find {
+                    it.channelId == AlarmNotifications.CHANNEL_SELF_TEST
+                }
+
+    @Before
+    fun readyPhone() {
+        power.setIgnoringBatteryOptimizations(context.packageName, true)
+        // The Companion app is installed
+        val launcher = ComponentName("io.homeassistant.companion.android", "Launcher")
+        shadowOf(context.packageManager).apply {
+            addActivityIfNotPresent(launcher)
+            addIntentFilterForActivity(
+                launcher,
+                IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+            )
+        }
+    }
+
+    private suspend fun TestScope.selfTest() {
+        work.now()
+        settle()
+    }
+
+    private fun failed() = ha.selfTests.last().checks.filterNot(SelfTestCheck::ok).map { it.name }
+
+    @Test
+    fun `a failed check reaches HA and the user, and clears once fixed`() = test {
+        installation.setSetupDone(true)
+        power.setIgnoringBatteryOptimizations(context.packageName, false)
+        selfTest()
+        assertEquals(listOf(SelfTest.BATTERY_OPTIMIZATION), failed())
+        assertEquals(true, warning != null)
+
+        power.setIgnoringBatteryOptimizations(context.packageName, true)
+        selfTest()
+        assertEquals(emptyList<String>(), failed())
+        assertNull(warning)
+    }
+
+    @Test
+    fun `during setup the setup screen shows problems, not a notification`() = test {
+        power.setIgnoringBatteryOptimizations(context.packageName, false)
+        selfTest()
+        assertNull(warning)
+    }
+
+    @Test
+    fun `a key renewal whose push got lost is picked up`() = test {
+        ha.renewKey("key2")
+        selfTest()
+        assertEquals(FakeHa.newKey("key2").kid, ha.currentKey.kid)
+    }
+}
