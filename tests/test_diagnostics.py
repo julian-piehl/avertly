@@ -1,0 +1,51 @@
+"""Diagnostics: useful for bug reports, safe to share."""
+
+import json
+
+import pytest
+from homeassistant.components.diagnostics import REDACTED
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.diagnostics import (
+    get_diagnostics_for_config_entry,
+    get_diagnostics_for_device,
+)
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+
+from custom_components.avertly.const import DOMAIN
+from custom_components.avertly.crypto import b64encode
+from custom_components.avertly.installations import Installation
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_diagnostics_are_safe_to_share(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    assert await async_setup_component(hass, "diagnostics", {})
+    await hass.services.async_call(
+        DOMAIN, "trigger", {"title": "Burglary at the back door", "text": "Window open"}, blocking=True
+    )
+    await avertly_entry.runtime_data.installations.async_renew_key(installation.installation_id)
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, installation.installation_id), avertly_entry.entry_id
+    )
+
+    for diagnostics in (
+        await get_diagnostics_for_config_entry(hass, hass_client, avertly_entry),
+        await get_diagnostics_for_device(hass, hass_client, avertly_entry, device),
+    ):
+        dumped = json.dumps(diagnostics)
+        for secret in (installation.key.secret, installation.pending_key.secret):
+            assert b64encode(secret) not in dumped
+        for private in ("Burglary", "Window open", installation.user_id):
+            assert private not in dumped
+        phone = diagnostics["phones"][0] if "phones" in diagnostics else diagnostics["phone"]
+        # IDs stay, to match the app's debug screen
+        assert (phone["kid"], phone["pending_kid"]) == (installation.key.kid, installation.pending_key.kid)
+        assert diagnostics["alarms"][0]["title"] == REDACTED

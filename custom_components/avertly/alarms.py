@@ -193,6 +193,11 @@ class AlarmManager:
     # Queries
 
     @property
+    def all(self) -> list[Alarm]:
+        """Active and ended alarms, as kept (ALARM_RETENTION, MAX_STORED_ALARMS)."""
+        return list(self._alarms.values())
+
+    @property
     def active(self) -> list[Alarm]:
         return [a for a in self._alarms.values() if a.active]
 

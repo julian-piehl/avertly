@@ -136,6 +136,15 @@ Whether a phone can ring, from the app's [self-test](android-app.md#self-test) a
 - **Alarm readiness** per phone: a binary sensor of class problem, on while there is any of these problems, with them as attribute `problems`; unknown until the first report.
 - An hourly check finds phones that just stopped reporting; issues name the phone and follow renames.
 
+## Diagnostics
+
+HA's _Download diagnostics_ on the integration and on each device, for bug reports. It must be safe to share, since HA offers no private variant and such files often end up in public issues:
+
+- **Contents:** alarm types (settings; recipients as counts), phones (versions, pairing, last contact, failed checks, key ID, key age, pending key ID), counters, and the kept alarms with times, levels, per-phone progress and how they ended. A phone's device gives that phone and its alarms; the service devices give everything.
+- **Never included:** keys and pairing codes; they are not read at all.
+- **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
+- **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).
+
 ## Prototype
 
 Replaced by registration and pairing in phase 3 and by subentries in phase 4.
