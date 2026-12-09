@@ -100,6 +100,11 @@ private enum class Screen {
  */
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
+    // Back in the app: what it shows may have changed meanwhile, e.g. HA went down or came back
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.MAIN)) }
     val screen = stack.last()
     val open = { target: Screen -> stack = stack + target }
@@ -361,17 +366,29 @@ private fun MainPage(
     ) {
         val testState by viewModel.testState.collectAsStateWithLifecycle()
         val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
+        val internet by viewModel.internet.collectAsStateWithLifecycle()
         StatusCard(
             issues,
             remote.checking && signedIn == true,
             addressText(choice),
-            Issue(
-                    stringResource(R.string.issue_unreachable),
-                    stringResource(R.string.status_offline_note),
-                    stringResource(R.string.retry),
-                    viewModel::refresh,
-                )
-                .takeIf { remote.offline && !longUnreachable },
+            when {
+                // Alarms need internet; checked again by itself once the phone is back online
+                internet == false ->
+                    Issue(
+                        stringResource(R.string.issue_no_internet),
+                        stringResource(R.string.status_no_internet_note),
+                        null,
+                    ) {}
+                // The phone cannot tell whether only its own way to HA is broken or HA is down
+                remote.offline && !longUnreachable ->
+                    Issue(
+                        stringResource(R.string.issue_unreachable),
+                        stringResource(R.string.status_offline_note),
+                        stringResource(R.string.retry),
+                        viewModel::refresh,
+                    )
+                else -> null
+            },
         ) {
             TestAlarmControl(
                 testState,

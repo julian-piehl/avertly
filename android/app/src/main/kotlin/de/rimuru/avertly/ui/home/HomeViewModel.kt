@@ -15,6 +15,7 @@ import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
@@ -23,10 +24,13 @@ import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -62,12 +66,14 @@ data class RemoteState(
         get() = error is SetupError.Network
 }
 
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class HomeViewModel
 @Inject
 constructor(
     private val settings: ServerSettings,
     private val wifi: WifiMonitor,
+    private val network: NetworkMonitor,
     private val session: Session,
     private val installation: InstallationRepository,
     private val keys: KeyStorage,
@@ -111,7 +117,7 @@ constructor(
     val picture = MutableStateFlow<android.graphics.Bitmap?>(null)
 
     init {
-        refresh()
+        // The first check runs when the screen resumes (HomeScreen)
         // E.g. after location access came back: check with HA again instead of showing stale errors
         viewModelScope.launch {
             choice
@@ -122,11 +128,31 @@ constructor(
                 .filter { it }
                 .collect { refresh() }
         }
+        // Another network, or internet back: the old answer may no longer hold
+        viewModelScope.launch {
+            network.current
+                .map { it?.takeIf { n -> n.internet }?.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .filterNotNull()
+                .debounce(NETWORK_SETTLE_MS)
+                .collect { refresh() }
+        }
     }
 
-    /** Asks HA for the pairing state and its addresses, following them unless changed manually. */
+    /** Whether the phone has internet, which alarms need; null while unknown. */
+    val internet: StateFlow<Boolean?> =
+        network.current.map { it?.internet ?: false }.stateIn(viewModelScope, started, null)
+
+    private var refreshing: Job? = null
+
+    /**
+     * Asks HA for the pairing state and its addresses, following them unless changed manually. Also
+     * on every return to the app and network change; a new check replaces one still running.
+     */
     fun refresh() {
-        viewModelScope.launch {
+        refreshing?.cancel()
+        refreshing = viewModelScope.launch {
             kid.value = keys.kid()
             if (!session.signedIn.first()) {
                 remote.value = RemoteState(checking = false)
@@ -231,3 +257,6 @@ constructor(
 
 /** Like HA's "not reporting" limit for phones (NOT_REPORTING_AFTER in the integration). */
 private const val UNREACHABLE_WARN_AFTER = 48 * 3600L
+
+/** Android reports several changes when switching networks; check once they settle. */
+private const val NETWORK_SETTLE_MS = 1_000L

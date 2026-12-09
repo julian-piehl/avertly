@@ -193,7 +193,9 @@
     <string name="section_security">Security</string>
     <string name="section_advanced">Advanced</string>
     <string name="status_checking">Checking…</string>
-    <string name="status_offline_note">Alarms still arrive; acknowledgements are sent later.</string>
+    <string name="issue_no_internet">No internet connection</string>
+    <string name="status_no_internet_note">Alarms arrive once the phone is back online.</string>
+    <string name="status_offline_note">Alarms still arrive, unless Home Assistant itself is down.</string>
     <string name="status_ready">Ready for alarms</string>
     <string name="home_network_explanation">On these Wi-Fi networks Avertly uses the local address.</string>
     <string name="companion_server_name">Server name in the Companion app</string>
