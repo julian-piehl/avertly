@@ -285,9 +285,11 @@ constructor(@param:ApplicationContext private val context: Context) {
         PendingIntent.getActivity(
             context,
             // One per alarm and purpose, so their extras do not overwrite each other
-            31 * (alarmId?.let(::id) ?: SUMMARY_ID) + if (confirmEnd) 1 else 0,
+            4 * (alarmId?.let(::id) ?: SUMMARY_ID) +
+                (if (review) 2 else 0) +
+                if (confirmEnd) 1 else 0,
             AlarmActivity.intent(context, alarmId, review, confirmEnd),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            INTENT_FLAGS,
         )
 
     private fun app(): PendingIntent =
@@ -296,7 +298,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             0,
             context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?: android.content.Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            INTENT_FLAGS,
         )
 
     private fun acknowledge(alarmId: String): PendingIntent =
@@ -304,7 +306,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             context,
             id(alarmId),
             AlarmActionReceiver.acknowledgeIntent(context, alarmId),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            INTENT_FLAGS,
         )
 
     private fun dismissed(alarmId: String?): PendingIntent =
@@ -312,7 +314,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             context,
             alarmId?.let(::id) ?: SUMMARY_ID,
             AlarmActionReceiver.dismissedIntent(context, alarmId),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            INTENT_FLAGS,
         )
 
     /**
@@ -373,6 +375,8 @@ constructor(@param:ApplicationContext private val context: Context) {
         private const val SUMMARY_ID = 2
         private const val SELF_TEST_ID = 3
         private const val ENDED_NOTE_MILLIS = 10 * 60_000L
+        private const val INTENT_FLAGS =
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         fun alarmSound(context: Context) =
             RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)

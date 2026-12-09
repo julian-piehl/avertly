@@ -34,20 +34,17 @@ class ServerSettings
 constructor(@param:ServerStore private val store: DataStore<Preferences>) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    val config: Flow<ServerConfig> =
-        store.data.map { prefs ->
-            prefs[CONFIG]?.let { json.decodeFromString(ServerConfig.serializer(), it) }
-                ?: ServerConfig()
-        }
+    val config: Flow<ServerConfig> = store.data.map(::decode)
 
     suspend fun update(change: (ServerConfig) -> ServerConfig) {
         store.edit { prefs ->
-            val current =
-                prefs[CONFIG]?.let { json.decodeFromString(ServerConfig.serializer(), it) }
-                    ?: ServerConfig()
-            prefs[CONFIG] = json.encodeToString(ServerConfig.serializer(), change(current))
+            prefs[CONFIG] = json.encodeToString(ServerConfig.serializer(), change(decode(prefs)))
         }
     }
+
+    private fun decode(prefs: Preferences): ServerConfig =
+        prefs[CONFIG]?.let { json.decodeFromString(ServerConfig.serializer(), it) }
+            ?: ServerConfig()
 
     suspend fun clear() {
         store.edit { it.remove(CONFIG) }
@@ -65,7 +62,8 @@ constructor(@param:ServerStore private val store: DataStore<Preferences>) {
 @Singleton
 class WifiMonitor @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val ssid = MutableStateFlow<String?>(null)
-    private var registered = false
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private var callback: ConnectivityManager.NetworkCallback? = null
 
     val current: StateFlow<String?>
         get() {
@@ -75,54 +73,47 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
 
     @Synchronized
     fun start() {
-        if (registered) return
-        registered = true
-        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        if (callback != null) return
         val request =
             NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-        val callback =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
-                    override fun onCapabilitiesChanged(
-                        network: Network,
-                        caps: NetworkCapabilities,
-                    ) {
-                        ssid.value = clean((caps.transportInfo as? WifiInfo)?.ssid)
-                    }
-
-                    override fun onLost(network: Network) {
-                        ssid.value = null
-                    }
-                }
-            } else {
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onCapabilitiesChanged(
-                        network: Network,
-                        caps: NetworkCapabilities,
-                    ) {
-                        @Suppress("DEPRECATION")
-                        ssid.value =
-                            clean(
-                                context
-                                    .getSystemService(WifiManager::class.java)
-                                    .connectionInfo
-                                    ?.ssid
-                            )
-                    }
-
-                    override fun onLost(network: Network) {
-                        ssid.value = null
-                    }
-                }
-            }
-        connectivity.registerNetworkCallback(request, callback)
+        callback = newCallback().also { connectivity.registerNetworkCallback(request, it) }
     }
 
     /** Re-reads after the location permission was granted. */
     @Synchronized
     fun restart() {
-        registered = false
+        // Android allows an app only a limited number of callbacks
+        callback?.let(connectivity::unregisterNetworkCallback)
+        callback = null
         start()
+    }
+
+    // The constructor with flags exists from Android 12 on, which needs them for the Wi-Fi name
+    private fun newCallback(): ConnectivityManager.NetworkCallback =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    ssid.value = clean((caps.transportInfo as? WifiInfo)?.ssid)
+                }
+
+                override fun onLost(network: Network) = lost()
+            }
+        } else {
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    @Suppress("DEPRECATION")
+                    ssid.value =
+                        clean(
+                            context.getSystemService(WifiManager::class.java).connectionInfo?.ssid
+                        )
+                }
+
+                override fun onLost(network: Network) = lost()
+            }
+        }
+
+    private fun lost() {
+        ssid.value = null
     }
 
     private fun clean(raw: String?): String? =
