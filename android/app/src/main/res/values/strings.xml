@@ -131,6 +131,8 @@
     <string name="test_alarm_local">Test alarm on this phone</string>
     <string name="permission_notifications">Notifications</string>
     <string name="permission_notifications_detail">Shows the alarm and lets you end it</string>
+    <string name="permission_alarm_categories">Alarm categories</string>
+    <string name="permission_alarm_categories_detail">On and not turned down, so alarms ring and show</string>
     <string name="permission_full_screen">Full-screen alarms</string>
     <string name="permission_full_screen_detail">Shows the alarm over the lock screen</string>
     <string name="permission_battery">No battery optimization</string>
