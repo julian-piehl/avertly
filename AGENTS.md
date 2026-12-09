@@ -49,16 +49,4 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 
 ## Commits
 
-Conventional Commits, checked by a commit-msg hook. Allowed scopes only:
-
-| Scope         | Covers                                 |
-| ------------- | -------------------------------------- |
-| `app`         | Android app                            |
-| `integration` | HA integration                         |
-| `protocol`    | `spec/`                                |
-| `ci`          | Workflows, releases                    |
-| `deps`        | Dependencies                           |
-| `dev`         | Local environment, tooling, formatting |
-
-- Never invent other scopes. A commit touching everything has no scope; several scopes are comma-separated.
-- Docs use the type: `docs(app): …` or `docs: …`.
+Conventional Commits with the fixed scopes in [development.md](docs/technical/development.md#commits), checked by a commit-msg hook. Never invent other scopes; docs use the type (`docs(app): …`).

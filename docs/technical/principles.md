@@ -9,9 +9,15 @@ Binding for everyone working on Avertly, people and AI assistants alike. When ru
 - **Stable over clever.** Prefer the proven, documented way over a smart one; change the alarm path only with tests that prove it still works.
 - **Updates never break a working setup.** From the first release on, every change to stored data (HA storage, config entries and subentries, app stores) or to the protocol ships with its migration or a backward-compatible reader, and a test that upgrades the previous version's data. Until then, development versions are not migrated.
 
+## Built on what users already run
+
+- **No server of ours.** Every user runs only their own HA and the official HA Companion app; push goes through the Companion app's channel.
+- **Near-zero battery use.** The app has no permanent background service; it only wakes up when a push arrives, plus a daily self-test.
+
 ## Security without compromise
 
 - [security.md](security.md) is binding for every change. Where we do something ourselves (crypto, login, keys), we follow the RFCs and platform guidelines exactly.
+- **Encrypted end to end:** push services and the Companion app only see that something is sent to Avertly ([protocol.md](protocol.md)).
 - Secrets (keys, tokens, codes, alarm contents) never reach logs, debug output, diagnostics or anything shared.
 
 ## Native, honest and quiet

@@ -20,22 +20,14 @@ avertly/
 
 Everything in the repository is written in English: code, comments, docs.
 
-Development happens in VS Code on WSL2.
+## Build
 
-## Local environment
+Setup and everyday commands are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-| Part        | Setup                                                                                                                                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Python      | uv; test dependencies in the `test` dependency group, locked in `uv.lock`. `uv sync`, then `uv run pytest`                                                                                                    |
-| Java        | JDK 21 (Temurin) in WSL; needed by Gradle and the ktfmt hook                                                                                                                                                  |
-| Android SDK | Command-line tools in WSL under `~/Android/Sdk` (`ANDROID_HOME`); Gradle installs platforms and build tools on demand; `sdk.dir` in git-ignored `android/local.properties` for tools that miss `ANDROID_HOME` |
-| Android app | `cd android && ./gradlew assembleDebug testDebugUnitTest`                                                                                                                                                     |
-| Devices     | Android Studio on Windows only for emulator, device connection and previews; the Windows SDK is not shared with WSL                                                                                           |
-| Dev stack   | `docker compose -f dev/compose.yaml up -d`: HA at `:8123` with the integration mounted, Scalar at `:8080`, Prism mock at `:4010`                                                                              |
-
-Builds run in WSL because the Windows SDK ships Windows binaries and Gradle over `\\wsl.localhost` is slow.
-
-Android: AGP 9 with built-in Kotlin, versions in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
+- Python dependencies are managed with uv; test dependencies are in the `test` dependency group, locked in `uv.lock`.
+- Android uses AGP 9 with built-in Kotlin; versions live in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
+- Incremental KSP is off (`ksp.incremental=false`): it failed now and then with "Number of loaded files in snapshots differs", and Hilt is fast enough without.
+- Builds run in WSL, not on Windows: the Windows SDK ships Windows binaries, and Gradle over `\\wsl.localhost` is slow. Android Studio on Windows is only used for the emulator, device connection and Compose previews.
 
 ## Formatting
 
@@ -107,10 +99,6 @@ No changes.
 
 - docs: setup guide for Samsung battery settings
 ```
-
-## Spec tooling
-
-Scalar renders `spec/openapi.yaml`; Prism serves it as a mock server. Both start from the local environment in `dev/`.
 
 ## Documentation map
 

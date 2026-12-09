@@ -7,14 +7,6 @@ It consists of two parts in this repository:
 - **Integration** (`custom_components/avertly/`): manages alarm types, recipients and devices in HA and sends alarms.
 - **Android app** (`android/`, package `de.rimuru.avertly`): receives alarms and shows them.
 
-## Principles
-
-- **No server of ours is required.** Every user runs only their own HA and the official HA Companion app.
-- **Reliability comes first.** An alarm may save lives; every path has a fallback (see [Reliability](#reliability)).
-- **Near-zero battery use.** The app has no permanent background service; it only wakes up when a push arrives.
-- **Native in HA.** Everything is exposed as devices, entities, actions and events (see [integration.md](integration.md)).
-- **Encrypted end to end.** Push services only see that something is sent to Avertly (see [protocol.md](protocol.md)).
-
 ## Transport
 
 Alarms travel through the official HA Companion app. The integration calls `notify.mobile_app_*` with a `command_broadcast_intent` addressed to the package `de.rimuru.avertly`. A dedicated relay may be added later as a second channel.

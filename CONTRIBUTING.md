@@ -98,4 +98,4 @@ The emulator only shows alarms full screen while locked: press its power button 
 
 ## Commits
 
-Conventional Commits with fixed scopes (`app`, `integration`, `protocol`, `ci`, `deps`, `dev`); the commit-msg hook checks them. See [docs/technical/development.md](docs/technical/development.md#commits).
+Conventional Commits with fixed scopes, checked by the commit-msg hook; see [development.md](docs/technical/development.md#commits).
