@@ -3,7 +3,7 @@
 import logging
 import time
 from collections import deque
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import Any
@@ -12,7 +12,6 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
@@ -90,7 +89,7 @@ class Installation:
     # A new key waiting for the app's confirmation; pushes use `key` until then
     pending_key: Key | None = None
     # Unix seconds the current key became current, for the automatic renewal
-    key_created: int | None = None
+    key_created: int
 
     @property
     def paired(self) -> bool:
@@ -123,13 +122,11 @@ class Installation:
 
     @classmethod
     def from_store(cls, data: dict[str, Any]) -> Installation:
-        # Fields of earlier versions, e.g. `manual` of the pasted-key bridge, are dropped
-        values = {k: v for k, v in data.items() if k in _STORED_FIELDS}
-        pending = Key(data["pending_kid"], b64decode(data["pending_key"])) if data.get("pending_kid") else None
-        return cls(key=Key(data["kid"], b64decode(data["key"])), pending_key=pending, **values)
-
-
-_STORED_FIELDS = {f.name for f in fields(Installation)} - {"key", "pending_key"}
+        values = dict(data)
+        key = Key(values.pop("kid"), b64decode(values.pop("key")))
+        pending_kid, pending_key = values.pop("pending_kid"), values.pop("pending_key")
+        pending = Key(pending_kid, b64decode(pending_key)) if pending_kid else None
+        return cls(key=key, pending_key=pending, **values)
 
 
 @dataclass(slots=True)
@@ -165,12 +162,8 @@ class InstallationManager:
         self._installations = {i["installation_id"]: Installation.from_store(i) for i in data.get("installations", [])}
         for installation in self._installations.values():
             if installation.paired:
-                # Also moves phones of earlier versions, which had no subentry, into one
-                self._async_ensure_subentry(installation)
+                # The Companion device may have changed while HA was down
                 self._async_update_device(installation)
-            elif device := self._device(installation.installation_id):
-                # Phones show up in HA once paired; earlier versions created the device at registration
-                dr.async_get(self.hass).async_remove_device(device.id)
         self.async_hourly()
         self.entry.async_on_unload(
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_updated)
@@ -366,12 +359,6 @@ class InstallationManager:
         """The paired phone's device in its subentry; name, manufacturer and model follow the Companion device."""
         registry = dr.async_get(self.hass)
         companion = registry.async_get(installation.companion_device_id) if installation.companion_device_id else None
-        existing = self._device(installation.installation_id)
-        if existing is not None and existing.config_subentry_id != installation.subentry_id:
-            registry.async_update_device(existing.id, new_config_subentry_id=installation.subentry_id)
-            entities = er.async_get(self.hass)
-            for entity in er.async_entries_for_device(entities, existing.id, include_disabled_entities=True):
-                entities.async_update_entity(entity.entity_id, config_subentry_id=installation.subentry_id)
         device = registry.async_get_or_create(
             config_entry_id=self.entry.entry_id,
             config_subentry_id=installation.subentry_id,
@@ -519,11 +506,7 @@ class InstallationManager:
         """Hourly: keys older than KEY_MAX_AGE renew by themselves."""
         now = time.time()
         for installation in self.installations:
-            if installation.key_created is None:
-                # Keys of earlier versions count from the update
-                installation.key_created = int(now)
-                self._async_save()
-            elif installation.paired and not installation.pending_key and now - installation.key_created > KEY_MAX_AGE:
+            if installation.paired and not installation.pending_key and now - installation.key_created > KEY_MAX_AGE:
                 self.entry.async_create_background_task(
                     self.hass,
                     self.async_renew_key(installation.installation_id),

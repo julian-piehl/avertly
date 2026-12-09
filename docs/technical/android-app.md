@@ -52,7 +52,7 @@ Checks what the alarm path needs, the same as setup and the status card show:
 ## Alarms
 
 - **Active alarms** are kept in a store saved to disk, encrypted like the history, so they survive the app process being killed: push content, details from the API, local status and the ring time used. Storage never stands between a push and the ringing: a failed save keeps the alarm in memory (the sync with HA fills the gap after a restart), a damaged store file starts empty (HA hands out key, alarms and login again), and a failing background task is logged by type only instead of taking the process, and a ringing alarm, down.
-- **Ringing:** one foreground service plays for the most important alarm; a new alarm never restarts the sound. `emergency` plays on the alarm stream at full volume, through silent mode and Do Not Disturb. `alert` plays on the ring stream, so ringer volume, vibrate, silent and Do Not Disturb apply as set. After the maximum ring time the alarm stays on screen and in its notification, silent. A player that fails is replaced by a new one; the service logs start, stop and failures (never contents).
+- **Ringing:** one foreground service plays for the most important alarm; a new alarm never restarts the sound. `emergency` plays on the alarm stream at full volume, through silent mode and Do Not Disturb, and the previous alarm volume is restored afterwards. `alert` plays on the ring stream, so ringer volume, vibrate, silent and Do Not Disturb apply as set. After the maximum ring time the alarm stays on screen and in its notification, silent. A player that fails is replaced by a new one; the service logs start, stop and failures (never contents).
 - **Pocket protection:** while the alarm screen is shown, the proximity sensor turns the screen off when covered (pocket, bag), like during a phone call (`PROXIMITY_SCREEN_OFF_WAKE_LOCK`), so nothing can be touched; taken out, it turns on again. The power button turns it on even while covered, and Android then ignores the sensor until it changes (`PowerManagerService.interceptPowerKeyDownInternal`), so a faulty sensor cannot keep the screen dark. Acknowledge and acknowledge all are sliders that must be dragged almost across, against touches while taking the phone out; screen readers get them as plain buttons. Ending for everyone asks for confirmation. Volume buttons do nothing while an alarm on the screen rings, so a press in a pocket cannot turn it down; with the screen off by the power button they reach the system as usual.
 - **Acknowledge** stops the ringing on this phone, reports it and takes the alarm off the alarm screen, which closes once no unacknowledged alarm is left. The alarm stays as an ongoing silent notification ("acknowledged by you") until it ends; tapping it opens the alarm again, so it can still be ended for everyone and shows who else acknowledged. The phone's own test alarm ends when acknowledged, since nobody else takes part. An `acknowledged` push (the user acknowledged on another phone, which this one follows) stops it the same way without a report, and the alarm shows "acknowledged by you on <phone>"; the sync applies it too if the push got lost.
 - **End for everyone** is offered only if the alarm type allows it, and asks for confirmation.
@@ -63,15 +63,6 @@ Checks what the alarm path needs, the same as setup and the status card show:
 - **History:** ended alarms are kept on the phone for 7 days, at most 100, like in HA, with the times only the phone knows (arrived, shown, acknowledged by you). Opening the history completes it from HA (`GET /alarms?active=false`): who acknowledged, when and how it ended, and alarms sent to this phone that never arrived. Without HA it shows what the phone knows.
 - **Status reports and ending** go through WorkManager with a network constraint and retries: delivered when the push arrives, displayed when the alarm screen opens, acknowledged on the button.
 - **Sync** of the active alarms on app start (waiting for the network if needed) and after a delayed alarm: alarms ended in HA stop, missed ones follow the stale-alarm rules.
-
-## Prototype
-
-- Setup screen with a pasted key, permission checklist and local test alarm; the pasted key was replaced by sign-in and pairing in phase 3.
-- Levels `emergency` (full screen, sound, vibration) and `info` (normal notification). An `alert` is treated as `emergency` until phase 4.
-- Acknowledge and end act locally only.
-- One alarm rings at a time; a new alarm replaces the ringing one.
-- `emergency` raises the alarm stream to its maximum while ringing and restores the previous volume afterwards; the ramp avoids a shock.
-- Already uses Hilt and DataStore with Tink and the Android Keystore for the key, so version 1 builds on it.
 
 ## Tests
 

@@ -1,6 +1,5 @@
 """Avertly: full-screen alarms for Home Assistant on Android."""
 
-import logging
 from datetime import datetime, timedelta
 
 from homeassistant.const import Platform
@@ -19,8 +18,6 @@ from .devices import is_service_device
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
 from .services import async_setup_services
-
-_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
@@ -67,14 +64,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
         return False
     await entry.runtime_data.alarms.async_unload()
     await entry.runtime_data.installations.async_unload()
-    return True
-
-
-async def async_migrate_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
-    """Prototype entries (one per phone) are not migrated, see docs/technical/integration.md."""
-    if entry.version == 1:
-        _LOGGER.error("Remove the Avertly prototype entry %s and set Avertly up again", entry.title)
-        return False
     return True
 
 

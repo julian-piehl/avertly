@@ -5,7 +5,6 @@ from datetime import timedelta
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -107,13 +106,6 @@ async def test_hourly_cleanup(
     assert manager.installations == []
 
 
-async def test_prototype_entry_is_not_migrated(hass: HomeAssistant) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, version=1, data={"device_id": "x", "kid": "y", "key": "z"})
-    entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.state is ConfigEntryState.MIGRATION_ERROR
-
-
 @pytest.mark.usefixtures("installation")
 async def test_device_follows_the_companion_device(
     hass: HomeAssistant,
@@ -158,34 +150,3 @@ async def test_device_follows_the_companion_device(
     device_registry.async_update_device(companion_device.id, name_by_user="Renamed again")
     await hass.async_block_till_done()
     assert (device().name, device().name_by_user, title()) == ("Renamed again", "Alarm phone", "Alarm phone")
-
-
-async def test_phones_of_earlier_versions_move_into_subentries(
-    hass: HomeAssistant,
-    avertly_entry: MockConfigEntry,
-    installation: Installation,
-    device_registry: dr.DeviceRegistry,
-    entity_registry: er.EntityRegistry,
-) -> None:
-    """Earlier versions kept phones without subentry; loading moves the device and its entities into one."""
-    old_subentry = installation.subentry_id
-    device = device_registry.async_get_device_by_identifier(
-        (DOMAIN, installation.installation_id), avertly_entry.entry_id
-    )
-    # The state before: device and entities directly on the entry, no subentry
-    await hass.config_entries.async_unload(avertly_entry.entry_id)
-    device_registry.async_update_device(device.id, new_config_subentry_id=None)
-    for entity in er.async_entries_for_device(entity_registry, device.id):
-        entity_registry.async_update_entity(entity.entity_id, config_subentry_id=None)
-    # Device and entities no longer belong to it, so removing it leaves them alone
-    hass.config_entries.async_remove_subentry(avertly_entry, old_subentry)
-
-    assert await hass.config_entries.async_setup(avertly_entry.entry_id)
-    await hass.async_block_till_done()
-    (moved,) = avertly_entry.runtime_data.installations.installations
-    assert avertly_entry.subentries[moved.subentry_id].unique_id == installation.installation_id
-    assert device_registry.async_get(device.id).config_subentry_id == moved.subentry_id
-    assert {e.config_subentry_id for e in er.async_entries_for_device(entity_registry, device.id)} == {
-        moved.subentry_id
-    }
-    assert hass.states.get(BUTTON) is not None

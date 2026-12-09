@@ -163,7 +163,7 @@ class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         installation = self._installation
-        if installation is None or installation.key_created is None:
+        if installation is None:
             return None
         return dt_util.utc_from_timestamp(installation.key_created + KEY_MAX_AGE)
 

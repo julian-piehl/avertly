@@ -16,7 +16,7 @@ Since HA 2026.8 a device belongs to exactly one config entry and at most one sub
 | Support                                 | Diagnostics, safe to share (see [Diagnostics](#diagnostics))                                                                        |
 
 - **Recipients:** "all people", people (person → HA user → their paired installations) and individual installations, combined and without duplicates; HA labels later. An alarm that reaches nobody fails with a clear error.
-- **Installations** are created by the app through registration, not by a flow. Once paired, the integration adds a subentry "Phone" for it (`async_add_subentry`), named like its device, so each phone is its own section of the integration page, apart from the Avertly device. "Add phone" only explains that phones are added in the app, until adding by code exists. Deleting the subentry removes the device, the installation and its key; the device cannot be deleted on its own. Unpaired installations have no subentry and no device. Phones of earlier versions, kept without subentry, are moved into one on load. Phone subentries change without reloading the entry; only alarm type changes reload it.
+- **Installations** are created by the app through registration, not by a flow. Once paired, the integration adds a subentry "Phone" for it (`async_add_subentry`), named like its device, so each phone is its own section of the integration page, apart from the Avertly device. "Add phone" only explains that phones are added in the app, until adding by code exists. Deleting the subentry removes the device, the installation and its key; the device cannot be deleted on its own. Unpaired installations have no subentry and no device. Phone subentries change without reloading the entry; only alarm type changes reload it.
 - **Siren:** `turn_on` triggers the alarm type exactly as configured (texts, level, recipients); `duration` becomes `auto_end_after`; `tone` stays unused until there are sounds per alarm type. `turn_off` ends all active alarms of the type for everyone. The siren is on while an alarm of its type is active, also one triggered through `avertly.trigger`; its attributes show the newest active alarm (ID, title, text, level, start, who acknowledged) and how many of its alarms are active, for dashboards.
 - **Permissions:** every HA user may register their own installations, report status for alarms addressed to them and end alarms unless the alarm type forbids it. Admin rules may follow later.
 - **Configuration per alarm type:** level, texts, actions and behavior are set when creating the alarm type. Some of it can be overridden when triggering, but not everything. The configuration decides which actions the alarm screen may trigger.
@@ -145,12 +145,3 @@ HA's _Download diagnostics_ on the integration and on each device, for bug repor
 - **Never included:** keys and pairing codes; they are not read at all.
 - **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
 - **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).
-
-## Prototype
-
-Replaced by registration and pairing in phase 3 and by subentries in phase 4.
-
-- **Manual installation (bridge in phase 3)** with a key shown in the options and pasted into the app: removed at the end of phase 3. Installations it created keep their device and stop receiving alarms once their key is gone from the phone; remove them in HA.
-- **Prototype entries** (version 1, one per phone) are not migrated: they fail to load with an error asking to remove them and set Avertly up again.
-- **Levels:** `emergency` and `info`; `alert` came with phase 4.
-- **Active alarms** were kept in memory only until phase 4.

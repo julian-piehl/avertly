@@ -140,7 +140,7 @@ class Alarm:
             content=AlarmContent(**content),
             alarm_type_name=data["alarm_type_name"],
             can_end=data["can_end"],
-            end_when_acknowledged=EndWhen(data.get("end_when_acknowledged", EndWhen.NEVER)),
+            end_when_acknowledged=EndWhen(data["end_when_acknowledged"]),
             progress={i: {Status(s): ts for s, ts in p.items()} for i, p in data["progress"].items()},
             ended=data["ended"],
             end_reason=EndReason(data["end_reason"]) if data["end_reason"] else None,

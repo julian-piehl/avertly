@@ -53,7 +53,7 @@ class AlarmType:
             recipients=Recipients.from_data(data),
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             can_end=data[ATTR_CAN_END],
-            end_when_acknowledged=EndWhen(data.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER)),
+            end_when_acknowledged=EndWhen(data[ATTR_END_WHEN_ACKNOWLEDGED]),
         )
 
 

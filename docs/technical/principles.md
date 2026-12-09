@@ -7,6 +7,7 @@ Binding for everyone working on Avertly, people and AI assistants alike. When ru
 - **Reliability before features.** A missed alarm is the worst failure. Every path has a fallback, and a doubtful case rings rather than stays silent.
 - **Never wait before ringing.** Ringing does not depend on the network, the API or anything else that can hang.
 - **Stable over clever.** Prefer the proven, documented way over a smart one; change the alarm path only with tests that prove it still works.
+- **Updates never break a working setup.** From the first release on, every change to stored data (HA storage, config entries and subentries, app stores) or to the protocol ships with its migration or a backward-compatible reader, and a test that upgrades the previous version's data. Until then, development versions are not migrated.
 
 ## Security without compromise
 
