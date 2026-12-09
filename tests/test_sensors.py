@@ -143,8 +143,20 @@ async def test_last_contact(
     hass_admin_user: User,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Every request of the app counts; nobody else asks for the installation."""
-    freezer.move_to("2026-12-08 12:00:00+00:00")
-    manager.get_for_user(hass_admin_user.id, installation.installation_id)
+    """Every request of the app counts, nobody else asks for the installation; a burst is one contact."""
+
+    def contact(at: str) -> None:
+        freezer.move_to(at)
+        manager.get_for_user(hass_admin_user.id, installation.installation_id)
+
+    contact("2026-12-08 12:00:00+00:00")
     await hass.async_block_till_done()
     assert value(hass, "sensor.pixel_9_last_contact") == "2026-12-08T12:00:00+00:00"
+
+    contact("2026-12-08 12:00:59+00:00")
+    await hass.async_block_till_done()
+    assert value(hass, "sensor.pixel_9_last_contact") == "2026-12-08T12:00:00+00:00"
+
+    contact("2026-12-08 12:01:00+00:00")
+    await hass.async_block_till_done()
+    assert value(hass, "sensor.pixel_9_last_contact") == "2026-12-08T12:01:00+00:00"

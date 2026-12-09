@@ -22,6 +22,7 @@ from .const import (
     COMPANION_USER_ID,
     DOMAIN,
     KEY_MAX_AGE,
+    LAST_SEEN_STEP,
     MAX_UNPAIRED,
     PAIRING_CODE_TTL,
     PAIRING_COOLDOWN,
@@ -205,12 +206,15 @@ class InstallationManager:
         if installation is None or installation.user_id != user_id:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
         # Only the app asks for its own installation, so this is its last contact
-        was_silent = not_reporting(installation.last_seen)
-        installation.last_seen = int(time.time())
-        self._async_save()
-        async_dispatcher_send(self.hass, SIGNAL_SEEN.format(installation_id))
-        if was_silent:
-            self._async_health_changed(installation)
+        now = int(time.time())
+        # A clock set back counts as a new contact, else it would stand still until it caught up
+        if installation.last_seen is None or not 0 <= now - installation.last_seen < LAST_SEEN_STEP:
+            was_silent = not_reporting(installation.last_seen)
+            installation.last_seen = now
+            self._async_save()
+            async_dispatcher_send(self.hass, SIGNAL_SEEN.format(installation_id))
+            if was_silent:
+                self._async_health_changed(installation)
         return installation
 
     def device_id(self, installation: Installation) -> str | None:

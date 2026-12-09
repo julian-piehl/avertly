@@ -99,6 +99,8 @@ PERSON_USER_ID = "user_id"
 
 # The app reports daily, but Android may delay that by hours; silent this long counts as dropped out
 NOT_REPORTING_AFTER = 48 * 60 * 60
+# A burst of requests, e.g. during an alarm, is one contact: the last contact moves at most this often
+LAST_SEEN_STEP = 60
 # Installation keys renew by themselves after this many seconds
 KEY_MAX_AGE = 90 * 24 * 60 * 60
 # Self-test checks with their own repair issue text; others are shown by name
