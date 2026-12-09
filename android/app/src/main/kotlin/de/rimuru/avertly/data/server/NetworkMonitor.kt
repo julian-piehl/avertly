@@ -34,14 +34,15 @@ class NetworkMonitor @Inject constructor(@param:ApplicationContext private val c
         if (registered) return
         registered = true
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        // Known right away, so the first report of the same network is no change
+        network.value =
+            connectivity.activeNetwork?.let { active ->
+                connectivity.getNetworkCapabilities(active)?.let { of(active, it) }
+            }
         connectivity.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    this@NetworkMonitor.network.value =
-                        DefaultNetwork(
-                            network.toString(),
-                            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
-                        )
+                    this@NetworkMonitor.network.value = of(network, caps)
                 }
 
                 override fun onLost(network: Network) {
@@ -50,4 +51,10 @@ class NetworkMonitor @Inject constructor(@param:ApplicationContext private val c
             }
         )
     }
+
+    private fun of(network: Network, caps: NetworkCapabilities) =
+        DefaultNetwork(
+            network.toString(),
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+        )
 }

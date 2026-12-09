@@ -15,6 +15,7 @@ import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.DefaultNetwork
 import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
@@ -26,6 +27,7 @@ import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,7 +68,6 @@ data class RemoteState(
         get() = error is SetupError.Network
 }
 
-@OptIn(FlowPreview::class)
 @HiltViewModel
 class HomeViewModel
 @Inject
@@ -129,16 +130,7 @@ constructor(
                 .filter { it }
                 .collect { refresh() }
         }
-        // Another network, or internet back: the old answer may no longer hold
-        viewModelScope.launch {
-            network.current
-                .map { it?.takeIf { n -> n.internet }?.id }
-                .distinctUntilChanged()
-                .drop(1)
-                .filterNotNull()
-                .debounce(NETWORK_SETTLE_MS)
-                .collect { refresh() }
-        }
+        viewModelScope.launch { network.current.changesWorthARefresh().collect { refresh() } }
     }
 
     /** Whether the phone has internet, which alarms need; null while unknown. */
@@ -262,3 +254,16 @@ private const val UNREACHABLE_WARN_AFTER = 48 * 3600L
 
 /** Android reports several changes when switching networks; check once they settle. */
 private const val NETWORK_SETTLE_MS = 1_000L
+
+/**
+ * Another network with internet, or internet back: the old answer from HA may no longer hold. The
+ * network the app starts on is no change; the screen checks when it opens anyway.
+ */
+@OptIn(FlowPreview::class)
+internal fun Flow<DefaultNetwork?>.changesWorthARefresh(): Flow<String> = map {
+    it?.takeIf { network -> network.internet }?.id
+}
+    .distinctUntilChanged()
+    .drop(1)
+    .filterNotNull()
+    .debounce(NETWORK_SETTLE_MS)
