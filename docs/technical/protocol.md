@@ -127,10 +127,11 @@ API (app → integration), base path `/api/avertly`:
 
 Key rotation:
 
-1. A button in HA creates a new key.
-2. The integration immediately sends a Key rotation message, still encrypted with the old key.
-3. The app fetches the new key through the API. As a safeguard it also detects the rotation from an unknown `kid`.
-4. The old key stays valid until the new one is confirmed.
+1. The integration creates a new key as pending: when the _Renew key_ button of a phone is pressed, or by itself when the current key is 90 days old. Pressing again while one is pending replaces it.
+2. It immediately sends a Key rotation message with the new `kid`, still encrypted with the old key. The message never carries the key itself, so someone holding the old key learns only that a rotation happened.
+3. The app fetches the keys through the API (only for the installation's own user, and only with a login through the app), stores the pending one and confirms it with `POST /installations/{id}/key/confirm`. If the push was lost, the app picks the pending key up at its next contact (app start, daily self-test), and an envelope with an unknown `kid` makes it check at once.
+4. Until confirmed, pushes use the old key. On confirmation the integration switches to the new key and deletes the old one.
+5. The app keeps the old key for one more hour, for decrypting only: a push sent just before the switch may arrive late, and alarms older than an hour do not ring anyway.
 
 ## Shared fixtures
 

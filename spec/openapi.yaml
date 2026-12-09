@@ -197,7 +197,9 @@ paths:
       tags: [Keys]
       operationId: getKey
       summary: Fetch the installation's key
-      description: During a rotation the response also contains the pending key.
+      description: |
+        During a rotation the response also contains the pending key. Pushes keep using `current`
+        until the app confirms `pending`.
       responses:
         "200":
           description: Current key and, during a rotation, the pending one.
@@ -219,7 +221,10 @@ paths:
       tags: [Keys]
       operationId: confirmKey
       summary: Confirm the pending key
-      description: The pending key becomes current; the old key is removed.
+      description: |
+        The app stored the pending key: it becomes current and pushes use it from now on; the old
+        key is removed. Confirming the current key again answers 204 too, so a retry after a lost
+        response does no harm. Any other `kid` answers 400 `unknown_kid`.
       requestBody:
         required: true
         content:
