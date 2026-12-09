@@ -1,0 +1,104 @@
+package de.rimuru.avertly.ui.home
+
+import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.Permissions
+
+/** What keeps alarms from working, in the order the status card lists it. */
+enum class Problem {
+    COMPANION_MISSING,
+    SIGNED_OUT,
+    NO_ADDRESS,
+    UNREACHABLE,
+    NOT_PAIRED,
+    HOME_NETWORK_MISSING,
+    HOME_NOT_RECOGNIZED,
+    NOTIFICATIONS,
+    ALARM_CHANNELS,
+    FULL_SCREEN,
+    BATTERY,
+}
+
+/** Worth knowing while alarms still work: shown neutral, and only without problems. */
+enum class StatusNote {
+    NO_INTERNET,
+    HA_UNREACHABLE,
+}
+
+/** Everything the home screen's status depends on. */
+data class StatusFacts(
+    val companionInstalled: Boolean,
+    val signedIn: Boolean?,
+    val config: ServerConfig,
+    val choice: AddressChoice?,
+    val remote: RemoteState,
+    /** No contact with HA for a long time, see HomeViewModel. */
+    val longUnreachable: Boolean,
+    val internet: Boolean?,
+    val locationAccess: LocationAccess,
+    val locationOn: Boolean,
+    val permissions: Permissions,
+)
+
+/** The status card: problems with alarms and a neutral note (docs/technical/android-app.md). */
+data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
+    companion object {
+        fun of(facts: StatusFacts): HomeStatus {
+            val problems = problems(facts)
+            return HomeStatus(problems, if (problems.isEmpty()) note(facts) else null)
+        }
+
+        private fun problems(facts: StatusFacts) =
+            with(facts) {
+                buildList {
+                    // Alarms come through the Companion app: without it nothing else matters
+                    if (!companionInstalled) add(Problem.COMPANION_MISSING)
+                    if (signedIn == false) add(Problem.SIGNED_OUT)
+                    // Only causes, not their consequences: without the home network, the http
+                    // address is blocked and HA unreachable, but recognizing it is the one fix
+                    val homeNotRecognized =
+                        config.homeSsids.isNotEmpty() &&
+                            !(locationAccess == LocationAccess.ALWAYS && locationOn)
+                    if (signedIn == true) {
+                        val none = choice as? AddressChoice.None
+                        if (
+                            none != null &&
+                                !(none.reason is NoAddress.HttpBlocked && homeNotRecognized)
+                        )
+                            add(Problem.NO_ADDRESS)
+                        // No connection for a while is normal, e.g. on the go: pushes still arrive
+                        if (
+                            remote.error != null &&
+                                choice is AddressChoice.Using &&
+                                remote.error !is SetupError.NoAddress &&
+                                !(remote.offline && !longUnreachable)
+                        )
+                            add(Problem.UNREACHABLE)
+                        if (remote.paired == false) add(Problem.NOT_PAIRED)
+                        if (
+                            config.internalUrl != null &&
+                                config.externalUrl != null &&
+                                config.homeSsids.isEmpty()
+                        )
+                            add(Problem.HOME_NETWORK_MISSING)
+                        if (homeNotRecognized) add(Problem.HOME_NOT_RECOGNIZED)
+                    }
+                    if (!permissions.notifications) add(Problem.NOTIFICATIONS)
+                    if (!permissions.alarmChannels) add(Problem.ALARM_CHANNELS)
+                    if (!permissions.fullScreen) add(Problem.FULL_SCREEN)
+                    if (!permissions.batteryExempt) add(Problem.BATTERY)
+                }
+            }
+
+        private fun note(facts: StatusFacts) =
+            when {
+                // Alarms need internet; checked again by itself once the phone is back online
+                facts.internet == false -> StatusNote.NO_INTERNET
+                // The phone cannot tell whether only its way to HA is broken or HA is down
+                facts.remote.offline && !facts.longUnreachable -> StatusNote.HA_UNREACHABLE
+                else -> null
+            }
+    }
+}

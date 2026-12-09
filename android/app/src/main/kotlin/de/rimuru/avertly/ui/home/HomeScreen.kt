@@ -45,7 +45,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
-import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.CompanionApp
@@ -159,18 +158,20 @@ private data class Issue(
     val onFix: () -> Unit,
 )
 
+/** The status card's problems and note as texts with their fixes; see [HomeStatus]. */
 @Composable
-private fun issues(
+private fun status(
     viewModel: HomeViewModel,
     fixStep: (Step) -> Unit,
     openConnection: (ConnectionFocus) -> Unit,
-): List<Issue> {
+): Pair<List<Issue>, Issue?> {
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
+    val internet by viewModel.internet.collectAsStateWithLifecycle()
     var permissions by remember { mutableStateOf(Permissions.read(context)) }
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     LifecycleResumeEffect(Unit) {
@@ -179,66 +180,56 @@ private fun issues(
     }
     val notifications = rememberNotificationRequest { permissions = Permissions.read(context) }
     val fix = stringResource(R.string.fix)
-    val companionMissing = rememberCompanionPackage() == null
-    return buildList {
-        // Alarms come through the Companion app: without it nothing else matters
-        if (companionMissing) {
-            add(
-                Issue(
-                    stringResource(R.string.issue_companion_missing),
-                    stringResource(R.string.issue_companion_missing_detail),
-                    stringResource(R.string.companion_install),
-                ) {
-                    context.startActivity(CompanionApp.storeIntent(context))
-                }
+    val status =
+        HomeStatus.of(
+            StatusFacts(
+                companionInstalled = rememberCompanionPackage() != null,
+                signedIn = signedIn,
+                config = config,
+                choice = choice,
+                remote = remote,
+                longUnreachable = longUnreachable,
+                internet = internet,
+                locationAccess = location.access,
+                locationOn = location.locationOn,
+                permissions = permissions,
             )
-        }
-        if (signedIn == false) {
-            add(
-                Issue(
-                    stringResource(R.string.error_signed_out),
-                    null,
-                    stringResource(R.string.setup_login_button),
-                ) {
-                    fixStep(Step.LOGIN)
-                }
-            )
-        }
-        // Only causes, not their consequences: without the home network, the http address is
-        // blocked and HA unreachable, but recognizing the home network is the one thing to fix
-        val homeNotRecognized =
-            config.homeSsids.isNotEmpty() &&
-                !(location.access == LocationAccess.ALWAYS && location.locationOn)
-        if (signedIn == true) {
-            (choice as? AddressChoice.None)
-                ?.takeUnless { it.reason is NoAddress.HttpBlocked && homeNotRecognized }
-                ?.let {
-                    add(
-                        Issue(
-                            stringResource(R.string.issue_no_address),
-                            noAddressText(it.reason),
-                            fix,
-                        ) {
-                            openConnection(ConnectionFocus.ADDRESSES)
-                        }
+        )
+    val issues =
+        status.problems.map { problem ->
+            when (problem) {
+                Problem.COMPANION_MISSING ->
+                    Issue(
+                        stringResource(R.string.issue_companion_missing),
+                        stringResource(R.string.issue_companion_missing_detail),
+                        stringResource(R.string.companion_install),
+                    ) {
+                        context.startActivity(CompanionApp.storeIntent(context))
+                    }
+                Problem.SIGNED_OUT ->
+                    Issue(
+                        stringResource(R.string.error_signed_out),
+                        null,
+                        stringResource(R.string.setup_login_button),
+                    ) {
+                        fixStep(Step.LOGIN)
+                    }
+                Problem.NO_ADDRESS ->
+                    Issue(
+                        stringResource(R.string.issue_no_address),
+                        (choice as? AddressChoice.None)?.let { noAddressText(it.reason) },
+                        fix,
+                    ) {
+                        openConnection(ConnectionFocus.ADDRESSES)
+                    }
+                Problem.UNREACHABLE ->
+                    Issue(
+                        stringResource(R.string.issue_unreachable),
+                        remote.error?.let { errorText(it) },
+                        stringResource(R.string.retry),
+                        viewModel::refresh,
                     )
-                }
-            // No connection for a while is normal, e.g. on the go: alarms still arrive by push
-            remote.error
-                ?.takeIf { choice is AddressChoice.Using && it !is SetupError.NoAddress }
-                ?.takeUnless { remote.offline && !longUnreachable }
-                ?.let {
-                    add(
-                        Issue(
-                            stringResource(R.string.issue_unreachable),
-                            errorText(it),
-                            stringResource(R.string.retry),
-                            viewModel::refresh,
-                        )
-                    )
-                }
-            if (remote.paired == false) {
-                add(
+                Problem.NOT_PAIRED ->
                     Issue(
                         stringResource(R.string.check_paired_no),
                         null,
@@ -246,21 +237,11 @@ private fun issues(
                     ) {
                         fixStep(Step.PAIRING)
                     }
-                )
-            }
-            if (
-                config.internalUrl != null &&
-                    config.externalUrl != null &&
-                    config.homeSsids.isEmpty()
-            ) {
-                add(
+                Problem.HOME_NETWORK_MISSING ->
                     Issue(stringResource(R.string.check_home_missing), null, fix) {
                         fixStep(Step.HOME_NETWORK)
                     }
-                )
-            }
-            if (homeNotRecognized) {
-                add(
+                Problem.HOME_NOT_RECOGNIZED ->
                     Issue(
                         stringResource(R.string.issue_location),
                         locationText(location.access, location.locationOn),
@@ -268,53 +249,57 @@ private fun issues(
                     ) {
                         fixStep(Step.HOME_NETWORK)
                     }
-                )
+                Problem.NOTIFICATIONS ->
+                    Issue(
+                        stringResource(R.string.permission_notifications),
+                        stringResource(R.string.permission_notifications_detail),
+                        fix,
+                        notifications,
+                    )
+                Problem.ALARM_CHANNELS ->
+                    Issue(
+                        stringResource(R.string.permission_alarm_channels),
+                        stringResource(R.string.permission_alarm_channels_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.notifications(context))
+                    }
+                Problem.FULL_SCREEN ->
+                    Issue(
+                        stringResource(R.string.permission_full_screen),
+                        stringResource(R.string.permission_full_screen_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.fullScreen(context))
+                    }
+                Problem.BATTERY ->
+                    Issue(
+                        stringResource(R.string.permission_battery),
+                        stringResource(R.string.permission_battery_detail),
+                        fix,
+                    ) {
+                        context.startActivity(SettingsIntents.batteryExemption(context))
+                    }
             }
         }
-        if (!permissions.notifications) {
-            add(
+    val note =
+        when (status.note) {
+            StatusNote.NO_INTERNET ->
                 Issue(
-                    stringResource(R.string.permission_notifications),
-                    stringResource(R.string.permission_notifications_detail),
-                    fix,
-                    notifications,
+                    stringResource(R.string.issue_no_internet),
+                    stringResource(R.string.status_no_internet_note),
+                    null,
+                ) {}
+            StatusNote.HA_UNREACHABLE ->
+                Issue(
+                    stringResource(R.string.issue_unreachable),
+                    stringResource(R.string.status_offline_note),
+                    stringResource(R.string.retry),
+                    viewModel::refresh,
                 )
-            )
+            null -> null
         }
-        if (!permissions.alarmChannels) {
-            add(
-                Issue(
-                    stringResource(R.string.permission_alarm_channels),
-                    stringResource(R.string.permission_alarm_channels_detail),
-                    fix,
-                ) {
-                    context.startActivity(SettingsIntents.notifications(context))
-                }
-            )
-        }
-        if (!permissions.fullScreen) {
-            add(
-                Issue(
-                    stringResource(R.string.permission_full_screen),
-                    stringResource(R.string.permission_full_screen_detail),
-                    fix,
-                ) {
-                    context.startActivity(SettingsIntents.fullScreen(context))
-                }
-            )
-        }
-        if (!permissions.batteryExempt) {
-            add(
-                Issue(
-                    stringResource(R.string.permission_battery),
-                    stringResource(R.string.permission_battery_detail),
-                    fix,
-                ) {
-                    context.startActivity(SettingsIntents.batteryExemption(context))
-                }
-            )
-        }
-    }
+    return issues to note
 }
 
 @Composable
@@ -349,7 +334,7 @@ private fun MainPage(
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
-    val issues = issues(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
+    val (issues, note) = status(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
     val companion = rememberCompanionPackage()
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
@@ -365,30 +350,11 @@ private fun MainPage(
         },
     ) {
         val testState by viewModel.testState.collectAsStateWithLifecycle()
-        val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
-        val internet by viewModel.internet.collectAsStateWithLifecycle()
         StatusCard(
             issues,
             remote.checking && signedIn == true,
             addressText(choice),
-            when {
-                // Alarms need internet; checked again by itself once the phone is back online
-                internet == false ->
-                    Issue(
-                        stringResource(R.string.issue_no_internet),
-                        stringResource(R.string.status_no_internet_note),
-                        null,
-                    ) {}
-                // The phone cannot tell whether only its own way to HA is broken or HA is down
-                remote.offline && !longUnreachable ->
-                    Issue(
-                        stringResource(R.string.issue_unreachable),
-                        stringResource(R.string.status_offline_note),
-                        stringResource(R.string.retry),
-                        viewModel::refresh,
-                    )
-                else -> null
-            },
+            note,
         ) {
             TestAlarmControl(
                 testState,
@@ -534,7 +500,7 @@ private fun StatusCard(
             }
         }
         issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
-        if (ok) note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
+        note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
         // Proves the status: a real alarm through HA to this phone
         test()
     }

@@ -1,0 +1,154 @@
+package de.rimuru.avertly.ui.home
+
+import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.server.Address
+import de.rimuru.avertly.data.server.AddressReason
+import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.Permissions
+import java.io.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** What the status card says, honestly and only causes: docs/technical/android-app.md. */
+class HomeStatusTest {
+    private val ready =
+        StatusFacts(
+            companionInstalled = true,
+            signedIn = true,
+            config = ServerConfig(externalUrl = "https://ha.example.org"),
+            choice = AddressChoice.Using(Address("https://ha.example.org", AddressReason.AWAY)),
+            remote =
+                RemoteState(
+                    checking = false,
+                    installation = Installation("id", "Pixel 9", paired = true),
+                ),
+            longUnreachable = false,
+            internet = true,
+            locationAccess = LocationAccess.ALWAYS,
+            locationOn = true,
+            permissions =
+                Permissions(notifications = true, fullScreen = true, batteryExempt = true),
+        )
+
+    private val offline = ready.remote.copy(error = SetupError.Network(IOException("timeout")))
+
+    private fun status(facts: StatusFacts) = HomeStatus.of(facts)
+
+    @Test
+    fun `all set, no problems and no note`() {
+        assertEquals(HomeStatus(emptyList(), null), status(ready))
+    }
+
+    @Test
+    fun `HA out of reach for a while is a note, not a problem`() {
+        assertEquals(
+            HomeStatus(emptyList(), StatusNote.HA_UNREACHABLE),
+            status(ready.copy(remote = offline)),
+        )
+    }
+
+    @Test
+    fun `HA out of reach for a long time is a problem`() {
+        assertEquals(
+            HomeStatus(listOf(Problem.UNREACHABLE), null),
+            status(ready.copy(remote = offline, longUnreachable = true)),
+        )
+    }
+
+    @Test
+    fun `without internet that is the note, not HA`() {
+        assertEquals(
+            HomeStatus(emptyList(), StatusNote.NO_INTERNET),
+            status(ready.copy(remote = offline, internet = false)),
+        )
+    }
+
+    @Test
+    fun `pairing is only a problem once HA said so`() {
+        assertEquals(emptyList<Problem>(), status(ready.copy(remote = offline)).problems)
+        assertEquals(emptyList<Problem>(), status(ready.copy(remote = RemoteState())).problems)
+        assertEquals(
+            listOf(Problem.NOT_PAIRED),
+            status(
+                    ready.copy(
+                        remote =
+                            ready.remote.copy(
+                                installation = Installation("id", "Pixel 9", paired = false)
+                            )
+                    )
+                )
+                .problems,
+        )
+    }
+
+    @Test
+    fun `an unrecognized home network is named as the cause, not the blocked address`() {
+        val facts =
+            ready.copy(
+                config =
+                    ready.config.copy(
+                        internalUrl = "http://192.168.1.2:8123",
+                        homeSsids = setOf("Home"),
+                    ),
+                choice = AddressChoice.None(NoAddress.HttpBlocked),
+                locationAccess = LocationAccess.WHILE_IN_USE,
+            )
+        assertEquals(listOf(Problem.HOME_NOT_RECOGNIZED), status(facts).problems)
+    }
+
+    @Test
+    fun `both addresses without a home network ask for one`() {
+        val facts = ready.copy(config = ready.config.copy(internalUrl = "http://192.168.1.2:8123"))
+        assertEquals(listOf(Problem.HOME_NETWORK_MISSING), status(facts).problems)
+    }
+
+    @Test
+    fun `signed out hides what depends on the login`() {
+        val facts =
+            ready.copy(
+                signedIn = false,
+                choice = AddressChoice.None(NoAddress.NotConfigured),
+                remote = offline,
+            )
+        assertEquals(listOf(Problem.SIGNED_OUT), status(facts).problems)
+    }
+
+    @Test
+    fun `every missing permission is listed, the Companion app first`() {
+        val facts =
+            ready.copy(
+                companionInstalled = false,
+                permissions =
+                    Permissions(
+                        notifications = false,
+                        fullScreen = false,
+                        batteryExempt = false,
+                        alarmChannels = false,
+                    ),
+            )
+        assertEquals(
+            listOf(
+                Problem.COMPANION_MISSING,
+                Problem.NOTIFICATIONS,
+                Problem.ALARM_CHANNELS,
+                Problem.FULL_SCREEN,
+                Problem.BATTERY,
+            ),
+            status(facts).problems,
+        )
+    }
+
+    @Test
+    fun `a problem hides the note`() {
+        val facts =
+            ready.copy(
+                remote = offline,
+                internet = false,
+                permissions = ready.permissions.copy(batteryExempt = false),
+            )
+        assertEquals(HomeStatus(listOf(Problem.BATTERY), null), status(facts))
+    }
+}
