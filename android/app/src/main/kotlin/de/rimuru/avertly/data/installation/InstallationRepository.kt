@@ -84,6 +84,26 @@ constructor(
     suspend fun clear() = store.edit { it.clear() }
 
     /**
+     * Removes this phone in HA before signing out, so HA stops sending it alarms it could no longer
+     * show. True once HA no longer has it, also if it was gone already.
+     */
+    suspend fun removeInHa(): Boolean {
+        val id = store.data.first()[ID] ?: return true
+        return try {
+            api.deleteInstallation(id)
+            true
+        } catch (e: HttpException) {
+            e.code() == 404
+        } catch (_: IOException) {
+            false
+        } catch (_: InvalidGrantException) {
+            false
+        } catch (_: NoAddress) {
+            false
+        }
+    }
+
+    /**
      * Registers unless an installation known to HA exists; HA forgets unpaired ones after a day.
      */
     suspend fun ensureRegistered(): String = call {

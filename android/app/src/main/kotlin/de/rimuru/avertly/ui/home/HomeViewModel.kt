@@ -51,6 +51,13 @@ sealed interface AddressChoice {
     data class None(val reason: NoAddress) : AddressChoice
 }
 
+enum class SignOutState {
+    IDLE,
+    WORKING,
+    /** HA could not be reached, so the phone is still there. */
+    NOT_REMOVED,
+}
+
 /**
  * Result of asking HA about the installation. While checking or when HA cannot be reached,
  * [installation] is HA's last answer, so names stay visible; only HA's answer decides [paired].
@@ -235,13 +242,31 @@ constructor(
     /**
      * Revokes the login in HA and forgets everything; the device in HA stays until removed there.
      */
-    fun signOut() {
+    private val _signOut = MutableStateFlow(SignOutState.IDLE)
+    val signOutState: StateFlow<SignOutState> = _signOut
+
+    /**
+     * Removes the phone in HA first, so HA stops sending it alarms; if HA cannot be reached, asks
+     * again, and [anyway] then signs out without it.
+     */
+    fun signOut(anyway: Boolean = false) {
+        if (_signOut.value == SignOutState.WORKING) return
         viewModelScope.launch {
+            _signOut.value = SignOutState.WORKING
+            if (!anyway && !installation.removeInHa()) {
+                _signOut.value = SignOutState.NOT_REMOVED
+                return@launch
+            }
             session.signOut()
             keys.clear()
             settings.clear()
             installation.clear()
+            _signOut.value = SignOutState.IDLE
         }
+    }
+
+    fun cancelSignOut() {
+        if (_signOut.value != SignOutState.WORKING) _signOut.value = SignOutState.IDLE
     }
 
     fun setDebugMode(on: Boolean) {

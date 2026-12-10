@@ -162,6 +162,7 @@
     <string name="address_from_ha">From Home Assistant</string>
     <string name="address_from_link">Home Assistant Link</string>
     <string name="address_entered">Entered by you</string>
+    <string name="address_entered_ha_has">Entered by you. Home Assistant has %1$s</string>
     <string name="address_entered_not_in_ha">Entered by you, not set in Home Assistant</string>
     <string name="address_not_in_ha">Not set in Home Assistant</string>
     <string name="http_home_only">Only on the home network (recommended)</string>
@@ -173,7 +174,9 @@
     <string name="http_always">Unencrypted connection (http)</string>
     <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your login and alarms, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
     <string name="sign_out">Sign out and reset</string>
-    <string name="sign_out_text">Avertly signs out of Home Assistant and forgets its key and settings. Remove the device in Home Assistant as well if you don\'t set it up again.</string>
+    <string name="sign_out_text">Avertly removes this phone from Home Assistant, so alarms are no longer sent to it, then signs out and forgets its key and settings.</string>
+    <string name="sign_out_not_removed">Home Assistant can\'t be reached, so this phone stays there and alarms are still sent to it, which it then can\'t show. Try again once Home Assistant is reachable, or sign out anyway and delete the phone in Home Assistant under Settings › Devices &amp; services › Avertly.</string>
+    <string name="sign_out_anyway">Sign out anyway</string>
     <string name="debug_title">Debug information</string>
     <string name="debug_text">Identifiers and state only, never keys or tokens.</string>
     <string name="debug_copy">Copy</string>

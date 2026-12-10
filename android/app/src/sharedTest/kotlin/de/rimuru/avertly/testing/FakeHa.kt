@@ -151,6 +151,12 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         return Installation(installationId, "Pixel 9", paired)
     }
 
+    override suspend fun deleteInstallation(id: String) {
+        online()
+        if (id != installationId || !knowsInstallation) refuse(404)
+        knowsInstallation = false
+    }
+
     override suspend fun keyState(id: String): KeyState {
         online()
         keyRequests++

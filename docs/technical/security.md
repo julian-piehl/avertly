@@ -26,7 +26,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 - Access tokens live in memory only. The refresh token is stored encrypted (Tink AEAD with a key in the Android Keystore).
 - Tokens are never logged, never shown, not even in debug mode, and never sent anywhere but the configured HA addresses.
-- Removing the installation in the app revokes the refresh token in HA.
+- Signing out in the app first removes the installation in HA, with its key, then revokes the refresh token. If HA cannot be reached, the app says that the phone stays in HA and still gets alarms, and signs out only when asked again; the phone must then be deleted in HA by hand.
 
 ## Keys
 

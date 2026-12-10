@@ -160,6 +160,7 @@
     <string name="address_from_ha">Aus Home Assistant</string>
     <string name="address_from_link">Home Assistant Link</string>
     <string name="address_entered">Von dir eingegeben</string>
+    <string name="address_entered_ha_has">Von dir eingegeben. Home Assistant hat %1$s</string>
     <string name="address_entered_not_in_ha">Von dir eingegeben, in Home Assistant nicht festgelegt</string>
     <string name="address_not_in_ha">In Home Assistant nicht festgelegt</string>
     <string name="http_home_only">Nur im Heimnetz (empfohlen)</string>
@@ -171,7 +172,9 @@
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
     <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Anmeldung und Alarme mitlesen, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
     <string name="sign_out">Abmelden und zurücksetzen</string>
-    <string name="sign_out_text">Avertly meldet sich bei Home Assistant ab und vergisst Schlüssel und Einstellungen. Entferne das Gerät auch in Home Assistant, wenn du es nicht neu einrichtest.</string>
+    <string name="sign_out_text">Avertly entfernt dieses Handy aus Home Assistant, damit keine Alarme mehr dorthin gehen, meldet sich dann ab und vergisst Schlüssel und Einstellungen.</string>
+    <string name="sign_out_not_removed">Home Assistant ist nicht erreichbar, daher bleibt dieses Handy dort und bekommt weiter Alarme, die es dann nicht anzeigen kann. Versuche es erneut, sobald Home Assistant erreichbar ist, oder melde dich trotzdem ab und lösche das Handy in Home Assistant unter Einstellungen › Geräte &amp; Dienste › Avertly.</string>
+    <string name="sign_out_anyway">Trotzdem abmelden</string>
     <string name="debug_title">Debug-Informationen</string>
     <string name="debug_text">Nur Kennungen und Zustand, niemals Schlüssel oder Tokens.</string>
     <string name="debug_copy">Kopieren</string>

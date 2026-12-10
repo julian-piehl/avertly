@@ -45,6 +45,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val companion = remember { CompanionApp.installedPackage(context) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    val signOut by viewModel.signOutState.collectAsStateWithLifecycle()
     val installation = remote.installation
     Page(stringResource(R.string.section_account), onBack) {
         InfoCard {
@@ -136,15 +137,23 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
         }
     }
     if (confirmSignOut) {
+        // Stays open while HA is asked; the app returns to setup once signed out
+        val notRemoved = signOut == SignOutState.NOT_REMOVED
         ConfirmSheet(
             stringResource(R.string.sign_out),
-            stringResource(R.string.sign_out_text),
-            stringResource(R.string.sign_out),
-            { confirmSignOut = false },
+            stringResource(
+                if (notRemoved) R.string.sign_out_not_removed else R.string.sign_out_text
+            ),
+            stringResource(if (notRemoved) R.string.sign_out_anyway else R.string.sign_out),
+            {
+                viewModel.cancelSignOut()
+                confirmSignOut = false
+            },
             destructive = true,
+            busy = signOut == SignOutState.WORKING,
+            closeOnConfirm = false,
         ) {
-            viewModel.signOut()
-            confirmSignOut = false
+            viewModel.signOut(anyway = notRemoved)
         }
     }
 }

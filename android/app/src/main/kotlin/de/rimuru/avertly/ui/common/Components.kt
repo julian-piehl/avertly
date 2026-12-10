@@ -197,15 +197,22 @@ fun ConfirmSheet(
     confirm: String,
     onDismiss: () -> Unit,
     destructive: Boolean = false,
+    // While the action runs, the sheet stays open and shows progress; the caller closes it
+    busy: Boolean = false,
+    closeOnConfirm: Boolean = true,
     onConfirm: () -> Unit,
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val state =
+        rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { !busy },
+        )
     val scope = rememberCoroutineScope()
     // Slides away first, then reports, so the sheet never just vanishes
     fun close(then: () -> Unit) {
         scope.launch { state.hide() }.invokeOnCompletion { then() }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
+    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = state) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -217,7 +224,8 @@ fun ConfirmSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
-                onClick = { close(onConfirm) },
+                onClick = { if (closeOnConfirm) close(onConfirm) else onConfirm() },
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
                 colors =
                     if (destructive)
@@ -227,9 +235,17 @@ fun ConfirmSheet(
                         )
                     else ButtonDefaults.buttonColors(),
             ) {
-                Text(confirm)
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(confirm)
+                }
             }
-            OutlinedButton(onClick = { close(onDismiss) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { close(onDismiss) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }

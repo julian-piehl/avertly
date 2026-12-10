@@ -25,6 +25,7 @@ import okhttp3.Interceptor
 import okhttp3.Response
 import retrofit2.HttpException
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -38,6 +39,9 @@ interface AvertlyApi {
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
     /** Whether this phone needs a new key; never key material. */
+    /** Signing out: HA no longer sends alarms to this phone. */
+    @DELETE("installations/{id}") suspend fun deleteInstallation(@Path("id") id: String)
+
     @GET("installations/{id}/key") suspend fun keyState(@Path("id") id: String): KeyState
 
     /** A new pending key, handed out this once. */
