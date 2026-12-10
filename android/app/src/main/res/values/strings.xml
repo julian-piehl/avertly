@@ -125,7 +125,7 @@
     <string name="error_network">Home Assistant can\'t be reached right now.</string>
     <string name="error_no_address">No usable address: check the addresses and the home network.</string>
     <string name="error_http_blocked">The address uses http, which is only used on the home network.</string>
-    <string name="error_http_no_home_network">The address uses http, which is only used on the home network, and no home network is set, so Avertly can\'t tell when you\'re home.</string>
+    <string name="error_http_no_home_network">No home network is set, so the http address can\'t be used.</string>
     <string name="error_signed_out">Not signed in. Sign in again.</string>
     <string name="error_no_companion">Your Home Assistant user has no Companion app device. Set up the Companion app on this phone with the same user first.</string>
     <string name="error_rate_limited">Too many attempts. Wait a moment.</string>
