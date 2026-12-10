@@ -175,6 +175,8 @@
     <string name="http_everywhere_detail">Your http address is also used away from home. Your login and alarms then travel unencrypted through networks you don\'t control.</string>
     <string name="home_network_warning">Only add networks that are yours. On a public Wi-Fi with the same name, or over another Ethernet or VPN connection, Avertly would use the local address there.</string>
     <string name="home_network_bssid">To allow only one access point, enter BSSID: followed by its address, e.g. BSSID:aa:bb:cc:dd:ee:ff.</string>
+    <string name="home_network_location">Android only tells the app which Wi-Fi you\'re on with location access, always allowed, so alarms recognize home in the background too. Ethernet and VPN don\'t need it.</string>
+    <string name="home_network_no_suggestion">With location access, the current Wi-Fi is suggested here</string>
     <string name="http_always">Unencrypted connection (http)</string>
     <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your login and alarms, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
     <string name="sign_out">Sign out and reset</string>

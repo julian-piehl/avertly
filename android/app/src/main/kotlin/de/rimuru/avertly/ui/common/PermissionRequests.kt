@@ -56,7 +56,11 @@ class LocationRequest(
     val locationOn: Boolean,
     val blocked: Boolean,
     val next: () -> Unit,
-)
+) {
+    /** Android tells the current Wi-Fi's name: precise location while in use, and location on. */
+    val canNameWifi: Boolean
+        get() = access >= LocationAccess.WHILE_IN_USE && locationOn
+}
 
 @Composable
 fun rememberLocationRequest(onChange: () -> Unit = {}): LocationRequest {

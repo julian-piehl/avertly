@@ -120,6 +120,8 @@ fun HomeNetworkEditor(
     current: WifiName?,
     onAdd: (String) -> Unit,
     onRemove: (String) -> Unit,
+    // Android names the current Wi-Fi only with location access; says so instead of an empty field
+    canSuggest: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         networks.forEach { network ->
@@ -155,8 +157,12 @@ fun HomeNetworkEditor(
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.setup_home_ssid)) },
                 supportingText = {
-                    if (suggestion.isNotEmpty() && text == suggestion)
-                        Text(stringResource(R.string.home_network_current))
+                    when {
+                        suggestion.isNotEmpty() && text == suggestion ->
+                            Text(stringResource(R.string.home_network_current))
+                        !canSuggest && text.isEmpty() ->
+                            Text(stringResource(R.string.home_network_no_suggestion))
+                    }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

@@ -173,6 +173,8 @@
     <string name="http_everywhere_detail">Deine http-Adresse wird auch unterwegs verwendet. Anmeldung und Alarme laufen dann unverschlüsselt durch Netze, die du nicht kontrollierst.</string>
     <string name="home_network_warning">Füge nur Netze hinzu, die dir gehören. In einem öffentlichen WLAN mit demselben Namen oder über eine andere Ethernet- oder VPN-Verbindung würde Avertly dort die lokale Adresse verwenden.</string>
     <string name="home_network_bssid">Um nur einen Access Point zu erlauben, gib BSSID: gefolgt von seiner Adresse ein, z. B. BSSID:aa:bb:cc:dd:ee:ff.</string>
+    <string name="home_network_location">Android verrät der App nur mit Standortzugriff, in welchem WLAN du bist, und zwar „Immer zulassen“, damit auch Alarme im Hintergrund dein Zuhause erkennen. Ethernet und VPN brauchen ihn nicht.</string>
+    <string name="home_network_no_suggestion">Mit Standortzugriff wird hier das aktuelle WLAN vorgeschlagen</string>
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
     <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Anmeldung und Alarme mitlesen, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
     <string name="sign_out">Abmelden und zurücksetzen</string>

@@ -37,11 +37,19 @@ internal fun HomeNetworkPage(viewModel: HomeViewModel, onBack: () -> Unit) {
 
         SectionTitle(stringResource(R.string.setup_home_networks))
         InfoCard {
+            // Before anything is entered: Wi-Fi names are only recognized with location access
+            Text(
+                stringResource(R.string.home_network_location),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LocationRows(location)
             HomeNetworkEditor(
                 config.homeSsids,
                 wifi,
                 viewModel::addHomeNetwork,
                 viewModel::removeHomeNetwork,
+                canSuggest = location.canNameWifi,
             )
             Text(
                 stringResource(R.string.home_network_bssid),
@@ -49,11 +57,6 @@ internal fun HomeNetworkPage(viewModel: HomeViewModel, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Only Wi-Fi names need location access
-        if (config.homeSsids.isNotEmpty()) {
-            InfoCard { LocationRows(location) }
-        }
-
         InfoCard {
             HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
         }

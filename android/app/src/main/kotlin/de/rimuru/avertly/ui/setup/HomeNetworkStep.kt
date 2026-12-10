@@ -68,6 +68,7 @@ internal fun HomeNetwork(
                 wifi,
                 viewModel::addHomeNetwork,
                 viewModel::removeHomeNetwork,
+                canSuggest = location.canNameWifi,
             )
         }
         InfoCard {
