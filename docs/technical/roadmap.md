@@ -117,3 +117,7 @@ Clarify during setup:
 - [ ] Before accepting outside contributions: a contributor agreement (CLA) that keeps the maintainer free to relicense; until then GitHub is a mirror and pull requests are not merged
 - [ ] Release signing: GitHub Releases first, with our own key kept outside the repository and backed up. For a later Play Store release, upload that same key to Play App Signing so existing installs keep updating
 - [x] Is there an official way to visibly link devices of different integrations? Yes: `via_device_id` may point to another integration's device and shows as a clickable "Connected via" (only the old `via_device` parameter is deprecated).
+
+## Ideas for later
+
+- Links into the app (`avertly://settings/connection` and the like), to send someone straight to a page or to open the app from HA. Set aside for now: messengers do not make custom schemes clickable, clickable `https` links need a website that confirms the app, and links from HA open on whichever phone shows HA, not necessarily the affected one. Links would only navigate, never trigger an action.
