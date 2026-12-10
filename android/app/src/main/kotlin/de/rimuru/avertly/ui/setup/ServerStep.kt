@@ -11,10 +11,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -37,7 +33,7 @@ internal fun Server(
     progress: StepProgress?,
     back: (() -> Unit)?,
 ) {
-    var input by remember { mutableStateOf("http://homeassistant.local:8123") }
+    val input = ui.serverInput
     val base = AddressPolicy.normalize(input)
     val valid = base != null
     val missing = ui.connection == ConnectionResult.NO_INTEGRATION && base != null
@@ -46,14 +42,14 @@ internal fun Server(
         stringResource(R.string.setup_server_title),
         stringResource(R.string.setup_server_text),
         stringResource(if (missing) R.string.setup_check_again else R.string.setup_server_connect),
-        { viewModel.submitServer(input) },
+        { viewModel.submitServer() },
         progress = progress,
         onBack = back,
         primaryEnabled = valid && !ui.busy,
     ) {
         OutlinedTextField(
             value = input,
-            onValueChange = { input = it },
+            onValueChange = viewModel::editServer,
             label = { Text(stringResource(R.string.setup_server_label)) },
             singleLine = true,
             isError = !valid || (ui.connection != null && ui.connection != ConnectionResult.OK),
@@ -74,7 +70,7 @@ internal fun Server(
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions =
-                KeyboardActions(onGo = { if (valid && !ui.busy) viewModel.submitServer(input) }),
+                KeyboardActions(onGo = { if (valid && !ui.busy) viewModel.submitServer() }),
             modifier = Modifier.fillMaxWidth(),
         )
         if (missing && !ui.busy) IntegrationGuide(base!!)

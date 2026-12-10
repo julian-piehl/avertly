@@ -76,12 +76,28 @@ data class PairingState(
 data class SetupUi(
     val step: Step? = null,
     val busy: Boolean = false,
+    /** What is typed in the address step; kept here so going back and forth keeps it. */
+    val serverInput: String = DEFAULT_SERVER,
+    /**
+     * The test result for [serverInput]; typing something else drops it, as it no longer applies.
+     */
     val connection: ConnectionResult? = null,
     val loginError: String? = null,
     val pairing: PairingState = PairingState(),
     /** Repair mode is done; the screen returns to the main page. */
     val finished: Boolean = false,
-)
+) {
+    fun editServer(input: String) =
+        if (input == serverInput) this else copy(serverInput = input, connection = null)
+
+    /** A result only counts for the input it was tested with, not one typed meanwhile. */
+    fun tested(input: String, result: ConnectionResult) =
+        if (input == serverInput) copy(connection = result) else this
+
+    companion object {
+        const val DEFAULT_SERVER = "http://homeassistant.local:8123"
+    }
+}
 
 @HiltViewModel
 class SetupViewModel
@@ -167,13 +183,16 @@ constructor(
     }
 
     /** Server step: tests the address and stores it as internal or external. */
-    fun submitServer(input: String) {
-        val base = AddressPolicy.normalize(input) ?: return
+    fun editServer(input: String) = state.update { it.editServer(input) }
+
+    fun submitServer() {
+        val tested = state.value.serverInput
+        val base = AddressPolicy.normalize(tested) ?: return
         viewModelScope.launch {
             state.update { it.copy(busy = true, connection = null) }
             val result = connectionTest.check(base)
-            state.update { it.copy(busy = false, connection = result) }
-            if (result != ConnectionResult.OK) return@launch
+            state.update { it.copy(busy = false).tested(tested, result) }
+            if (result != ConnectionResult.OK || state.value.serverInput != tested) return@launch
             settings.update { AddressPolicy.entered(base) }
             go(Step.HOME_NETWORK)
         }
