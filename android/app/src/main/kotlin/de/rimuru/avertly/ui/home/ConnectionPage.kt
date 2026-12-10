@@ -1,6 +1,5 @@
 package de.rimuru.avertly.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,9 +37,9 @@ import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
-import de.rimuru.avertly.ui.common.InlineWarning
 import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
@@ -245,7 +244,8 @@ private fun AddressRow(
 
 /**
  * Where an http address may be used, with what each choice means. "Everywhere" takes effect only
- * after the warning below it is confirmed (docs/technical/security.md#transport).
+ * after the warning is confirmed; until then the selection stays where it was
+ * (docs/technical/security.md#transport).
  */
 @Composable
 internal fun HttpSetting(everywhere: Boolean, onChange: (Boolean) -> Unit) {
@@ -266,27 +266,28 @@ internal fun HttpSetting(everywhere: Boolean, onChange: (Boolean) -> Unit) {
         HttpOption(
             stringResource(R.string.http_home_only),
             stringResource(R.string.http_home_only_detail),
-            selected = !everywhere && !warning,
+            selected = !everywhere,
         ) {
-            warning = false
             onChange(false)
         }
         HttpOption(
             stringResource(R.string.http_everywhere),
             stringResource(R.string.http_everywhere_detail),
-            selected = everywhere || warning,
+            selected = everywhere,
         ) {
             if (!everywhere) warning = true
         }
-        AnimatedVisibility(warning) {
-            InlineWarning(
-                stringResource(R.string.http_always_warning),
-                stringResource(R.string.http_always_confirm),
-                { warning = false },
-            ) {
-                warning = false
-                onChange(true)
-            }
+    }
+    if (warning) {
+        ConfirmSheet(
+            stringResource(R.string.http_everywhere),
+            stringResource(R.string.http_always_warning),
+            stringResource(R.string.http_always_confirm),
+            { warning = false },
+            destructive = true,
+        ) {
+            warning = false
+            onChange(true)
         }
     }
 }

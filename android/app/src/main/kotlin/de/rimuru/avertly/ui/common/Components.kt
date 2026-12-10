@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -232,40 +231,6 @@ fun ConfirmSheet(
             }
             OutlinedButton(onClick = { close(onDismiss) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.cancel))
-            }
-        }
-    }
-}
-
-/** A warning inside a card, before a setting takes effect: no popup, the context stays visible. */
-@Composable
-fun InlineWarning(text: String, confirm: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
-    Card(
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            )
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row {
-                Icon(painterResource(R.drawable.ic_error), null)
-                Text(
-                    text,
-                    Modifier.padding(start = 12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                // In the warning's own color: blue on red would be hard to read
-                val colors =
-                    ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                TextButton(onClick = onCancel, colors = colors) {
-                    Text(stringResource(R.string.cancel))
-                }
-                TextButton(onClick = onConfirm, colors = colors) { Text(confirm) }
             }
         }
     }

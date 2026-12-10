@@ -15,7 +15,7 @@ Kotlin with Jetpack Compose. Package `de.rimuru.avertly`, minimum Android 8 (min
 
 - **Languages:** English and German, more later.
 - **Dark mode** follows the system setting, without a manual switch; Android 12+ uses the system's dynamic colors.
-- **Confirmations without popups:** actions that cannot be undone (sign out, end an alarm for everyone, continue without home network) ask in a bottom sheet (`ConfirmSheet`), within thumb reach. Settings that need a warning (http everywhere, VPN as home network with an http address) show it in place below the option (`InlineWarning`) and take effect only when confirmed there. Choices show what each option means right below it. Buttons that open another app carry the arrow icon (`OpensElsewhere`).
+- **Confirmations without popups:** actions that cannot be undone (sign out, end an alarm for everyone, continue without home network) ask in a bottom sheet (`ConfirmSheet`), within thumb reach. Settings that need a warning (http everywhere, VPN as home network with an http address) ask in the same sheet; the option shows the old value until confirmed, so the screen never shows something not in effect. Choices show what each option means right below it. Buttons that open another app carry the arrow icon (`OpensElsewhere`).
 - Behavior of levels, sound, vibration and login: see [architecture.md](architecture.md).
 
 ## Receiving and alarming

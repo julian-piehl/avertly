@@ -1,7 +1,6 @@
 package de.rimuru.avertly.ui.common
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -26,8 +25,8 @@ import de.rimuru.avertly.data.server.ServerConfig
 
 /**
  * Ethernet and VPN as home network, like the Companion app. Android does not tell which VPN is
- * active, so with an http address the VPN switch needs a confirmed warning, shown in place: the
- * login would go unencrypted into any VPN (docs/technical/security.md#transport).
+ * active, so with an http address the VPN switch needs a confirmed warning; the switch stays off
+ * until then: the login would go unencrypted into any VPN (docs/technical/security.md#transport).
  */
 @Composable
 fun HomeNetworkSwitches(
@@ -42,7 +41,7 @@ fun HomeNetworkSwitches(
             R.drawable.ic_vpn_key,
             stringResource(R.string.home_vpn),
             stringResource(R.string.home_vpn_detail),
-            config.homeVpn || vpnWarning,
+            config.homeVpn,
         ) { on ->
             when {
                 on && config.usesHttp -> vpnWarning = true
@@ -52,16 +51,6 @@ fun HomeNetworkSwitches(
                 }
             }
         }
-        AnimatedVisibility(vpnWarning) {
-            InlineWarning(
-                stringResource(R.string.home_vpn_warning),
-                stringResource(R.string.turn_on),
-                { vpnWarning = false },
-            ) {
-                vpnWarning = false
-                onVpn(true)
-            }
-        }
         SwitchRow(
             R.drawable.ic_ethernet,
             stringResource(R.string.home_ethernet),
@@ -69,6 +58,18 @@ fun HomeNetworkSwitches(
             config.homeEthernet,
             onEthernet,
         )
+    }
+    if (vpnWarning) {
+        ConfirmSheet(
+            stringResource(R.string.home_vpn),
+            stringResource(R.string.home_vpn_warning),
+            stringResource(R.string.turn_on),
+            { vpnWarning = false },
+            destructive = true,
+        ) {
+            vpnWarning = false
+            onVpn(true)
+        }
     }
 }
 

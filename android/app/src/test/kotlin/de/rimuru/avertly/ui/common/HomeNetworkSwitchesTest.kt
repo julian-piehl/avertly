@@ -1,6 +1,7 @@
 package de.rimuru.avertly.ui.common
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,11 +31,14 @@ class HomeNetworkSwitchesTest {
     fun `with an http address the VPN counts only after the warning is confirmed`() {
         show(ServerConfig(internal = AddressSetting(ha = "http://192.168.1.2:8123")))
 
-        compose.onNodeWithText(text(R.string.home_vpn)).performClick()
+        compose.onNodeWithText(text(R.string.home_vpn_detail)).performClick()
         compose.onNodeWithText(text(R.string.home_vpn_warning)).assertExists()
+        // Stays off while the question is open
+        compose.onNodeWithText(text(R.string.home_vpn_detail)).assertIsOff()
         assertEquals(emptyList<Boolean>(), vpn)
 
         compose.onNodeWithText(text(R.string.turn_on)).performClick()
+        compose.waitForIdle()
         assertEquals(listOf(true), vpn)
     }
 
