@@ -381,6 +381,35 @@ async def test_other_users_installation_is_invisible(
         assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
 
 
+async def test_signing_out_removes_the_phone(
+    hass: HomeAssistant, api: Api, installation: Installation, manager: InstallationManager, avertly_entry
+) -> None:
+    device_id = manager.device_id(installation)
+    subentry_id = installation.subentry_id
+
+    response = await api("delete", f"/installations/{installation.installation_id}")
+
+    assert response.status == HTTPStatus.NO_CONTENT
+    assert manager.get(installation.installation_id) is None
+    assert subentry_id not in avertly_entry.subentries
+    assert dr.async_get(hass).async_get(device_id) is None
+
+
+async def test_another_users_phone_cannot_be_removed(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_user: User,
+    installation: Installation,
+    manager: InstallationManager,
+) -> None:
+    other = await app_client(hass, hass_client, hass_read_only_user)
+
+    response = await other.delete(f"{BASE}/installations/{installation.installation_id}")
+
+    assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
+    assert manager.get(installation.installation_id) is installation
+
+
 @pytest.mark.parametrize(
     "body",
     [

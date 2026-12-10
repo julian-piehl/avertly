@@ -131,6 +131,23 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Installations]
+      operationId: deleteInstallation
+      summary: Remove the installation
+      description: |
+        For signing out: removes the installation like deleting the phone in Home Assistant, with its
+        key, device and repair issues, so alarms are no longer sent to it. Only the user's own
+        installation; another user's answers `404` like an unknown one.
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /installations/{installation_id}/pairing:
     parameters:

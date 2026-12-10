@@ -286,6 +286,14 @@ class InstallationManager:
         self._async_save()
 
     @callback
+    def async_remove_for_user(self, user_id: str, installation_id: str) -> None:
+        """The app signing out removes its own installation; others are invisible (404)."""
+        installation = self._installations.get(installation_id)
+        if installation is None or installation.user_id != user_id:
+            raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")
+        self.async_remove(installation_id)
+
+    @callback
     def async_subentries_changed(self) -> None:
         """A phone's subentry was deleted in HA, which removed its device: the installation goes too."""
         for installation in self.installations:

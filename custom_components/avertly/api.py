@@ -238,6 +238,11 @@ class InstallationView(HomeAssistantView):
         installation = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id)
         return self.json(_as_api(request, installation))
 
+    @api
+    async def delete(self, request: web.Request, installation_id: str) -> web.Response:
+        _manager(request).async_remove_for_user(request[KEY_HASS_USER].id, installation_id)
+        return web.Response(status=HTTPStatus.NO_CONTENT)
+
 
 class KeyView(HomeAssistantView):
     url = f"{API_BASE}/installations/{{installation_id}}/key"
