@@ -129,14 +129,17 @@ constructor(
 
     init {
         // The first check runs when the screen resumes (HomeScreen)
-        // E.g. after location access came back: check with HA again instead of showing stale errors
+        // Another address entered or reverted, the http choice, the home network, location access
+        // back: check with HA again instead of showing an answer from another address
         viewModelScope.launch {
-            choice
-                .filterNotNull()
-                .map { it is AddressChoice.Using }
-                .distinctUntilChanged()
-                .drop(1)
-                .filter { it }
+            combine(settings.config, home.home(settings.config)) { config, isHome ->
+                    try {
+                        AddressPolicy.candidates(config, isHome).map { it.base }
+                    } catch (_: NoAddress) {
+                        emptyList()
+                    }
+                }
+                .addressChanges()
                 .collect { refresh() }
         }
         viewModelScope.launch { network.current.changesWorthARefresh().collect { refresh() } }
@@ -196,14 +199,12 @@ constructor(
     fun followHaInternal() {
         viewModelScope.launch {
             settings.update { it.copy(internal = AddressPolicy.followHa(it.internal)) }
-            refresh()
         }
     }
 
     fun followHaExternal() {
         viewModelScope.launch {
             settings.update { it.copy(external = AddressPolicy.followHa(it.external)) }
-            refresh()
         }
     }
 
@@ -297,6 +298,13 @@ private const val NETWORK_SETTLE_MS = 1_000L
  * Another network with internet, or internet back: the old answer from HA may no longer hold. The
  * network the app starts on is no change; the screen checks when it opens anyway.
  */
+/**
+ * The addresses to try changed: HA's last answer came through others. None left is no reason to
+ * ask, the status says so by itself.
+ */
+internal fun Flow<List<String>>.addressChanges(): Flow<List<String>> =
+    distinctUntilChanged().drop(1).filter { it.isNotEmpty() }
+
 @OptIn(FlowPreview::class)
 internal fun Flow<DefaultNetwork?>.changesWorthARefresh(): Flow<String> = map {
     it?.takeIf { network -> network.internet }?.id

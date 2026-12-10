@@ -3,6 +3,7 @@ package de.rimuru.avertly.ui.home
 import app.cash.turbine.test
 import de.rimuru.avertly.data.server.DefaultNetwork
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -48,6 +49,30 @@ class NetworkRefreshTest {
             expectNoEvents()
             network.value = wifi
             assertEquals("wifi", awaitItem())
+        }
+    }
+
+    @Test
+    fun `another address to try refreshes, the same one does not`() = runTest {
+        // Unlike a StateFlow, passes equal values on, as settings saves do
+        val addresses = MutableSharedFlow<List<String>>(replay = 1)
+        addresses.emit(listOf("http://10.0.0.2:8123"))
+        addresses.addressChanges().test {
+            addresses.emit(listOf("http://10.0.0.2:8123"))
+            expectNoEvents()
+            addresses.emit(listOf("http://10.0.0.99:8123"))
+            assertEquals(listOf("http://10.0.0.99:8123"), awaitItem())
+        }
+    }
+
+    @Test
+    fun `no address left is no reason to ask, one again is`() = runTest {
+        val addresses = MutableStateFlow(listOf("http://10.0.0.2:8123"))
+        addresses.addressChanges().test {
+            addresses.value = emptyList()
+            expectNoEvents()
+            addresses.value = listOf("http://10.0.0.2:8123")
+            assertEquals(listOf("http://10.0.0.2:8123"), awaitItem())
         }
     }
 }
