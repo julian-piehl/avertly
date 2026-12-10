@@ -106,6 +106,15 @@ class HomeStatusTest {
     }
 
     @Test
+    fun `Ethernet or VPN alone is a home network, without location access`() {
+        val both = ready.config.copy(internalUrl = "http://192.168.1.2:8123")
+        for (config in listOf(both.copy(homeEthernet = true), both.copy(homeVpn = true))) {
+            val facts = ready.copy(config = config, locationAccess = LocationAccess.NONE)
+            assertEquals(emptyList<Problem>(), status(facts).problems)
+        }
+    }
+
+    @Test
     fun `signed out hides what depends on the login`() {
         val facts =
             ready.copy(

@@ -27,6 +27,7 @@ import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
+import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
 import de.rimuru.avertly.ui.common.LocationRows
@@ -62,7 +63,7 @@ internal fun ConnectionPage(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     var httpWarning by remember { mutableStateOf(false) }
     val invalid = stringResource(R.string.setup_server_invalid)
@@ -147,10 +148,11 @@ internal fun ConnectionPage(
             )
             HomeNetworkEditor(
                 config.homeSsids,
-                ssid,
+                wifi,
                 viewModel::addHomeNetwork,
                 viewModel::removeHomeNetwork,
             )
+            HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
         }
         if (config.homeSsids.isNotEmpty()) {
             InfoCard { LocationRows(location) }
@@ -212,7 +214,7 @@ internal fun addressText(choice: AddressChoice?): String? =
         is AddressChoice.Using ->
             stringResource(
                 when (choice.address.reason) {
-                    AddressReason.HOME_WIFI -> R.string.address_reason_home
+                    AddressReason.HOME -> R.string.address_reason_home
                     AddressReason.AWAY -> R.string.address_reason_away
                     AddressReason.ONLY_ADDRESS -> R.string.address_reason_only
                 },

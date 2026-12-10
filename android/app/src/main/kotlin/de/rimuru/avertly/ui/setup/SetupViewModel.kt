@@ -18,9 +18,10 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
+import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
-import de.rimuru.avertly.data.server.WifiMonitor
+import de.rimuru.avertly.data.server.WifiName
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.setup.PairingCodes
 import java.security.SecureRandom
@@ -95,7 +96,7 @@ constructor(
     private val keys: KeyStorage,
     private val controller: AlarmController,
     private val tester: AlarmTester,
-    private val wifi: WifiMonitor,
+    private val home: HomeMonitor,
     private val clock: Clock,
 ) : ViewModel() {
     private val state = MutableStateFlow(SetupUi())
@@ -103,7 +104,7 @@ constructor(
 
     val config: StateFlow<ServerConfig> =
         settings.config.stateIn(viewModelScope, SharingStarted.Eagerly, ServerConfig())
-    val ssid: StateFlow<String?> = wifi.current
+    val wifi: StateFlow<WifiName?> = home.wifiName
 
     private var pairingJob: Job? = null
 
@@ -150,7 +151,7 @@ constructor(
                     address == null -> Step.WELCOME
                     // The login over http needs the home network or "http everywhere" first
                     AddressPolicy.isHttp(address) &&
-                        config.homeSsids.isEmpty() &&
+                        !config.hasHomeNetwork &&
                         !config.allowHttpAlways -> Step.HOME_NETWORK
                     else -> Step.LOGIN
                 }
@@ -181,7 +182,15 @@ constructor(
         }
     }
 
-    fun wifiPermissionGranted() = wifi.restart()
+    fun wifiPermissionGranted() = home.wifiPermissionGranted()
+
+    fun setHomeEthernet(on: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(homeEthernet = on) } }
+    }
+
+    fun setHomeVpn(on: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(homeVpn = on) } }
+    }
 
     fun addHomeNetwork(ssid: String) {
         viewModelScope.launch {
@@ -198,10 +207,7 @@ constructor(
      */
     fun continueWithoutHomeNetwork() {
         viewModelScope.launch {
-            if (
-                listOfNotNull(config.value.internalUrl, config.value.externalUrl)
-                    .any(AddressPolicy::isHttp)
-            ) {
+            if (config.value.usesHttp) {
                 settings.update { it.copy(allowHttpAlways = true) }
             }
             advance(Step.LOGIN)
@@ -214,7 +220,7 @@ constructor(
         val base = config.internalUrl ?: config.externalUrl ?: return null
         if (
             AddressPolicy.isHttp(base) &&
-                !AddressPolicy.httpAllowed(config, wifi.current.value, base)
+                !AddressPolicy.httpAllowed(config, home.isHome(config), base)
         ) {
             state.update { it.copy(loginError = HTTP_BLOCKED) }
             return null

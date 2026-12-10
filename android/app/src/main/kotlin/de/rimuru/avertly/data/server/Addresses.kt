@@ -21,6 +21,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -56,19 +57,19 @@ constructor(@param:ServerStore private val store: DataStore<Preferences>) {
 }
 
 /**
- * The current Wi-Fi name. Android only reveals it with the location permission; without it, or off
- * Wi-Fi, it is null and the phone counts as away from home.
+ * The current Wi-Fi: name and access point. Android only reveals them with the location permission;
+ * without it, or off Wi-Fi, they are null and the Wi-Fi does not count as home.
  */
 @Singleton
 class WifiMonitor @Inject constructor(@param:ApplicationContext private val context: Context) {
-    private val ssid = MutableStateFlow<String?>(null)
+    private val wifi = MutableStateFlow<WifiName?>(null)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null
 
-    val current: StateFlow<String?>
+    val current: StateFlow<WifiName?>
         get() {
             start()
-            return ssid
+            return wifi
         }
 
     @Synchronized
@@ -93,7 +94,7 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    ssid.value = clean((caps.transportInfo as? WifiInfo)?.ssid)
+                    wifi.value = read(caps.transportInfo as? WifiInfo)
                 }
 
                 override fun onLost(network: Network) = lost()
@@ -102,10 +103,8 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
             object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     @Suppress("DEPRECATION")
-                    ssid.value =
-                        clean(
-                            context.getSystemService(WifiManager::class.java).connectionInfo?.ssid
-                        )
+                    wifi.value =
+                        read(context.getSystemService(WifiManager::class.java).connectionInfo)
                 }
 
                 override fun onLost(network: Network) = lost()
@@ -113,15 +112,21 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
         }
 
     private fun lost() {
-        ssid.value = null
+        wifi.value = null
     }
 
-    private fun clean(raw: String?): String? =
-        raw?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == UNKNOWN_SSID }
+    private fun read(info: WifiInfo?): WifiName? {
+        val ssid =
+            info?.ssid?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == UNKNOWN_SSID }
+        val bssid = info?.bssid?.lowercase()?.takeUnless { it == UNKNOWN_BSSID }
+        return if (ssid == null && bssid == null) null else WifiName(ssid, bssid)
+    }
 
     private companion object {
         // WifiManager.UNKNOWN_SSID, public only from API 30 but returned with this value before
         const val UNKNOWN_SSID = "<unknown ssid>"
+        // What Android reports without location access
+        const val UNKNOWN_BSSID = "02:00:00:00:00:00"
     }
 }
 
@@ -133,15 +138,37 @@ interface AddressSource {
     suspend fun httpAllowed(base: String): Boolean
 }
 
+/** Whether the phone is on its home network right now, from what Android reports. */
+@Singleton
+class HomeMonitor
+@Inject
+constructor(private val network: NetworkMonitor, private val wifi: WifiMonitor) {
+    val wifiName: StateFlow<WifiName?>
+        get() = wifi.current
+
+    fun isHome(config: ServerConfig) =
+        HomeNetworks.isHome(config, network.current.value, wifi.current.value)
+
+    fun home(config: Flow<ServerConfig>): Flow<Boolean> =
+        combine(config, network.current, wifi.current, HomeNetworks::isHome)
+
+    /** Re-reads the Wi-Fi after the location permission was granted. */
+    fun wifiPermissionGranted() = wifi.restart()
+}
+
 @Singleton
 class AddressResolver
 @Inject
-constructor(private val settings: ServerSettings, private val wifi: WifiMonitor) : AddressSource {
-    override suspend fun current(): Address =
-        AddressPolicy.choose(settings.config.first(), wifi.current.value)
+constructor(private val settings: ServerSettings, private val home: HomeMonitor) : AddressSource {
+    override suspend fun current(): Address {
+        val config = settings.config.first()
+        return AddressPolicy.choose(config, home.isHome(config))
+    }
 
-    override suspend fun httpAllowed(base: String): Boolean =
-        AddressPolicy.httpAllowed(settings.config.first(), wifi.current.value, base)
+    override suspend fun httpAllowed(base: String): Boolean {
+        val config = settings.config.first()
+        return AddressPolicy.httpAllowed(config, home.isHome(config), base)
+    }
 }
 
 /**

@@ -47,12 +47,14 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## Transport
 
 - https by default, with Android's normal certificate checks; no custom trust managers, no disabled hostname checks.
-- Plain http only to a configured address while on the home Wi-Fi, unless the user explicitly allows http always after a warning. Enforced by an OkHttp network interceptor right before sending, so no code path can bypass it.
+- Plain http only to a configured address while on the home network, unless the user explicitly allows http always after a warning. Enforced by an OkHttp network interceptor right before sending, so no code path can bypass it.
 - Only exception: the connection test during setup fetches the integration's public client page before the home network is known. It carries no credentials.
 - Redirects are not followed, so a request cannot be diverted to another host.
 - **Unreadable answers** (a captive portal's page, a cut-off response, a key that breaks the protocol) count as a failed request, like an unreachable HA, and are retried; their errors carry no cause, since decoding errors quote the answer and with it tokens or keys. Interceptors throw only `IOException`, because OkHttp ends the process for anything else.
 - Android's cleartext switch is on for the whole app, because HA addresses are only known at runtime; the interceptor above decides instead. Only system CAs are trusted.
-- The internal address is used only on the home Wi-Fi, so no token goes to a stranger's device that happens to have the same local IP.
+- The internal address is used only on the home network, so no token goes to a stranger's device that happens to have the same local IP.
+- **VPN as home network:** Android does not tell which VPN is active, so any VPN counts, also a privacy VPN that does not lead home; with an http address the login would go unencrypted into it. Turning the switch on with an http address therefore needs a confirmed warning. The Companion app asks nothing here. Ethernet needs no warning: a phone on a cable is almost always at home.
+- **BSSID entries** tell apart access points with the same name; they are no protection against a fake Wi-Fi, which can copy the BSSID too. https is the protection.
 
 ## API (integration)
 

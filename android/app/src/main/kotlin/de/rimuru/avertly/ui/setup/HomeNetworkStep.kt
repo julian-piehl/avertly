@@ -10,9 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
-import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
+import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.LocationRows
@@ -29,14 +29,15 @@ internal fun HomeNetwork(
     onDone: () -> Unit,
 ) {
     val config by viewModel.config.collectAsStateWithLifecycle()
-    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     var httpWarning by remember { mutableStateOf(false) }
-    val http = listOfNotNull(config.internalUrl, config.externalUrl).any(AddressPolicy::isHttp)
+    val http = config.usesHttp
+    // Wi-Fi names need location access; Ethernet and VPN do not
     val done =
-        config.homeSsids.isNotEmpty() &&
-            location.access == LocationAccess.ALWAYS &&
-            location.locationOn
+        config.hasHomeNetwork &&
+            (config.homeSsids.isEmpty() ||
+                location.access == LocationAccess.ALWAYS && location.locationOn)
     StepLayout(
         R.drawable.ic_wifi,
         stringResource(R.string.setup_home_title),
@@ -64,10 +65,13 @@ internal fun HomeNetwork(
             )
             HomeNetworkEditor(
                 config.homeSsids,
-                ssid,
+                wifi,
                 viewModel::addHomeNetwork,
                 viewModel::removeHomeNetwork,
             )
+        }
+        InfoCard {
+            HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
         }
     }
     if (httpWarning) {

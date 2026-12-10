@@ -81,7 +81,7 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                         if (
                             config.internalUrl != null &&
                                 config.externalUrl != null &&
-                                config.homeSsids.isEmpty()
+                                !config.hasHomeNetwork
                         )
                             add(Problem.HOME_NETWORK_MISSING)
                         if (homeNotRecognized) add(Problem.HOME_NOT_RECOGNIZED)

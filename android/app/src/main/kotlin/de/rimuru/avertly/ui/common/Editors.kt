@@ -31,6 +31,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.HomeNetworks
+import de.rimuru.avertly.data.server.WifiName
 
 /**
  * A value that turns into a text field in place when tapped, with confirm and cancel; no dialog.
@@ -112,7 +114,7 @@ fun InlineEditRow(
 @Composable
 fun HomeNetworkEditor(
     networks: Set<String>,
-    current: String?,
+    current: WifiName?,
     onAdd: (String) -> Unit,
     onRemove: (String) -> Unit,
 ) {
@@ -126,7 +128,7 @@ fun HomeNetworkEditor(
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(network, style = MaterialTheme.typography.bodyLarge)
-                    if (network == current) {
+                    if (HomeNetworks.matches(network, current)) {
                         Text(
                             stringResource(R.string.home_network_connected),
                             style = MaterialTheme.typography.bodySmall,
@@ -139,7 +141,7 @@ fun HomeNetworkEditor(
                 }
             }
         }
-        val suggestion = current?.takeUnless { it in networks }.orEmpty()
+        val suggestion = current?.ssid?.takeUnless { it in networks }.orEmpty()
         var text by rememberSaveable(suggestion) { mutableStateOf(suggestion) }
         Row(
             verticalAlignment = Alignment.CenterVertically,

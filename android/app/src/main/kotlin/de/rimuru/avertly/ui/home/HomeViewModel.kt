@@ -17,11 +17,12 @@ import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.DefaultNetwork
+import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
-import de.rimuru.avertly.data.server.WifiMonitor
+import de.rimuru.avertly.data.server.WifiName
 import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.ui.setup.ringTest
@@ -74,7 +75,7 @@ class HomeViewModel
 @Inject
 constructor(
     private val settings: ServerSettings,
-    private val wifi: WifiMonitor,
+    private val home: HomeMonitor,
     private val network: NetworkMonitor,
     private val session: Session,
     private val installation: InstallationRepository,
@@ -88,7 +89,8 @@ constructor(
 
     val config: StateFlow<ServerConfig> =
         settings.config.stateIn(viewModelScope, started, ServerConfig())
-    val ssid: StateFlow<String?> = wifi.current
+    val wifi: StateFlow<WifiName?> = home.wifiName
+    val currentNetwork: StateFlow<DefaultNetwork?> = network.current
     val signedIn: StateFlow<Boolean?> = session.signedIn.stateIn(viewModelScope, started, null)
     val local: StateFlow<LocalInstallation?> =
         installation.local.stateIn(viewModelScope, started, null)
@@ -96,9 +98,9 @@ constructor(
         installation.debugMode.stateIn(viewModelScope, started, false)
 
     val choice: StateFlow<AddressChoice?> =
-        combine(settings.config, wifi.current) { config, ssid ->
+        combine(settings.config, home.home(settings.config)) { config, isHome ->
                 try {
-                    AddressChoice.Using(AddressPolicy.choose(config, ssid))
+                    AddressChoice.Using(AddressPolicy.choose(config, isHome))
                 } catch (e: NoAddress) {
                     AddressChoice.None(e)
                 }
@@ -215,7 +217,15 @@ constructor(
         viewModelScope.launch { settings.update { it.copy(allowHttpAlways = allow) } }
     }
 
-    fun wifiPermissionGranted() = wifi.restart()
+    fun wifiPermissionGranted() = home.wifiPermissionGranted()
+
+    fun setHomeEthernet(on: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(homeEthernet = on) } }
+    }
+
+    fun setHomeVpn(on: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(homeVpn = on) } }
+    }
 
     /**
      * Revokes the login in HA and forgets everything; the device in HA stays until removed there.

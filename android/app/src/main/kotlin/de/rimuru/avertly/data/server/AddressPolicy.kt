@@ -8,7 +8,11 @@ import kotlinx.serialization.Serializable
 data class ServerConfig(
     @SerialName("internal_url") val internalUrl: String? = null,
     @SerialName("external_url") val externalUrl: String? = null,
+    /** Wi-Fi names, or `BSSID:` entries for single access points. */
     @SerialName("home_ssids") val homeSsids: Set<String> = emptySet(),
+    @SerialName("home_ethernet") val homeEthernet: Boolean = false,
+    /** Any VPN; with an http address only after a warning, as Android does not tell which. */
+    @SerialName("home_vpn") val homeVpn: Boolean = false,
     @SerialName("allow_http_always") val allowHttpAlways: Boolean = false,
     /** The user changed an address, so it no longer follows Home Assistant's settings. */
     @SerialName("manual") val manual: Boolean = false,
@@ -17,15 +21,21 @@ data class ServerConfig(
     /** Set by the user only if the server is named differently in the Companion app. */
     @SerialName("companion_server_name") val companionServerName: String? = null,
 ) {
+    val hasHomeNetwork: Boolean
+        get() = homeSsids.isNotEmpty() || homeEthernet || homeVpn
+
+    val usesHttp: Boolean
+        get() = listOfNotNull(internalUrl, externalUrl).any(AddressPolicy::isHttp)
+
     /** The name to select the server with in the Companion app. */
     val serverName: String?
         get() = companionServerName ?: haName
 }
 
 enum class AddressReason {
-    /** On the home Wi-Fi, so the internal address is used. */
-    HOME_WIFI,
-    /** Away from home, or no home Wi-Fi set: the external address. */
+    /** On the home network, so the internal address is used. */
+    HOME,
+    /** Away from home, or no home network set: the external address. */
     AWAY,
     /** The only address set. */
     ONLY_ADDRESS,
@@ -37,40 +47,38 @@ data class Address(val base: String, val reason: AddressReason)
 sealed class NoAddress(message: String) : java.io.IOException(message) {
     data object NotConfigured : NoAddress("no address set")
 
-    /** The address to use is http, and http is only allowed on the home Wi-Fi. */
-    data object HttpBlocked : NoAddress("http only on the home Wi-Fi")
+    /** The address to use is http, and http is only allowed on the home network. */
+    data object HttpBlocked : NoAddress("http only on the home network")
 }
 
 /**
  * Chooses the address like the Companion app (docs/technical/security.md#transport): the internal
- * one only on the home Wi-Fi, otherwise the external one; plain http only on the home Wi-Fi unless
- * always allowed. A stranger's device with the same local IP never gets a token.
+ * one only on the home network ([HomeNetworks]), otherwise the external one; plain http only on the
+ * home network unless always allowed. A stranger's device with the same local IP never gets a
+ * token.
  */
 object AddressPolicy {
-    fun choose(config: ServerConfig, ssid: String?): Address {
-        val home = ssid != null && ssid in config.homeSsids
+    fun choose(config: ServerConfig, home: Boolean): Address {
         val internal = config.internalUrl
         val external = config.externalUrl
         val (base, reason) =
             when {
                 internal != null && external != null ->
-                    if (home) internal to AddressReason.HOME_WIFI
-                    else external to AddressReason.AWAY
+                    if (home) internal to AddressReason.HOME else external to AddressReason.AWAY
                 internal != null -> internal to AddressReason.ONLY_ADDRESS
                 external != null -> external to AddressReason.ONLY_ADDRESS
                 else -> throw NoAddress.NotConfigured
             }
-        if (isHttp(base) && !httpAllowed(config, ssid, base)) throw NoAddress.HttpBlocked
+        if (isHttp(base) && !httpAllowed(config, home, base)) throw NoAddress.HttpBlocked
         return Address(base.trimEnd('/'), reason)
     }
 
     fun isHttp(url: String) = url.startsWith("http://", ignoreCase = true)
 
     /**
-     * Plain http only to a configured address, and only on the home Wi-Fi unless always allowed.
+     * Plain http only to a configured address, and only on the home network unless always allowed.
      */
-    fun httpAllowed(config: ServerConfig, ssid: String?, base: String): Boolean {
-        val home = ssid != null && ssid in config.homeSsids
+    fun httpAllowed(config: ServerConfig, home: Boolean, base: String): Boolean {
         val configured =
             listOfNotNull(config.internalUrl, config.externalUrl).map { it.trimEnd('/') }
         return base.trimEnd('/') in configured && (home || config.allowHttpAlways)

@@ -38,7 +38,8 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val key by viewModel.key.collectAsStateWithLifecycle()
-    val ssid by viewModel.ssid.collectAsStateWithLifecycle()
+    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
+    val network by viewModel.currentNetwork.collectAsStateWithLifecycle()
     val ha by viewModel.haAddresses.collectAsStateWithLifecycle()
     val pushes by viewModel.pushLog.recent.collectAsStateWithLifecycle()
     val tokenExpires by viewModel.accessTokenExpiresAt.collectAsStateWithLifecycle()
@@ -76,7 +77,21 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
                 }
         )
         add("home_networks" to config.homeSsids.joinToString().ifEmpty { "-" })
-        add("wifi" to (ssid ?: "-"))
+        add("home_ethernet" to "${config.homeEthernet}")
+        add("home_vpn" to "${config.homeVpn}")
+        add("wifi" to (wifi?.ssid ?: "-"))
+        add(
+            "network" to
+                (network?.let { n ->
+                    listOfNotNull(
+                            "wifi".takeIf { n.wifi },
+                            "ethernet".takeIf { n.ethernet },
+                            "vpn".takeIf { n.vpn },
+                        )
+                        .joinToString()
+                        .ifEmpty { "other" }
+                } ?: "-")
+        )
         add("location_access" to location.access.name.lowercase())
         add("location_on" to "${location.locationOn}")
         add("http_always" to "${config.allowHttpAlways}")

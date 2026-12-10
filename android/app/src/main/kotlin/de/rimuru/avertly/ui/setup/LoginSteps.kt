@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.InfoCard
@@ -72,13 +73,16 @@ internal fun Addresses(viewModel: SetupViewModel, progress: StepProgress?) {
         { viewModel.go(Step.PAIRING) },
         progress = progress,
     ) {
-        InfoCard { AddressSummary(config.internalUrl, config.externalUrl, config.homeSsids) }
+        InfoCard { AddressSummary(config) }
     }
 }
 
 @Composable
-fun AddressSummary(internal: String?, external: String?, homeSsids: Set<String>) {
+fun AddressSummary(config: ServerConfig) {
+    val internal = config.internalUrl
+    val external = config.externalUrl
     val none = stringResource(R.string.not_set)
+    val home = homeNetworkNames(config)
     CheckRow(
         if (internal != null) CheckState.OK else CheckState.PENDING,
         stringResource(R.string.address_internal),
@@ -90,8 +94,17 @@ fun AddressSummary(internal: String?, external: String?, homeSsids: Set<String>)
         external ?: stringResource(R.string.address_external_none),
     )
     CheckRow(
-        if (homeSsids.isNotEmpty()) CheckState.OK else CheckState.PENDING,
+        if (home.isNotEmpty()) CheckState.OK else CheckState.PENDING,
         stringResource(R.string.address_home_network),
-        homeSsids.joinToString().ifEmpty { none },
+        home.joinToString().ifEmpty { none },
     )
 }
+
+/** The home network as the user set it: Wi-Fi entries, then Ethernet and VPN if switched on. */
+@Composable
+fun homeNetworkNames(config: ServerConfig): List<String> =
+    config.homeSsids.toList() +
+        listOfNotNull(
+            stringResource(R.string.ethernet).takeIf { config.homeEthernet },
+            stringResource(R.string.vpn).takeIf { config.homeVpn },
+        )
