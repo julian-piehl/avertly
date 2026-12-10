@@ -46,6 +46,8 @@ fun InlineEditRow(
     onSave: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
     validate: (String) -> String? = { null },
+    // A second action next to the pencil, e.g. undoing a change
+    action: (@Composable () -> Unit)? = null,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     if (!editing) {
@@ -67,6 +69,7 @@ fun InlineEditRow(
                         else MaterialTheme.colorScheme.onSurface,
                 )
             }
+            action?.invoke()
             Icon(
                 painterResource(R.drawable.ic_edit),
                 stringResource(R.string.change),

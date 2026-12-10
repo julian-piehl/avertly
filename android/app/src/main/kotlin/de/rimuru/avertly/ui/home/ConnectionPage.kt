@@ -10,10 +10,10 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -208,7 +208,7 @@ private const val HIGHLIGHT_MS = 1500L
 
 /** One address with where it comes from, editable, and a way back to HA's value. */
 @Composable
-private fun AddressRow(
+internal fun AddressRow(
     label: String,
     url: String?,
     origin: AddressOrigin?,
@@ -218,6 +218,8 @@ private fun AddressRow(
     onFollowHa: () -> Unit,
     validate: (String) -> String?,
 ) {
+    // Only a changed address with one from HA to go back to shows HA's, so few addresses appear
+    val canFollowHa = setting.manual && haAlternative != null
     Column {
         InlineEditRow(
             label,
@@ -226,18 +228,28 @@ private fun AddressRow(
             onSave,
             KeyboardType.Uri,
             validate,
+            action =
+                if (canFollowHa) {
+                    {
+                        IconButton(onClick = onFollowHa) {
+                            Icon(
+                                painterResource(R.drawable.ic_restore),
+                                stringResource(R.string.addresses_use_ha),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                } else null,
         )
-        originLabel(origin, setting, haAlternative)?.let {
+        val originText =
+            if (canFollowHa) stringResource(R.string.address_entered_ha_has, haAlternative!!)
+            else originLabel(origin, setting, haAlternative)
+        originText?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        if (setting.manual && haAlternative != null) {
-            TextButton(onClick = onFollowHa) {
-                Text(stringResource(R.string.addresses_use_ha))
-            }
         }
     }
 }
