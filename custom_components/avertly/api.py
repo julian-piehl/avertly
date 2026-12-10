@@ -3,12 +3,14 @@
 import functools
 import json
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import urlsplit
 
 import probatio
 from aiohttp import web
+from homeassistant.auth.models import User
 from homeassistant.components.http import KEY_HASS, KEY_HASS_REFRESH_TOKEN_ID, KEY_HASS_USER, HomeAssistantView
 from homeassistant.const import ATTR_ENTITY_PICTURE
 from homeassistant.core import HomeAssistant
@@ -185,6 +187,20 @@ def _user_picture(hass: HomeAssistant, user_id: str) -> str | None:
     return picture if isinstance(picture, str) and picture.startswith("/api/") else None
 
 
+def _remote_ui_url(hass: HomeAssistant, user: User) -> str | None:
+    """Home Assistant Link, under the same conditions as for HA's mobile app."""
+    # Only imported when loaded: the cloud integration pulls in heavy requirements
+    if user.local_only or "cloud" not in hass.config.components:
+        return None
+    from homeassistant.components import cloud
+
+    if not cloud.async_active_subscription(hass):
+        return None
+    with suppress(cloud.CloudNotAvailable):
+        return cloud.async_remote_ui_url(hass)
+    return None
+
+
 def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
     """The installation as the spec describes it; only its owner ever gets here."""
     registry = dr.async_get(request.app[KEY_HASS])
@@ -196,6 +212,8 @@ def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
         data["user_picture"] = picture
     if installation.companion_device_id and (companion := registry.async_get(installation.companion_device_id)):
         data["companion_device_name"] = display_name(companion)
+    if remote_ui_url := _remote_ui_url(request.app[KEY_HASS], user):
+        data["remote_ui_url"] = remote_ui_url
     return data
 
 

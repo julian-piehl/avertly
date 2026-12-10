@@ -620,6 +620,15 @@ components:
             address and fetched with the access token.
           pattern: "^/api/"
           examples: [/api/image/serve/4ec7b0ffa1f84b6c95cd5c1e1e5e7f5a/512x512]
+        remote_ui_url:
+          type: string
+          format: uri
+          description: |
+            Home Assistant Link (Nabu Casa remote access), the address HA itself uses for the Internet
+            when no own one is set. Only with an active subscription, remote access turned on and a
+            user who may sign in from outside (not "local only"), like HA's mobile app integration.
+          pattern: "^https://"
+          examples: [https://abcdefghijklmnop.ui.nabu.casa]
     PairingConfirmation:
       type: object
       required: [code]

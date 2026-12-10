@@ -1,5 +1,7 @@
 """HTTP API: login pages, registration, key and pairing, see spec/openapi.yaml."""
 
+import sys
+import types
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from http import HTTPStatus
@@ -318,6 +320,55 @@ async def test_reinstall_replaces_the_installation(
     new = await paired_installation()
     assert [i.installation_id for i in manager.installations] == [new]
     assert (await api("get", f"/installations/{old}/key")).status == HTTPStatus.NOT_FOUND
+
+
+class FakeCloud(types.ModuleType):
+    """HA's cloud integration as far as Avertly uses it; the real one needs heavy requirements."""
+
+    class CloudNotAvailable(Exception):
+        pass
+
+    def __init__(self) -> None:
+        super().__init__("homeassistant.components.cloud")
+        self.subscription = True
+        self.remote_url: str | None = "https://abc.ui.nabu.casa"
+
+    def async_active_subscription(self, hass: HomeAssistant) -> bool:
+        return self.subscription
+
+    def async_remote_ui_url(self, hass: HomeAssistant) -> str:
+        if self.remote_url is None:
+            raise self.CloudNotAvailable
+        return self.remote_url
+
+
+async def test_home_assistant_link_only_when_usable(
+    hass: HomeAssistant,
+    api: Api,
+    installation: Installation,
+    hass_admin_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Same conditions as HA's mobile app: loaded, subscribed, remote on, user not local only."""
+    cloud = FakeCloud()
+    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)
+
+    async def link() -> str | None:
+        response = await api("get", f"/installations/{installation.installation_id}")
+        return (await response.json()).get("remote_ui_url")
+
+    assert await link() is None
+    hass.config.components.add("cloud")
+    assert await link() == "https://abc.ui.nabu.casa"
+    cloud.remote_url = None
+    assert await link() is None
+    cloud.remote_url = "https://abc.ui.nabu.casa"
+    cloud.subscription = False
+    assert await link() is None
+    cloud.subscription = True
+    # HA refuses local-only users over the cloud, so they never get the address
+    hass_admin_user.local_only = True
+    assert await link() is None
 
 
 async def test_other_users_installation_is_invisible(
