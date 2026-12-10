@@ -22,8 +22,9 @@ enum class ConnectionResult {
 }
 
 /**
- * Fetches the integration's public client page during setup. The only request allowed before the
- * home network is known; it carries no credentials (docs/technical/security.md#transport).
+ * Fetches the integration's public client page: in setup, the only request allowed before the home
+ * network is known, and before an address entered in the settings is saved. It carries no
+ * credentials (docs/technical/security.md#transport).
  */
 class ConnectionTest @Inject constructor(@PlainHttp plain: OkHttpClient) {
     private val http = plain.newBuilder().apply { networkInterceptors().clear() }.build()

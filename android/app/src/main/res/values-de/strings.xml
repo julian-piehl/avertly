@@ -156,6 +156,8 @@
     <string name="check_paired_no">Nicht verknüpft, z. B. weil das Gerät in Home Assistant entfernt wurde.</string>
     <string name="check_home_missing">Nicht festgelegt: Die lokale Adresse wird nie verwendet</string>
     <string name="addresses_use_ha">Adresse aus Home Assistant verwenden</string>
+    <string name="address_save_anyway">Trotzdem speichern</string>
+    <string name="address_check_local">Home Assistant antwortet unter dieser Adresse nicht. Prüfe sie auf Tippfehler. Eine lokale Adresse antwortet nur in deinem Heimnetz; bist du unterwegs, speichere sie trotzdem.</string>
     <string name="addresses_explanation">Aus deinen Home-Assistant-Einstellungen (Einstellungen › System › Netzwerk), aktualisiert, wenn du sie dort änderst. Ändere eine hier, um auf diesem Handy eine andere Adresse zu verwenden.</string>
     <string name="address_from_ha">Aus Home Assistant</string>
     <string name="address_from_link">Home Assistant Link</string>

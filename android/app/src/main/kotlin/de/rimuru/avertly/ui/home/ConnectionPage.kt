@@ -34,6 +34,7 @@ import de.rimuru.avertly.data.server.AddressOrigin
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.AddressSetting
+import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
@@ -59,6 +60,10 @@ internal fun ConnectionPage(
     openHomeNetwork: () -> Unit,
 ) {
     val config by viewModel.config.collectAsStateWithLifecycle()
+    val addressCheck by viewModel.addressCheck.collectAsStateWithLifecycle()
+    addressCheck?.let {
+        AddressCheckSheet(it, viewModel::saveCheckedAddress, viewModel::cancelAddressCheck)
+    }
     val addresses = remember { BringIntoViewRequester() }
     var highlight by remember { mutableStateOf(focus) }
     LaunchedEffect(focus) {
@@ -124,7 +129,7 @@ internal fun ConnectionPage(
                 config.externalOrigin,
                 config.external,
                 haAlternative = config.external.ha ?: config.linkUrl,
-                onSave = { viewModel.setExternalUrl(AddressPolicy.normalize(it)) },
+                onSave = { viewModel.enterAddress(AddressKind.EXTERNAL, it) },
                 onFollowHa = viewModel::followHaExternal,
                 validate = validate(config.internalUrl),
             )
@@ -134,7 +139,7 @@ internal fun ConnectionPage(
                 config.internalOrigin,
                 config.internal,
                 haAlternative = config.internal.ha,
-                onSave = { viewModel.setInternalUrl(AddressPolicy.normalize(it)) },
+                onSave = { viewModel.enterAddress(AddressKind.INTERNAL, it) },
                 onFollowHa = viewModel::followHaInternal,
                 validate = validate(config.externalUrl),
             )
@@ -322,4 +327,33 @@ private fun HttpOption(title: String, detail: String, selected: Boolean, onSelec
             )
         }
     }
+}
+
+/** The address being checked before it is saved, and why it was not if HA did not answer. */
+@Composable
+internal fun AddressCheckSheet(
+    check: AddressCheck,
+    onSaveAnyway: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val text =
+        when (check.result) {
+            null -> stringResource(R.string.setup_server_testing)
+            ConnectionResult.CERTIFICATE -> stringResource(R.string.setup_server_certificate)
+            ConnectionResult.NO_INTEGRATION -> stringResource(R.string.setup_server_no_integration)
+            else ->
+                stringResource(
+                    if (check.kind == AddressKind.INTERNAL) R.string.address_check_local
+                    else R.string.setup_server_unreachable
+                )
+        }
+    ConfirmSheet(
+        check.url,
+        text,
+        stringResource(R.string.address_save_anyway),
+        onCancel,
+        busy = check.result == null,
+        cancelWhileBusy = true,
+        onConfirm = onSaveAnyway,
+    )
 }

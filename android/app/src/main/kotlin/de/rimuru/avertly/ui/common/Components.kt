@@ -201,9 +201,12 @@ fun ConfirmSheet(
     // While the action runs, the sheet stays open and shows progress; the caller closes it
     busy: Boolean = false,
     closeOnConfirm: Boolean = true,
+    // Whether waiting may be given up; not while something runs that must not stop halfway
+    cancelWhileBusy: Boolean = false,
     onConfirm: () -> Unit,
 ) {
-    Sheet(title, text, stringResource(R.string.cancel), onDismiss, busy) { close ->
+    Sheet(title, text, stringResource(R.string.cancel), onDismiss, busy && !cancelWhileBusy) { close
+        ->
         Button(
             onClick = { if (closeOnConfirm) close(onConfirm) else onConfirm() },
             enabled = !busy,

@@ -158,6 +158,8 @@
     <string name="check_paired_no">Not linked, e.g. because the device was removed in Home Assistant.</string>
     <string name="check_home_missing">Not set: the local address is never used</string>
     <string name="addresses_use_ha">Use Home Assistant\'s address</string>
+    <string name="address_save_anyway">Save anyway</string>
+    <string name="address_check_local">Home Assistant doesn\'t answer at this address. Check it for typos. A local address only answers on your home network, so if you\'re away, save it anyway.</string>
     <string name="addresses_explanation">From your Home Assistant settings (Settings › System › Network), updated when you change them there. Change one here to use another address on this phone only.</string>
     <string name="address_from_ha">From Home Assistant</string>
     <string name="address_from_link">Home Assistant Link</string>

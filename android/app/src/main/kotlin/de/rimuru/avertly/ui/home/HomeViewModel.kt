@@ -16,6 +16,8 @@ import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.ConnectionResult
+import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.DefaultNetwork
 import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.NetworkMonitor
@@ -50,6 +52,18 @@ sealed interface AddressChoice {
 
     data class None(val reason: NoAddress) : AddressChoice
 }
+
+enum class AddressKind {
+    INTERNAL,
+    EXTERNAL,
+}
+
+/** An address being checked before it is saved; [result] once the check failed. */
+data class AddressCheck(
+    val kind: AddressKind,
+    val url: String,
+    val result: ConnectionResult? = null,
+)
 
 enum class SignOutState {
     IDLE,
@@ -90,6 +104,7 @@ constructor(
     private val controller: AlarmController,
     private val tester: AlarmTester,
     private val clock: Clock,
+    private val connectionTest: ConnectionTest,
     val pushLog: PushLog,
 ) : ViewModel() {
     private val started = SharingStarted.WhileSubscribed(5_000)
@@ -184,6 +199,50 @@ constructor(
     }
 
     /** A change in the settings stops this address from following HA, until reverted. */
+    private val _addressCheck = MutableStateFlow<AddressCheck?>(null)
+    val addressCheck: StateFlow<AddressCheck?> = _addressCheck
+
+    /**
+     * Saves an address entered in the settings once HA with Avertly answers there; otherwise
+     * [addressCheck] says why, and [saveCheckedAddress] saves it anyway. Clearing needs no check.
+     */
+    fun enterAddress(kind: AddressKind, input: String) {
+        val base = AddressPolicy.normalize(input)
+        if (base == null) {
+            saveAddress(kind, null)
+            return
+        }
+        val check = AddressCheck(kind, base)
+        _addressCheck.value = check
+        viewModelScope.launch {
+            val result = connectionTest.check(base)
+            // Cancelled or replaced meanwhile
+            if (_addressCheck.value != check) return@launch
+            if (result == ConnectionResult.OK) {
+                saveAddress(kind, base)
+                _addressCheck.value = null
+            } else {
+                _addressCheck.value = check.copy(result = result)
+            }
+        }
+    }
+
+    fun saveCheckedAddress() {
+        val check = _addressCheck.value ?: return
+        saveAddress(check.kind, check.url)
+        _addressCheck.value = null
+    }
+
+    fun cancelAddressCheck() {
+        _addressCheck.value = null
+    }
+
+    private fun saveAddress(kind: AddressKind, url: String?) =
+        when (kind) {
+            AddressKind.INTERNAL -> setInternalUrl(url)
+            AddressKind.EXTERNAL -> setExternalUrl(url)
+        }
+
     fun setInternalUrl(url: String?) {
         viewModelScope.launch {
             settings.update { it.copy(internal = AddressPolicy.setManually(it.internal, url)) }
