@@ -2,7 +2,7 @@
 
 Domain: `avertly`. Everything should feel native in HA.
 
-Since HA 2026.8 a device belongs to exactly one config entry and at most one subentry. The layout below follows from that rule; attaching entities to the Companion app's device is no longer allowed.
+The minimum Home Assistant version is 2026.8 (`hacs.json`), because of this rule. Since HA 2026.8 a device belongs to exactly one config entry and at most one subentry. The layout below follows from that rule; attaching entities to the Companion app's device is no longer allowed.
 
 | Building block                          | In HA                                                                                                                               |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
