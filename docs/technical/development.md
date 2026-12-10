@@ -15,7 +15,7 @@ avertly/
 ├─ dev/                         # local dev env (HA test instance, Scalar, Prism)
 ├─ .gitea/workflows/           # CI
 ├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
-└─ pyproject.toml, uv.lock, .editorconfig (hacs.json with the release pipeline)
+└─ pyproject.toml, uv.lock, .editorconfig hacs.json
 ```
 
 Everything in the repository is written in English: code, comments, docs.
@@ -81,7 +81,7 @@ Short and to the point. Never explain what the code already shows.
 - GitHub is only a public push mirror plus the place for releases. No CI runs on GitHub.
 - The Gitea CI will create GitHub releases through the API, with the APK and the integration ZIP (phase 6).
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.
-- Marketplace accepts only public GitHub repositories. `hacs.json` must be included in the release; installing from a ZIP asset is possible.
+- Marketplace accepts only public GitHub repositories. `hacs.json` in the repository root sets name and minimum HA version; with `zip_release` the Marketplace installs a ZIP asset of the release instead of downloading the whole repository.
 - Play Store comes later; at first the app is distributed as APK in the releases.
 - Renovate is to keep dependencies up to date, configured so it does not flood the repo with PRs (not set up yet).
 - Outside contributions are not planned for now.

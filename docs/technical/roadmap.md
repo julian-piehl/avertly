@@ -91,7 +91,8 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Security review of app and integration against [security.md](security.md)
 - [ ] Escalation in HA, weekly silent test
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)
-- [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP (`hacs.json` is already in the repository root), GitHub release via API, push mirror
+- [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does
+- [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with only the integration's files at its top level and `zip_release` in `hacs.json` (without it the Marketplace downloads the whole repository archive, app included), GitHub release via API, push mirror
 - [ ] User documentation: setup, alarm types, automations with UI and YAML examples; where it lives (GitHub Pages, wiki or `docs/`) is open
 - [ ] Trademark check of "Avertly" at TMview
 
