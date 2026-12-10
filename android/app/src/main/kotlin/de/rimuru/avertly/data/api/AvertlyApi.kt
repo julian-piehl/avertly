@@ -17,6 +17,8 @@ import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
 import de.rimuru.avertly.data.server.AddressSource
+import de.rimuru.avertly.data.server.notReached
+import java.io.IOException
 import javax.inject.Inject
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
@@ -94,21 +96,27 @@ data class HaConfig(
     @kotlinx.serialization.SerialName("location_name") val locationName: String? = null,
 )
 
-/** Sends each request to the address that is current right now (home Wi-Fi or away). */
+/**
+ * Sends each request to the address that fits right now (home network or away), and to the next one
+ * if it cannot be reached (docs/technical/architecture.md#login).
+ */
 class CurrentAddressInterceptor @Inject constructor(private val addresses: AddressSource) :
     Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val base = blockingInInterceptor { addresses.current().base }.toHttpUrl()
-        val url =
-            chain
-                .request()
-                .url
-                .newBuilder()
-                .scheme(base.scheme)
-                .host(base.host)
-                .port(base.port)
-                .build()
-        return chain.proceed(chain.request().newBuilder().url(url).build())
+        val request = chain.request()
+        val candidates = blockingInInterceptor { addresses.candidates() }
+        for ((index, address) in candidates.withIndex()) {
+            val base = address.base.toHttpUrl()
+            val url = request.url.newBuilder().scheme(base.scheme).host(base.host).port(base.port)
+            try {
+                return chain.proceed(request.newBuilder().url(url.build()).build())
+            } catch (e: IOException) {
+                // What may have reached HA is not sent twice; a GET changes nothing
+                val retry = notReached(e) || request.method == "GET"
+                if (index == candidates.lastIndex || !retry) throw e
+            }
+        }
+        error("unreachable")
     }
 }
 

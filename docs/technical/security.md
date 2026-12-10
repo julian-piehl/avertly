@@ -52,7 +52,9 @@ Binding rules for the app and the integration. Every change follows them; every 
 - Redirects are not followed, so a request cannot be diverted to another host.
 - **Unreadable answers** (a captive portal's page, a cut-off response, a key that breaks the protocol) count as a failed request, like an unreachable HA, and are retried; their errors carry no cause, since decoding errors quote the answer and with it tokens or keys. Interceptors throw only `IOException`, because OkHttp ends the process for anything else.
 - Android's cleartext switch is on for the whole app, because HA addresses are only known at runtime; the interceptor above decides instead. Only system CAs are trusted.
-- The internal address is used only on the home network, so no token goes to a stranger's device that happens to have the same local IP.
+- The internal address is used only on the home network, so no token goes to a stranger's device that happens to have the same local IP; the fallback to the next address never adds it away from home, not even over https.
+- **Fallback** to the next address only when a request cannot have reached HA (unknown host, connection refused, TLS refused, connect timeout) or for a GET, so a POST is never carried out twice. Each address still goes through the http rule above.
+- **Home Assistant Link** is accepted only as https and only as the integration reports it, which hands it out under the same conditions as HA's mobile app.
 - **VPN as home network:** Android does not tell which VPN is active, so any VPN counts, also a privacy VPN that does not lead home; with an http address the login would go unencrypted into it. Turning the switch on with an http address therefore needs a confirmed warning. The Companion app asks nothing here. Ethernet needs no warning: a phone on a cable is almost always at home.
 - **BSSID entries** tell apart access points with the same name; they are no protection against a fake Wi-Fi, which can copy the BSSID too. https is the protection.
 

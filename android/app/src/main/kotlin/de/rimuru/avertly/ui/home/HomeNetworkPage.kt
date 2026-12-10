@@ -1,0 +1,74 @@
+package de.rimuru.avertly.ui.home
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.rimuru.avertly.R
+import de.rimuru.avertly.ui.common.HomeNetworkEditor
+import de.rimuru.avertly.ui.common.HomeNetworkSwitches
+import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.LocationRows
+import de.rimuru.avertly.ui.common.Page
+import de.rimuru.avertly.ui.common.SectionTitle
+import de.rimuru.avertly.ui.common.rememberLocationRequest
+
+/** What counts as home, laid out like the Companion app's home network screen. */
+@Composable
+internal fun HomeNetworkPage(viewModel: HomeViewModel, onBack: () -> Unit) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
+    val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
+
+    Page(stringResource(R.string.address_home_network), onBack) {
+        Text(
+            stringResource(R.string.home_network_explanation),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SectionTitle(stringResource(R.string.setup_home_networks))
+        InfoCard {
+            HomeNetworkEditor(
+                config.homeSsids,
+                wifi,
+                viewModel::addHomeNetwork,
+                viewModel::removeHomeNetwork,
+            )
+            Text(
+                stringResource(R.string.home_network_bssid),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // Only Wi-Fi names need location access
+        if (config.homeSsids.isNotEmpty()) {
+            InfoCard { LocationRows(location) }
+        }
+
+        InfoCard {
+            HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
+        }
+
+        if (config.hasHomeNetwork) {
+            InfoCard(color = MaterialTheme.colorScheme.secondaryContainer) {
+                Row {
+                    Icon(painterResource(R.drawable.ic_info), null)
+                    Text(
+                        stringResource(R.string.home_network_warning),
+                        Modifier.padding(start = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,9 +1,11 @@
 package de.rimuru.avertly.ui.common
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -33,19 +36,22 @@ fun HomeNetworkSwitches(
 ) {
     var vpnWarning by rememberSaveable { mutableStateOf(false) }
     Column {
+        // Order and names as in the Companion app
         SwitchRow(
-            stringResource(R.string.home_ethernet),
-            stringResource(R.string.home_ethernet_detail),
-            config.homeEthernet,
-            onEthernet,
-        )
-        SwitchRow(
+            R.drawable.ic_vpn_key,
             stringResource(R.string.home_vpn),
             stringResource(R.string.home_vpn_detail),
             config.homeVpn,
         ) { on ->
             if (on && config.usesHttp) vpnWarning = true else onVpn(on)
         }
+        SwitchRow(
+            R.drawable.ic_ethernet,
+            stringResource(R.string.home_ethernet),
+            stringResource(R.string.home_ethernet_detail),
+            config.homeEthernet,
+            onEthernet,
+        )
     }
     if (vpnWarning) {
         ConfirmDialog(
@@ -62,6 +68,7 @@ fun HomeNetworkSwitches(
 
 @Composable
 private fun SwitchRow(
+    @DrawableRes icon: Int,
     title: String,
     detail: String,
     checked: Boolean,
@@ -73,7 +80,8 @@ private fun SwitchRow(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text(title)
             Text(
                 detail,

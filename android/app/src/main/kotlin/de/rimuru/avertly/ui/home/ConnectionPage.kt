@@ -1,42 +1,41 @@
 package de.rimuru.avertly.ui.home
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressOrigin
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.AddressReason
+import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.ChoiceDialog
 import de.rimuru.avertly.ui.common.ConfirmDialog
-import de.rimuru.avertly.ui.common.HomeNetworkEditor
-import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
-import de.rimuru.avertly.ui.common.LocationRows
+import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
 import de.rimuru.avertly.ui.common.check
-import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.setup.Step
 import de.rimuru.avertly.ui.setup.errorText
+import de.rimuru.avertly.ui.setup.homeNetworkNames
+import de.rimuru.avertly.ui.setup.originLabel
 import kotlinx.coroutines.delay
 
 @Composable
@@ -45,6 +44,7 @@ internal fun ConnectionPage(
     onBack: () -> Unit,
     focus: ConnectionFocus?,
     fixStep: (Step) -> Unit,
+    openHomeNetwork: () -> Unit,
 ) {
     val config by viewModel.config.collectAsStateWithLifecycle()
     val addresses = remember { BringIntoViewRequester() }
@@ -63,9 +63,8 @@ internal fun ConnectionPage(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
-    val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     var httpWarning by remember { mutableStateOf(false) }
+    var httpChoice by remember { mutableStateOf(false) }
     val invalid = stringResource(R.string.setup_server_invalid)
     val needOne = stringResource(R.string.address_need_one)
     fun validate(other: String?) = { text: String ->
@@ -109,72 +108,51 @@ internal fun ConnectionPage(
             Modifier.bringIntoViewRequester(addresses),
             highlighted.takeIf { highlight == ConnectionFocus.ADDRESSES },
         ) {
-            InlineEditRow(
-                stringResource(R.string.address_internal),
-                config.internalUrl,
-                stringResource(R.string.not_set),
-                { viewModel.setInternalUrl(AddressPolicy.normalize(it)) },
-                KeyboardType.Uri,
-                validate(config.externalUrl),
-            )
-            InlineEditRow(
+            AddressRow(
                 stringResource(R.string.address_external),
                 config.externalUrl,
-                stringResource(R.string.not_set),
-                { viewModel.setExternalUrl(AddressPolicy.normalize(it)) },
-                KeyboardType.Uri,
-                validate(config.internalUrl),
+                config.externalOrigin,
+                config.external,
+                haAlternative = config.external.ha ?: config.linkUrl,
+                onSave = { viewModel.setExternalUrl(AddressPolicy.normalize(it)) },
+                onFollowHa = viewModel::followHaExternal,
+                validate = validate(config.internalUrl),
+            )
+            AddressRow(
+                stringResource(R.string.address_internal),
+                config.internalUrl,
+                config.internalOrigin,
+                config.internal,
+                haAlternative = config.internal.ha,
+                onSave = { viewModel.setInternalUrl(AddressPolicy.normalize(it)) },
+                onFollowHa = viewModel::followHaInternal,
+                validate = validate(config.externalUrl),
             )
             Text(
-                stringResource(
-                    if (config.manual) R.string.addresses_manual else R.string.addresses_synced
-                ),
+                stringResource(R.string.addresses_explanation),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (config.manual) {
-                OutlinedButton(onClick = viewModel::useHaAddresses) {
-                    Text(stringResource(R.string.addresses_use_ha))
-                }
-            }
         }
 
-        SectionTitle(stringResource(R.string.address_home_network))
         InfoCard {
-            Text(
-                stringResource(R.string.home_network_explanation),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            NavigationRow(
+                R.drawable.ic_wifi,
+                stringResource(R.string.address_home_network),
+                homeNetworkNames(config).joinToString().ifEmpty {
+                    stringResource(R.string.not_set)
+                },
+                openHomeNetwork,
             )
-            HomeNetworkEditor(
-                config.homeSsids,
-                wifi,
-                viewModel::addHomeNetwork,
-                viewModel::removeHomeNetwork,
-            )
-            HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
-        }
-        if (config.homeSsids.isNotEmpty()) {
-            InfoCard { LocationRows(location) }
-        }
-
-        SectionTitle(stringResource(R.string.section_security))
-        InfoCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.http_always))
-                    Text(
-                        stringResource(R.string.http_always_detail),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = config.allowHttpAlways,
-                    onCheckedChange = {
-                        if (it) httpWarning = true else viewModel.setAllowHttpAlways(false)
-                    },
-                )
+            NavigationRow(
+                R.drawable.ic_lock,
+                stringResource(R.string.http_always),
+                stringResource(
+                    if (config.allowHttpAlways) R.string.http_everywhere
+                    else R.string.http_home_only
+                ),
+            ) {
+                httpChoice = true
             }
         }
 
@@ -195,6 +173,21 @@ internal fun ConnectionPage(
         }
     }
 
+    if (httpChoice) {
+        ChoiceDialog(
+            stringResource(R.string.http_always),
+            listOf(
+                stringResource(R.string.http_home_only),
+                stringResource(R.string.http_everywhere),
+            ),
+            selected = if (config.allowHttpAlways) 1 else 0,
+            onDismiss = { httpChoice = false },
+        ) { choice ->
+            httpChoice = false
+            if (choice == 1 && !config.allowHttpAlways) httpWarning = true
+            if (choice == 0) viewModel.setAllowHttpAlways(false)
+        }
+    }
     if (httpWarning) {
         ConfirmDialog(
             stringResource(R.string.http_always),
@@ -217,6 +210,7 @@ internal fun addressText(choice: AddressChoice?): String? =
                     AddressReason.HOME -> R.string.address_reason_home
                     AddressReason.AWAY -> R.string.address_reason_away
                     AddressReason.ONLY_ADDRESS -> R.string.address_reason_only
+                    AddressReason.LINK -> R.string.address_reason_link
                 },
                 choice.address.base,
             )
@@ -233,3 +227,39 @@ internal fun noAddressText(reason: NoAddress) =
 
 private const val FOCUS_DELAY_MS = 150L
 private const val HIGHLIGHT_MS = 1500L
+
+/** One address with where it comes from, editable, and a way back to HA's value. */
+@Composable
+private fun AddressRow(
+    label: String,
+    url: String?,
+    origin: AddressOrigin?,
+    setting: AddressSetting,
+    haAlternative: String?,
+    onSave: (String) -> Unit,
+    onFollowHa: () -> Unit,
+    validate: (String) -> String?,
+) {
+    Column {
+        InlineEditRow(
+            label,
+            url,
+            stringResource(R.string.not_set),
+            onSave,
+            KeyboardType.Uri,
+            validate,
+        )
+        originLabel(origin, setting, haAlternative)?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (setting.manual && haAlternative != null) {
+            TextButton(onClick = onFollowHa) {
+                Text(stringResource(R.string.addresses_use_ha))
+            }
+        }
+    }
+}

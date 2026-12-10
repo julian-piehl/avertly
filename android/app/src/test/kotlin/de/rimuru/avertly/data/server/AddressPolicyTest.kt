@@ -10,7 +10,10 @@ import org.junit.Test
 /** docs/technical/security.md#transport */
 class AddressPolicyTest {
     private val both =
-        ServerConfig(internalUrl = "http://192.168.1.2:8123", externalUrl = "https://ha.example")
+        ServerConfig(
+            internal = AddressSetting(ha = "http://192.168.1.2:8123"),
+            external = AddressSetting(ha = "https://ha.example"),
+        )
 
     @Test
     fun `internal address only on the home network`() {
@@ -26,7 +29,7 @@ class AddressPolicyTest {
 
     @Test
     fun `http only on the home network unless always allowed`() {
-        val internalOnly = ServerConfig(internalUrl = "http://192.168.1.2:8123")
+        val internalOnly = ServerConfig(internal = AddressSetting(own = "http://192.168.1.2:8123"))
         assertEquals("http://192.168.1.2:8123", AddressPolicy.choose(internalOnly, true).base)
         assertThrows(NoAddress.HttpBlocked::class.java) {
             AddressPolicy.choose(internalOnly, false)
@@ -52,31 +55,91 @@ class AddressPolicyTest {
     }
 
     @Test
-    fun `addresses follow HA until changed manually`() {
-        val entered = ServerConfig(internalUrl = "http://192.168.1.2:8123")
+    fun `the address entered during setup counts until HA reports one`() {
+        val entered = AddressPolicy.entered("http://192.168.1.2:8123")
+        assertEquals("http://192.168.1.2:8123", entered.internalUrl)
+        assertEquals(AddressOrigin.ENTERED, entered.internalOrigin)
+
+        val synced = AddressPolicy.synced(entered, "http://homeassistant.local:8123", null)
+        assertEquals("http://homeassistant.local:8123", synced.internalUrl)
+        assertEquals(AddressOrigin.HOME_ASSISTANT, synced.internalOrigin)
+        // HA set back to "Automatic": the entered one is used again rather than none
         assertEquals(
-            ServerConfig(
-                internalUrl = "http://192.168.1.2:8123",
-                externalUrl = "https://ha.example",
-            ),
-            AddressPolicy.synced(entered, null, "https://ha.example/"),
+            "http://192.168.1.2:8123",
+            AddressPolicy.synced(synced, null, null).internalUrl,
         )
+        // Invalid values from HA count as not set
         assertEquals(
-            "http://homeassistant.local:8123",
-            AddressPolicy.synced(entered, "http://homeassistant.local:8123", null).internalUrl,
+            entered.internalUrl,
+            AddressPolicy.synced(entered, "not a url", null).internalUrl,
         )
-        // Invalid values from HA are ignored, manual addresses are never touched
-        assertEquals(entered, AddressPolicy.synced(entered, "not a url", null))
-        val manual = entered.copy(manual = true)
+    }
+
+    @Test
+    fun `an address changed in the settings stays until reverted, each on its own`() {
+        val manual =
+            both.copy(internal = AddressPolicy.setManually(both.internal, "https://10.0.0.2:8123"))
+        val synced = AddressPolicy.synced(manual, "http://192.168.1.9:8123", "https://new.example")
+        assertEquals("https://10.0.0.2:8123", synced.internalUrl)
+        assertEquals(AddressOrigin.ENTERED, synced.internalOrigin)
+        // The other address still follows HA
+        assertEquals("https://new.example", synced.externalUrl)
+
+        val reverted = synced.copy(internal = AddressPolicy.followHa(synced.internal))
+        assertEquals("http://192.168.1.9:8123", reverted.internalUrl)
+        assertEquals(AddressOrigin.HOME_ASSISTANT, reverted.internalOrigin)
+    }
+
+    @Test
+    fun `Home Assistant Link is used where HA has no own Internet address, like HA itself`() {
+        val link = AddressPolicy.withLink(ServerConfig(), "https://abc.ui.nabu.casa")
+        assertEquals("https://abc.ui.nabu.casa", link.externalUrl)
+        assertEquals(AddressOrigin.LINK, link.externalOrigin)
+        val own = AddressPolicy.synced(link, null, "https://ha.example")
+        assertEquals("https://ha.example", own.externalUrl)
+        // Never over http
         assertEquals(
-            manual,
-            AddressPolicy.synced(manual, "http://other:8123", "https://ha.example"),
+            null,
+            AddressPolicy.withLink(ServerConfig(), "http://abc.ui.nabu.casa").linkUrl,
+        )
+    }
+
+    @Test
+    fun `the next address is tried in the Companion app's order`() {
+        val linked = AddressPolicy.withLink(both, "https://abc.ui.nabu.casa")
+        assertEquals(
+            listOf("http://192.168.1.2:8123", "https://ha.example", "https://abc.ui.nabu.casa"),
+            AddressPolicy.candidates(linked, home = true).map { it.base },
+        )
+        // Away the local address is never tried, so no token goes to a stranger's device, even
+        // over https
+        val secure = linked.copy(internal = AddressSetting(ha = "https://homeassistant.local:8123"))
+        assertEquals(
+            listOf("https://ha.example", "https://abc.ui.nabu.casa"),
+            AddressPolicy.candidates(secure, home = false).map { it.base },
+        )
+        // Without an own Internet address the Link stands in for it, like in HA, and a blocked
+        // http address is skipped instead of failing
+        val internalOnly =
+            AddressPolicy.withLink(
+                ServerConfig(internal = AddressSetting(ha = "http://192.168.1.2:8123")),
+                "https://abc.ui.nabu.casa",
+            )
+        assertEquals(
+            listOf(Address("https://abc.ui.nabu.casa", AddressReason.AWAY)),
+            AddressPolicy.candidates(internalOnly, home = false),
+        )
+        val blocked = internalOnly.copy(external = AddressSetting(ha = "http://ha.example"))
+        assertEquals(
+            listOf(Address("https://abc.ui.nabu.casa", AddressReason.LINK)),
+            AddressPolicy.candidates(blocked, home = false),
         )
     }
 
     @Test
     fun `server name follows HA even with manual addresses, unless set by the user`() {
-        val manual = ServerConfig(externalUrl = "https://ha.example", manual = true)
+        val manual =
+            ServerConfig(external = AddressSetting(own = "https://ha.example", manual = true))
         val synced = AddressPolicy.synced(manual, "http://other:8123", null, "Home")
         assertEquals("https://ha.example", synced.externalUrl)
         assertEquals("Home", synced.serverName)

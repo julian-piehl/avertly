@@ -3,24 +3,70 @@ package de.rimuru.avertly.data.server
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * One address: what Home Assistant reports and what the user entered. It follows HA unless changed
+ * in the settings; an address entered during setup counts only until HA reports one.
+ */
+@Serializable
+data class AddressSetting(
+    /** HA's own URL setting as last reported; null when not set there ("Automatic"). */
+    @SerialName("ha") val ha: String? = null,
+    /** Entered during setup or in the settings. */
+    @SerialName("own") val own: String? = null,
+    /** Changed in the settings: no longer follows HA. */
+    @SerialName("manual") val manual: Boolean = false,
+)
+
+/** Where the address in use comes from, shown next to it. */
+enum class AddressOrigin {
+    HOME_ASSISTANT,
+    /** Nabu Casa's remote access, which HA uses when it has no own Internet address. */
+    LINK,
+    ENTERED,
+}
+
 /** Addresses and home network, set during setup; not secret. */
 @Serializable
 data class ServerConfig(
-    @SerialName("internal_url") val internalUrl: String? = null,
-    @SerialName("external_url") val externalUrl: String? = null,
+    /** HA's "Local network" URL. */
+    @SerialName("internal") val internal: AddressSetting = AddressSetting(),
+    /** HA's "Internet" URL. */
+    @SerialName("external") val external: AddressSetting = AddressSetting(),
+    /** Home Assistant Link as last reported by the integration; https only. */
+    @SerialName("link_url") val linkUrl: String? = null,
     /** Wi-Fi names, or `BSSID:` entries for single access points. */
     @SerialName("home_ssids") val homeSsids: Set<String> = emptySet(),
     @SerialName("home_ethernet") val homeEthernet: Boolean = false,
     /** Any VPN; with an http address only after a warning, as Android does not tell which. */
     @SerialName("home_vpn") val homeVpn: Boolean = false,
     @SerialName("allow_http_always") val allowHttpAlways: Boolean = false,
-    /** The user changed an address, so it no longer follows Home Assistant's settings. */
-    @SerialName("manual") val manual: Boolean = false,
     /** HA's own name, which the Companion app uses as default server name. */
     @SerialName("ha_name") val haName: String? = null,
     /** Set by the user only if the server is named differently in the Companion app. */
     @SerialName("companion_server_name") val companionServerName: String? = null,
 ) {
+    val internalUrl: String?
+        get() = if (internal.manual) internal.own else internal.ha ?: internal.own
+
+    /** Like HA itself: its own Internet address, else Home Assistant Link. */
+    val externalUrl: String?
+        get() = if (external.manual) external.own else external.ha ?: linkUrl ?: external.own
+
+    val internalOrigin: AddressOrigin?
+        get() = origin(internal, link = null)
+
+    val externalOrigin: AddressOrigin?
+        get() = origin(external, linkUrl)
+
+    private fun origin(setting: AddressSetting, link: String?): AddressOrigin? =
+        when {
+            setting.manual -> AddressOrigin.ENTERED.takeIf { setting.own != null }
+            setting.ha != null -> AddressOrigin.HOME_ASSISTANT
+            link != null -> AddressOrigin.LINK
+            setting.own != null -> AddressOrigin.ENTERED
+            else -> null
+        }
+
     val hasHomeNetwork: Boolean
         get() = homeSsids.isNotEmpty() || homeEthernet || homeVpn
 
@@ -33,12 +79,14 @@ data class ServerConfig(
 }
 
 enum class AddressReason {
-    /** On the home network, so the internal address is used. */
+    /** On the home network, so the internal address is used first. */
     HOME,
     /** Away from home, or no home network set: the external address. */
     AWAY,
     /** The only address set. */
     ONLY_ADDRESS,
+    /** Home Assistant Link, tried when the others fail. */
+    LINK,
 }
 
 data class Address(val base: String, val reason: AddressReason)
@@ -58,19 +106,38 @@ sealed class NoAddress(message: String) : java.io.IOException(message) {
  * token.
  */
 object AddressPolicy {
-    fun choose(config: ServerConfig, home: Boolean): Address {
+    /** The address to use first; see [candidates]. */
+    fun choose(config: ServerConfig, home: Boolean): Address = candidates(config, home).first()
+
+    /**
+     * The addresses to try in this order, like the Companion app: at home the local one, then the
+     * Internet one; away only the Internet one, or the only address set. Home Assistant Link comes
+     * last as a fallback when known. Addresses http may not go to right now are left out.
+     *
+     * @throws NoAddress if none is left
+     */
+    fun candidates(config: ServerConfig, home: Boolean): List<Address> {
         val internal = config.internalUrl
         val external = config.externalUrl
-        val (base, reason) =
+        val wanted =
             when {
                 internal != null && external != null ->
-                    if (home) internal to AddressReason.HOME else external to AddressReason.AWAY
-                internal != null -> internal to AddressReason.ONLY_ADDRESS
-                external != null -> external to AddressReason.ONLY_ADDRESS
+                    if (home)
+                        listOf(
+                            Address(internal, AddressReason.HOME),
+                            Address(external, AddressReason.HOME),
+                        )
+                    else listOf(Address(external, AddressReason.AWAY))
+                internal != null -> listOf(Address(internal, AddressReason.ONLY_ADDRESS))
+                external != null -> listOf(Address(external, AddressReason.ONLY_ADDRESS))
                 else -> throw NoAddress.NotConfigured
-            }
-        if (isHttp(base) && !httpAllowed(config, home, base)) throw NoAddress.HttpBlocked
-        return Address(base.trimEnd('/'), reason)
+            } + listOfNotNull(config.linkUrl?.let { Address(it, AddressReason.LINK) })
+        val usable =
+            wanted
+                .map { it.copy(base = it.base.trimEnd('/')) }
+                .distinctBy { it.base }
+                .filter { !isHttp(it.base) || httpAllowed(config, home, it.base) }
+        return usable.ifEmpty { throw NoAddress.HttpBlocked }
     }
 
     fun isHttp(url: String) = url.startsWith("http://", ignoreCase = true)
@@ -85,22 +152,35 @@ object AddressPolicy {
     }
 
     /**
-     * Takes over HA's internal and external URL unless the user changed the addresses. An address
-     * HA does not know is kept, e.g. the one entered during setup.
+     * Takes over HA's "Local network" and "Internet" URL and its name. Addresses changed in the
+     * settings keep their own value; HA's is still remembered, so the user can go back to it.
      */
     fun synced(
         config: ServerConfig,
         haInternal: String?,
         haExternal: String?,
         haName: String? = null,
-    ): ServerConfig {
-        val named = config.copy(haName = haName?.takeIf { it.isNotBlank() } ?: config.haName)
-        if (config.manual) return named
-        return named.copy(
-            internalUrl = haInternal?.let(::normalize) ?: config.internalUrl,
-            externalUrl = haExternal?.let(::normalize) ?: config.externalUrl,
+    ): ServerConfig =
+        config.copy(
+            internal = config.internal.copy(ha = haInternal?.let(::normalize)),
+            external = config.external.copy(ha = haExternal?.let(::normalize)),
+            haName = haName?.takeIf { it.isNotBlank() } ?: config.haName,
         )
-    }
+
+    /** Home Assistant Link from the integration; only https is accepted. */
+    fun withLink(config: ServerConfig, link: String?): ServerConfig =
+        config.copy(linkUrl = link?.let(::normalize)?.takeUnless(::isHttp))
+
+    /** The address entered during setup: sorted by its form, used until HA reports one. */
+    fun entered(base: String): ServerConfig =
+        if (isInternal(base)) ServerConfig(internal = AddressSetting(own = base))
+        else ServerConfig(external = AddressSetting(own = base))
+
+    /** Changed in the settings: stays until reverted, even if HA reports another one. */
+    fun setManually(setting: AddressSetting, url: String?) = setting.copy(own = url, manual = true)
+
+    /** Back to HA's value; the own one stays as fallback while HA has none. */
+    fun followHa(setting: AddressSetting) = setting.copy(manual = false)
 
     /** Where an address entered during setup belongs: http or a local host is internal. */
     fun isInternal(base: String): Boolean {

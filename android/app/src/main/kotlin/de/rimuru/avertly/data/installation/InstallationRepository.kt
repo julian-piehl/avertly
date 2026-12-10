@@ -21,7 +21,9 @@ import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.di.InstallationStore
 import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
@@ -65,6 +67,7 @@ constructor(
     private val keys: KeyStorage,
     private val session: Session,
     private val clock: Clock,
+    private val settings: ServerSettings,
 ) {
     val local: Flow<LocalInstallation> =
         store.data.map { LocalInstallation(it[ID], it[PAIRED] ?: false, it[SETUP_DONE] ?: false) }
@@ -88,6 +91,7 @@ constructor(
             try {
                 val installation = api.installation(id)
                 setPaired(installation.paired)
+                followLink(installation)
                 return@call id
             } catch (e: HttpException) {
                 if (e.code() != 404) throw e
@@ -107,6 +111,7 @@ constructor(
             it[ID] = installation.installationId
             it[PAIRED] = installation.paired
         }
+        followLink(installation)
         installation.installationId
     }
 
@@ -134,6 +139,7 @@ constructor(
                     it[PAIRED] = installation.paired
                     it[LAST_KNOWN] = ProtocolJson.encodeToString(installation)
                 }
+                followLink(installation)
             }
         } catch (e: HttpException) {
             if (e.code() != 404) throw e
@@ -172,6 +178,11 @@ constructor(
             }
         }
             .getOrNull()
+    }
+
+    /** Home Assistant Link comes and goes with the subscription; HA says on every answer. */
+    private suspend fun followLink(installation: Installation) = settings.update {
+        AddressPolicy.withLink(it, installation.remoteUiUrl)
     }
 
     private suspend fun setPaired(paired: Boolean) = store.edit { it[PAIRED] = paired }

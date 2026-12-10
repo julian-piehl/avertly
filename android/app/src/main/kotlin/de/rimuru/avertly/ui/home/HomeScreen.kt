@@ -19,6 +19,7 @@ internal enum class ConnectionFocus {
 internal enum class Screen {
     MAIN,
     CONNECTION,
+    HOME_NETWORK,
     RELIABILITY,
     ACCOUNT,
     ABOUT,
@@ -75,7 +76,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 open(target)
             }
         Screen.SETTINGS -> SettingsPage(viewModel, back, open)
-        Screen.CONNECTION -> ConnectionPage(viewModel, back, focus, fixStep)
+        Screen.CONNECTION ->
+            ConnectionPage(viewModel, back, focus, fixStep) { open(Screen.HOME_NETWORK) }
+        Screen.HOME_NETWORK -> HomeNetworkPage(viewModel, back)
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
         Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
         Screen.ABOUT -> AboutPage(viewModel, back, open = open)

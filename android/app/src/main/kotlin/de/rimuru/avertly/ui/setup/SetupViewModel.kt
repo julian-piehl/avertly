@@ -174,10 +174,7 @@ constructor(
             val result = connectionTest.check(base)
             state.update { it.copy(busy = false, connection = result) }
             if (result != ConnectionResult.OK) return@launch
-            settings.update {
-                if (AddressPolicy.isInternal(base)) ServerConfig(internalUrl = base)
-                else ServerConfig(externalUrl = base)
-            }
+            settings.update { AddressPolicy.entered(base) }
             go(Step.HOME_NETWORK)
         }
     }

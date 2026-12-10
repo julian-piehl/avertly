@@ -4,6 +4,7 @@ import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressReason
+import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.ui.common.LocationAccess
@@ -18,7 +19,7 @@ class HomeStatusTest {
         StatusFacts(
             companionInstalled = true,
             signedIn = true,
-            config = ServerConfig(externalUrl = "https://ha.example.org"),
+            config = ServerConfig(external = AddressSetting(ha = "https://ha.example.org")),
             choice = AddressChoice.Using(Address("https://ha.example.org", AddressReason.AWAY)),
             remote =
                 RemoteState(
@@ -90,7 +91,7 @@ class HomeStatusTest {
             ready.copy(
                 config =
                     ready.config.copy(
-                        internalUrl = "http://192.168.1.2:8123",
+                        internal = AddressSetting(ha = "http://192.168.1.2:8123"),
                         homeSsids = setOf("Home"),
                     ),
                 choice = AddressChoice.None(NoAddress.HttpBlocked),
@@ -101,13 +102,17 @@ class HomeStatusTest {
 
     @Test
     fun `both addresses without a home network ask for one`() {
-        val facts = ready.copy(config = ready.config.copy(internalUrl = "http://192.168.1.2:8123"))
+        val facts =
+            ready.copy(
+                config =
+                    ready.config.copy(internal = AddressSetting(ha = "http://192.168.1.2:8123"))
+            )
         assertEquals(listOf(Problem.HOME_NETWORK_MISSING), status(facts).problems)
     }
 
     @Test
     fun `Ethernet or VPN alone is a home network, without location access`() {
-        val both = ready.config.copy(internalUrl = "http://192.168.1.2:8123")
+        val both = ready.config.copy(internal = AddressSetting(ha = "http://192.168.1.2:8123"))
         for (config in listOf(both.copy(homeEthernet = true), both.copy(homeVpn = true))) {
             val facts = ready.copy(config = config, locationAccess = LocationAccess.NONE)
             assertEquals(emptyList<Problem>(), status(facts).problems)

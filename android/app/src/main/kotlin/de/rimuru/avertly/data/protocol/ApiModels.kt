@@ -34,6 +34,8 @@ data class Installation(
     @SerialName("user_name") val userName: String? = null,
     @SerialName("companion_device_name") val companionDeviceName: String? = null,
     @SerialName("user_picture") val userPicture: String? = null,
+    /** Home Assistant Link, when HA may hand it out. */
+    @SerialName("remote_ui_url") val remoteUiUrl: String? = null,
 )
 
 @Serializable data class PairingConfirmation(val code: String)

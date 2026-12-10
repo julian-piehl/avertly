@@ -25,6 +25,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -44,8 +51,22 @@ constructor(@param:ServerStore private val store: DataStore<Preferences>) {
     }
 
     private fun decode(prefs: Preferences): ServerConfig =
-        prefs[CONFIG]?.let { json.decodeFromString(ServerConfig.serializer(), it) }
+        prefs[CONFIG]?.let { json.decodeFromJsonElement(ServerConfig.serializer(), migrated(it)) }
             ?: ServerConfig()
+
+    /** Before 0.1: one address per slot and one "manual" for both. Remove before the release. */
+    private fun migrated(stored: String): JsonObject {
+        val old = json.parseToJsonElement(stored).jsonObject
+        if ("internal" in old || "external" in old) return old
+        val manual = old["manual"]?.jsonPrimitive?.booleanOrNull ?: false
+        fun slot(key: String) = buildJsonObject {
+            old[key]?.jsonPrimitive?.contentOrNull?.let { put("own", it) }
+            put("manual", manual)
+        }
+        return JsonObject(
+            old + mapOf("internal" to slot("internal_url"), "external" to slot("external_url"))
+        )
+    }
 
     suspend fun clear() {
         store.edit { it.remove(CONFIG) }
@@ -132,11 +153,43 @@ class WifiMonitor @Inject constructor(@param:ApplicationContext private val cont
 
 /** The address to use right now, and whether plain http to a base URL is allowed. */
 interface AddressSource {
+    /**
+     * The addresses to try, in order ([AddressPolicy.candidates]).
+     *
+     * @throws NoAddress
+     */
+    suspend fun candidates(): List<Address>
+
     /** @throws NoAddress */
-    suspend fun current(): Address
+    suspend fun current(): Address = candidates().first()
 
     suspend fun httpAllowed(base: String): Boolean
 }
+
+/**
+ * Runs [block] on each address in turn until one is reached, like the Companion app. Only failures
+ * where the request cannot have reached HA move on, so nothing is done twice.
+ */
+suspend fun <T> AddressSource.firstReachable(block: suspend (Address) -> T): T {
+    val addresses = candidates()
+    for ((index, address) in addresses.withIndex()) {
+        try {
+            return block(address)
+        } catch (e: IOException) {
+            if (index == addresses.lastIndex || !notReached(e)) throw e
+        }
+    }
+    error("unreachable")
+}
+
+/** The connection failed before anything was sent: unknown host, refused, or TLS refused. */
+fun notReached(e: IOException): Boolean =
+    e is java.net.UnknownHostException ||
+        e is java.net.ConnectException ||
+        e is java.net.NoRouteToHostException ||
+        e is javax.net.ssl.SSLHandshakeException ||
+        e is javax.net.ssl.SSLPeerUnverifiedException ||
+        (e is java.net.SocketTimeoutException && e.message.orEmpty().contains("connect"))
 
 /** Whether the phone is on its home network right now, from what Android reports. */
 @Singleton
@@ -160,9 +213,9 @@ constructor(private val network: NetworkMonitor, private val wifi: WifiMonitor) 
 class AddressResolver
 @Inject
 constructor(private val settings: ServerSettings, private val home: HomeMonitor) : AddressSource {
-    override suspend fun current(): Address {
+    override suspend fun candidates(): List<Address> {
         val config = settings.config.first()
-        return AddressPolicy.choose(config, home.isHome(config))
+        return AddressPolicy.candidates(config, home.isHome(config))
     }
 
     override suspend fun httpAllowed(base: String): Boolean {

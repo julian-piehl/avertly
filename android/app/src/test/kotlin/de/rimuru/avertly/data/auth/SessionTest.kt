@@ -35,7 +35,7 @@ class SessionTest {
 
     private val addresses =
         object : AddressSource {
-            override suspend fun current() = Address(base, AddressReason.ONLY_ADDRESS)
+            override suspend fun candidates() = listOf(Address(base, AddressReason.ONLY_ADDRESS))
 
             override suspend fun httpAllowed(base: String) = true
         }

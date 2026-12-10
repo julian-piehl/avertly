@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.server.AddressSource
+import de.rimuru.avertly.data.server.firstReachable
 import de.rimuru.avertly.di.AuthStore
 import de.rimuru.avertly.domain.push.Clock
 import java.security.GeneralSecurityException
@@ -70,7 +71,7 @@ constructor(
     /** Revokes the refresh token in HA (best effort) and forgets it. */
     suspend fun signOut() = mutex.withLock {
         credentials()?.let {
-            runCatching { tokens.revoke(addresses.current().base, it.refreshToken) }
+            runCatching { addresses.firstReachable { a -> tokens.revoke(a.base, it.refreshToken) } }
         }
         store.edit { it.remove(SEALED) }
         forget()
@@ -87,11 +88,9 @@ constructor(
                 }
         val response =
             try {
-                tokens.refresh(
-                    addresses.current().base,
-                    credentials.clientId,
-                    credentials.refreshToken,
-                )
+                addresses.firstReachable {
+                    tokens.refresh(it.base, credentials.clientId, credentials.refreshToken)
+                }
             } catch (e: InvalidGrantException) {
                 store.edit { it.remove(SEALED) }
                 throw e

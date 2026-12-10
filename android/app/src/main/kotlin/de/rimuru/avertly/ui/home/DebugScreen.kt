@@ -64,7 +64,9 @@ fun DebugScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         )
         add("internal_url" to (config.internalUrl ?: "-"))
         add("external_url" to (config.externalUrl ?: "-"))
-        add("addresses" to if (config.manual) "manual" else "follow HA")
+        add("internal_origin" to "${config.internalOrigin} manual=${config.internal.manual}")
+        add("external_origin" to "${config.externalOrigin} manual=${config.external.manual}")
+        add("link_url" to (config.linkUrl ?: "-"))
         add("ha_internal_url" to (ha?.internalUrl ?: "-"))
         add("ha_external_url" to (ha?.externalUrl ?: "-"))
         add(

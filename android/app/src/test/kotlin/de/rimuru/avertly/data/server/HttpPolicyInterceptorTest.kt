@@ -15,7 +15,7 @@ class HttpPolicyInterceptorTest {
     private var allowed = setOf<String>()
     private val addresses =
         object : AddressSource {
-            override suspend fun current() = throw NoAddress.NotConfigured
+            override suspend fun candidates() = throw NoAddress.NotConfigured
 
             override suspend fun httpAllowed(base: String) = base in allowed
         }

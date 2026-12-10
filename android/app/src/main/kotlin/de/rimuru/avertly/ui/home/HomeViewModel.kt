@@ -173,24 +173,29 @@ constructor(
         }
     }
 
-    /** A manual change stops following HA's addresses. */
+    /** A change in the settings stops this address from following HA, until reverted. */
     fun setInternalUrl(url: String?) {
-        viewModelScope.launch { settings.update { it.copy(internalUrl = url, manual = true) } }
+        viewModelScope.launch {
+            settings.update { it.copy(internal = AddressPolicy.setManually(it.internal, url)) }
+        }
     }
 
     fun setExternalUrl(url: String?) {
-        viewModelScope.launch { settings.update { it.copy(externalUrl = url, manual = true) } }
+        viewModelScope.launch {
+            settings.update { it.copy(external = AddressPolicy.setManually(it.external, url)) }
+        }
     }
 
-    fun useHaAddresses() {
+    fun followHaInternal() {
         viewModelScope.launch {
-            val ha = haAddresses.value
-            settings.update {
-                val following = it.copy(manual = false)
-                if (ha == null) following
-                else
-                    AddressPolicy.synced(following, ha.internalUrl, ha.externalUrl, ha.locationName)
-            }
+            settings.update { it.copy(internal = AddressPolicy.followHa(it.internal)) }
+            refresh()
+        }
+    }
+
+    fun followHaExternal() {
+        viewModelScope.launch {
+            settings.update { it.copy(external = AddressPolicy.followHa(it.external)) }
             refresh()
         }
     }

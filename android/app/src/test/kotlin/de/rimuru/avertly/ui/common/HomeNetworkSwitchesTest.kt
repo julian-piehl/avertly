@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.ServerConfig
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,7 +28,7 @@ class HomeNetworkSwitchesTest {
 
     @Test
     fun `with an http address the VPN counts only after the warning is confirmed`() {
-        show(ServerConfig(internalUrl = "http://192.168.1.2:8123"))
+        show(ServerConfig(internal = AddressSetting(ha = "http://192.168.1.2:8123")))
 
         compose.onNodeWithText(text(R.string.home_vpn)).performClick()
         compose.onNodeWithText(text(R.string.home_vpn_warning)).assertExists()
@@ -39,7 +40,7 @@ class HomeNetworkSwitchesTest {
 
     @Test
     fun `with https addresses the VPN switch needs no warning`() {
-        show(ServerConfig(externalUrl = "https://ha.example"))
+        show(ServerConfig(external = AddressSetting(ha = "https://ha.example")))
 
         compose.onNodeWithText(text(R.string.home_vpn)).performClick()
         compose.onNodeWithText(text(R.string.home_vpn_warning)).assertDoesNotExist()
