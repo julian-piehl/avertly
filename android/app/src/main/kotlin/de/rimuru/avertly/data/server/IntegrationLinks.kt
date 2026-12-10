@@ -12,13 +12,10 @@ object IntegrationLinks {
     /** The integration's domain in Home Assistant. */
     const val DOMAIN = "avertly"
 
-    /**
-     * The repository in the Marketplace. Its link key is still `hacs_repository`: Home Assistant
-     * 2026.11+ sends it to the Marketplace, older versions to HACS.
-     */
+    /** The repository in the Marketplace; installing it opens the integration's setup. */
     fun marketplace(base: String, source: String = BuildConfig.SOURCE_URL): String {
         val (owner, repository) = repository(source)
-        return redirect(base, "hacs_repository")
+        return redirect(base, "marketplace_repository")
             .addQueryParameter("owner", owner)
             .addQueryParameter("repository", repository)
             .addQueryParameter("category", "integration")

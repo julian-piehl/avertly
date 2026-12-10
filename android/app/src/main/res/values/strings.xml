@@ -87,7 +87,6 @@
     <string name="setup_integration_install">Install from the Marketplace</string>
     <string name="setup_integration_add_text">Already installed, but not added yet?</string>
     <string name="setup_integration_add">Add integration</string>
-    <string name="setup_integration_hacs">Before Home Assistant 2026.11, the Marketplace was HACS, which had to be installed separately.</string>
     <string name="setup_integration_guide">Installation guide</string>
     <string name="setup_check_again">Check again</string>
     <string name="setup_home_title">Home network</string>

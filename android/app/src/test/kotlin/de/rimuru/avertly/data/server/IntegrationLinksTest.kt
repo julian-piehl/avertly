@@ -9,7 +9,7 @@ class IntegrationLinksTest {
     @Test
     fun `the Marketplace link opens this repository on the user's own Home Assistant`() {
         assertEquals(
-            "http://homeassistant.local:8123/_my_redirect/hacs_repository" +
+            "http://homeassistant.local:8123/_my_redirect/marketplace_repository" +
                 "?owner=julian-piehl&repository=avertly&category=integration",
             IntegrationLinks.marketplace(base, "https://github.com/julian-piehl/avertly"),
         )

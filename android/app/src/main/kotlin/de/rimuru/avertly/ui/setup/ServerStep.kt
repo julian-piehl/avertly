@@ -115,11 +115,6 @@ private fun IntegrationGuide(base: String) {
         ) {
             OpensElsewhere(stringResource(R.string.setup_integration_add))
         }
-        Text(
-            stringResource(R.string.setup_integration_hacs),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         TextButton(onClick = { openUrl(context, IntegrationLinks.guide()) }) {
             OpensElsewhere(stringResource(R.string.setup_integration_guide))
         }
