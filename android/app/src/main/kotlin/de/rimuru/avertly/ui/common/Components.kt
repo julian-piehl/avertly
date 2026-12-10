@@ -13,28 +13,31 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
+import kotlinx.coroutines.launch
 
 /** A grouped block of rows, like the cards in the Companion app's settings. */
 @Composable
@@ -183,61 +186,89 @@ fun CheckRow(
 fun check(ok: Boolean) = if (ok) CheckState.OK else CheckState.FAILED
 
 /** Asks before something that is hard to undo; the confirm button names the action. */
+/**
+ * Asks before an action that cannot be undone, as a sheet from below: within thumb reach and
+ * clearly part of the screen it came from.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfirmDialog(
+fun ConfirmSheet(
     title: String,
     text: String,
     confirm: String,
     onDismiss: () -> Unit,
+    destructive: Boolean = false,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // Slides away first, then reports, so the sheet never just vanishes
+    fun close(then: () -> Unit) {
+        scope.launch { state.hide() }.invokeOnCompletion { then() }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { close(onConfirm) },
+                modifier = Modifier.fillMaxWidth(),
+                colors =
+                    if (destructive)
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        )
+                    else ButtonDefaults.buttonColors(),
+            ) {
+                Text(confirm)
+            }
+            OutlinedButton(onClick = { close(onDismiss) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    }
 }
 
-/** Picks one of a few options, like Android's own settings: a tap chooses and closes. */
+/** A warning inside a card, before a setting takes effect: no popup, the context stays visible. */
 @Composable
-fun ChoiceDialog(
-    title: String,
-    options: List<String>,
-    selected: Int,
-    onDismiss: () -> Unit,
-    onChoose: (Int) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.selectableGroup()) {
-                options.forEachIndexed { index, option ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .selectable(
-                                selected = index == selected,
-                                role = Role.RadioButton,
-                                onClick = { onChoose(index) },
-                            )
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = index == selected, onClick = null)
-                        Text(option, Modifier.padding(start = 16.dp))
-                    }
-                }
+fun InlineWarning(text: String, confirm: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    Card(
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row {
+                Icon(painterResource(R.drawable.ic_error), null)
+                Text(
+                    text,
+                    Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                // In the warning's own color: blue on red would be hard to read
+                val colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                TextButton(onClick = onCancel, colors = colors) {
+                    Text(stringResource(R.string.cancel))
+                }
+                TextButton(onClick = onConfirm, colors = colors) { Text(confirm) }
+            }
+        }
+    }
 }
 
 /** Button text for something that opens in another app, with the arrow that says so. */

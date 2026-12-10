@@ -113,6 +113,8 @@ class AlarmScreenTest {
         compose.onNodeWithText(text(R.string.alarm_end)).performClick()
         compose.onNodeWithText(text(R.string.alarm_end_confirm, "Fire")).assertExists()
         compose.onAllNodes(hasText(text(R.string.alarm_end)))[1].performClick()
+        // The sheet slides away before the alarm ends
+        compose.waitForIdle()
         assertEquals(listOf("Fire"), ended)
     }
 

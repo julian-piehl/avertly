@@ -30,7 +30,7 @@ import de.rimuru.avertly.R
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
-import de.rimuru.avertly.ui.common.ConfirmDialog
+import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
@@ -136,11 +136,12 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
         }
     }
     if (confirmSignOut) {
-        ConfirmDialog(
+        ConfirmSheet(
             stringResource(R.string.sign_out),
             stringResource(R.string.sign_out_text),
             stringResource(R.string.sign_out),
             { confirmSignOut = false },
+            destructive = true,
         ) {
             viewModel.signOut()
             confirmSignOut = false

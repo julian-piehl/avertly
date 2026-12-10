@@ -82,6 +82,14 @@
     <string name="setup_server_unreachable">Home Assistant can\'t be reached at this address. Check the address and the network.</string>
     <string name="setup_server_certificate">The certificate of this address isn\'t trusted by Android.</string>
     <string name="setup_server_no_integration">Home Assistant answers, but the Avertly integration isn\'t set up there.</string>
+    <string name="setup_integration_title">Avertly isn\'t set up in Home Assistant yet</string>
+    <string name="setup_integration_text">Install the Avertly integration from the Marketplace in Home Assistant. Its setup then opens right away. This needs an administrator account.</string>
+    <string name="setup_integration_install">Install from the Marketplace</string>
+    <string name="setup_integration_add_text">Already installed, but not added yet?</string>
+    <string name="setup_integration_add">Add integration</string>
+    <string name="setup_integration_hacs">Before Home Assistant 2026.11, the Marketplace was HACS, which had to be installed separately.</string>
+    <string name="setup_integration_guide">Installation guide</string>
+    <string name="setup_check_again">Check again</string>
     <string name="setup_home_title">Home network</string>
     <string name="setup_home_text_required">Your address uses unencrypted http. Avertly only uses it on your home network, so that no login goes to another network. Android only reveals the Wi-Fi name with location access, and in the background only with \"Allow all the time\"; Ethernet and VPN need no location access.</string>
     <string name="setup_home_text_optional">On your home network, Avertly can use a local address of Home Assistant. Android only reveals the Wi-Fi name with location access, and in the background only with \"Allow all the time\"; Ethernet and VPN need no location access. You can also do this later.</string>
@@ -159,6 +167,8 @@
     <string name="address_not_in_ha">Not set in Home Assistant</string>
     <string name="http_home_only">Only on the home network (recommended)</string>
     <string name="http_everywhere">Everywhere (not recommended)</string>
+    <string name="http_home_only_detail">Your http address is only used while you\'re on your home network. Away from home, Avertly uses the Internet address, or waits until you\'re back.</string>
+    <string name="http_everywhere_detail">Your http address is also used away from home. Your login and alarms then travel unencrypted through networks you don\'t control.</string>
     <string name="home_network_warning">Only add networks that are yours. On a public Wi-Fi with the same name, or over another Ethernet or VPN connection, Avertly would use the local address there.</string>
     <string name="home_network_bssid">To allow only one access point, enter BSSID: followed by its address, e.g. BSSID:aa:bb:cc:dd:ee:ff.</string>
     <string name="http_always">Unencrypted connection (http)</string>

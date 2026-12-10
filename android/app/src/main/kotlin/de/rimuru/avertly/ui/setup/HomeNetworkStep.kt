@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
-import de.rimuru.avertly.ui.common.ConfirmDialog
+import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
 import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
@@ -75,7 +75,7 @@ internal fun HomeNetwork(
         }
     }
     if (httpWarning) {
-        ConfirmDialog(
+        ConfirmSheet(
             stringResource(R.string.http_always),
             stringResource(R.string.http_always_warning),
             stringResource(R.string.http_always_confirm),

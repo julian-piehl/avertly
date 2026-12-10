@@ -1,9 +1,18 @@
 package de.rimuru.avertly.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -11,10 +20,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.server.AddressOrigin
@@ -24,10 +38,9 @@ import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
-import de.rimuru.avertly.ui.common.ChoiceDialog
-import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
+import de.rimuru.avertly.ui.common.InlineWarning
 import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
@@ -63,8 +76,6 @@ internal fun ConnectionPage(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    var httpWarning by remember { mutableStateOf(false) }
-    var httpChoice by remember { mutableStateOf(false) }
     val invalid = stringResource(R.string.setup_server_invalid)
     val needOne = stringResource(R.string.address_need_one)
     fun validate(other: String?) = { text: String ->
@@ -135,6 +146,11 @@ internal fun ConnectionPage(
             )
         }
 
+        // Only matters for an http address; still shown while allowed, so it can be undone
+        if (config.usesHttp || config.allowHttpAlways) {
+            InfoCard { HttpSetting(config.allowHttpAlways, viewModel::setAllowHttpAlways) }
+        }
+
         InfoCard {
             NavigationRow(
                 R.drawable.ic_wifi,
@@ -144,16 +160,6 @@ internal fun ConnectionPage(
                 },
                 openHomeNetwork,
             )
-            NavigationRow(
-                R.drawable.ic_lock,
-                stringResource(R.string.http_always),
-                stringResource(
-                    if (config.allowHttpAlways) R.string.http_everywhere
-                    else R.string.http_home_only
-                ),
-            ) {
-                httpChoice = true
-            }
         }
 
         SectionTitle(stringResource(R.string.section_advanced))
@@ -170,33 +176,6 @@ internal fun ConnectionPage(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-
-    if (httpChoice) {
-        ChoiceDialog(
-            stringResource(R.string.http_always),
-            listOf(
-                stringResource(R.string.http_home_only),
-                stringResource(R.string.http_everywhere),
-            ),
-            selected = if (config.allowHttpAlways) 1 else 0,
-            onDismiss = { httpChoice = false },
-        ) { choice ->
-            httpChoice = false
-            if (choice == 1 && !config.allowHttpAlways) httpWarning = true
-            if (choice == 0) viewModel.setAllowHttpAlways(false)
-        }
-    }
-    if (httpWarning) {
-        ConfirmDialog(
-            stringResource(R.string.http_always),
-            stringResource(R.string.http_always_warning),
-            stringResource(R.string.http_always_confirm),
-            { httpWarning = false },
-        ) {
-            viewModel.setAllowHttpAlways(true)
-            httpWarning = false
         }
     }
 }
@@ -260,6 +239,74 @@ private fun AddressRow(
             TextButton(onClick = onFollowHa) {
                 Text(stringResource(R.string.addresses_use_ha))
             }
+        }
+    }
+}
+
+/**
+ * Where an http address may be used, with what each choice means. "Everywhere" takes effect only
+ * after the warning below it is confirmed (docs/technical/security.md#transport).
+ */
+@Composable
+internal fun HttpSetting(everywhere: Boolean, onChange: (Boolean) -> Unit) {
+    var warning by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painterResource(R.drawable.ic_lock),
+                null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                stringResource(R.string.http_always),
+                Modifier.padding(start = 16.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        HttpOption(
+            stringResource(R.string.http_home_only),
+            stringResource(R.string.http_home_only_detail),
+            selected = !everywhere && !warning,
+        ) {
+            warning = false
+            onChange(false)
+        }
+        HttpOption(
+            stringResource(R.string.http_everywhere),
+            stringResource(R.string.http_everywhere_detail),
+            selected = everywhere || warning,
+        ) {
+            if (!everywhere) warning = true
+        }
+        AnimatedVisibility(warning) {
+            InlineWarning(
+                stringResource(R.string.http_always_warning),
+                stringResource(R.string.http_always_confirm),
+                { warning = false },
+            ) {
+                warning = false
+                onChange(true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HttpOption(title: String, detail: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

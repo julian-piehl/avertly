@@ -46,7 +46,7 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarms.runningFor
-import de.rimuru.avertly.ui.common.ConfirmDialog
+import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import java.util.Date
 
@@ -156,11 +156,12 @@ fun AlarmScreen(
     confirmEnd
         ?.let { id -> pages.find { it.alarmId == id } }
         ?.let { entry ->
-            ConfirmDialog(
+            ConfirmSheet(
                 stringResource(R.string.alarm_end_confirm, entry.content.title),
                 stringResource(R.string.alarm_end_confirm_text),
                 stringResource(R.string.alarm_end),
                 { confirmEnd = null },
+                destructive = true,
             ) {
                 confirmEnd = null
                 onEnd(entry.alarmId)

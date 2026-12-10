@@ -80,6 +80,14 @@
     <string name="setup_server_unreachable">Home Assistant ist unter dieser Adresse nicht erreichbar. Prüfe Adresse und Netzwerk.</string>
     <string name="setup_server_certificate">Das Zertifikat dieser Adresse wird von Android nicht als vertrauenswürdig eingestuft.</string>
     <string name="setup_server_no_integration">Home Assistant antwortet, aber die Avertly-Integration ist dort nicht eingerichtet.</string>
+    <string name="setup_integration_title">Avertly ist in Home Assistant noch nicht eingerichtet</string>
+    <string name="setup_integration_text">Installiere die Avertly-Integration aus dem Marketplace in Home Assistant. Die Einrichtung öffnet sich danach direkt. Dafür brauchst du ein Administratorkonto.</string>
+    <string name="setup_integration_install">Aus dem Marketplace installieren</string>
+    <string name="setup_integration_add_text">Schon installiert, aber noch nicht hinzugefügt?</string>
+    <string name="setup_integration_add">Integration hinzufügen</string>
+    <string name="setup_integration_hacs">Vor Home Assistant 2026.11 hieß der Marketplace HACS und musste separat installiert werden.</string>
+    <string name="setup_integration_guide">Installationsanleitung</string>
+    <string name="setup_check_again">Erneut prüfen</string>
     <string name="setup_home_title">Heimnetz</string>
     <string name="setup_home_text_required">Deine Adresse nutzt unverschlüsseltes http. Avertly verwendet sie nur in deinem Heimnetz, damit keine Anmeldung in ein fremdes Netz geht. Den WLAN-Namen gibt Android nur mit Standortzugriff preis, im Hintergrund nur mit „Immer zulassen“; Ethernet und VPN brauchen keinen Standortzugriff.</string>
     <string name="setup_home_text_optional">In deinem Heimnetz kann Avertly eine lokale Adresse von Home Assistant nutzen. Den WLAN-Namen gibt Android nur mit Standortzugriff preis, im Hintergrund nur mit „Immer zulassen“; Ethernet und VPN brauchen keinen Standortzugriff. Das geht auch später.</string>
@@ -157,6 +165,8 @@
     <string name="address_not_in_ha">In Home Assistant nicht festgelegt</string>
     <string name="http_home_only">Nur im Heimnetz (empfohlen)</string>
     <string name="http_everywhere">Überall (nicht empfohlen)</string>
+    <string name="http_home_only_detail">Deine http-Adresse wird nur in deinem Heimnetz verwendet. Unterwegs nutzt Avertly die Internet-Adresse oder wartet, bis du zurück bist.</string>
+    <string name="http_everywhere_detail">Deine http-Adresse wird auch unterwegs verwendet. Anmeldung und Alarme laufen dann unverschlüsselt durch Netze, die du nicht kontrollierst.</string>
     <string name="home_network_warning">Füge nur Netze hinzu, die dir gehören. In einem öffentlichen WLAN mit demselben Namen oder über eine andere Ethernet- oder VPN-Verbindung würde Avertly dort die lokale Adresse verwenden.</string>
     <string name="home_network_bssid">Um nur einen Access Point zu erlauben, gib BSSID: gefolgt von seiner Adresse ein, z. B. BSSID:aa:bb:cc:dd:ee:ff.</string>
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
