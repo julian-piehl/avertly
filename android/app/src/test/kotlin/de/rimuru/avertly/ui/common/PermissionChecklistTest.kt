@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rimuru.avertly.R
 import de.rimuru.avertly.alarm.AlarmNotifications
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,8 +55,13 @@ class PermissionChecklistTest {
         compose.onNodeWithText(text(R.string.permission_alarm_categories)).assertExists()
         compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
         compose.onNodeWithText(text(R.string.fix)).performClick()
+        // Straight to the channel that is off, not the list of all of them
         val opened = shadowOf(compose.activity).nextStartedActivity
-        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, opened.action)
+        assertEquals(
+            AlarmNotifications.CHANNEL_ALARM,
+            opened.getStringExtra(Settings.EXTRA_CHANNEL_ID),
+        )
     }
 
     @Test
@@ -67,6 +73,12 @@ class PermissionChecklistTest {
         compose.onNodeWithText(text(R.string.permission_alarm_sound)).assertExists()
         compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
         compose.onNodeWithText(text(R.string.fix)).performClick()
+        // First what to change there, since Android's page does not say
+        compose.onNodeWithText(text(R.string.do_not_disturb_steps)).assertExists()
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+
+        compose.onNodeWithText(text(R.string.open_settings)).performClick()
+        compose.waitForIdle()
         val opened = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, opened.action)
     }

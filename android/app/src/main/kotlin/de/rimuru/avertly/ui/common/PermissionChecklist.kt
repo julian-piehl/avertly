@@ -56,7 +56,7 @@ fun PermissionChecklist() {
     val context = LocalContext.current
     val state = rememberPermissions()
     val permissions = state.current
-    val requestNotifications = rememberNotificationRequest(state::refresh)
+    val fixIt = rememberPermissionFix(state)
     val fix = stringResource(R.string.fix)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         CheckRow(
@@ -64,15 +64,16 @@ fun PermissionChecklist() {
             stringResource(R.string.permission_notifications),
             stringResource(R.string.permission_notifications_detail),
             fix.takeUnless { permissions.notifications },
-            requestNotifications,
-        )
+        ) {
+            fixIt(PermissionFix.NOTIFICATIONS)
+        }
         CheckRow(
             check(permissions.alarmChannels),
             stringResource(R.string.permission_alarm_categories),
             stringResource(R.string.permission_alarm_categories_detail),
             fix.takeUnless { permissions.alarmChannels },
         ) {
-            context.startActivity(SettingsIntents.notifications(context))
+            fixIt(PermissionFix.ALARM_CHANNELS)
         }
         CheckRow(
             check(permissions.alarmSound),
@@ -80,7 +81,7 @@ fun PermissionChecklist() {
             stringResource(R.string.permission_alarm_sound_detail),
             fix.takeUnless { permissions.alarmSound },
         ) {
-            SettingsIntents.openDoNotDisturb(context)
+            fixIt(PermissionFix.ALARM_SOUND)
         }
         CheckRow(
             check(permissions.fullScreen),
@@ -88,7 +89,7 @@ fun PermissionChecklist() {
             stringResource(R.string.permission_full_screen_detail),
             fix.takeUnless { permissions.fullScreen },
         ) {
-            context.startActivity(SettingsIntents.fullScreen(context))
+            fixIt(PermissionFix.FULL_SCREEN)
         }
         CheckRow(
             check(permissions.batteryExempt),
@@ -96,7 +97,7 @@ fun PermissionChecklist() {
             stringResource(R.string.permission_battery_detail),
             fix.takeUnless { permissions.batteryExempt },
         ) {
-            context.startActivity(SettingsIntents.batteryExemption(context))
+            fixIt(PermissionFix.BATTERY)
         }
         manufacturerHint()?.let { hint ->
             Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium)

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -189,7 +191,6 @@ fun check(ok: Boolean) = if (ok) CheckState.OK else CheckState.FAILED
  * Asks before an action that cannot be undone, as a sheet from below: within thumb reach and
  * clearly part of the screen it came from.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfirmSheet(
     title: String,
@@ -202,51 +203,75 @@ fun ConfirmSheet(
     closeOnConfirm: Boolean = true,
     onConfirm: () -> Unit,
 ) {
+    Sheet(title, text, stringResource(R.string.cancel), onDismiss, busy) { close ->
+        Button(
+            onClick = { if (closeOnConfirm) close(onConfirm) else onConfirm() },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+            colors =
+                if (destructive)
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    )
+                else ButtonDefaults.buttonColors(),
+        ) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Text(confirm)
+            }
+        }
+    }
+}
+
+/**
+ * The frame of every sheet: title, text, [content] and a last button that closes it ([dismiss]).
+ * [content] gets `close`, which slides the sheet away before running what follows, so it never just
+ * vanishes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(
+    title: String,
+    text: String?,
+    dismiss: String,
+    onDismiss: () -> Unit,
+    busy: Boolean = false,
+    content: @Composable ColumnScope.(close: (then: () -> Unit) -> Unit) -> Unit,
+) {
     val state =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
             confirmValueChange = { !busy },
         )
     val scope = rememberCoroutineScope()
-    // Slides away first, then reports, so the sheet never just vanishes
     fun close(then: () -> Unit) {
         scope.launch { state.hide() }.invokeOnCompletion { then() }
     }
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = state) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                onClick = { if (closeOnConfirm) close(onConfirm) else onConfirm() },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-                colors =
-                    if (destructive)
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        )
-                    else ButtonDefaults.buttonColors(),
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(confirm)
-                }
+            text?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            content(::close)
             OutlinedButton(
                 onClick = { close(onDismiss) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.cancel))
+                Text(dismiss)
             }
         }
     }

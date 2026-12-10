@@ -8,7 +8,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,10 +27,12 @@ import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.LocationAccess
-import de.rimuru.avertly.ui.common.SettingsIntents
+import de.rimuru.avertly.ui.common.LocationRows
+import de.rimuru.avertly.ui.common.PermissionFix
+import de.rimuru.avertly.ui.common.Sheet
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.common.rememberLocationRequest
-import de.rimuru.avertly.ui.common.rememberNotificationRequest
+import de.rimuru.avertly.ui.common.rememberPermissionFix
 import de.rimuru.avertly.ui.common.rememberPermissions
 import de.rimuru.avertly.ui.setup.Step
 import de.rimuru.avertly.ui.setup.errorText
@@ -44,7 +50,7 @@ internal data class Issue(
 internal fun status(
     viewModel: HomeViewModel,
     fixStep: (Step) -> Unit,
-    openConnection: (ConnectionFocus) -> Unit,
+    navigate: (Screen, ConnectionFocus?) -> Unit,
 ): Pair<List<Issue>, Issue?> {
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
@@ -55,7 +61,8 @@ internal fun status(
     val internet by viewModel.internet.collectAsStateWithLifecycle()
     val permissions = rememberPermissions()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
-    val notifications = rememberNotificationRequest(permissions::refresh)
+    val fixIt = rememberPermissionFix(permissions)
+    var locationSheet by rememberSaveable { mutableStateOf(false) }
     val fix = stringResource(R.string.fix)
     val status =
         HomeStatus.of(
@@ -72,6 +79,19 @@ internal fun status(
                 permissions = permissions.current,
             )
         )
+    val homeUnknown = Problem.HOME_NOT_RECOGNIZED in status.problems
+    // Just the location rows, the only thing missing; closes once home can be recognized
+    LaunchedEffect(homeUnknown) { if (!homeUnknown) locationSheet = false }
+    if (locationSheet && homeUnknown) {
+        Sheet(
+            stringResource(R.string.issue_location),
+            locationText(location.access, location.locationOn),
+            stringResource(R.string.later),
+            { locationSheet = false },
+        ) {
+            LocationRows(location)
+        }
+    }
     val issues =
         status.problems.map { problem ->
             when (problem) {
@@ -97,7 +117,7 @@ internal fun status(
                         (choice as? AddressChoice.None)?.let { noAddressText(it.reason) },
                         fix,
                     ) {
-                        openConnection(ConnectionFocus.ADDRESSES)
+                        navigate(Screen.CONNECTION, ConnectionFocus.ADDRESSES)
                     }
                 Problem.UNREACHABLE ->
                     Issue(
@@ -115,8 +135,9 @@ internal fun status(
                         fixStep(Step.PAIRING)
                     }
                 Problem.HOME_NETWORK_MISSING ->
+                    // The page, not setup: the rest is already set up
                     Issue(stringResource(R.string.check_home_missing), null, fix) {
-                        fixStep(Step.HOME_NETWORK)
+                        navigate(Screen.HOME_NETWORK, null)
                     }
                 Problem.HOME_NOT_RECOGNIZED ->
                     Issue(
@@ -124,22 +145,23 @@ internal fun status(
                         locationText(location.access, location.locationOn),
                         fix,
                     ) {
-                        fixStep(Step.HOME_NETWORK)
+                        locationSheet = true
                     }
                 Problem.NOTIFICATIONS ->
                     Issue(
                         stringResource(R.string.permission_notifications),
                         stringResource(R.string.permission_notifications_detail),
                         fix,
-                        notifications,
-                    )
+                    ) {
+                        fixIt(PermissionFix.NOTIFICATIONS)
+                    }
                 Problem.ALARM_CHANNELS ->
                     Issue(
                         stringResource(R.string.permission_alarm_channels),
                         stringResource(R.string.permission_alarm_channels_detail),
                         fix,
                     ) {
-                        context.startActivity(SettingsIntents.notifications(context))
+                        fixIt(PermissionFix.ALARM_CHANNELS)
                     }
                 Problem.ALARM_SOUND ->
                     Issue(
@@ -147,7 +169,7 @@ internal fun status(
                         stringResource(R.string.permission_alarm_sound_off_detail),
                         fix,
                     ) {
-                        SettingsIntents.openDoNotDisturb(context)
+                        fixIt(PermissionFix.ALARM_SOUND)
                     }
                 Problem.FULL_SCREEN ->
                     Issue(
@@ -155,7 +177,7 @@ internal fun status(
                         stringResource(R.string.permission_full_screen_detail),
                         fix,
                     ) {
-                        context.startActivity(SettingsIntents.fullScreen(context))
+                        fixIt(PermissionFix.FULL_SCREEN)
                     }
                 Problem.BATTERY ->
                     Issue(
@@ -163,7 +185,7 @@ internal fun status(
                         stringResource(R.string.permission_battery_detail),
                         fix,
                     ) {
-                        context.startActivity(SettingsIntents.batteryExemption(context))
+                        fixIt(PermissionFix.BATTERY)
                     }
             }
         }

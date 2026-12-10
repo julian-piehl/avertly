@@ -273,6 +273,7 @@
     <string name="permission_alarm_channels_detail">Eine Benachrichtigungskategorie für Alarme ist aus oder heruntergestuft</string>
     <string name="permission_alarm_sound_off">„Nicht stören“ blockiert Alarme</string>
     <string name="permission_alarm_sound_off_detail">Notfälle bleiben stumm, solange es an ist. Erlaube Alarme in seinen Einstellungen.</string>
+    <string name="do_not_disturb_steps">„Bitte nicht stören“ ist so eingestellt, dass Alarme bei allen Apps stumm sind. Öffne in den Einstellungen den aktiven Modus und lass Alarme zu, oder schalte „Lautlos“ aus. Das normale „Bitte nicht stören“ lässt Alarme von selbst durch.</string>
     <string name="permission_full_screen_off">Vollbild-Alarme nicht erlaubt</string>
     <string name="permission_battery_off">Akku-Optimierung ist an</string>
 </resources>

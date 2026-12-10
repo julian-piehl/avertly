@@ -276,6 +276,7 @@
     <string name="permission_alarm_channels_detail">An alarm notification category is turned off or turned down</string>
     <string name="permission_alarm_sound_off">Do Not Disturb blocks alarms</string>
     <string name="permission_alarm_sound_off_detail">Emergencies stay silent while it is on. Allow alarms in its settings.</string>
+    <string name="do_not_disturb_steps">Do Not Disturb is on in a way that mutes alarms for every app. In the settings, open the mode that is on and let alarms through, or turn off Total silence. Normal Do Not Disturb lets alarms through by itself.</string>
     <string name="permission_full_screen_off">Full-screen alarms not allowed</string>
     <string name="permission_battery_off">Battery optimization is on</string>
 </resources>

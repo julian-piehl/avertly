@@ -39,20 +39,21 @@ data class Permissions(
                     context
                         .getSystemService(PowerManager::class.java)
                         .isIgnoringBatteryOptimizations(context.packageName),
-                alarmChannels = alarmChannelsOk(context),
+                alarmChannels = blockedAlarmChannel(context) == null,
                 alarmSound =
                     !context
                         .getSystemService(AudioManager::class.java)
                         .isStreamMute(AudioManager.STREAM_ALARM),
             )
 
-        private fun alarmChannelsOk(context: Context): Boolean {
+        /** The first channel alarms need that the user turned off or down, if any. */
+        fun blockedAlarmChannel(context: Context): String? {
             val manager = context.getSystemService(NotificationManager::class.java)
-            return ALARM_CHANNELS.all { id ->
-                val channel = manager.getNotificationChannel(id) ?: return@all true
+            return ALARM_CHANNELS.firstOrNull { id ->
+                val channel = manager.getNotificationChannel(id) ?: return@firstOrNull false
                 // High importance carries the full-screen alarm; the fallback rings itself
-                channel.importance >= NotificationManager.IMPORTANCE_HIGH &&
-                    (id != AlarmNotifications.CHANNEL_FALLBACK || channel.sound != null)
+                channel.importance < NotificationManager.IMPORTANCE_HIGH ||
+                    id == AlarmNotifications.CHANNEL_FALLBACK && channel.sound == null
             }
         }
 
@@ -69,6 +70,14 @@ object SettingsIntents {
     fun notifications(context: Context) =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+    /** Straight to the alarm channel that is off, where its switch and sound are. */
+    fun alarmChannel(context: Context) =
+        Permissions.blockedAlarmChannel(context)?.let { id ->
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, id)
+        } ?: notifications(context)
 
     fun fullScreen(context: Context) =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

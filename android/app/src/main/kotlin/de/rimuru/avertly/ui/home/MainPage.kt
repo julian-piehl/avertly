@@ -38,7 +38,7 @@ internal fun MainPage(
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
-    val (issues, note) = status(viewModel, fixStep) { navigate(Screen.CONNECTION, it) }
+    val (issues, note) = status(viewModel, fixStep, navigate)
     val companion = rememberCompanionPackage()
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
