@@ -26,6 +26,7 @@ Setup and everyday commands are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - Python dependencies are managed with uv; test dependencies are in the `test` dependency group, locked in `uv.lock`.
 - Android uses AGP 9 with built-in Kotlin; versions live in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
+- Updates are deliberate `chore(deps)` commits (the wrapper through `./gradlew wrapper` with Gradle's published checksum). Lint treats warnings as errors, so its checks for newer versions are off: a release upstream never breaks a build.
 - Incremental KSP is off (`ksp.incremental=false`): it failed now and then with "Number of loaded files in snapshots differs", and Hilt is fast enough without.
 - Builds run in WSL, not on Windows: the Windows SDK ships Windows binaries, and Gradle over `\\wsl.localhost` is slow. Android Studio on Windows is only used for the emulator, device connection and Compose previews.
 

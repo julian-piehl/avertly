@@ -18,6 +18,9 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
+        // Upstream releases would otherwise fail builds without any change here; updates are
+        // deliberate commits (docs/technical/development.md)
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
     buildTypes {
