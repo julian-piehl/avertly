@@ -16,6 +16,7 @@ import de.rimuru.avertly.R
 import de.rimuru.avertly.ui.common.HomeNetworkEditor
 import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
@@ -36,14 +37,23 @@ internal fun HomeNetworkPage(viewModel: HomeViewModel, onBack: () -> Unit) {
         )
 
         SectionTitle(stringResource(R.string.setup_home_networks))
+        // Before anything is entered, and only while something is missing: Wi-Fi names are only
+        // recognized with location access
+        if (!(location.access == LocationAccess.ALWAYS && location.locationOn)) {
+            InfoCard {
+                Text(
+                    stringResource(R.string.home_network_location_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(R.string.home_network_location),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LocationRows(location)
+            }
+        }
         InfoCard {
-            // Before anything is entered: Wi-Fi names are only recognized with location access
-            Text(
-                stringResource(R.string.home_network_location),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LocationRows(location)
             HomeNetworkEditor(
                 config.homeSsids,
                 wifi,
