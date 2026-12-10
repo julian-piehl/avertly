@@ -16,6 +16,8 @@ import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.Answered
+import de.rimuru.avertly.data.server.AnsweringAddress
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.DefaultNetwork
@@ -48,10 +50,34 @@ import kotlinx.coroutines.launch
 
 /** The address in use right now, or why there is none. */
 sealed interface AddressChoice {
-    data class Using(val address: Address) : AddressChoice
+    /** [failed]: addresses tried first that did not answer. */
+    data class Using(val address: Address, val failed: List<String> = emptyList()) : AddressChoice
 
     data class None(val reason: NoAddress) : AddressChoice
 }
+
+/**
+ * The address in use: the one HA last answered on while it is still one to try, else the first to
+ * try. Without this, a local address that stopped answering would be shown while the Internet one
+ * does the work.
+ */
+internal fun addressChoice(
+    config: ServerConfig,
+    home: Boolean,
+    answered: Answered?,
+): AddressChoice =
+    try {
+        val candidates = AddressPolicy.candidates(config, home)
+        val used = candidates.firstOrNull { it.base == answered?.address?.base }
+        if (used == null || answered == null) {
+            AddressChoice.Using(candidates.first())
+        } else {
+            val before = candidates.takeWhile { it != used }.map { it.base }
+            AddressChoice.Using(used, before.filter { it in answered.failed })
+        }
+    } catch (e: NoAddress) {
+        AddressChoice.None(e)
+    }
 
 enum class AddressKind {
     INTERNAL,
@@ -105,6 +131,7 @@ constructor(
     private val tester: AlarmTester,
     private val clock: Clock,
     private val connectionTest: ConnectionTest,
+    answering: AnsweringAddress,
     val pushLog: PushLog,
 ) : ViewModel() {
     private val started = SharingStarted.WhileSubscribed(5_000)
@@ -120,13 +147,7 @@ constructor(
         installation.debugMode.stateIn(viewModelScope, started, false)
 
     val choice: StateFlow<AddressChoice?> =
-        combine(settings.config, home.home(settings.config)) { config, isHome ->
-                try {
-                    AddressChoice.Using(AddressPolicy.choose(config, isHome))
-                } catch (e: NoAddress) {
-                    AddressChoice.None(e)
-                }
-            }
+        combine(settings.config, home.home(settings.config), answering.last, ::addressChoice)
             .stateIn(viewModelScope, started, null)
 
     val remote = MutableStateFlow(RemoteState())

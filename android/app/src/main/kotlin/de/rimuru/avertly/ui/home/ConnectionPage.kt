@@ -187,16 +187,20 @@ internal fun ConnectionPage(
 @Composable
 internal fun addressText(choice: AddressChoice?): String? =
     when (choice) {
-        is AddressChoice.Using ->
-            stringResource(
-                when (choice.address.reason) {
-                    AddressReason.HOME -> R.string.address_reason_home
-                    AddressReason.AWAY -> R.string.address_reason_away
-                    AddressReason.ONLY_ADDRESS -> R.string.address_reason_only
-                    AddressReason.LINK -> R.string.address_reason_link
-                },
-                choice.address.base,
-            )
+        is AddressChoice.Using -> {
+            val using =
+                stringResource(
+                    when (choice.address.reason) {
+                        AddressReason.HOME -> R.string.address_reason_home
+                        AddressReason.AWAY -> R.string.address_reason_away
+                        AddressReason.ONLY_ADDRESS -> R.string.address_reason_only
+                        AddressReason.LINK -> R.string.address_reason_link
+                    },
+                    choice.address.base,
+                )
+            if (choice.failed.isEmpty()) using
+            else stringResource(R.string.address_failed, using, choice.failed.joinToString())
+        }
         is AddressChoice.None -> noAddressText(choice.reason)
         null -> null
     }

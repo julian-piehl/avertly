@@ -113,7 +113,9 @@ class CurrentAddressInterceptor @Inject constructor(private val addresses: Addre
             val base = address.base.toHttpUrl()
             val url = request.url.newBuilder().scheme(base.scheme).host(base.host).port(base.port)
             try {
-                return chain.proceed(request.newBuilder().url(url.build()).build())
+                return chain.proceed(request.newBuilder().url(url.build()).build()).also {
+                    addresses.answered(address, candidates.take(index))
+                }
             } catch (e: IOException) {
                 // What may have reached HA is not sent twice; a GET changes nothing
                 val retry = notReached(e) || request.method == "GET"

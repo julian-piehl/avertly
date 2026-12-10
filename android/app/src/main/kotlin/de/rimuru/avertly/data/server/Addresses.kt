@@ -164,6 +164,26 @@ interface AddressSource {
     suspend fun current(): Address = candidates().first()
 
     suspend fun httpAllowed(base: String): Boolean
+
+    /** [address] answered after [failedBefore] did not; see [AnsweringAddress]. */
+    fun answered(address: Address, failedBefore: List<Address>) {}
+}
+
+/** Which address answered last, and those tried before it in vain. */
+data class Answered(val address: Address, val failed: List<String>)
+
+/**
+ * The address HA last answered on, so the app shows the one in use rather than the first one it
+ * tries. Kept in memory only: after a restart the next request tells again.
+ */
+@Singleton
+class AnsweringAddress @Inject constructor() {
+    private val state = MutableStateFlow<Answered?>(null)
+    val last: StateFlow<Answered?> = state
+
+    fun record(address: Address, failedBefore: List<Address>) {
+        state.value = Answered(address, failedBefore.map { it.base })
+    }
 }
 
 /**
@@ -174,7 +194,7 @@ suspend fun <T> AddressSource.firstReachable(block: suspend (Address) -> T): T {
     val addresses = candidates()
     for ((index, address) in addresses.withIndex()) {
         try {
-            return block(address)
+            return block(address).also { answered(address, addresses.take(index)) }
         } catch (e: IOException) {
             if (index == addresses.lastIndex || !notReached(e)) throw e
         }
@@ -212,7 +232,11 @@ constructor(private val network: NetworkMonitor, private val wifi: WifiMonitor) 
 @Singleton
 class AddressResolver
 @Inject
-constructor(private val settings: ServerSettings, private val home: HomeMonitor) : AddressSource {
+constructor(
+    private val settings: ServerSettings,
+    private val home: HomeMonitor,
+    private val answering: AnsweringAddress,
+) : AddressSource {
     override suspend fun candidates(): List<Address> {
         val config = settings.config.first()
         return AddressPolicy.candidates(config, home.isHome(config))
@@ -222,6 +246,9 @@ constructor(private val settings: ServerSettings, private val home: HomeMonitor)
         val config = settings.config.first()
         return AddressPolicy.httpAllowed(config, home.isHome(config), base)
     }
+
+    override fun answered(address: Address, failedBefore: List<Address>) =
+        answering.record(address, failedBefore)
 }
 
 /**

@@ -61,12 +61,19 @@ class InterceptorTest {
         }
     }
 
+    /** What the interceptor reported as answered, and what failed before it. */
+    private val answered = mutableListOf<Pair<String, List<String>>>()
+
     private fun api(vararg bases: String): AvertlyApi {
         val addresses =
             object : AddressSource {
                 override suspend fun candidates() = bases.map { Address(it, AddressReason.HOME) }
 
                 override suspend fun httpAllowed(base: String) = true
+
+                override fun answered(address: Address, failedBefore: List<Address>) {
+                    answered += address.base to failedBefore.map { it.base }
+                }
             }
         // Without OkHttp's own retry, so only the interceptor decides
         val client =
@@ -92,6 +99,8 @@ class InterceptorTest {
         server.enqueue(MockResponse.Builder().body("""{"kid":null,"renew":true}""").build())
         assertEquals(KeyState(null, true), api(unreachable, reached).keyState("installation"))
         assertEquals(1, server.requestCount)
+        // So the app shows the address that works, not the one it tried first
+        assertEquals(listOf(reached to listOf(unreachable)), answered)
     }
 
     @Test

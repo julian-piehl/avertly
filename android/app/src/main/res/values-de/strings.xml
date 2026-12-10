@@ -152,6 +152,7 @@
     <string name="address_reason_away">%1$s (unterwegs)</string>
     <string name="address_reason_only">%1$s (einzige Adresse)</string>
     <string name="address_reason_link">%1$s (Home Assistant Link)</string>
+    <string name="address_failed">%1$s. %2$s hat nicht geantwortet.</string>
     <string name="check_paired">Mit der Companion App verknüpft</string>
     <string name="check_paired_no">Nicht verknüpft, z. B. weil das Gerät in Home Assistant entfernt wurde.</string>
     <string name="check_home_missing">Nicht festgelegt: Die lokale Adresse wird nie verwendet</string>
