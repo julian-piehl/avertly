@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
@@ -22,6 +21,7 @@ import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.ValueRow
+import de.rimuru.avertly.ui.common.openUrl
 
 @Composable
 internal fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Screen) -> Unit) {
@@ -82,16 +82,6 @@ internal fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Scre
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-private fun openUrl(context: android.content.Context, url: String) {
-    try {
-        context.startActivity(
-            android.content.Intent(android.content.Intent.ACTION_VIEW, url.toUri())
-        )
-    } catch (_: android.content.ActivityNotFoundException) {
-        Toast.makeText(context, R.string.no_browser, Toast.LENGTH_SHORT).show()
     }
 }
 
