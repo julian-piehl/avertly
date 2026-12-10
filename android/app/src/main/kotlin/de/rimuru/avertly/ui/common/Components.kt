@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -236,4 +238,12 @@ fun ChoiceDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+/** Button text for something that opens in another app, with the arrow that says so. */
+@Composable
+fun RowScope.OpensElsewhere(text: String) {
+    Text(text)
+    Spacer(Modifier.size(8.dp))
+    Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(18.dp))
 }

@@ -2,7 +2,6 @@ package de.rimuru.avertly.ui.setup
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -12,6 +11,7 @@ import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.StepLayout
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
 
@@ -36,7 +36,7 @@ internal fun Companion(viewModel: SetupViewModel, back: (() -> Unit)?) {
                 onClick = { context.startActivity(CompanionApp.storeIntent(context)) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.companion_install))
+                OpensElsewhere(stringResource(R.string.companion_install))
             }
         }
     }

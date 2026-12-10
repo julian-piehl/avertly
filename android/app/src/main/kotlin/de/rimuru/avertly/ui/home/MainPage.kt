@@ -1,12 +1,9 @@
 package de.rimuru.avertly.ui.home
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
@@ -23,6 +19,7 @@ import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
 import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
 import de.rimuru.avertly.ui.alarms.TestAlarmControl
+import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.setup.Step
@@ -79,9 +76,7 @@ internal fun MainPage(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.open_home_assistant_long))
-                Spacer(Modifier.size(8.dp))
-                Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(18.dp))
+                OpensElsewhere(stringResource(R.string.open_home_assistant_long))
             }
         }
         ActiveAlarmsCard(alarms)

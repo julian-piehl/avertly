@@ -32,6 +32,7 @@ import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.ConfirmDialog
 import de.rimuru.avertly.ui.common.InfoCard
+import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.ValueRow
 import de.rimuru.avertly.ui.setup.Step
@@ -90,7 +91,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.account_profile))
+                    OpensElsewhere(stringResource(R.string.account_profile))
                 }
             }
             if (signedIn == false) {
