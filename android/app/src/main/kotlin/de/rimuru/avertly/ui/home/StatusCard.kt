@@ -114,10 +114,18 @@ internal fun status(
                 Problem.NO_ADDRESS ->
                     Issue(
                         stringResource(R.string.issue_no_address),
-                        (choice as? AddressChoice.None)?.let { noAddressText(it.reason) },
+                        (choice as? AddressChoice.None)?.let {
+                            if (needsHomeNetwork(choice, config))
+                                stringResource(R.string.error_http_no_home_network)
+                            else noAddressText(it.reason)
+                        },
                         fix,
                     ) {
-                        navigate(Screen.CONNECTION, ConnectionFocus.ADDRESSES)
+                        if (needsHomeNetwork(choice, config)) {
+                            navigate(Screen.HOME_NETWORK, null)
+                        } else {
+                            navigate(Screen.CONNECTION, ConnectionFocus.ADDRESSES)
+                        }
                     }
                 Problem.UNREACHABLE ->
                     Issue(

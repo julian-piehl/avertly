@@ -123,6 +123,7 @@
     <string name="error_network">Home Assistant ist gerade nicht erreichbar.</string>
     <string name="error_no_address">Keine nutzbare Adresse: Prüfe Adressen und Heimnetz.</string>
     <string name="error_http_blocked">Die Adresse nutzt http, das nur im Heimnetz verwendet wird.</string>
+    <string name="error_http_no_home_network">Die Adresse nutzt http, das nur im Heimnetz verwendet wird, und es ist kein Heimnetz festgelegt. Avertly kann also nicht erkennen, wann du zu Hause bist.</string>
     <string name="error_signed_out">Nicht angemeldet. Melde dich erneut an.</string>
     <string name="error_no_companion">Dein Home-Assistant-Benutzer hat kein Companion-App-Gerät. Richte zuerst die Companion App auf diesem Handy mit demselben Benutzer ein.</string>
     <string name="error_rate_limited">Zu viele Versuche. Warte einen Moment.</string>

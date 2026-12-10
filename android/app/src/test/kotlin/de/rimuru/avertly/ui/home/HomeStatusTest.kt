@@ -11,6 +11,8 @@ import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.Permissions
 import java.io.IOException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the status card says, honestly and only causes: docs/technical/android-app.md. */
@@ -166,5 +168,14 @@ class HomeStatusTest {
                 permissions = ready.permissions.copy(batteryExempt = false),
             )
         assertEquals(HomeStatus(listOf(Problem.BATTERY), null), status(facts))
+    }
+
+    @Test
+    fun `an http address without a home network needs the home network, not another address`() {
+        val blocked = AddressChoice.None(NoAddress.HttpBlocked)
+        val local = ServerConfig(internal = AddressSetting(ha = "http://192.168.1.2:8123"))
+
+        assertTrue(needsHomeNetwork(blocked, local))
+        assertFalse(needsHomeNetwork(blocked, local.copy(homeSsids = setOf("Home"))))
     }
 }

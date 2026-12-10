@@ -22,6 +22,13 @@ enum class Problem {
     BATTERY,
 }
 
+/**
+ * No address because the only ones use http and no home network is set: setting one is the fix, not
+ * another address.
+ */
+internal fun needsHomeNetwork(choice: AddressChoice?, config: ServerConfig) =
+    (choice as? AddressChoice.None)?.reason is NoAddress.HttpBlocked && !config.hasHomeNetwork
+
 /** Worth knowing while alarms still work: shown neutral, and only without problems. */
 enum class StatusNote {
     NO_INTERNET,
