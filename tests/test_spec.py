@@ -1,6 +1,7 @@
 """Shared fixtures conform to spec/openapi.yaml."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,8 @@ import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
+
+from custom_components.avertly.const import AlarmColor
 
 ROOT = Path(__file__).parents[1]
 SPEC = yaml.safe_load((ROOT / "spec/openapi.yaml").read_text(encoding="utf-8"))
@@ -62,3 +65,15 @@ def test_examples_match_spec(example: dict) -> None:
 
 def test_every_body_has_an_example() -> None:
     assert body_schemas() - {e["schema"] for e in EXAMPLES} == set()
+
+
+def test_alarm_colors_agree() -> None:
+    """Every color the spec names is offered by the integration and has a palette in the app."""
+    spec = SPEC["components"]["schemas"]["AlarmColor"]["enum"]
+    app = re.findall(
+        r'^\s+"([a-z-]+)" to$',
+        (ROOT / "android/app/src/main/kotlin/de/rimuru/avertly/ui/common/AlarmColors.kt").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert [*AlarmColor] == spec
+    assert app == spec

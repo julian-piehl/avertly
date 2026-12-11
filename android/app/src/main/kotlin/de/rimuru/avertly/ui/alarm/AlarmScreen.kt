@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -46,8 +48,13 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarms.runningFor
+import de.rimuru.avertly.ui.common.AlarmColors
 import de.rimuru.avertly.ui.common.ConfirmSheet
+import de.rimuru.avertly.ui.common.alarmColors
+import de.rimuru.avertly.ui.common.alarmIcon
+import de.rimuru.avertly.ui.common.alarmPalette
 import de.rimuru.avertly.ui.theme.AvertlyTheme
+import io.github.timoptr.mdiicons.rememberImageVector
 import java.util.Date
 
 /**
@@ -93,9 +100,11 @@ fun AlarmScreen(
     val current = pages.getOrNull(pager.currentPage) ?: pages.first()
     LaunchedEffect(current.alarmId) { onDisplayed(current.alarmId) }
     val unacknowledged = pages.count { !it.acknowledged }
+    val colors = screenColors(current.content)
 
     Scaffold(
-        containerColor = background(current.level),
+        containerColor = colors.container,
+        contentColor = colors.onContainer,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
@@ -107,16 +116,15 @@ fun AlarmScreen(
                 )
             }
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
-                AlarmPage(pages[index])
+                AlarmPage(pages[index], screenColors(pages[index].content).accent)
             }
             // Sliders, not buttons: safe against touches while taking the phone out of a pocket
             if (!current.acknowledged) {
-                val (accent, onAccent) = accent(current.level)
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge),
                     { onAcknowledge(current.alarmId) },
-                    trackColor = accent,
-                    contentColor = onAccent,
+                    trackColor = colors.accent,
+                    contentColor = colors.onAccent,
                 )
             } else {
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(64.dp)) {
@@ -125,16 +133,15 @@ fun AlarmScreen(
             }
             if (unacknowledged > 1) {
                 Spacer(Modifier.height(12.dp))
-                val (accent, onAccent) = accent(current.level)
-                // Secondary: only a tint of the level's color, the thumb in full
+                // Secondary: only a tint of the alarm's color, the thumb in full
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge_all),
                     onAcknowledgeAll,
                     height = 56.dp,
-                    trackColor = accent.copy(alpha = 0.16f),
-                    contentColor = accent,
-                    thumbColor = accent,
-                    arrowColor = onAccent,
+                    trackColor = colors.accent.copy(alpha = 0.16f),
+                    contentColor = colors.accent,
+                    thumbColor = colors.accent,
+                    arrowColor = colors.onAccent,
                 )
             }
             if (current.canEnd) {
@@ -143,7 +150,10 @@ fun AlarmScreen(
                     onClick = { confirmEnd = current.alarmId },
                     colors =
                         ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
+                            // The error color can vanish on an alarm's own color, e.g. on black
+                            contentColor =
+                                if (alarmPalette(current.content.color) != null) colors.onContainer
+                                else MaterialTheme.colorScheme.error
                         ),
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) {
@@ -169,31 +179,43 @@ fun AlarmScreen(
         }
 }
 
-/** Strong color of the level on its background, and the color on top of it. */
+/** The alarm's own colors, else its level's from the theme. */
 @Composable
-private fun accent(level: Level): Pair<Color, Color> =
-    when (level) {
-        Level.EMERGENCY -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
-        Level.ALERT -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.onSecondary
-        Level.INFO -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
-    }
+private fun screenColors(alarm: AlarmContent): AlarmColors =
+    alarmColors(alarm.color)
+        ?: when (alarm.level) {
+            Level.EMERGENCY ->
+                with(MaterialTheme.colorScheme) {
+                    AlarmColors(errorContainer, onErrorContainer, error, onError, error)
+                }
+            Level.ALERT ->
+                with(MaterialTheme.colorScheme) {
+                    AlarmColors(
+                        secondaryContainer,
+                        onSecondaryContainer,
+                        secondary,
+                        onSecondary,
+                        secondary,
+                    )
+                }
+            Level.INFO ->
+                with(MaterialTheme.colorScheme) {
+                    AlarmColors(surface, onSurface, primary, onPrimary, primary)
+                }
+        }
 
 @Composable
-private fun background(level: Level): Color =
-    when (level) {
-        Level.EMERGENCY -> MaterialTheme.colorScheme.errorContainer
-        Level.ALERT -> MaterialTheme.colorScheme.secondaryContainer
-        Level.INFO -> MaterialTheme.colorScheme.surface
-    }
-
-@Composable
-private fun AlarmPage(entry: AlarmEntry) {
+private fun AlarmPage(entry: AlarmEntry, iconTint: Color) {
     val context = LocalContext.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        alarmIcon(entry.content.icon)?.let {
+            Icon(it.rememberImageVector(), null, Modifier.size(72.dp), tint = iconTint)
+            Spacer(Modifier.height(16.dp))
+        }
         Text(
             entry.content.title,
             style = MaterialTheme.typography.displaySmall,

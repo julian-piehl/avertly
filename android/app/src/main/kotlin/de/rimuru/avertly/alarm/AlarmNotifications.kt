@@ -9,9 +9,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
@@ -22,6 +24,11 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.ui.alarm.AlarmActivity
+import de.rimuru.avertly.ui.common.alarmIcon
+import de.rimuru.avertly.ui.common.alarmPalette
+import de.rimuru.avertly.ui.common.levelColor
+import de.rimuru.avertly.ui.common.levelIcon
+import io.github.timoptr.mdiicons.toBitmap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -129,8 +136,8 @@ constructor(@param:ApplicationContext private val context: Context) {
         }
         val text = lines.joinToString("\n").ifEmpty { null }
         return NotificationCompat.Builder(context, channel)
-            .setSmallIcon(icon(entry.level))
-            .setColor(color(entry.level))
+            .setSmallIcon(icon(entry.content))
+            .setColor(color(entry.content))
             .setContentTitle(entry.content.title)
             .setContentText(lines.firstOrNull())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -172,8 +179,8 @@ constructor(@param:ApplicationContext private val context: Context) {
         val style = NotificationCompat.InboxStyle()
         ordered.forEach { style.addLine(it.content.title) }
         return NotificationCompat.Builder(context, CHANNEL_ACTIVE)
-            .setSmallIcon(icon(first.level))
-            .setColor(color(first.level))
+            .setSmallIcon(icon(first.content))
+            .setColor(color(first.content))
             .setContentTitle(
                 context.resources.getQuantityString(
                     R.plurals.alarm_summary,
@@ -203,7 +210,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ACTIVE)
                 .setSmallIcon(R.drawable.ic_check_circle)
-                .setColor(color(entry.level))
+                .setColor(color(entry.content))
                 .setContentTitle(context.getString(R.string.alarm_ended, entry.content.title))
                 .setContentText(how)
                 .setWhen(endedAt * 1000)
@@ -238,8 +245,8 @@ constructor(@param:ApplicationContext private val context: Context) {
                 .ifEmpty { null }
         val notification =
             NotificationCompat.Builder(context, CHANNEL_INFO)
-                .setSmallIcon(icon(alarm.level))
-                .setColor(color(alarm.level))
+                .setSmallIcon(icon(alarm))
+                .setColor(color(alarm))
                 .setContentTitle(alarm.title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -260,22 +267,18 @@ constructor(@param:ApplicationContext private val context: Context) {
 
     fun id(alarmId: String) = alarmId.hashCode()
 
-    private fun icon(level: Level) =
-        when (level) {
-            Level.EMERGENCY -> R.drawable.ic_error
-            Level.ALERT -> R.drawable.ic_notifications_active
-            Level.INFO -> R.drawable.ic_info
-        }
+    /** The alarm's own icon as a white mask, like a drawable status bar icon; else its level's. */
+    private fun icon(alarm: AlarmContent): IconCompat =
+        alarmIcon(alarm.icon)?.let {
+            IconCompat.createWithBitmap(
+                it.toBitmap(context, STATUS_ICON_DP, android.graphics.Color.WHITE)
+            )
+        } ?: IconCompat.createWithResource(context, levelIcon(alarm.level))
 
-    private fun color(level: Level) =
-        ContextCompat.getColor(
-            context,
-            when (level) {
-                Level.EMERGENCY -> R.color.level_emergency
-                Level.ALERT -> R.color.level_alert
-                Level.INFO -> R.color.level_info
-            },
-        )
+    /** Light mode's mark: notifications are tinted by the system for its own mode. */
+    private fun color(alarm: AlarmContent): Int =
+        alarmPalette(alarm.color)?.light?.mark?.toArgb()
+            ?: ContextCompat.getColor(context, levelColor(alarm.level))
 
     private fun alarmScreen(
         alarmId: String?,
@@ -365,6 +368,8 @@ constructor(@param:ApplicationContext private val context: Context) {
                 PackageManager.PERMISSION_GRANTED
 
     companion object {
+        // Android's status bar icon size
+        private const val STATUS_ICON_DP = 24
         const val CHANNEL_ALARM = "alarm"
         const val CHANNEL_ALERT = "alert"
         const val CHANNEL_ACTIVE = "active"

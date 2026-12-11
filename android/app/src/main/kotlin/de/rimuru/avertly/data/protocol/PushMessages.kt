@@ -55,6 +55,12 @@ data class AlarmContent(
     val text: String? = null,
     val started: Long,
     @SerialName("auto_end_after") val autoEndAfter: Int? = null,
+    /** `mdi:` icon; null, or unknown to the app, for the level's. */
+    val icon: String? = null,
+    /**
+     * HA theme color name, kept as text so a newer color falls back instead of failing the alarm.
+     */
+    val color: String? = null,
 )
 
 @Serializable data class EndedData(@SerialName("alarm_id") val alarmId: String)

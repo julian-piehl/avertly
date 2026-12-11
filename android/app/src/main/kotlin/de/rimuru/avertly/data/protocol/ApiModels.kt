@@ -74,6 +74,8 @@ data class Alarm(
     val text: String? = null,
     val started: Long,
     @SerialName("auto_end_after") val autoEndAfter: Int? = null,
+    val icon: String? = null,
+    val color: String? = null,
     val ended: Long?,
     @SerialName("can_end") val canEnd: Boolean,
     val acknowledged: Boolean,
@@ -89,7 +91,8 @@ data class Alarm(
 ) {
     /** What the alarm's push carried. */
     val content: AlarmContent
-        get() = AlarmContent(alarmId, alarmType, level, title, text, started, autoEndAfter)
+        get() =
+            AlarmContent(alarmId, alarmType, level, title, text, started, autoEndAfter, icon, color)
 }
 
 @Serializable

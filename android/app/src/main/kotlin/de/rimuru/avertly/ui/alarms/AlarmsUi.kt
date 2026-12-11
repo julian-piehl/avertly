@@ -1,7 +1,6 @@
 package de.rimuru.avertly.ui.alarms
 
 import android.text.format.DateUtils
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,42 +26,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.alarm.delayHint
 import de.rimuru.avertly.alarm.endedHow
-import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmActivity
+import de.rimuru.avertly.ui.common.AlarmMark
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.PageScaffold
 import de.rimuru.avertly.ui.common.SectionTitle
 import de.rimuru.avertly.ui.common.ValueRow
-
-@DrawableRes
-fun levelIcon(level: Level) =
-    when (level) {
-        Level.EMERGENCY -> R.drawable.ic_error
-        Level.ALERT -> R.drawable.ic_notifications_active
-        Level.INFO -> R.drawable.ic_info
-    }
-
-@Composable
-fun levelColor(level: Level): Color =
-    colorResource(
-        when (level) {
-            Level.EMERGENCY -> R.color.level_emergency
-            Level.ALERT -> R.color.level_alert
-            Level.INFO -> R.color.level_info
-        }
-    )
 
 @Composable
 private fun dateTime(seconds: Long): String =
@@ -87,7 +65,7 @@ fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
         SectionTitle(stringResource(R.string.active_alarms))
         active.forEach { entry ->
             AlarmRow(
-                level = entry.level,
+                alarm = entry.content,
                 title = entry.content.title,
                 subtitle =
                     listOfNotNull(
@@ -116,7 +94,7 @@ fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Uni
         if (history.isEmpty()) Text(stringResource(R.string.history_empty))
         history.take(RECENT).forEach { entry ->
             AlarmRow(
-                level = entry.content.level,
+                alarm = entry.content,
                 title = entry.content.title,
                 subtitle =
                     listOfNotNull(
@@ -139,12 +117,12 @@ fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Uni
 private const val RECENT = 3
 
 @Composable
-private fun AlarmRow(level: Level, title: String, subtitle: String, onClick: () -> Unit) {
+private fun AlarmRow(alarm: AlarmContent, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(levelIcon(level)), null, tint = levelColor(level))
+        AlarmMark(alarm)
         Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium)
@@ -197,11 +175,7 @@ private fun HistoryItem(entry: HistoryEntry, expanded: Boolean, onClick: () -> U
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(levelIcon(entry.content.level)),
-                    null,
-                    tint = levelColor(entry.content.level),
-                )
+                AlarmMark(entry.content)
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(entry.content.title, style = MaterialTheme.typography.titleMedium)
                     Text(

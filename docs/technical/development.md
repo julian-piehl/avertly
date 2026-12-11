@@ -12,7 +12,7 @@ avertly/
 ├─ tests/                       # integration tests (pytest)
 ├─ docs/                        # user docs (planned, phase 6)
 │  └─ technical/                # architecture, protocol, decisions
-├─ dev/                         # local dev env (HA test instance, Scalar, Prism)
+├─ dev/                         # local dev env (HA test instance, Scalar, Prism), generators
 ├─ .gitea/workflows/           # CI
 ├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
 └─ pyproject.toml, uv.lock, .editorconfig hacs.json
