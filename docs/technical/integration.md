@@ -33,6 +33,15 @@ Optional templates for recurring situations; alarms without alarm type through `
 - **Form:** name, level, title and text on top, then sections in the order of `avertly.trigger`: recipients (always open), look, sound (`ringing`) and ending, which open by themselves where a setting differs from a new type's, so nothing changed hides in a closed section. The stored data stays flat.
 - **Changes** to alarm types reload the entry through an update listener; active alarms are stored, so nothing is lost.
 
+## Own sounds
+
+- **Configure → Sounds** (an options flow with a menu): add (name and file upload), rename, remove; at most 20. Names are unique, ignoring case. Each sound gets a random ID; alarm types and automations name it `own:<id>`, so a rename changes nothing for them.
+- **Upload:** HA's file selector uploads the file; the integration encodes it at once ([alarm sounds](architecture.md#alarm-sounds), [security.md](security.md#api-integration)) and errors show in the form: not audio, larger than 5 MB, longer than 60 seconds, no ffmpeg with Opus. ffmpeg comes from HA's `ffmpeg` integration, so a custom binary in `configuration.yaml` is used too.
+- **Storage:** the list lives in the entry's options, the files in `.storage/avertly_sounds/<id>.ogg`, like HA's own image uploads under `.storage/image`. Files without a sound are deleted when the entry is set up, so a removal cannot leave one behind; removing the integration deletes the folder.
+- **Removing** is refused while an alarm type uses the sound (the form names them); the phones delete it at their next sync. An action naming an unknown own sound fails with `unknown_sound`.
+- **Offered by name:** the alarm type form and the siren's tones list built-in sounds and own ones. `services.yaml` can only list the built-in ones, so the integration replaces the action's description at setup (`async_set_service_schema`) with own sounds added by name.
+- **API:** `GET /sounds` lists ID, name, size and SHA-256, `GET /sounds/{id}` returns the file; both only for the asking user's own installation.
+
 ## Actions
 
 Both actions take alarm types as target (their sirens, or devices, areas and labels holding them), so HA offers them for an alarm type's device and siren.

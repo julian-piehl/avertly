@@ -179,6 +179,58 @@
       }
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sounds",
+        "description": "Own sounds for emergency and alert alarms. Phones load them in advance, so they play without the network.",
+        "menu_options": {
+          "add_sound": "Add sound",
+          "rename_sound": "Rename sound",
+          "remove_sound": "Remove sound"
+        }
+      },
+      "add_sound": {
+        "title": "Add sound",
+        "description": "MP3, Ogg, WAV, FLAC or M4A, at most 5 MB and 60 seconds. Avertly converts it once and keeps only its own copy.",
+        "data": {
+          "name": "Name",
+          "file": "File"
+        },
+        "data_description": {
+          "name": "Shown when choosing the sound for an alarm type or alarm.",
+          "file": "Loops while the alarm rings, so a short sound works best."
+        }
+      },
+      "rename_sound": {
+        "title": "Rename sound",
+        "description": "Alarm types and automations keep using it: they refer to the sound, not its name.",
+        "data": {
+          "sound_id": "Sound",
+          "name": "New name"
+        }
+      },
+      "remove_sound": {
+        "title": "Remove sound",
+        "description": "Phones delete it at their next sync.",
+        "data": {
+          "sound_id": "Sound"
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Enter a name.",
+      "name_taken": "Another sound already has this name.",
+      "not_audio": "This is not an audio file Avertly can use (MP3, Ogg, WAV, FLAC or M4A).",
+      "sound_too_large": "The file is larger than 5 MB.",
+      "sound_too_long": "The sound is longer than 60 seconds.",
+      "ffmpeg_missing": "Home Assistant has no ffmpeg with Opus support, which Avertly needs to convert sounds. Home Assistant OS and Container include it.",
+      "sound_in_use": "Still used by: {alarm_types}. Choose another sound there first."
+    },
+    "abort": {
+      "too_many_sounds": "Avertly keeps at most {max} own sounds. Remove one first."
+    }
+  },
   "entity": {
     "binary_sensor": {
       "readiness": {
@@ -516,6 +568,9 @@
     },
     "nothing_to_end": {
       "message": "Choose alarm types, an alarm ID or all active alarms."
+    },
+    "unknown_sound": {
+      "message": "Unknown sound. It may have been removed under Avertly → Configure."
     }
   },
   "triggers": {

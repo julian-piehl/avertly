@@ -179,6 +179,58 @@
       }
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Töne",
+        "description": "Eigene Töne für Notfall- und Warnalarme. Handys laden sie vorab, damit sie auch ohne Netz spielen.",
+        "menu_options": {
+          "add_sound": "Ton hinzufügen",
+          "rename_sound": "Ton umbenennen",
+          "remove_sound": "Ton entfernen"
+        }
+      },
+      "add_sound": {
+        "title": "Ton hinzufügen",
+        "description": "MP3, Ogg, WAV, FLAC oder M4A, höchstens 5 MB und 60 Sekunden. Avertly wandelt sie einmal um und behält nur die eigene Kopie.",
+        "data": {
+          "name": "Name",
+          "file": "Datei"
+        },
+        "data_description": {
+          "name": "Wird bei der Wahl des Tons für einen Alarmtyp oder Alarm angezeigt.",
+          "file": "Läuft in Schleife, solange der Alarm klingelt; ein kurzer Ton passt daher am besten."
+        }
+      },
+      "rename_sound": {
+        "title": "Ton umbenennen",
+        "description": "Alarmtypen und Automationen nutzen ihn weiter: Sie verweisen auf den Ton, nicht auf seinen Namen.",
+        "data": {
+          "sound_id": "Ton",
+          "name": "Neuer Name"
+        }
+      },
+      "remove_sound": {
+        "title": "Ton entfernen",
+        "description": "Handys löschen ihn beim nächsten Abgleich.",
+        "data": {
+          "sound_id": "Ton"
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Gib einen Namen ein.",
+      "name_taken": "Ein anderer Ton hat schon diesen Namen.",
+      "not_audio": "Das ist keine Audiodatei, die Avertly nutzen kann (MP3, Ogg, WAV, FLAC oder M4A).",
+      "sound_too_large": "Die Datei ist größer als 5 MB.",
+      "sound_too_long": "Der Ton ist länger als 60 Sekunden.",
+      "ffmpeg_missing": "Home Assistant hat kein ffmpeg mit Opus, das Avertly zum Umwandeln von Tönen braucht. Home Assistant OS und Container bringen es mit.",
+      "sound_in_use": "Noch verwendet von: {alarm_types}. Wähle dort zuerst einen anderen Ton."
+    },
+    "abort": {
+      "too_many_sounds": "Avertly behält höchstens {max} eigene Töne. Entferne zuerst einen."
+    }
+  },
   "entity": {
     "binary_sensor": {
       "readiness": {
@@ -516,6 +568,9 @@
     },
     "nothing_to_end": {
       "message": "Wähle Alarmtypen, eine Alarm-ID oder alle aktiven Alarme."
+    },
+    "unknown_sound": {
+      "message": "Unbekannter Ton. Er wurde vielleicht unter Avertly → Konfigurieren entfernt."
     }
   },
   "triggers": {

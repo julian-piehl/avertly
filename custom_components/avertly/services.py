@@ -1,13 +1,18 @@
 """Actions `avertly.trigger` and `avertly.end`, see docs/technical/integration.md#actions."""
 
+import copy
 import time
+from pathlib import Path
 from typing import Any
 
 import probatio
 from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.helpers.target import TargetSelection
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.yaml import load_yaml_dict
 
 from .alarm_types import AlarmType, alarm_types_of_target, async_trigger_type
 from .alarms import WAIT_ACKNOWLEDGED, WAIT_ENDED, Alarm, Recipients
@@ -32,6 +37,8 @@ from .const import (
     DOMAIN,
     ICON_PATTERN,
     MAX_RING_FOR,
+    OWN_SOUND_PATTERN,
+    OWN_SOUND_PREFIX,
     SERVICE_END,
     SERVICE_TRIGGER,
     AlarmColor,
@@ -42,6 +49,7 @@ from .const import (
 )
 from .messages import AlarmContent, new_id
 from .runtime import AvertlyConfigEntry, loaded_entry
+from .sounds import Sound, sound, sound_options
 
 MAX_TIMEOUT = 24 * 60 * 60
 ATTR_ALL_ALARMS = "all_alarms"
@@ -55,7 +63,7 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_LEVEL): probatio.Coerce(Level),
         probatio.Optional(ATTR_ICON): probatio.All(cv.string, probatio.Match(ICON_PATTERN)),
         probatio.Optional(ATTR_COLOR): probatio.Coerce(AlarmColor),
-        probatio.Optional(ATTR_SOUND): probatio.Coerce(BuiltInSound),
+        probatio.Optional(ATTR_SOUND): probatio.Any(probatio.Coerce(BuiltInSound), probatio.Match(OWN_SOUND_PATTERN)),
         probatio.Optional(ATTR_RING_FOR): probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=MAX_RING_FOR)),
         probatio.Optional(ATTR_ALL_PEOPLE): cv.boolean,
         probatio.Optional(ATTR_PEOPLE): cv.entity_ids,
@@ -83,6 +91,19 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_TRIGGER, _async_trigger, schema=TRIGGER_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_END, _async_end, schema=END_SCHEMA)
+
+
+DATA_DESCRIPTION: HassKey[dict[str, Any]] = HassKey(f"{DOMAIN}_trigger_description")
+
+
+async def async_update_trigger_description(hass: HomeAssistant, own: list[Sound]) -> None:
+    """services.yaml can only list the built-in sounds; the UI also offers the own ones, by name."""
+    if DATA_DESCRIPTION not in hass.data:
+        path = Path(__file__).parent / "services.yaml"
+        hass.data[DATA_DESCRIPTION] = (await hass.async_add_executor_job(load_yaml_dict, str(path)))[SERVICE_TRIGGER]
+    description = copy.deepcopy(hass.data[DATA_DESCRIPTION])
+    description["fields"]["ringing"]["fields"][ATTR_SOUND]["selector"]["select"]["options"] = sound_options(own)
+    async_set_service_schema(hass, DOMAIN, SERVICE_TRIGGER, description)
 
 
 def _error(key: str) -> ServiceValidationError:
@@ -117,6 +138,10 @@ async def _async_trigger(call: ServiceCall) -> ServiceResponse:
     if ATTR_WAIT_FOR in data and ATTR_TIMEOUT not in data:
         # Without a limit a forgotten alarm would block the automation forever
         raise _error("timeout_required")
+    if (value := data.get(ATTR_SOUND, "")).startswith(OWN_SOUND_PREFIX) and not sound(
+        entry, value.removeprefix(OWN_SOUND_PREFIX)
+    ):
+        raise _error("unknown_sound")
     alarm_id = await _async_send(call.hass, entry, data, call.context)
     if ATTR_WAIT_FOR not in data:
         return {ATTR_ALARM_ID: alarm_id}

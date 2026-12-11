@@ -4,7 +4,7 @@
   "after_dependencies": ["cloud", "logbook"],
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": ["ffmpeg", "file_upload", "http"],
   "documentation": "https://github.com/julian-piehl/avertly",
   "integration_type": "service",
   "iot_class": "cloud_push",

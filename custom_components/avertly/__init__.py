@@ -17,7 +17,8 @@ from .const import DOMAIN
 from .devices import is_service_device
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
-from .services import async_setup_services
+from .services import async_setup_services, async_update_trigger_description
+from .sounds import remove_all, remove_unused, sounds
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
@@ -36,7 +37,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
     await installations.async_load()
     alarms = AlarmManager(hass, entry, installations)
     await alarms.async_load()
-    entry.runtime_data = AvertlyData(installations, alarms, alarm_types(entry))
+    entry.runtime_data = AvertlyData(installations, alarms, alarm_types(entry), sounds(entry))
+    await hass.async_add_executor_job(remove_unused, hass, {s.sound_id for s in entry.runtime_data.sounds})
+    await async_update_trigger_description(hass, entry.runtime_data.sounds)
     # Logbook entries are described in HA's language from our translations
     await async_load_integrations(hass, {DOMAIN})
 
@@ -52,8 +55,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
-    """A changed alarm type sets up its entities again; phones come and go without a reload."""
-    if alarm_types(entry) != entry.runtime_data.alarm_types:
+    """A changed alarm type or sound sets up the entities again; phones come and go without a reload."""
+    if alarm_types(entry) != entry.runtime_data.alarm_types or sounds(entry) != entry.runtime_data.sounds:
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     entry.runtime_data.installations.async_subentries_changed()
@@ -65,6 +68,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
     await entry.runtime_data.alarms.async_unload()
     await entry.runtime_data.installations.async_unload()
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
+    """Own sounds go with the integration."""
+    await hass.async_add_executor_job(remove_all, hass)
 
 
 async def async_remove_config_entry_device(

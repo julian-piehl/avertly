@@ -22,6 +22,7 @@ from .crypto import b64encode
 from .devices import display_name
 from .installations import ApiError, Installation, InstallationManager
 from .runtime import AvertlyData, loaded_entry
+from .sounds import read_sound
 
 CLIENT_PATH = f"{API_BASE}/client"
 CLIENT_PAGE = """<!DOCTYPE html>
@@ -106,6 +107,8 @@ def async_register_views(hass: HomeAssistant) -> None:
         AlarmEndView,
         TestAlarmView,
         SelfTestView,
+        SoundsView,
+        SoundView,
     ):
         hass.http.register_view(view())
 
@@ -398,3 +401,29 @@ class AlarmEndView(HomeAssistantView):
         body = await _body(request, END_SCHEMA)
         await _data(request).alarms.async_end_from_app(request[KEY_HASS_USER].id, body["installation_id"], alarm_id)
         return web.Response(status=HTTPStatus.NO_CONTENT)
+
+
+class SoundsView(HomeAssistantView):
+    url = f"{API_BASE}/sounds"
+    name = f"api:{DOMAIN}:sounds"
+
+    @api
+    async def get(self, request: web.Request) -> web.Response:
+        # Only registered installations load sounds, like every other endpoint
+        _manager(request).get_for_user(request[KEY_HASS_USER].id, _installation_query(request))
+        return self.json({"sounds": [s.as_api() for s in _data(request).sounds]})
+
+
+class SoundView(HomeAssistantView):
+    url = f"{API_BASE}/sounds/{{sound_id}}"
+    name = f"api:{DOMAIN}:sound"
+
+    @api
+    async def get(self, request: web.Request, sound_id: str) -> web.Response:
+        _manager(request).get_for_user(request[KEY_HASS_USER].id, _installation_query(request))
+        hass = request.app[KEY_HASS]
+        # The ID must be a known sound before it becomes part of a path
+        known = any(s.sound_id == sound_id for s in _data(request).sounds)
+        if not known or (data := await hass.async_add_executor_job(read_sound, hass, sound_id)) is None:
+            raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown sound.")
+        return web.Response(body=data, content_type="audio/ogg")

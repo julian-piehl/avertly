@@ -10,18 +10,10 @@ from homeassistant.util import dt as dt_util
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
-from .const import RINGING_LEVELS, BuiltInSound, EndReason
+from .const import RINGING_LEVELS, EndReason
 from .devices import alarm_type_device_info, async_version
 from .runtime import AvertlyConfigEntry
-
-# HA cannot translate a siren's tones
-BUILT_IN_TONES = {
-    BuiltInSound.FALLING_TONE: "Falling tone (DIN 33404)",
-    BuiltInSound.GLASS: "Glass",
-    BuiltInSound.MARIMBA: "Marimba",
-    BuiltInSound.PHONE_ALARM: "Phone's alarm sound",
-    BuiltInSound.PHONE_RINGTONE: "Phone's ringtone",
-}
+from .sounds import Sound, sound_choices
 
 
 async def async_setup_entry(
@@ -30,7 +22,7 @@ async def async_setup_entry(
     version = await async_version(hass)
     for alarm_type in alarm_types(entry):
         async_add_entities(
-            [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type, version)],
+            [AlarmTypeSiren(entry.runtime_data.alarms, alarm_type, entry.runtime_data.sounds, version)],
             config_subentry_id=alarm_type.alarm_type_id,
         )
 
@@ -44,7 +36,7 @@ class AlarmTypeSiren(SirenEntity):
     _attr_translation_key = "alarm_type"
     _attr_supported_features = SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF | SirenEntityFeature.DURATION
 
-    def __init__(self, alarms: AlarmManager, alarm_type: AlarmType, version: str) -> None:
+    def __init__(self, alarms: AlarmManager, alarm_type: AlarmType, sounds: list[Sound], version: str) -> None:
         self._alarms = alarms
         self._type = alarm_type
         self._attr_unique_id = siren_unique_id(alarm_type.alarm_type_id)
@@ -53,7 +45,8 @@ class AlarmTypeSiren(SirenEntity):
         self._attr_icon = alarm_type.icon
         if alarm_type.level in RINGING_LEVELS:
             self._attr_supported_features |= SirenEntityFeature.TONES
-            self._attr_available_tones = dict(BUILT_IN_TONES)
+            # HA cannot translate tones, so they carry English and the user's names
+            self._attr_available_tones = sound_choices(sounds)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self._async_alarms_changed))

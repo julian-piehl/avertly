@@ -1,0 +1,311 @@
+"""Own sounds: uploaded under Configure, re-encoded by ffmpeg, offered to alarms and loaded by phones.
+
+These tests run the real ffmpeg (with libopus), as Home Assistant OS and Container ship it.
+"""
+
+import hashlib
+import io
+import math
+import struct
+import subprocess
+from http import HTTPStatus
+from pathlib import Path
+
+import pytest
+from homeassistant.auth.models import User
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.service import async_get_cached_service_description
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+
+from custom_components.avertly.crypto import Key
+from custom_components.avertly.installations import Installation
+from custom_components.avertly.sounds import MAX_SOUNDS, MAX_UPLOAD, opus_seconds, sound_path, sounds
+
+from .conftest import add_alarm_type, received
+from .test_api import BASE, app_client
+
+SIREN = "siren.fire"
+
+
+def wav(seconds: float, *, rate: int = 8000, comment: bytes | None = None) -> bytes:
+    """A 440 Hz tone as 16-bit mono WAV, optionally with a comment in a LIST/INFO chunk."""
+    frames = b"".join(
+        struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / rate))) for i in range(int(seconds * rate))
+    )
+    chunks = struct.pack("<4sIHHIIHH", b"fmt ", 16, 1, 1, rate, rate * 2, 2, 16)
+    if comment is not None:
+        text = comment + b"\0" * (2 - len(comment) % 2)
+        info = b"INFO" + struct.pack("<4sI", b"ICMT", len(text)) + text
+        chunks += struct.pack("<4sI", b"LIST", len(info)) + info
+    chunks += struct.pack("<4sI", b"data", len(frames)) + frames
+    return struct.pack("<4sI4s", b"RIFF", 4 + len(chunks), b"WAVE") + chunks
+
+
+async def upload(hass_client: ClientSessionGenerator, data: bytes, name: str = "sound.wav") -> str:
+    """Upload as HA's file selector does; returns the file ID."""
+    client = await hass_client()
+    form = {"file": io.BytesIO(data)}
+    form["file"].name = name
+    response = await client.post("/api/file_upload", data=form)
+    assert response.status == HTTPStatus.OK
+    return (await response.json())["file_id"]
+
+
+async def options_step(hass: HomeAssistant, entry: MockConfigEntry, step: str) -> dict:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    return await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": step})
+
+
+async def try_add(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client: ClientSessionGenerator, name: str, data: bytes
+) -> dict:
+    form = await options_step(hass, entry, "add_sound")
+    file_id = await upload(hass_client, data)
+    result = await hass.config_entries.options.async_configure(form["flow_id"], {"name": name, "file": file_id})
+    await hass.async_block_till_done()
+    return result
+
+
+async def add_sound(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client: ClientSessionGenerator, name: str = "Doorbell"
+) -> str:
+    """Adds a sound as in the UI; returns how alarms name it."""
+    result = await try_add(hass, entry, hass_client, name, wav(1))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    return next(s.value for s in sounds(entry) if s.name == name)
+
+
+async def test_upload_becomes_opus(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Only the integration's own encoding is kept: mono Ogg Opus, with size and hash for the phones."""
+    await add_sound(hass, avertly_entry, hass_client)
+    (sound,) = sounds(avertly_entry)
+    stored = sound_path(hass, sound.sound_id).read_bytes()
+    assert stored.startswith(b"OggS")
+    assert b"OpusHead" in stored
+    assert opus_seconds(stored) == pytest.approx(1, abs=0.05)
+    assert (sound.size, sound.sha256) == (len(stored), hashlib.sha256(stored).hexdigest())
+
+
+@pytest.mark.parametrize("suffix", ["mp3", "ogg", "flac", "m4a", "wav"])
+async def test_every_allowed_format(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    tmp_path: Path,
+    suffix: str,
+) -> None:
+    """Each format is read with the one demuxer its signature allows."""
+    source, converted = tmp_path / "tone.wav", tmp_path / f"tone.{suffix}"
+    source.write_bytes(wav(1))
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", source, converted], check=True)
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", converted.read_bytes())
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_metadata_does_not_reach_phones(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Whatever a file carries besides its audio is dropped, not passed on."""
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", wav(1, comment=b"secret-note"))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (sound,) = sounds(avertly_entry)
+    assert b"secret-note" not in sound_path(hass, sound.sound_id).read_bytes()
+
+
+@pytest.mark.parametrize(
+    ("data", "error"),
+    [
+        (b"just text, named like a sound", "not_audio"),
+        # A picture with a sound's name: the signature decides, not the name
+        (b"\x89PNG\r\n\x1a\n" + bytes(64), "not_audio"),
+        # The right signature, but nothing ffmpeg can decode
+        (b"RIFF\x00\x00\x00\x00WAVEbroken", "not_audio"),
+        (b"RIFF" + bytes(MAX_UPLOAD), "sound_too_large"),
+        (wav(61), "sound_too_long"),
+    ],
+    ids=["text", "picture", "broken", "too_large", "too_long"],
+)
+async def test_only_usable_sounds(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator, data: bytes, error: str
+) -> None:
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", data)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"file": error}
+    assert sounds(avertly_entry) == []
+
+
+@pytest.fixture
+async def missing_ffmpeg(hass: HomeAssistant) -> None:
+    """HA configured with an ffmpeg that is not there, before Avertly sets it up."""
+    assert await async_setup_component(hass, "ffmpeg", {"ffmpeg": {"ffmpeg_bin": "/nonexistent/ffmpeg"}})
+
+
+@pytest.mark.usefixtures("missing_ffmpeg")
+async def test_without_ffmpeg(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """The form explains it instead of failing; everything else works without ffmpeg."""
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", wav(1))
+    assert result["errors"] == {"file": "ffmpeg_missing"}
+
+
+async def test_names_are_unique(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Sounds are chosen by name, so two with one name could not be told apart."""
+    await add_sound(hass, avertly_entry, hass_client, "Doorbell")
+    result = await try_add(hass, avertly_entry, hass_client, "doorbell", wav(1))
+    assert result["errors"] == {"name": "name_taken"}
+
+
+async def test_number_of_sounds_is_limited(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Every phone keeps every sound, so their number stays small."""
+    full = [{"sound_id": f"{i:022d}", "name": f"Sound {i}", "size": 1, "sha256": "0" * 64} for i in range(MAX_SOUNDS)]
+    hass.config_entries.async_update_entry(avertly_entry, options={"sounds": full})
+    await hass.async_block_till_done()
+    result = await options_step(hass, avertly_entry, "add_sound")
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "too_many_sounds")
+
+
+@pytest.mark.usefixtures("installation")
+async def test_alarm_plays_own_sound(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    notify_calls: list[ServiceCall],
+    key: Key,
+) -> None:
+    """An alarm type and the action name an own sound by its ID, so the phone finds the file it loaded."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    await add_alarm_type(hass, avertly_entry, level="alert", sound=value)
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
+    await hass.services.async_call(
+        "avertly", "trigger", {"title": "Door", "level": "alert", "sound": value}, blocking=True
+    )
+    assert [received(c, key)["data"]["sound"] for c in notify_calls] == [value, value]
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_unknown_own_sound(hass: HomeAssistant) -> None:
+    """A removed or mistyped sound fails the action instead of silently playing another."""
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            "avertly", "trigger", {"title": "Door", "sound": "own:AAECAwQFBgcICQoLDA0ODw"}, blocking=True
+        )
+    assert err.value.translation_key == "unknown_sound"
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_offered_by_name(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """The action's sound list, the siren's tones and the alarm type form show own sounds by name."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    await add_alarm_type(hass, avertly_entry)
+
+    description = async_get_cached_service_description(hass, "avertly", "trigger")
+    options = description["fields"]["ringing"]["fields"]["sound"]["selector"]["select"]["options"]
+    assert {"value": value, "label": "Doorbell"} in options
+    assert hass.states.get(SIREN).attributes["available_tones"][value] == "Doorbell"
+
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN, "tone": "Doorbell"}, blocking=True)
+    (alarm,) = avertly_entry.runtime_data.alarms.active
+    assert alarm.content.sound == value
+
+
+async def test_renaming_keeps_alarm_types(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Alarm types and automations refer to the sound, not its name."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    await add_alarm_type(hass, avertly_entry, sound=value)
+    form = await options_step(hass, avertly_entry, "rename_sound")
+    sound_id = value.removeprefix("own:")
+    result = await hass.config_entries.options.async_configure(form["flow_id"], {"sound_id": sound_id, "name": "Bell"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert [(s.value, s.name) for s in sounds(avertly_entry)] == [(value, "Bell")]
+    assert hass.states.get(SIREN).attributes["available_tones"][value] == "Bell"
+
+
+async def test_sound_in_use_stays(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Removing it would make the alarm type play another sound without anyone choosing that."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    await add_alarm_type(hass, avertly_entry, name="Door", sound=value)
+    form = await options_step(hass, avertly_entry, "remove_sound")
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"sound_id": value.removeprefix("own:")}
+    )
+    assert result["errors"] == {"sound_id": "sound_in_use"}
+    assert result["description_placeholders"] == {"alarm_types": "Door"}
+
+
+@pytest.mark.usefixtures("installation")
+async def test_phones_load_sounds(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    hass_admin_user: User,
+    installation: Installation,
+) -> None:
+    """The app lists the sounds and downloads each file; a removed sound is gone from both."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    sound_id = value.removeprefix("own:")
+    client = await app_client(hass, hass_client, hass_admin_user)
+    query = f"installation_id={installation.installation_id}"
+
+    listed = await (await client.get(f"{BASE}/sounds?{query}")).json()
+    file = await client.get(f"{BASE}/sounds/{sound_id}?{query}")
+    body = await file.read()
+    assert (file.status, file.content_type) == (HTTPStatus.OK, "audio/ogg")
+    assert listed == {
+        "sounds": [{"id": sound_id, "name": "Doorbell", "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}]
+    }
+
+    form = await options_step(hass, avertly_entry, "remove_sound")
+    await hass.config_entries.options.async_configure(form["flow_id"], {"sound_id": sound_id})
+    await hass.async_block_till_done()
+    assert await (await client.get(f"{BASE}/sounds?{query}")).json() == {"sounds": []}
+    assert (await client.get(f"{BASE}/sounds/{sound_id}?{query}")).status == HTTPStatus.NOT_FOUND
+    assert not sound_path(hass, sound_id).exists()
+
+
+async def test_only_own_installations_load_sounds(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_user: User,
+    installation: Installation,
+) -> None:
+    """Like every endpoint: the installation must belong to the asking user."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    other = await app_client(hass, hass_client, hass_read_only_user)
+    query = f"installation_id={installation.installation_id}"
+    for path in ("/sounds", f"/sounds/{value.removeprefix('own:')}"):
+        assert (await other.get(f"{BASE}{path}?{query}")).status == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.usefixtures("installation")
+async def test_download_only_known_sounds(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, installation: Installation
+) -> None:
+    """The ID only becomes part of a path once it names a known sound."""
+    client = await app_client(hass, hass_client, hass_admin_user)
+    query = f"installation_id={installation.installation_id}"
+    for sound_id in ("AAECAwQFBgcICQoLDA0ODw", "..%2F..%2Fsecrets", "..", "%2E%2E"):
+        # HA's own filter already refuses paths that climb up
+        assert (await client.get(f"{BASE}/sounds/{sound_id}?{query}")).status in {
+            HTTPStatus.NOT_FOUND,
+            HTTPStatus.BAD_REQUEST,
+        }

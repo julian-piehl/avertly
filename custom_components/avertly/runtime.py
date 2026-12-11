@@ -9,6 +9,7 @@ from .alarm_types import AlarmType
 from .alarms import AlarmManager
 from .const import DOMAIN
 from .installations import InstallationManager
+from .sounds import Sound
 
 
 @dataclass(slots=True)
@@ -17,6 +18,8 @@ class AvertlyData:
     alarms: AlarmManager
     # As set up; a change needs a reload, other subentry changes (phones) do not
     alarm_types: list[AlarmType]
+    # As set up; a change sets up the sirens again for their tones
+    sounds: list[Sound]
 
 
 type AvertlyConfigEntry = ConfigEntry[AvertlyData]
