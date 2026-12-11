@@ -1,11 +1,17 @@
 package de.rimuru.avertly.ui.sounds
 
+import android.media.MediaPlayer
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.R
@@ -14,10 +20,12 @@ import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.data.sounds.SoundUris
 import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.testing.AppTest
+import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +37,7 @@ import org.robolectric.shadows.util.DataSource
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class SoundsPageTest : AppTest() {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Inject lateinit var store: SoundStore
     @Inject lateinit var uris: SoundUris
@@ -49,16 +57,59 @@ class SoundsPageTest : AppTest() {
         compose.waitForIdle()
     }
 
+    /**
+     * Starts [name]. The ring around the button then redraws every frame, so Compose is never idle:
+     * from here the test moves its clock itself.
+     */
+    private fun play(name: String) {
+        compose.onNodeWithContentDescription(text(R.string.sounds_play, name)).performClick()
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeByFrame()
+    }
+
     @Test
     fun `a sound plays until stopped`() = test {
         open()
         val glass = text(R.string.sound_glass)
-        compose.onNodeWithContentDescription(text(R.string.sounds_play, glass)).performClick()
+        play(glass)
         assertEquals(
             DataSource.toDataSource(context, AlarmNotifications.rawSound(context, "sound_glass")),
             shadowOf(players.last()).dataSource,
         )
         compose.onNodeWithContentDescription(text(R.string.sounds_stop, glass)).performClick()
+        assertFalse(playing)
+    }
+
+    @Test
+    fun `a sound loops, as an alarm rings, and shows how far each pass is`() = test {
+        open()
+        val glass = text(R.string.sound_glass)
+        play(glass)
+        assertTrue(players.last().isLooping)
+        // Every sound lasts 60 seconds in these tests
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(15))
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.sounds_stop, glass)).assertExists()
+    }
+
+    @Test
+    fun `an error shows the play button again`() = test {
+        open()
+        val glass = text(R.string.sound_glass)
+        play(glass)
+        shadowOf(players.last()).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithContentDescription(text(R.string.sounds_play, glass)).assertExists()
+        assertFalse(playing)
+    }
+
+    @Test
+    fun `leaving the app stops the sound`() = test {
+        open()
+        val glass = text(R.string.sound_glass)
+        play(glass)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertFalse(playing)
     }
 

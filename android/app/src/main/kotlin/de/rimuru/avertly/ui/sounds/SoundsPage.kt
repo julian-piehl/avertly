@@ -1,22 +1,32 @@
 package de.rimuru.avertly.ui.sounds
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.domain.alarm.AlarmSound
@@ -32,9 +42,10 @@ fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
     val playing by viewModel.playing.collectAsStateWithLifecycle()
     // Leaving the page or the app ends the preview
     DisposableEffect(viewModel) { onDispose(viewModel::stop) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stop() }
     val row =
         @Composable { sound: AlarmSound, name: String, detail: String? ->
-            SoundRow(name, detail, playing == sound, playable = true) {
+            SoundRow(name, detail, if (playing == sound) viewModel::progress else null) {
                 if (playing == sound) viewModel.stop() else viewModel.play(sound)
             }
         }
@@ -59,29 +70,31 @@ fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
                 )
             }
             own.forEach { sound ->
-                val loaded = viewModel.loaded(sound)
-                val alarmSound = AlarmSound.Own(sound.id)
-                if (loaded) row(alarmSound, sound.name, null)
+                if (viewModel.loaded(sound)) row(AlarmSound.Own(sound.id), sound.name, null)
                 else
                     SoundRow(
                         sound.name,
                         stringResource(R.string.sounds_not_loaded),
-                        false,
-                        false,
-                    ) {}
+                        null,
+                        onToggle = null,
+                    )
             }
         }
     }
 }
 
+/**
+ * A sound with its play button, disabled without [onToggle]. While it plays, [progress] fills a
+ * ring around the button.
+ */
 @Composable
 private fun SoundRow(
     name: String,
     detail: String?,
-    playing: Boolean,
-    playable: Boolean,
-    onToggle: () -> Unit,
+    progress: (() -> Float?)?,
+    onToggle: (() -> Unit)?,
 ) {
+    val playing = progress != null
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
@@ -93,13 +106,32 @@ private fun SoundRow(
                 )
             }
         }
-        IconButton(onClick = onToggle, enabled = playable) {
-            Icon(
-                painterResource(if (playing) R.drawable.ic_stop else R.drawable.ic_play_arrow),
-                stringResource(if (playing) R.string.sounds_stop else R.string.sounds_play, name),
-            )
+        Box(contentAlignment = Alignment.Center) {
+            if (progress != null) PassProgress(progress)
+            IconButton(onClick = { onToggle?.invoke() }, enabled = onToggle != null) {
+                Icon(
+                    painterResource(if (playing) R.drawable.ic_stop else R.drawable.ic_play_arrow),
+                    stringResource(
+                        if (playing) R.string.sounds_stop else R.string.sounds_play,
+                        name,
+                    ),
+                )
+            }
         }
     }
+}
+
+/** How far the current pass of a looping sound is, read every frame; starts over with each pass. */
+@Composable
+private fun PassProgress(progress: () -> Float?) {
+    var value by remember { mutableStateOf(progress()) }
+    LaunchedEffect(progress) {
+        while (true) withFrameMillis { value = progress() }
+    }
+    val modifier = Modifier.size(40.dp)
+    // A sound of unknown length still shows that it plays
+    value?.let { CircularProgressIndicator({ it }, modifier, strokeWidth = 3.dp) }
+        ?: CircularProgressIndicator(modifier, strokeWidth = 3.dp)
 }
 
 @get:StringRes

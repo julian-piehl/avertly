@@ -41,7 +41,10 @@ constructor(
 
     fun loaded(sound: Sound) = store.loaded(sound.id)
 
-    /** Plays [sound] once, stopping whatever played before; false if it cannot be played. */
+    /**
+     * Plays [sound] in a loop, as an alarm rings, until stopped; stops whatever played before.
+     * False if it cannot be played.
+     */
     fun play(sound: AlarmSound): Boolean {
         stop()
         val uri = uris.of(sound) ?: return false
@@ -51,7 +54,12 @@ constructor(
                 setAudioAttributes(
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
                 )
-                setOnCompletionListener { stop() }
+                isLooping = true
+                // The view model's stop, not the player's: the page shows the play button again
+                setOnErrorListener { _, _, _ ->
+                    this@SoundsViewModel.stop()
+                    true
+                }
             }
         try {
             started.setDataSource(context, uri)
@@ -65,6 +73,13 @@ constructor(
         player = started
         _playing.value = sound
         return true
+    }
+
+    /** How far the current pass is, 0 to 1; null if unknown, e.g. for a stream. */
+    fun progress(): Float? {
+        val player = player ?: return null
+        val duration = player.duration.takeIf { it > 0 } ?: return null
+        return (player.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
     }
 
     fun stop() {
