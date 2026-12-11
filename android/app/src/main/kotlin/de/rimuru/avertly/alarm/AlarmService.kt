@@ -49,6 +49,8 @@ class AlarmService : LifecycleService() {
 
     /** The level whose sound plays, or null while silent. */
     private var sound: Level? = null
+    // Whether it vibrates, and as an alarm or a ringtone
+    private var vibratingAlarm: Boolean? = null
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
@@ -61,6 +63,11 @@ class AlarmService : LifecycleService() {
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 ringingId?.let(alarms::get)?.let(notifications::showAlarmScreen)
+                // Android cancels every app's vibration when the power button turns the screen off,
+                // alarms too (VibrationSettings.shouldCancelVibrationOnScreenOff); one started
+                // after
+                // that is spared, so the alarm keeps vibrating in a pocket
+                vibratingAlarm?.let(::startVibration)
             }
         }
 
@@ -273,6 +280,7 @@ class AlarmService : LifecycleService() {
             vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(usage).build())
         }
         this.vibrator = vibrator
+        vibratingAlarm = alarm
     }
 
     private fun stopRinging() {
@@ -283,6 +291,7 @@ class AlarmService : LifecycleService() {
         player = null
         vibrator?.cancel()
         vibrator = null
+        vibratingAlarm = null
         restoreAlarmVolume?.let(::setAlarmVolume)
         restoreAlarmVolume = null
     }

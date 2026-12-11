@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
@@ -18,9 +19,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** Notifications show the alarm's own icon and color, else its level's. */
+/** Alarm notifications: docs/technical/android-app.md#alarms. */
 @RunWith(AndroidJUnit4::class)
-class AlarmNotificationsLookTest {
+class AlarmNotificationsTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val notifications = AlarmNotifications(context)
 
@@ -70,5 +71,14 @@ class AlarmNotificationsLookTest {
             )
         assertEquals(R.drawable.ic_info, notification.smallIcon.resId)
         assertEquals(ContextCompat.getColor(context, R.color.level_info), notification.color)
+    }
+
+    @Test
+    fun `an info notification opens the app`() {
+        val notification = shown(AlarmContent("a", "t", Level.INFO, "Doorbell", started = 0))
+        assertEquals(
+            MainActivity::class.java.name,
+            shadowOf(notification.contentIntent).savedIntent.component?.className,
+        )
     }
 }

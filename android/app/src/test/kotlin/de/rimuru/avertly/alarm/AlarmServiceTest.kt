@@ -177,6 +177,32 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
+    fun `vibration goes on after the power button turned the screen off`() = test {
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        ring(Level.ALERT)
+
+        // What Android does to every app's vibration on a power button press
+        context.getSystemService(android.os.Vibrator::class.java).cancel()
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        settle()
+
+        assertTrue(vibrating)
+    }
+
+    @Test
+    fun `an acknowledged alarm does not start vibrating again on screen off`() = test {
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        val (alarmId, _) = ring(Level.ALERT)
+        controller.acknowledge(alarmId)
+        settle()
+
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        settle()
+
+        assertFalse(vibrating)
+    }
+
+    @Test
     fun `turning the screen off brings up the full-screen alarm`() = test {
         val (alarmId, _) = ring()
 

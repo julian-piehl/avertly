@@ -232,7 +232,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         post(id(entry.alarmId), notification)
     }
 
-    /** An info alarm, or one too old to ring: a normal notification that opens nothing. */
+    /** An info alarm, or one too old to ring: a normal notification that opens the app. */
     fun showInfo(alarm: AlarmContent, delaySeconds: Long) {
         val text =
             listOfNotNull(
@@ -253,6 +253,8 @@ constructor(@param:ApplicationContext private val context: Context) {
                 .setWhen(alarm.started * 1000)
                 .setShowWhen(true)
                 .setAutoCancel(true)
+                // Home shows it among the active alarms or in the history
+                .setContentIntent(app())
                 .build()
         post(id(alarm.alarmId), notification)
     }
