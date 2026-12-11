@@ -109,6 +109,8 @@
         "level": "emergency",
         "title": "Fire alarm",
         "started": 1765000000,
+        "icon": "mdi:fire",
+        "color": "deep-orange",
         "ended": null,
         "can_end": true,
         "acknowledged": false,
@@ -216,7 +218,9 @@
           "title": "Fire alarm",
           "started": 1765000000,
           "text": "Smoke detected in the kitchen",
-          "auto_end_after": 600
+          "auto_end_after": 600,
+          "icon": "mdi:fire",
+          "color": "deep-orange"
         }
       }
     },

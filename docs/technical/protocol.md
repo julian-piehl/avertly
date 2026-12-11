@@ -81,14 +81,14 @@ Checks after decryption, failing with:
 
 Push (integration → app):
 
-| `type`         | `data`                                                                                                      | From      |
-| -------------- | ----------------------------------------------------------------------------------------------------------- | --------- |
-| `alarm`        | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds) | Prototype |
-| `ended`        | `alarm_id`                                                                                                  | Prototype |
-| `key_rotation` | `kid` of the new key                                                                                        | Version 1 |
-| `pairing`      | `code`: one-time code to confirm through the API                                                            | Version 1 |
-| `acknowledged` | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it              | Version 1 |
-| `update`       | e.g. "Julian acknowledged"                                                                                  | Later     |
+| `type`         | `data`                                                                                                                                                                              | From      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `alarm`        | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](architecture.md#alarm-look)) | Prototype |
+| `ended`        | `alarm_id`                                                                                                                                                                          | Prototype |
+| `key_rotation` | `kid` of the new key                                                                                                                                                                | Version 1 |
+| `pairing`      | `code`: one-time code to confirm through the API                                                                                                                                    | Version 1 |
+| `acknowledged` | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it                                                                                      | Version 1 |
+| `update`       | e.g. "Julian acknowledged"                                                                                                                                                          | Later     |
 
 An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.
 

@@ -50,6 +50,15 @@ Sound and vibration:
 - **Several alarms:** every active alarm is kept, with its own notification. Only one sound plays, and a new alarm never restarts it. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice and "Alarm 1 of 2" in the header; a lower one only shows as "+1 more". "Acknowledge" applies to the shown alarm, "Acknowledge all" appears with more than one; the next alarm then rings only if its maximum ring time is not used up.
 - **Status reports and ending** from the phone must not get lost: they are queued with WorkManager and retried once the network is back, also after the app process was killed or the phone restarted. On app start and for a delayed alarm the app syncs the active alarms from the API.
 
+### Alarm look
+
+Icon and color of an alarm are only its look; the level alone decides sound, Do Not Disturb and full screen. Both are optional, set per alarm type and overridable per alarm; without them, or with one the app does not know, the app shows the level's icon and color.
+
+- **Icons** are Material Design Icons (`mdi:…`), picked with HA's own icon selector. The app draws them with the same library as the Companion app, so they look alike; other icon sets are refused, since the app could not show them.
+- **Colors** are named like HA's theme colors (`red`, `deep-orange`, `blue-grey` …), chosen in a dropdown, since HA has no named color selector for forms. The app holds a light and a dark shade of each, derived from HA's value with Material's tonal palettes so text stays readable on every color.
+- **Left out:** `primary` and `accent` depend on the theme; `white` and `light-grey` would look like black wherever the app needs a color with contrast (history, notification, slider), and a white alarm screen reads like any app.
+- **Black** stays for alarms like "find my phone": a black alarm screen with white text in light and dark mode; where a contrasting color is needed it is the strongest neutral of the mode, black in light, white in dark.
+
 ## Reliability
 
 Four safeguards work together:

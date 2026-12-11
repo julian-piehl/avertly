@@ -17,12 +17,15 @@ from .alarms import AlarmManager, Recipients
 from .const import (
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
+    ATTR_COLOR,
     ATTR_END_WHEN_ACKNOWLEDGED,
+    ATTR_ICON,
     ATTR_LEVEL,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
     SUBENTRY_ALARM_TYPE,
+    AlarmColor,
     EndWhen,
     Level,
 )
@@ -36,6 +39,8 @@ class AlarmType:
     level: Level
     title: str
     text: str | None
+    icon: str | None
+    color: AlarmColor | None
     recipients: Recipients
     auto_end_after: int | None
     can_end: bool
@@ -50,6 +55,8 @@ class AlarmType:
             level=Level(data[ATTR_LEVEL]),
             title=data.get(ATTR_TITLE) or subentry.title,
             text=data.get(ATTR_TEXT),
+            icon=data.get(ATTR_ICON),
+            color=AlarmColor(data[ATTR_COLOR]) if ATTR_COLOR in data else None,
             recipients=Recipients.from_data(data),
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             can_end=data[ATTR_CAN_END],
@@ -104,6 +111,8 @@ async def async_trigger_type(
     level: Level | None = None,
     title: str | None = None,
     text: str | None = None,
+    icon: str | None = None,
+    color: AlarmColor | None = None,
     recipients: Recipients | None = None,
     auto_end_after: int | None = None,
     context: Context | None = None,
@@ -118,6 +127,8 @@ async def async_trigger_type(
         text=text if text is not None else alarm_type.text,
         started=started,
         auto_end_after=auto_end_after if auto_end_after is not None else alarm_type.auto_end_after,
+        icon=icon or alarm_type.icon,
+        color=color or alarm_type.color,
     )
     targets = alarms.resolve(recipients if recipients is not None else alarm_type.recipients)
     alarm = await alarms.async_trigger(

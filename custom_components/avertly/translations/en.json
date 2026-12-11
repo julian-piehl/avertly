@@ -26,6 +26,8 @@
             "level": "Level",
             "title": "Title",
             "text": "Text",
+            "icon": "Icon",
+            "color": "Color",
             "all_people": "All people",
             "people": "People",
             "phones": "Phones",
@@ -38,6 +40,8 @@
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
+            "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
+            "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen.",
             "all_people": "Every phone with Avertly, also those added later.",
             "people": "Every phone of these people with Avertly.",
             "phones": "Individual phones, in addition to the people.",
@@ -53,6 +57,8 @@
             "level": "Level",
             "title": "Title",
             "text": "Text",
+            "icon": "Icon",
+            "color": "Color",
             "all_people": "All people",
             "people": "People",
             "phones": "Phones",
@@ -65,6 +71,8 @@
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title.",
+            "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
+            "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen.",
             "all_people": "Every phone with Avertly, also those added later.",
             "people": "Every phone of these people with Avertly.",
             "phones": "Individual phones, in addition to the people.",
@@ -75,7 +83,8 @@
         }
       },
       "error": {
-        "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone."
+        "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone.",
+        "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app."
       }
     },
     "phone": {
@@ -238,6 +247,31 @@
         "info": "Info"
       }
     },
+    "color": {
+      "options": {
+        "red": "Red",
+        "pink": "Pink",
+        "purple": "Purple",
+        "deep-purple": "Deep purple",
+        "indigo": "Indigo",
+        "blue": "Blue",
+        "light-blue": "Light blue",
+        "cyan": "Cyan",
+        "teal": "Teal",
+        "green": "Green",
+        "light-green": "Light green",
+        "lime": "Lime",
+        "yellow": "Yellow",
+        "amber": "Amber",
+        "orange": "Orange",
+        "deep-orange": "Deep orange",
+        "brown": "Brown",
+        "blue-grey": "Blue grey",
+        "dark-grey": "Dark grey",
+        "grey": "Grey",
+        "black": "Black"
+      }
+    },
     "status": {
       "options": {
         "delivered": "Delivered",
@@ -283,6 +317,14 @@
         "level": {
           "name": "Level",
           "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Overrides the alarm type's level."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Material Design Icon (mdi:…) shown with the alarm. Overrides the alarm type's icon."
+        },
+        "color": {
+          "name": "Color",
+          "description": "Color of the alarm screen, notification and history. Overrides the alarm type's color."
         },
         "all_people": {
           "name": "All people",

@@ -26,6 +26,8 @@
             "level": "Stufe",
             "title": "Titel",
             "text": "Text",
+            "icon": "Symbol",
+            "color": "Farbe",
             "all_people": "Alle Personen",
             "people": "Personen",
             "phones": "Handys",
@@ -38,6 +40,8 @@
             "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
             "text": "Details unter dem Titel.",
+            "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
+            "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe.",
             "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
             "people": "Jedes Handy dieser Personen mit Avertly.",
             "phones": "Einzelne Handys, zusätzlich zu den Personen.",
@@ -53,6 +57,8 @@
             "level": "Stufe",
             "title": "Titel",
             "text": "Text",
+            "icon": "Symbol",
+            "color": "Farbe",
             "all_people": "Alle Personen",
             "people": "Personen",
             "phones": "Handys",
@@ -65,6 +71,8 @@
             "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
             "text": "Details unter dem Titel.",
+            "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
+            "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe.",
             "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
             "people": "Jedes Handy dieser Personen mit Avertly.",
             "phones": "Einzelne Handys, zusätzlich zu den Personen.",
@@ -75,7 +83,8 @@
         }
       },
       "error": {
-        "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy."
+        "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy.",
+        "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…)."
       }
     },
     "phone": {
@@ -238,6 +247,31 @@
         "info": "Info"
       }
     },
+    "color": {
+      "options": {
+        "red": "Rot",
+        "pink": "Pink",
+        "purple": "Violett",
+        "deep-purple": "Dunkelviolett",
+        "indigo": "Indigo",
+        "blue": "Blau",
+        "light-blue": "Hellblau",
+        "cyan": "Cyan",
+        "teal": "Petrol",
+        "green": "Grün",
+        "light-green": "Hellgrün",
+        "lime": "Limette",
+        "yellow": "Gelb",
+        "amber": "Bernstein",
+        "orange": "Orange",
+        "deep-orange": "Dunkelorange",
+        "brown": "Braun",
+        "blue-grey": "Blaugrau",
+        "dark-grey": "Dunkelgrau",
+        "grey": "Grau",
+        "black": "Schwarz"
+      }
+    },
     "status": {
       "options": {
         "delivered": "Zugestellt",
@@ -283,6 +317,14 @@
         "level": {
           "name": "Stufe",
           "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ersetzt die Stufe des Alarmtyps."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Material Design Icon (mdi:…), das mit dem Alarm angezeigt wird. Überschreibt das Symbol der Alarmart."
+        },
+        "color": {
+          "name": "Farbe",
+          "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Überschreibt die Farbe der Alarmart."
         },
         "all_people": {
           "name": "Alle Personen",

@@ -563,6 +563,37 @@ components:
         - `alert`: full screen, sound follows the phone profile
         - `info`: normal notification
 
+    AlarmColor:
+      type: string
+      enum:
+        [
+          red,
+          pink,
+          purple,
+          deep-purple,
+          indigo,
+          blue,
+          light-blue,
+          cyan,
+          teal,
+          green,
+          light-green,
+          lime,
+          yellow,
+          amber,
+          orange,
+          deep-orange,
+          brown,
+          blue-grey,
+          dark-grey,
+          grey,
+          black,
+        ]
+      description: |
+        Color of the alarm, named like Home Assistant's theme colors; missing for the level's color. Only
+        the look: the level alone decides sound and full screen. A color the app does not know falls back
+        to the level's, so new colors stay compatible.
+
     Error:
       type: object
       required: [error, message]
@@ -760,6 +791,14 @@ components:
           type: integer
           minimum: 1
           description: Seconds without reaction after which the alarm ends itself.
+        icon:
+          type: string
+          pattern: "^mdi:[a-z0-9]+(-[a-z0-9]+)*$"
+          maxLength: 64
+          description: Material Design Icon shown with the alarm; missing for the level's icon. An icon the app does not know falls back to the level's.
+          examples: [mdi:fire]
+        color:
+          $ref: "#/components/schemas/AlarmColor"
     Alarm:
       allOf:
         - $ref: "#/components/schemas/AlarmContent"

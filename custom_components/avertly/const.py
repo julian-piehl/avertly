@@ -25,6 +25,8 @@ ATTR_AUTO_END_AFTER = "auto_end_after"
 ATTR_LEVEL = "level"
 ATTR_TEXT = "text"
 ATTR_TITLE = "title"
+ATTR_ICON = "icon"
+ATTR_COLOR = "color"
 
 ATTR_ALL_PEOPLE = "all_people"
 ATTR_PEOPLE = "people"
@@ -83,6 +85,36 @@ class EndReason(StrEnum):
     SIREN = "siren"
     AUTO_END = "auto_end"
     ACKNOWLEDGED = "acknowledged"
+
+
+# Material Design Icons only: the app draws these (spec/openapi.yaml, AlarmContent.icon)
+ICON_PATTERN = r"^mdi:[a-z0-9]+(-[a-z0-9]+)*$"
+
+
+class AlarmColor(StrEnum):
+    """Colors an alarm can have, named like HA's theme colors; see docs/technical/architecture.md#alarm-look."""
+
+    RED = "red"
+    PINK = "pink"
+    PURPLE = "purple"
+    DEEP_PURPLE = "deep-purple"
+    INDIGO = "indigo"
+    BLUE = "blue"
+    LIGHT_BLUE = "light-blue"
+    CYAN = "cyan"
+    TEAL = "teal"
+    GREEN = "green"
+    LIGHT_GREEN = "light-green"
+    LIME = "lime"
+    YELLOW = "yellow"
+    AMBER = "amber"
+    ORANGE = "orange"
+    DEEP_ORANGE = "deep-orange"
+    BROWN = "brown"
+    BLUE_GREY = "blue-grey"
+    DARK_GREY = "dark-grey"
+    GREY = "grey"
+    BLACK = "black"
 
 
 class EndWhen(StrEnum):

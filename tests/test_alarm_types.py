@@ -100,3 +100,44 @@ async def test_siren(
     assert received(notify_calls[1], key)["type"] == "ended"
     assert ended[0].data["reason"] == "siren"
     assert hass.states.get(SIREN).state == STATE_OFF
+
+
+@pytest.mark.usefixtures("installation")
+async def test_look(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """Icon and color reach the phone; the siren shows the type's icon."""
+    await add_alarm_type(hass, avertly_entry, name="Fire", icon="mdi:fire", color="deep-orange")
+    assert hass.states.get(SIREN).attributes["icon"] == "mdi:fire"
+
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
+    data = received(notify_calls[0], key)["data"]
+    assert (data["icon"], data["color"]) == ("mdi:fire", "deep-orange")
+    assert hass.states.get(SIREN).attributes["color"] == "deep-orange"
+
+
+@pytest.mark.usefixtures("installation")
+async def test_without_look(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """Nothing chosen: the push leaves both out, so the app shows the level's look; the siren keeps its own icon."""
+    await add_alarm_type(hass, avertly_entry, name="Fire")
+    assert "icon" not in hass.states.get(SIREN).attributes
+
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
+    data = received(notify_calls[0], key)["data"]
+    assert "icon" not in data
+    assert "color" not in data
+
+
+async def test_only_material_design_icons(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """The app draws only mdi: icons, so others are refused instead of silently not shown."""
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"name": "Fire", "level": "emergency", "all_people": True, "can_end": True, "icon": "hass:fire"},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"icon": "icon_not_mdi"}

@@ -6,7 +6,7 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from .const import Level
+from .const import AlarmColor, Level
 from .crypto import MAX_PLAINTEXT, b64encode
 
 ID_SIZE = 16
@@ -33,6 +33,8 @@ class AlarmContent:
     started: int
     text: str | None = None
     auto_end_after: int | None = None
+    icon: str | None = None
+    color: AlarmColor | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return _without_none(asdict(self))

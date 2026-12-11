@@ -2,6 +2,7 @@
 
 import asyncio
 
+import probatio
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -87,6 +88,35 @@ async def test_alarm_type_level_can_change(
     await trigger(hass, entity_id=SIREN, level="info")
     data = received(notify_calls[0], key)["data"]
     assert (data["alarm_type"], data["level"]) == (alarm_type_id, "info")
+
+
+@pytest.mark.usefixtures("installation")
+async def test_look_can_change(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """Icon and color of the call replace the type's for this alarm."""
+    await add_alarm_type(hass, avertly_entry, icon="mdi:fire", color="red")
+    await trigger(hass, entity_id=SIREN, icon="mdi:fire-alert", color="black")
+    data = received(notify_calls[0], key)["data"]
+    assert (data["icon"], data["color"]) == ("mdi:fire-alert", "black")
+
+
+@pytest.mark.usefixtures("installation")
+async def test_ad_hoc_alarm_with_look(hass: HomeAssistant, notify_calls: list[ServiceCall], key: Key) -> None:
+    await trigger(hass, title="Find my phone", icon="mdi:cellphone-sound", color="black")
+    data = received(notify_calls[0], key)["data"]
+    assert (data["icon"], data["color"]) == ("mdi:cellphone-sound", "black")
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+@pytest.mark.parametrize(
+    ("look", "field"), [({"icon": "hass:fire"}, "icon"), ({"icon": "fire"}, "icon"), ({"color": "white"}, "color")]
+)
+async def test_look_must_be_known(hass: HomeAssistant, look: dict[str, str], field: str) -> None:
+    """Only icons and colors the app can show."""
+    with pytest.raises(probatio.Invalid) as err:
+        await trigger(hass, title="Fire", **look)
+    assert err.value.path == [field]
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

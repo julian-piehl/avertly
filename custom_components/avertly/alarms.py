@@ -35,6 +35,7 @@ from .const import (
     PERSON_USER_ID,
     TEST_ALARM_COOLDOWN,
     TEST_ALARM_TYPE,
+    AlarmColor,
     EndReason,
     EndWhen,
     Level,
@@ -136,6 +137,8 @@ class Alarm:
     def from_store(cls, data: dict[str, Any]) -> Alarm:
         content = dict(data["content"])
         content["level"] = Level(content["level"])
+        if "color" in content:
+            content["color"] = AlarmColor(content["color"])
         return cls(
             content=AlarmContent(**content),
             alarm_type_name=data["alarm_type_name"],
@@ -640,6 +643,8 @@ class AlarmManager:
             "alarm_id": alarm.alarm_id,
             "title": alarm.content.title,
             "level": alarm.content.level,
+            "icon": alarm.content.icon,
+            "color": alarm.content.color,
             "alarm_type": alarm.content.alarm_type,
             "alarm_type_name": alarm.alarm_type_name,
             **attributes,

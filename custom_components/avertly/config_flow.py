@@ -1,5 +1,6 @@
 """Config flow: one Avertly entry; alarm types are its subentries, phones are added from the app."""
 
+import re
 from typing import Any
 
 import probatio
@@ -19,11 +20,13 @@ from homeassistant.helpers.selector import (
     EntityFilterSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
+    IconSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
 )
@@ -32,16 +35,20 @@ from .const import (
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
+    ATTR_COLOR,
     ATTR_END_WHEN_ACKNOWLEDGED,
+    ATTR_ICON,
     ATTR_LEVEL,
     ATTR_PEOPLE,
     ATTR_PHONES,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
+    ICON_PATTERN,
     PERSON_DOMAIN,
     SUBENTRY_ALARM_TYPE,
     SUBENTRY_PHONE,
+    AlarmColor,
     EndWhen,
     Level,
 )
@@ -56,6 +63,9 @@ PHONE_SELECTOR = DeviceSelector(
 )
 PEOPLE_SELECTOR = EntitySelector(EntitySelectorConfig(domain=PERSON_DOMAIN, multiple=True))
 LEVEL_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*Level], translation_key=ATTR_LEVEL))
+COLOR_SELECTOR = SelectSelector(
+    SelectSelectorConfig(options=[*AlarmColor], translation_key=ATTR_COLOR, mode=SelectSelectorMode.DROPDOWN)
+)
 END_WHEN_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*EndWhen], translation_key=ATTR_END_WHEN_ACKNOWLEDGED))
 AUTO_END_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=1, max=MAX_AUTO_END, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
@@ -72,6 +82,8 @@ def _schema(defaults: dict[str, Any]) -> probatio.Schema:
             probatio.Required(ATTR_LEVEL, **default(ATTR_LEVEL)): LEVEL_SELECTOR,
             probatio.Optional(ATTR_TITLE, **default(ATTR_TITLE)): TextSelector(),
             probatio.Optional(ATTR_TEXT, **default(ATTR_TEXT)): TextSelector(TextSelectorConfig(multiline=True)),
+            probatio.Optional(ATTR_ICON, **default(ATTR_ICON)): IconSelector(),
+            probatio.Optional(ATTR_COLOR, **default(ATTR_COLOR)): COLOR_SELECTOR,
             probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
             probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
             probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
@@ -93,6 +105,8 @@ def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str
     if ATTR_AUTO_END_AFTER in data:
         data[ATTR_AUTO_END_AFTER] = int(data[ATTR_AUTO_END_AFTER])
     errors = {}
+    if ATTR_ICON in data and not re.fullmatch(ICON_PATTERN, data[ATTR_ICON]):
+        errors[ATTR_ICON] = "icon_not_mdi"
     if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors

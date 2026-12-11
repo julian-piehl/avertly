@@ -21,6 +21,35 @@ trigger:
             - emergency
             - alert
             - info
+    icon:
+      selector:
+        icon:
+    color:
+      selector:
+        select:
+          translation_key: color
+          options:
+            - red
+            - pink
+            - purple
+            - deep-purple
+            - indigo
+            - blue
+            - light-blue
+            - cyan
+            - teal
+            - green
+            - light-green
+            - lime
+            - yellow
+            - amber
+            - orange
+            - deep-orange
+            - brown
+            - blue-grey
+            - dark-grey
+            - grey
+            - black
     all_people:
       selector:
         boolean:

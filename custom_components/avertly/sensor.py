@@ -102,6 +102,8 @@ class ActiveAlarmsSensor(_AlarmSensor):
                     "title": alarm.content.title,
                     "text": alarm.content.text,
                     "level": alarm.content.level,
+                    "icon": alarm.content.icon,
+                    "color": alarm.content.color,
                     "alarm_type": alarm.content.alarm_type,
                     "alarm_type_name": alarm.alarm_type_name,
                     "entity_id": self._alarms.siren_of(alarm),

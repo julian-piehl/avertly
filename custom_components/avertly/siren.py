@@ -40,6 +40,8 @@ class AlarmTypeSiren(SirenEntity):
         self._type = alarm_type
         self._attr_unique_id = siren_unique_id(alarm_type.alarm_type_id)
         self._attr_device_info = alarm_type_device_info(alarm_type, version)
+        # The type's own icon; without one, icons.json's
+        self._attr_icon = alarm_type.icon
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self._async_alarms_changed))
@@ -67,6 +69,7 @@ class AlarmTypeSiren(SirenEntity):
             "title": alarm.content.title,
             "text": alarm.content.text,
             "level": alarm.content.level,
+            "color": alarm.content.color,
             "started": dt_util.utc_from_timestamp(alarm.content.started),
             "acknowledged_by": self._alarms.acknowledged_by(alarm),
             "active_alarms": len(active),

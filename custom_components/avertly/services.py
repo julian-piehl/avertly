@@ -15,6 +15,8 @@ from .const import (
     ATTR_ALARM_ID,
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
+    ATTR_COLOR,
+    ATTR_ICON,
     ATTR_LEVEL,
     ATTR_PEOPLE,
     ATTR_PHONES,
@@ -24,8 +26,10 @@ from .const import (
     ATTR_WAIT_FOR,
     CUSTOM_ALARM_TYPE,
     DOMAIN,
+    ICON_PATTERN,
     SERVICE_END,
     SERVICE_TRIGGER,
+    AlarmColor,
     EndReason,
     Level,
 )
@@ -42,6 +46,8 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1)),
         probatio.Optional(ATTR_TEXT): cv.string,
         probatio.Optional(ATTR_LEVEL): probatio.Coerce(Level),
+        probatio.Optional(ATTR_ICON): probatio.All(cv.string, probatio.Match(ICON_PATTERN)),
+        probatio.Optional(ATTR_COLOR): probatio.Coerce(AlarmColor),
         probatio.Optional(ATTR_ALL_PEOPLE): cv.boolean,
         probatio.Optional(ATTR_PEOPLE): cv.entity_ids,
         probatio.Optional(ATTR_PHONES): probatio.All(cv.ensure_list, [cv.string]),
@@ -127,6 +133,8 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
             level=data.get(ATTR_LEVEL),
             title=data.get(ATTR_TITLE),
             text=data.get(ATTR_TEXT),
+            icon=data.get(ATTR_ICON),
+            color=data.get(ATTR_COLOR),
             recipients=recipients,
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             context=context,
@@ -141,6 +149,8 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
         text=data.get(ATTR_TEXT),
         started=int(time.time()),
         auto_end_after=data.get(ATTR_AUTO_END_AFTER),
+        icon=data.get(ATTR_ICON),
+        color=data.get(ATTR_COLOR),
     )
     targets = alarms.resolve(recipients or Recipients(all_people=True))
     alarm = await alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True, context=context)
