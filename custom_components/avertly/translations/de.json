@@ -654,6 +654,10 @@
       "title": "{phone}: Companion-App fehlt",
       "description": "Alarme erreichen Avertly auf {phone} über die Home Assistant Companion-App, die nicht mehr installiert ist. Installiere sie wieder und melde dich an."
     },
+    "sounds": {
+      "title": "{phone}: eigene Töne nicht geladen",
+      "description": "{phone} konnte noch nicht alle eigenen Alarmtöne laden, daher spielt ein Alarm mit einem fehlenden Ton stattdessen den Ton seiner Stufe. Das Handy versucht es von selbst erneut; bleibt dies bestehen, prüfe, ob {phone} Home Assistant erreicht."
+    },
     "not_reporting": {
       "title": "{phone} meldet sich nicht mehr",
       "description": "Die Avertly-App auf {phone} hat sich seit mehr als {hours} Stunden nicht bei Home Assistant gemeldet und empfängt womöglich keine Alarme mehr. Das Handy ist vielleicht aus oder offline, die App wurde zwangsweise beendet oder deinstalliert, oder ihre Anmeldung ist abgelaufen. Öffne die Avertly-App auf dem Handy; ist es dauerhaft weg, lösche das Handy in der Avertly-Integration."

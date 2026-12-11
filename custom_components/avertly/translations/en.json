@@ -654,6 +654,10 @@
       "title": "{phone}: Companion app missing",
       "description": "Alarms reach Avertly on {phone} through the Home Assistant Companion app, which is no longer installed. Install it again and sign in."
     },
+    "sounds": {
+      "title": "{phone}: own sounds not loaded",
+      "description": "{phone} could not load all own alarm sounds yet, so an alarm using a missing one plays its level's sound instead. The phone tries again by itself; if this stays, check that {phone} can reach Home Assistant."
+    },
     "not_reporting": {
       "title": "{phone} stopped reporting",
       "description": "The Avertly app on {phone} has not contacted Home Assistant for more than {hours} hours, so it may no longer receive alarms. The phone may be off or offline, the app was force-stopped or uninstalled, or its login expired. Open the Avertly app on the phone; if it is gone for good, delete the phone in the Avertly integration."
