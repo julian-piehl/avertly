@@ -3,9 +3,16 @@ name: Integration
 # Only when the integration, its tests or the API changed. Gitea reports a skipped run as "skipped"
 # to required checks (since 1.27)
 on:
+  # By hand on any branch, all checks regardless of paths
+  workflow_dispatch:
   pull_request:
     paths:
       [custom_components/**, tests/**, spec/**, pyproject.toml, uv.lock, dev/dev.py, .gitea/workflows/integration.yaml]
+
+# A new commit cancels the run of the one before
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pytest:
