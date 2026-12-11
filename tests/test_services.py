@@ -119,6 +119,37 @@ async def test_look_must_be_known(hass: HomeAssistant, look: dict[str, str], fie
     assert err.value.path == [field]
 
 
+@pytest.mark.usefixtures("installation")
+async def test_sound_can_change(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    await add_alarm_type(hass, avertly_entry, sound="glass", ring_for=30)
+    await trigger(hass, entity_id=SIREN, sound="falling_tone", ring_for=0)
+    data = received(notify_calls[0], key)["data"]
+    assert (data["sound"], data["ring_for"]) == ("falling_tone", 0)
+
+
+@pytest.mark.usefixtures("installation")
+async def test_info_rings_without_sound(hass: HomeAssistant, notify_calls: list[ServiceCall], key: Key) -> None:
+    """Info rings once through its notification channel; a sound in the call is dropped, not sent."""
+    await trigger(hass, title="Mail", level="info", sound="glass", ring_for=10)
+    data = received(notify_calls[0], key)["data"]
+    assert "sound" not in data
+    assert "ring_for" not in data
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+@pytest.mark.parametrize(
+    ("ringing", "field"),
+    [({"sound": "gong"}, "sound"), ({"ring_for": -1}, "ring_for"), ({"ring_for": 301}, "ring_for")],
+)
+async def test_sound_must_be_known(hass: HomeAssistant, ringing: dict, field: str) -> None:
+    """Only sounds the app has, and no ring time beyond the longest a level allows."""
+    with pytest.raises(probatio.Invalid) as err:
+        await trigger(hass, title="Fire", **ringing)
+    assert err.value.path == [field]
+
+
 @pytest.mark.usefixtures("installation", "notify_calls")
 async def test_ending_can_change(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     """Ending on acknowledgement and from the app are behavior of this one alarm, not of the type."""

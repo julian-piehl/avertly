@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 
-from custom_components.avertly.const import AlarmColor
+from custom_components.avertly.const import AlarmColor, BuiltInSound
 
 ROOT = Path(__file__).parents[1]
 SPEC = yaml.safe_load((ROOT / "spec/openapi.yaml").read_text(encoding="utf-8"))
@@ -77,3 +77,8 @@ def test_alarm_colors_agree() -> None:
     )
     assert [*AlarmColor] == spec
     assert app == spec
+
+
+def test_built_in_sounds_agree() -> None:
+    """The integration offers exactly the sounds the spec names, in the same order."""
+    assert [*BuiltInSound] == SPEC["components"]["schemas"]["BuiltInSound"]["enum"]

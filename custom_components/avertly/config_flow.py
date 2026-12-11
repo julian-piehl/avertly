@@ -42,14 +42,19 @@ from .const import (
     ATTR_LEVEL,
     ATTR_PEOPLE,
     ATTR_PHONES,
+    ATTR_RING_FOR,
+    ATTR_SOUND,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
     ICON_PATTERN,
+    MAX_RING_FOR,
     PERSON_DOMAIN,
+    RINGING_LEVELS,
     SUBENTRY_ALARM_TYPE,
     SUBENTRY_PHONE,
     AlarmColor,
+    BuiltInSound,
     EndWhen,
     Level,
 )
@@ -67,6 +72,12 @@ LEVEL_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*Level], translati
 COLOR_SELECTOR = SelectSelector(
     SelectSelectorConfig(options=[*AlarmColor], translation_key=ATTR_COLOR, mode=SelectSelectorMode.DROPDOWN)
 )
+SOUND_SELECTOR = SelectSelector(
+    SelectSelectorConfig(options=[*BuiltInSound], translation_key=ATTR_SOUND, mode=SelectSelectorMode.DROPDOWN)
+)
+RING_FOR_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=0, max=MAX_RING_FOR, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
+)
 END_WHEN_SELECTOR = SelectSelector(SelectSelectorConfig(options=[*EndWhen], translation_key=ATTR_END_WHEN_ACKNOWLEDGED))
 AUTO_END_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=1, max=MAX_AUTO_END, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
@@ -76,10 +87,12 @@ AUTO_END_SELECTOR = NumberSelector(
 # Sections of the alarm type form, in the order of avertly.trigger's; the stored data stays flat
 SECTION_RECIPIENTS = "recipients"
 SECTION_LOOK = "look"
+SECTION_SOUND = "ringing"
 SECTION_ENDING = "ending"
 SECTIONS = {
     SECTION_RECIPIENTS: (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES),
     SECTION_LOOK: (ATTR_ICON, ATTR_COLOR),
+    SECTION_SOUND: (ATTR_SOUND, ATTR_RING_FOR),
     SECTION_ENDING: (ATTR_AUTO_END_AFTER, ATTR_END_WHEN_ACKNOWLEDGED, ATTR_CAN_END),
 }
 
@@ -120,6 +133,15 @@ def _schema(defaults: dict[str, Any]) -> probatio.Schema:
                 ),
                 {"collapsed": collapsed(SECTION_LOOK)},
             ),
+            probatio.Required(SECTION_SOUND): section(
+                probatio.Schema(
+                    {
+                        probatio.Optional(ATTR_SOUND, **default(ATTR_SOUND)): SOUND_SELECTOR,
+                        probatio.Optional(ATTR_RING_FOR, **default(ATTR_RING_FOR)): RING_FOR_SELECTOR,
+                    }
+                ),
+                {"collapsed": collapsed(SECTION_SOUND)},
+            ),
             probatio.Required(SECTION_ENDING): section(
                 probatio.Schema(
                     {
@@ -156,12 +178,15 @@ NEW_TYPE_DEFAULTS = {
 def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, str]]:
     """Name, subentry data and errors; [user_input] is flat."""
     data = {k: v for k, v in user_input.items() if k != CONF_NAME and v not in (None, "", [])}
-    if ATTR_AUTO_END_AFTER in data:
-        data[ATTR_AUTO_END_AFTER] = int(data[ATTR_AUTO_END_AFTER])
+    for key in (ATTR_AUTO_END_AFTER, ATTR_RING_FOR):
+        if key in data:
+            data[key] = int(data[key])
     errors = {}
     if ATTR_ICON in data and not re.fullmatch(ICON_PATTERN, data[ATTR_ICON]):
         # Fields inside a section report under its name, as in HA's own flows
         errors[SECTION_LOOK] = "icon_not_mdi"
+    if data[ATTR_LEVEL] not in RINGING_LEVELS and (ATTR_SOUND in data or ATTR_RING_FOR in data):
+        errors[SECTION_SOUND] = "sound_not_for_info"
     if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors

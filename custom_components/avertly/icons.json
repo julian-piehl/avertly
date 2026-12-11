@@ -5,6 +5,7 @@
       "sections": {
         "recipients": "mdi:account-multiple",
         "look": "mdi:palette",
+        "ringing": "mdi:volume-high",
         "ending": "mdi:timer-off-outline",
         "waiting": "mdi:timer-sand"
       }

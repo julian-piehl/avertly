@@ -57,7 +57,19 @@
               },
               "data_description": {
                 "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
-                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen."
+                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the sound is chosen under Sound."
+              }
+            },
+            "ringing": {
+              "name": "Sound",
+              "description": "How emergency and alert alarms ring; info alarms ring once with the phone's notification sound.",
+              "data": {
+                "sound": "Sound",
+                "ring_for": "Ring for"
+              },
+              "data_description": {
+                "sound": "Plays for emergency and alert alarms; the level's own if empty: the falling tone for emergency, glass for alert.",
+                "ring_for": "Seconds the phone rings, never longer than the level allows (5 minutes for emergency, 1 minute for alert); 0 plays the sound once through. The level's maximum if empty. The alarm stays shown after."
               }
             },
             "ending": {
@@ -114,7 +126,19 @@
               },
               "data_description": {
                 "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
-                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen."
+                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the sound is chosen under Sound."
+              }
+            },
+            "ringing": {
+              "name": "Sound",
+              "description": "How emergency and alert alarms ring; info alarms ring once with the phone's notification sound.",
+              "data": {
+                "sound": "Sound",
+                "ring_for": "Ring for"
+              },
+              "data_description": {
+                "sound": "Plays for emergency and alert alarms; the level's own if empty: the falling tone for emergency, glass for alert.",
+                "ring_for": "Seconds the phone rings, never longer than the level allows (5 minutes for emergency, 1 minute for alert); 0 plays the sound once through. The level's maximum if empty. The alarm stays shown after."
               }
             },
             "ending": {
@@ -136,7 +160,8 @@
       },
       "error": {
         "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone.",
-        "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app."
+        "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app.",
+        "sound_not_for_info": "Info alarms ring once with the phone's notification sound; choose emergency or alert for a sound or ring time."
       }
     },
     "phone": {
@@ -324,6 +349,15 @@
         "black": "Black"
       }
     },
+    "sound": {
+      "options": {
+        "falling_tone": "Falling tone (DIN 33404)",
+        "glass": "Glass",
+        "marimba": "Marimba",
+        "phone_alarm": "Phone's alarm sound",
+        "phone_ringtone": "Phone's ringtone"
+      }
+    },
     "status": {
       "options": {
         "delivered": "Delivered",
@@ -390,6 +424,14 @@
           "name": "Color",
           "description": "Color of the alarm screen, notification and history. Overrides the alarm type's color."
         },
+        "sound": {
+          "name": "Sound",
+          "description": "Overrides the alarm type's sound; emergency and alert only."
+        },
+        "ring_for": {
+          "name": "Ring for",
+          "description": "Seconds the phone rings, 0 for once through; at most the level's maximum. Overrides the alarm type's."
+        },
         "auto_end_after": {
           "name": "Auto end after",
           "description": "Ends the alarm for everyone if nobody ends it before."
@@ -417,6 +459,9 @@
         },
         "look": {
           "name": "Look"
+        },
+        "ringing": {
+          "name": "Sound"
         },
         "ending": {
           "name": "Ending"

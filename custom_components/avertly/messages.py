@@ -6,7 +6,7 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from .const import AlarmColor, Level
+from .const import RINGING_LEVELS, AlarmColor, Level
 from .crypto import MAX_PLAINTEXT, b64encode
 
 ID_SIZE = 16
@@ -35,6 +35,14 @@ class AlarmContent:
     auto_end_after: int | None = None
     icon: str | None = None
     color: AlarmColor | None = None
+    sound: str | None = None
+    ring_for: int | None = None
+
+    def __post_init__(self) -> None:
+        # Only ringing levels choose a sound and ring time; info rings once through its channel
+        if self.level not in RINGING_LEVELS:
+            object.__setattr__(self, "sound", None)
+            object.__setattr__(self, "ring_for", None)
 
     def as_dict(self) -> dict[str, Any]:
         return _without_none(asdict(self))

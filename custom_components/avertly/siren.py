@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from homeassistant.components.siren import ATTR_DURATION, SirenEntity, SirenEntityFeature
+from homeassistant.components.siren import ATTR_DURATION, ATTR_TONE, SirenEntity, SirenEntityFeature
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -10,9 +10,18 @@ from homeassistant.util import dt as dt_util
 
 from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
-from .const import EndReason
+from .const import RINGING_LEVELS, BuiltInSound, EndReason
 from .devices import alarm_type_device_info, async_version
 from .runtime import AvertlyConfigEntry
+
+# HA cannot translate a siren's tones
+BUILT_IN_TONES = {
+    BuiltInSound.FALLING_TONE: "Falling tone (DIN 33404)",
+    BuiltInSound.GLASS: "Glass",
+    BuiltInSound.MARIMBA: "Marimba",
+    BuiltInSound.PHONE_ALARM: "Phone's alarm sound",
+    BuiltInSound.PHONE_RINGTONE: "Phone's ringtone",
+}
 
 
 async def async_setup_entry(
@@ -42,6 +51,9 @@ class AlarmTypeSiren(SirenEntity):
         self._attr_device_info = alarm_type_device_info(alarm_type, version)
         # The type's own icon; without one, icons.json's
         self._attr_icon = alarm_type.icon
+        if alarm_type.level in RINGING_LEVELS:
+            self._attr_supported_features |= SirenEntityFeature.TONES
+            self._attr_available_tones = dict(BUILT_IN_TONES)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_ALARMS_CHANGED, self._async_alarms_changed))
@@ -78,7 +90,11 @@ class AlarmTypeSiren(SirenEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         duration = kwargs.get(ATTR_DURATION)
         await async_trigger_type(
-            self._alarms, self._type, auto_end_after=int(duration) if duration else None, context=self._context
+            self._alarms,
+            self._type,
+            auto_end_after=int(duration) if duration else None,
+            sound=kwargs.get(ATTR_TONE),
+            context=self._context,
         )
 
     async def async_turn_off(self, **kwargs: Any) -> None:

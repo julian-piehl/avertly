@@ -27,6 +27,8 @@ ATTR_TEXT = "text"
 ATTR_TITLE = "title"
 ATTR_ICON = "icon"
 ATTR_COLOR = "color"
+ATTR_SOUND = "sound"
+ATTR_RING_FOR = "ring_for"
 
 ATTR_ALL_PEOPLE = "all_people"
 ATTR_PEOPLE = "people"
@@ -115,6 +117,23 @@ class AlarmColor(StrEnum):
     DARK_GREY = "dark-grey"
     GREY = "grey"
     BLACK = "black"
+
+
+class BuiltInSound(StrEnum):
+    """Sounds every app has, named for their character; never renamed or removed, see
+    docs/technical/architecture.md#alarm-sounds."""
+
+    FALLING_TONE = "falling_tone"
+    GLASS = "glass"
+    MARIMBA = "marimba"
+    PHONE_ALARM = "phone_alarm"
+    PHONE_RINGTONE = "phone_ringtone"
+
+
+# Only these levels ring with a chosen sound; `info` rings once through its notification channel
+RINGING_LEVELS = (Level.EMERGENCY, Level.ALERT)
+# The longest maximum ring time of a level (emergency), so a longer ring_for does nothing
+MAX_RING_FOR = 5 * 60
 
 
 class EndWhen(StrEnum):

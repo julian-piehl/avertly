@@ -74,6 +74,26 @@ trigger:
                 - dark-grey
                 - grey
                 - black
+    ringing:
+      collapsed: true
+      fields:
+        sound:
+          selector:
+            select:
+              translation_key: sound
+              options:
+                - falling_tone
+                - glass
+                - marimba
+                - phone_alarm
+                - phone_ringtone
+        ring_for:
+          selector:
+            number:
+              min: 0
+              max: 300
+              unit_of_measurement: s
+              mode: box
     ending:
       collapsed: true
       fields:

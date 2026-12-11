@@ -21,6 +21,8 @@ from .const import (
     ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_ICON,
     ATTR_LEVEL,
+    ATTR_RING_FOR,
+    ATTR_SOUND,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
@@ -41,6 +43,8 @@ class AlarmType:
     text: str | None
     icon: str | None
     color: AlarmColor | None
+    sound: str | None
+    ring_for: int | None
     recipients: Recipients
     auto_end_after: int | None
     can_end: bool
@@ -57,6 +61,8 @@ class AlarmType:
             text=data.get(ATTR_TEXT),
             icon=data.get(ATTR_ICON),
             color=AlarmColor(data[ATTR_COLOR]) if ATTR_COLOR in data else None,
+            sound=data.get(ATTR_SOUND),
+            ring_for=data.get(ATTR_RING_FOR),
             recipients=Recipients.from_data(data),
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
             can_end=data[ATTR_CAN_END],
@@ -113,6 +119,8 @@ async def async_trigger_type(
     text: str | None = None,
     icon: str | None = None,
     color: AlarmColor | None = None,
+    sound: str | None = None,
+    ring_for: int | None = None,
     recipients: Recipients | None = None,
     auto_end_after: int | None = None,
     end_when_acknowledged: EndWhen | None = None,
@@ -131,6 +139,8 @@ async def async_trigger_type(
         auto_end_after=auto_end_after if auto_end_after is not None else alarm_type.auto_end_after,
         icon=icon or alarm_type.icon,
         color=color or alarm_type.color,
+        sound=sound or alarm_type.sound,
+        ring_for=ring_for if ring_for is not None else alarm_type.ring_for,
     )
     targets = alarms.resolve(recipients if recipients is not None else alarm_type.recipients)
     alarm = await alarms.async_trigger(

@@ -57,7 +57,19 @@
               },
               "data_description": {
                 "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
-                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe."
+                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: der Ton wird unter Ton gewählt."
+              }
+            },
+            "ringing": {
+              "name": "Ton",
+              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys.",
+              "data": {
+                "sound": "Ton",
+                "ring_for": "Klingeln für"
+              },
+              "data_description": {
+                "sound": "Spielt bei Notfall- und Warnalarmen; leer der eigene der Stufe: der fallende Ton bei Notfall, Glas bei Warnung.",
+                "ring_for": "Sekunden, die das Handy klingelt, nie länger als die Stufe erlaubt (5 Minuten bei Notfall, 1 Minute bei Warnung); 0 spielt den Ton einmal durch. Leer das Maximum der Stufe. Der Alarm bleibt danach angezeigt."
               }
             },
             "ending": {
@@ -114,7 +126,19 @@
               },
               "data_description": {
                 "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
-                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe."
+                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: der Ton wird unter Ton gewählt."
+              }
+            },
+            "ringing": {
+              "name": "Ton",
+              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys.",
+              "data": {
+                "sound": "Ton",
+                "ring_for": "Klingeln für"
+              },
+              "data_description": {
+                "sound": "Spielt bei Notfall- und Warnalarmen; leer der eigene der Stufe: der fallende Ton bei Notfall, Glas bei Warnung.",
+                "ring_for": "Sekunden, die das Handy klingelt, nie länger als die Stufe erlaubt (5 Minuten bei Notfall, 1 Minute bei Warnung); 0 spielt den Ton einmal durch. Leer das Maximum der Stufe. Der Alarm bleibt danach angezeigt."
               }
             },
             "ending": {
@@ -136,7 +160,8 @@
       },
       "error": {
         "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy.",
-        "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…)."
+        "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…).",
+        "sound_not_for_info": "Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer."
       }
     },
     "phone": {
@@ -324,6 +349,15 @@
         "black": "Schwarz"
       }
     },
+    "sound": {
+      "options": {
+        "falling_tone": "Fallender Ton (DIN 33404)",
+        "glass": "Glas",
+        "marimba": "Marimba",
+        "phone_alarm": "Weckton des Handys",
+        "phone_ringtone": "Klingelton des Handys"
+      }
+    },
     "status": {
       "options": {
         "delivered": "Zugestellt",
@@ -390,6 +424,14 @@
           "name": "Farbe",
           "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Ersetzt die Farbe des Alarmtyps."
         },
+        "sound": {
+          "name": "Ton",
+          "description": "Ersetzt den Ton des Alarmtyps; nur Notfall und Warnung."
+        },
+        "ring_for": {
+          "name": "Klingeln für",
+          "description": "Sekunden, die das Handy klingelt, 0 für einmal durch; höchstens das Maximum der Stufe. Ersetzt den Wert des Alarmtyps."
+        },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
           "description": "Beendet den Alarm für alle, wenn ihn vorher niemand beendet."
@@ -417,6 +459,9 @@
         },
         "look": {
           "name": "Aussehen"
+        },
+        "ringing": {
+          "name": "Ton"
         },
         "ending": {
           "name": "Beenden"

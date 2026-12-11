@@ -132,6 +132,44 @@ async def test_without_look(
     assert "color" not in data
 
 
+@pytest.mark.usefixtures("installation")
+async def test_sound(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """Sound and ring time reach the phone; the siren offers the sounds as tones."""
+    await add_alarm_type(hass, avertly_entry, level="alert", sound="glass", ring_for=0)
+
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN, "tone": "Marimba"}, blocking=True)
+    sounds = [(d["sound"], d["ring_for"]) for d in (received(c, key)["data"] for c in notify_calls)]
+    assert sounds == [("glass", 0), ("marimba", 0)]
+
+
+@pytest.mark.usefixtures("installation")
+async def test_without_sound(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
+) -> None:
+    """Nothing chosen: the push leaves both out, so the app plays the level's sound up to its maximum."""
+    await add_alarm_type(hass, avertly_entry)
+    await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
+    data = received(notify_calls[0], key)["data"]
+    assert "sound" not in data
+    assert "ring_for" not in data
+
+
+async def test_info_has_no_sound(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Info rings once through the phone's notification channel, so a sound would do nothing."""
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        alarm_type_form({"name": "Mail", "level": "info", "all_people": True, "can_end": True, "sound": "glass"}),
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"ringing": "sound_not_for_info"}
+
+
 async def test_only_material_design_icons(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     """The app draws only mdi: icons, so others are refused instead of silently not shown."""
     result = await hass.config_entries.subentries.async_init(
@@ -160,11 +198,11 @@ async def test_sections_open_where_something_is_set(hass: HomeAssistant, avertly
     new = await hass.config_entries.subentries.async_init(
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )
-    assert collapsed(new) == {"recipients": False, "look": True, "ending": True}
+    assert collapsed(new) == {"recipients": False, "look": True, "ringing": True, "ending": True}
 
     alarm_type_id = await add_alarm_type(hass, avertly_entry, color="black")
     changed = await hass.config_entries.subentries.async_init(
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": alarm_type_id},
     )
-    assert collapsed(changed) == {"recipients": False, "look": False, "ending": True}
+    assert collapsed(changed) == {"recipients": False, "look": False, "ringing": True, "ending": True}
