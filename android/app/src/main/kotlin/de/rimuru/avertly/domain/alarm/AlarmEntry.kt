@@ -21,6 +21,8 @@ data class AlarmEntry(
     @SerialName("displayed_at") val displayedAt: Long? = null,
     /** Acknowledged and swiped away: its notification stays gone until the alarm ends. */
     val dismissed: Boolean = false,
+    /** Rang its sound once through, for an alarm that rings once ([ringsOnce]). */
+    @SerialName("rang_out") val rangOut: Boolean = false,
     /** Only on this phone, without HA: the app's own test alarm. Nothing is reported. */
     val local: Boolean = false,
     /** From the API; null until fetched or when fetching failed. */
@@ -40,9 +42,20 @@ data class AlarmEntry(
     val startedAt: Long
         get() = receivedAt - delaySeconds
 
-    /** Until when it may ring: whoever has not heard it by then will not later. */
+    /**
+     * Until when it may ring: whoever has not heard it by then will not later. The alarm type may
+     * shorten it, never lengthen it; ringing once ends earlier, see [rangOut].
+     */
     val ringsUntil: Long
-        get() = receivedAt + AlarmPolicy.maxRingSeconds(level)
+        get() {
+            val max = AlarmPolicy.maxRingSeconds(level)
+            val chosen = content.ringFor?.takeIf { it > 0 }?.toLong() ?: max
+            return receivedAt + minOf(chosen, max)
+        }
+
+    /** Plays its sound once through instead of looping. */
+    val ringsOnce: Boolean
+        get() = content.ringFor == 0
 
     /** When it ends on its own, on this phone's clock, in case the Ended message gets lost. */
     val autoEndsAt: Long?
@@ -58,5 +71,5 @@ data class AlarmEntry(
             details?.acknowledgedOn?.takeIf { it.isNotEmpty() }
                 ?: listOfNotNull(acknowledgedElsewhere)
 
-    fun rings(now: Long): Boolean = !acknowledged && now < ringsUntil
+    fun rings(now: Long): Boolean = !acknowledged && !rangOut && now < ringsUntil
 }

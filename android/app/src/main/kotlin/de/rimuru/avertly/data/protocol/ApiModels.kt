@@ -76,6 +76,8 @@ data class Alarm(
     @SerialName("auto_end_after") val autoEndAfter: Int? = null,
     val icon: String? = null,
     val color: String? = null,
+    val sound: String? = null,
+    @SerialName("ring_for") val ringFor: Int? = null,
     val ended: Long?,
     @SerialName("can_end") val canEnd: Boolean,
     val acknowledged: Boolean,
@@ -92,7 +94,19 @@ data class Alarm(
     /** What the alarm's push carried. */
     val content: AlarmContent
         get() =
-            AlarmContent(alarmId, alarmType, level, title, text, started, autoEndAfter, icon, color)
+            AlarmContent(
+                alarmId,
+                alarmType,
+                level,
+                title,
+                text,
+                started,
+                autoEndAfter,
+                icon,
+                color,
+                sound,
+                ringFor,
+            )
 }
 
 @Serializable
@@ -126,3 +140,10 @@ data class StatusReport(
 data class TestAlarmRequest(val title: String, val text: String? = null, val delay: Int = 0)
 
 @Serializable data class TestAlarmSent(@SerialName("alarm_id") val alarmId: String)
+
+@Serializable data class SoundList(val sounds: List<Sound>)
+
+/**
+ * An own sound in HA; the app loads its file in advance and checks it against [size] and [sha256].
+ */
+@Serializable data class Sound(val id: String, val name: String, val size: Long, val sha256: String)

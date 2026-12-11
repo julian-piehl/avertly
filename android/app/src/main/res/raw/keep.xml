@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sounds are played by name (channels keep it for good), so resource shrinking must not drop them -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/sound_*,@raw/channel_*" />

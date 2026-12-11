@@ -87,9 +87,20 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         level: Level = Level.EMERGENCY,
         late: Long = 0,
         canEnd: Boolean = true,
+        sound: String? = null,
+        ringFor: Int? = null,
     ): PushMessage.Alarm {
         val started = clock.now() - late
-        val content = AlarmContent(id("alarm"), "fire", level, title, started = started)
+        val content =
+            AlarmContent(
+                id("alarm"),
+                "fire",
+                level,
+                title,
+                started = started,
+                sound = sound,
+                ringFor = ringFor,
+            )
         alarms[content.alarmId] =
             Alarm(
                 content.alarmId,
@@ -97,6 +108,8 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
                 level,
                 title,
                 started = started,
+                sound = sound,
+                ringFor = ringFor,
                 ended = null,
                 canEnd = canEnd,
                 acknowledged = false,

@@ -29,6 +29,7 @@ import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.alarm.AlarmSound
 import de.rimuru.avertly.domain.push.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -47,10 +48,11 @@ class AlarmService : LifecycleService() {
     @Inject lateinit var controller: AlarmController
     @Inject lateinit var clock: Clock
 
-    /** The level whose sound plays, or null while silent. */
-    private var sound: Level? = null
-    // Whether it vibrates, and as an alarm or a ringtone
+    /** What plays, or null while silent. */
+    private var ring: Ring? = null
+    // Whether it vibrates in a loop, and as an alarm or a ringtone
     private var vibratingAlarm: Boolean? = null
+    private var ringOut: Job? = null
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
@@ -65,9 +67,8 @@ class AlarmService : LifecycleService() {
                 ringingId?.let(alarms::get)?.let(notifications::showAlarmScreen)
                 // Android cancels every app's vibration when the power button turns the screen off,
                 // alarms too (VibrationSettings.shouldCancelVibrationOnScreenOff); one started
-                // after
-                // that is spared, so the alarm keeps vibrating in a pocket
-                vibratingAlarm?.let(::startVibration)
+                // after that is spared, so the alarm keeps vibrating in a pocket
+                vibratingAlarm?.let { startVibration(it) }
             }
         }
 
@@ -112,9 +113,16 @@ class AlarmService : LifecycleService() {
             stopSelf()
             return null
         }
-        if (sound != ringing.level) {
+        val wanted =
+            Ring(
+                ringing.level,
+                AlarmSound.of(ringing.content),
+                ringing.alarmId.takeIf { ringing.ringsOnce },
+            )
+        // A new alarm with the same sound changes nothing; one with another takes the sound over
+        if (ring != wanted) {
             stopRinging()
-            startRinging(ringing.level)
+            startRinging(wanted)
         }
         val next = AlarmPolicy.nextChange(entries, now) ?: return IDLE_CHECK_MILLIS
         return (next - now).coerceAtLeast(1) * 1000
@@ -142,51 +150,67 @@ class AlarmService : LifecycleService() {
         }
     }
 
-    private fun startRinging(level: Level) {
-        sound = level
-        when (level) {
+    private fun startRinging(ring: Ring) {
+        this.ring = ring
+        when (ring.level) {
             // Rings through silent mode and Do Not Disturb, at full alarm volume
             Level.EMERGENCY -> {
                 val audio = getSystemService(AudioManager::class.java)
                 restoreAlarmVolume =
                     restoreAlarmVolume ?: audio.getStreamVolume(AudioManager.STREAM_ALARM)
                 setAlarmVolume(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
-                startSound(AudioAttributes.USAGE_ALARM, AlarmNotifications.alarmSound(this))
-                startVibration(alarm = true)
+                startSound(AudioAttributes.USAGE_ALARM, ring)
+                startVibration(alarm = true, once = ring.once)
             }
             // Follows the phone profile: ringer volume, vibrate, silent, Do Not Disturb
             Level.ALERT -> {
                 val dnd =
                     getSystemService(NotificationManager::class.java).currentInterruptionFilter >
                         NotificationManager.INTERRUPTION_FILTER_ALL
-                if (dnd) return
-                when (getSystemService(AudioManager::class.java).ringerMode) {
-                    AudioManager.RINGER_MODE_NORMAL -> {
-                        startSound(
-                            AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
-                            RingtoneManager.getActualDefaultRingtoneUri(
-                                this,
-                                RingtoneManager.TYPE_RINGTONE,
-                            ) ?: AlarmNotifications.alarmSound(this),
-                        )
-                        startVibration(alarm = false)
+                if (!dnd) {
+                    when (getSystemService(AudioManager::class.java).ringerMode) {
+                        AudioManager.RINGER_MODE_NORMAL -> {
+                            startSound(AudioAttributes.USAGE_NOTIFICATION_RINGTONE, ring)
+                            startVibration(alarm = false, once = ring.once)
+                        }
+                        AudioManager.RINGER_MODE_VIBRATE ->
+                            startVibration(alarm = false, once = ring.once)
                     }
-                    AudioManager.RINGER_MODE_VIBRATE -> startVibration(alarm = false)
                 }
             }
             Level.INFO -> Unit
         }
+        // Once without a sound to play through, e.g. on vibrate: done after one vibration
+        val onceFor = ring.onceFor
+        if (onceFor != null && player == null) {
+            ringOut = lifecycleScope.launch {
+                delay(VIBRATION_ONCE.sum())
+                controller.rangOut(onceFor)
+            }
+        }
     }
 
+    /** The phone's or the app's sound; an own sound comes with its store. */
+    private fun uri(sound: AlarmSound): Uri? =
+        when (sound) {
+            is AlarmSound.Bundled -> AlarmNotifications.rawSound(this, sound.resource)
+            AlarmSound.PhoneAlarm ->
+                RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+            AlarmSound.PhoneRingtone ->
+                RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE)
+            is AlarmSound.Own -> null
+        }
+
     /**
-     * Plays the chosen sound, or a system alarm sound if it cannot be played, e.g. a deleted
+     * Plays the chosen sound, else the level's, else a system alarm sound, e.g. for a deleted
      * ringtone. Without any, vibration and the alarm screen remain.
      */
-    private fun startSound(usage: Int, uri: Uri) {
+    private fun startSound(usage: Int, ring: Ring) {
+        val default = AlarmNotifications.rawSound(this, AlarmSound.default(ring.level).resource)
         player =
-            listOfNotNull(uri, systemAlarmSound()).distinct().firstNotNullOfOrNull {
-                play(usage, it)
-            }
+            listOfNotNull(uri(ring.sound), default, systemAlarmSound())
+                .distinct()
+                .firstNotNullOfOrNull { play(usage, it, ring.onceFor) }
         if (player == null) {
             Log.w(TAG, "No alarm sound could be played")
             return
@@ -195,7 +219,8 @@ class AlarmService : LifecycleService() {
         ramp = lifecycleScope.launch { rampVolume() }
     }
 
-    private fun play(usage: Int, uri: Uri): MediaPlayer? {
+    /** Loops, or plays once through for [onceFor], which then rang out. */
+    private fun play(usage: Int, uri: Uri, onceFor: String?): MediaPlayer? {
         val player = MediaPlayer()
         return try {
             player.apply {
@@ -207,14 +232,19 @@ class AlarmService : LifecycleService() {
                 )
                 setDataSource(this@AlarmService, uri)
                 setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
-                isLooping = true
+                isLooping = onceFor == null
+                if (onceFor != null) {
+                    setOnCompletionListener {
+                        lifecycleScope.launch { controller.rangOut(onceFor) }
+                    }
+                }
                 setVolume(RAMP_START, RAMP_START)
                 // A broken player stops silently; start a new one instead of falling quiet
                 setOnErrorListener { _, what, extra ->
                     Log.w(TAG, "Alarm sound failed ($what, $extra), restarting it")
-                    sound?.let { level ->
+                    ring?.let {
                         stopRinging()
-                        startRinging(level)
+                        startRinging(it)
                     }
                     true
                 }
@@ -260,14 +290,16 @@ class AlarmService : LifecycleService() {
         }
     }
 
-    private fun startVibration(alarm: Boolean) {
+    private fun startVibration(alarm: Boolean, once: Boolean = false) {
         val vibrator =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java).defaultVibrator
             } else {
                 @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
             }
-        val effect = VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
+        val effect =
+            if (once) VibrationEffect.createWaveform(VIBRATION_ONCE, -1)
+            else VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val usage =
                 if (alarm) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE
@@ -280,13 +312,16 @@ class AlarmService : LifecycleService() {
             vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(usage).build())
         }
         this.vibrator = vibrator
-        vibratingAlarm = alarm
+        // One that ran once is not repeated when the screen turns off
+        vibratingAlarm = alarm.takeUnless { once }
     }
 
     private fun stopRinging() {
-        if (sound != null) Log.i(TAG, "Alarm sound stopped")
-        sound = null
+        if (ring != null) Log.i(TAG, "Alarm sound stopped")
+        ring = null
         ramp?.cancel()
+        ringOut?.cancel()
+        ringOut = null
         player?.release()
         player = null
         vibrator?.cancel()
@@ -311,7 +346,15 @@ class AlarmService : LifecycleService() {
         /** Nothing will change on its own; a safety check now and then. */
         private const val IDLE_CHECK_MILLIS = 60_000L
         private val VIBRATION_PATTERN = longArrayOf(0, 800, 400)
+        /** For an alarm that rings once: short, like a notification. */
+        private val VIBRATION_ONCE = longArrayOf(0, 400, 200, 400)
 
         fun intent(context: Context): Intent = Intent(context, AlarmService::class.java)
     }
+}
+
+/** What the service plays: a new alarm restarts nothing unless this changes. */
+private data class Ring(val level: Level, val sound: AlarmSound, val onceFor: String?) {
+    val once: Boolean
+        get() = onceFor != null
 }

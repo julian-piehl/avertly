@@ -12,8 +12,11 @@ import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.domain.alarm.AlarmSound
+import de.rimuru.avertly.domain.alarm.BuiltInSound
 import de.rimuru.avertly.ui.common.alarmPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,5 +83,38 @@ class AlarmNotificationsTest {
             MainActivity::class.java.name,
             shadowOf(notification.contentIntent).savedIntent.component?.className,
         )
+    }
+
+    @Test
+    fun `info and fallback channels ring with the app's sounds`() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        assertEquals(
+            AlarmNotifications.rawSound(context, AlarmNotifications.SOUND_INFO),
+            manager.getNotificationChannel(AlarmNotifications.CHANNEL_INFO).sound,
+        )
+        assertEquals(
+            AlarmNotifications.rawSound(context, AlarmNotifications.SOUND_FALLBACK),
+            manager.getNotificationChannel(AlarmNotifications.CHANNEL_FALLBACK).sound,
+        )
+    }
+
+    @Test
+    fun `every sound named by a channel or the alarms exists`() {
+        // Channels keep a name for good, so a missing file would make them silent
+        val names =
+            listOf(AlarmNotifications.SOUND_INFO, AlarmNotifications.SOUND_FALLBACK) +
+                BuiltInSound.entries.mapNotNull {
+                    (AlarmSound.of(
+                            AlarmContent("a", "t", Level.ALERT, "x", started = 0, sound = it.key)
+                        ) as? AlarmSound.Bundled)
+                        ?.resource
+                }
+        for (name in names) {
+            assertNotEquals(
+                name,
+                0,
+                context.resources.getIdentifier(name, "raw", context.packageName),
+            )
+        }
     }
 }

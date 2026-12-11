@@ -57,6 +57,7 @@ constructor(
             // An unknown key leads to a key check, see PushReceiver
             is PushDecision.Ignore,
             is PushDecision.KeyRotation,
+            is PushDecision.SoundsChanged,
             is PushDecision.PairingCode -> Unit
         }
     }
@@ -92,6 +93,12 @@ constructor(
         alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
         changed()
         work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
+    }
+
+    /** An alarm that rings once played its sound through: it stays shown, silent. */
+    suspend fun rangOut(alarmId: String) {
+        alarms.change(alarmId) { it.copy(rangOut = true) }
+        changed()
     }
 
     suspend fun acknowledgeAll() {

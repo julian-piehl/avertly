@@ -59,6 +59,8 @@ class ProtocolExamplesTest(
                     "KeyRotationMessage" to PushMessage.serializer(),
                     "PairingMessage" to PushMessage.serializer(),
                     "AcknowledgedMessage" to PushMessage.serializer(),
+                    "SoundsChangedMessage" to PushMessage.serializer(),
+                    "SoundList" to SoundList.serializer(),
                 )
                 .mapValues { it.value as KSerializer<Any> }
 
@@ -69,6 +71,7 @@ class ProtocolExamplesTest(
                 "KeyRotationMessage" to PushMessage.KeyRotation::class,
                 "PairingMessage" to PushMessage.Pairing::class,
                 "AcknowledgedMessage" to PushMessage.Acknowledged::class,
+                "SoundsChangedMessage" to PushMessage.SoundsChanged::class,
             )
 
         @JvmStatic

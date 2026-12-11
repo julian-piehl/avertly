@@ -5,15 +5,17 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
-import android.media.RingtoneManager
+import android.net.Uri
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
@@ -48,6 +50,11 @@ constructor(@param:ApplicationContext private val context: Context) {
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
+        val notificationAudio =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
         val channels =
             listOf(
                 // The service plays sound and vibration itself
@@ -68,15 +75,17 @@ constructor(@param:ApplicationContext private val context: Context) {
                         IMPORTANCE_HIGH,
                     )
                     .apply {
-                        setSound(alarmSound(context), alarmAudio)
+                        setSound(rawSound(context, SOUND_FALLBACK), alarmAudio)
                         enableVibration(true)
                         setBypassDnd(true)
                     },
+                // Rings once with the app's notification sound; changeable in Android's settings
                 NotificationChannel(
-                    CHANNEL_INFO,
-                    context.getString(R.string.channel_info),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ),
+                        CHANNEL_INFO,
+                        context.getString(R.string.channel_info),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                    .apply { setSound(rawSound(context, SOUND_INFO), notificationAudio) },
                 NotificationChannel(
                     CHANNEL_SELF_TEST,
                     context.getString(R.string.channel_self_test),
@@ -386,8 +395,16 @@ constructor(@param:ApplicationContext private val context: Context) {
         private const val INTENT_FLAGS =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-        fun alarmSound(context: Context) =
-            RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
-                ?: android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
+        /**
+         * Sounds of channels, which Android fixes when a channel is created: named for the channel,
+         * so their content may change but the names never
+         * (docs/technical/architecture.md#alarm-sounds).
+         */
+        const val SOUND_INFO = "channel_info"
+        const val SOUND_FALLBACK = "channel_fallback"
+
+        /** A raw resource by name, since resource IDs change between builds. */
+        fun rawSound(context: Context, name: String): Uri =
+            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/$name".toUri()
     }
 }

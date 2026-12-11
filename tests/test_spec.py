@@ -80,5 +80,12 @@ def test_alarm_colors_agree() -> None:
 
 
 def test_built_in_sounds_agree() -> None:
-    """The integration offers exactly the sounds the spec names, in the same order."""
-    assert [*BuiltInSound] == SPEC["components"]["schemas"]["BuiltInSound"]["enum"]
+    """The integration offers and the app knows exactly the sounds the spec names, in the same order."""
+    spec = SPEC["components"]["schemas"]["BuiltInSound"]["enum"]
+    app = re.findall(
+        r'^\s+[A-Z_]+\("([a-z_]+)"\),$',
+        (ROOT / "android/app/src/main/kotlin/de/rimuru/avertly/domain/alarm/AlarmSound.kt").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert [*BuiltInSound] == spec
+    assert app == spec

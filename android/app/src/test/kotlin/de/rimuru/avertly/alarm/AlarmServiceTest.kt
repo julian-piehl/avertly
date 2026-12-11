@@ -41,9 +41,11 @@ class AlarmServiceTest : AppTest() {
 
     /** Receives an alarm and starts the service, as Android does on the app's request. */
     private suspend fun TestScope.ring(
-        level: Level = Level.EMERGENCY
+        level: Level = Level.EMERGENCY,
+        sound: String? = null,
+        ringFor: Int? = null,
     ): Pair<String, ServiceController<AlarmService>> {
-        val push = ha.alarm(level = level)
+        val push = ha.alarm(level = level, sound = sound, ringFor = ringFor)
         receive(push)
         val service = Robolectric.buildService(AlarmService::class.java).create().startCommand(0, 1)
         settle()
@@ -63,6 +65,15 @@ class AlarmServiceTest : AppTest() {
 
     private val usage
         get() = shadowOf(players.last()).audioAttributes.usage
+
+    /** What the playing sound is. */
+    private val source
+        get() =
+            shadowOf(players.last { shadowOf(it).state == ShadowMediaPlayer.State.STARTED })
+                .dataSource
+
+    private fun raw(name: String) =
+        DataSource.toDataSource(context, AlarmNotifications.rawSound(context, name))
 
     @Test
     fun `an emergency rings full screen on the alarm stream at full volume`() = test {
@@ -139,6 +150,36 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
+    fun `an emergency rings with the falling tone`() = test {
+        ring(Level.EMERGENCY)
+        assertEquals(raw("sound_falling_tone"), source)
+    }
+
+    @Test
+    fun `an alert rings with glass`() = test {
+        ring(Level.ALERT)
+        assertEquals(raw("sound_glass"), source)
+    }
+
+    @Test
+    fun `an alarm plays the sound it chose`() = test {
+        val ringtone = Uri.parse("content://media/ringtone/7")
+        Settings.System.putString(
+            context.contentResolver,
+            Settings.System.RINGTONE,
+            ringtone.toString(),
+        )
+        ring(Level.ALERT, sound = "phone_ringtone")
+        assertEquals(DataSource.toDataSource(context, ringtone), source)
+    }
+
+    @Test
+    fun `an unknown sound plays the level's`() = test {
+        ring(sound = "gong")
+        assertEquals(raw("sound_falling_tone"), source)
+    }
+
+    @Test
     fun `a sound that cannot be played falls back and never stops the alarm`() = test {
         val broken = Uri.parse("content://media/deleted/1")
         Settings.System.putString(
@@ -150,16 +191,58 @@ class AlarmServiceTest : AppTest() {
             DataSource.toDataSource(context, broken),
             java.io.IOException("gone"),
         )
-        ShadowMediaPlayer.addException(
-            DataSource.toDataSource(context, Settings.System.DEFAULT_ALARM_ALERT_URI),
-            java.io.IOException("gone"),
-        )
 
-        val (_, service) = ring()
+        val (_, service) = ring(sound = "phone_alarm")
 
+        assertEquals(raw("sound_falling_tone"), source)
         assertFalse(service.stopped())
         assertTrue(vibrating)
         assertNotNull(service.shadow.lastForegroundNotification.fullScreenIntent)
+    }
+
+    @Test
+    fun `an alarm rings as long as it chose`() = test {
+        val (alarmId, service) = ring(ringFor = 10)
+
+        passTime(9)
+        assertTrue(playing)
+        passTime(1)
+
+        assertTrue(service.stopped())
+        assertEquals(AlarmNotifications.CHANNEL_ACTIVE, notification(alarmId)!!.channelId)
+    }
+
+    @Test
+    fun `an alarm never rings beyond its level's maximum`() = test {
+        val (_, service) = ring(Level.ALERT, ringFor = 600)
+
+        passTime(AlarmPolicy.ALERT_RING_SECONDS)
+
+        assertTrue(service.stopped())
+    }
+
+    @Test
+    fun `ringing once plays the sound through, then the alarm stays silent`() = test {
+        val (alarmId, service) = ring(ringFor = 0)
+        assertFalse(players.last().isLooping)
+
+        // The sound is 60 seconds long here; the emergency could ring for 5 minutes
+        passTime(61)
+
+        assertTrue(service.stopped())
+        assertFalse(vibrating)
+        assertEquals(AlarmNotifications.CHANNEL_ACTIVE, notification(alarmId)!!.channelId)
+    }
+
+    @Test
+    fun `ringing once on vibrate vibrates once`() = test {
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        val (_, service) = ring(Level.ALERT, ringFor = 0)
+        assertTrue(vibrating)
+
+        passTime(2)
+
+        assertTrue(service.stopped())
     }
 
     @Test

@@ -31,6 +31,9 @@ sealed interface PushDecision {
     /** HA has a new key for this phone: fetch and confirm it. */
     data object KeyRotation : PushDecision
 
+    /** Own sounds changed in HA: load them before an alarm needs one. */
+    data object SoundsChanged : PushDecision
+
     data class Ignore(val reason: String) : PushDecision {
         /** Maybe a key this phone missed: worth checking with HA. */
         val unknownKey: Boolean
@@ -49,6 +52,7 @@ fun PushDecision.logLine(): String =
         is PushDecision.AcknowledgedElsewhere -> "acknowledged elsewhere"
         is PushDecision.PairingCode -> "pairing code"
         is PushDecision.KeyRotation -> "key rotation"
+        is PushDecision.SoundsChanged -> "sounds changed"
         is PushDecision.Ignore -> "ignored: $reason"
     }
 
@@ -83,6 +87,7 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
                 PushDecision.AcknowledgedElsewhere(message.data.alarmId, message.data.device)
             is PushMessage.Pairing -> PushDecision.PairingCode(message.data.code)
             is PushMessage.KeyRotation -> PushDecision.KeyRotation
+            is PushMessage.SoundsChanged -> PushDecision.SoundsChanged
         }
     }
 

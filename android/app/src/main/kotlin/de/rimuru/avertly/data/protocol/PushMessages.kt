@@ -41,6 +41,14 @@ sealed interface PushMessage {
     ) : PushMessage
 
     @Serializable
+    @SerialName("sounds_changed")
+    data class SoundsChanged(
+        override val id: String,
+        override val ts: Long,
+        val data: SoundsChangedData,
+    ) : PushMessage
+
+    @Serializable
     @SerialName("pairing")
     data class Pairing(override val id: String, override val ts: Long, val data: PairingData) :
         PushMessage
@@ -61,6 +69,13 @@ data class AlarmContent(
      * HA theme color name, kept as text so a newer color falls back instead of failing the alarm.
      */
     val color: String? = null,
+    /**
+     * Built-in sound name or `own:<id>`, kept as text so an unknown one plays the level's sound;
+     * null for the level's. Only for `emergency` and `alert`.
+     */
+    val sound: String? = null,
+    /** Seconds it rings, `0` for once through; null for the level's maximum, which also caps it. */
+    @SerialName("ring_for") val ringFor: Int? = null,
 )
 
 @Serializable data class EndedData(@SerialName("alarm_id") val alarmId: String)
@@ -70,6 +85,9 @@ data class AcknowledgedData(@SerialName("alarm_id") val alarmId: String, val dev
 
 /** Carries nothing: HA only asks for a new key. */
 @Serializable data object KeyRotationData
+
+/** Carries nothing: the app gets the list of own sounds through the API. */
+@Serializable data object SoundsChangedData
 
 @Serializable
 data class PairingData(val code: String) {
