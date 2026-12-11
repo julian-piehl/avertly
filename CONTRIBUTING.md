@@ -10,6 +10,7 @@ Development happens on Linux (WSL2 on Windows works). Install:
 
 - [uv](https://docs.astral.sh/uv/) and [pre-commit](https://pre-commit.com/)
 - Docker with Compose
+- [ffmpeg](https://ffmpeg.org/) with libopus, only to regenerate the built-in alarm sounds (`dev/alarm_sounds.py`)
 - JDK 21, e.g. [Temurin](https://adoptium.net/), unpacked to `~/.local/jdks/`
 - Android SDK [command-line tools](https://developer.android.com/studio#command-line-tools-only), unpacked to `~/Android/Sdk/cmdline-tools/latest/`
 
