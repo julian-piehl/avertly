@@ -7,6 +7,7 @@ import dagger.hilt.android.HiltAndroidApp
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.health.SelfTestWork
+import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.di.ApplicationScope
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class AvertlyApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
     @Inject lateinit var selfTest: SelfTestWork
+    @Inject lateinit var soundWork: SoundWork
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -29,5 +31,7 @@ class AvertlyApp : Application(), Configuration.Provider {
         // Active alarms survive the process; ringing and notifications come back with it
         scope.launch { controller.restore() }
         selfTest.schedule()
+        // Own sounds that changed while no push came through
+        soundWork.sync()
     }
 }

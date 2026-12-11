@@ -13,6 +13,7 @@ import de.rimuru.avertly.data.protocol.KeyState
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.protocol.SoundList
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
@@ -30,6 +31,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 import retrofit2.http.Url
 
 /** The integration's API, written after spec/openapi.yaml. */
@@ -38,10 +40,10 @@ interface AvertlyApi {
 
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
-    /** Whether this phone needs a new key; never key material. */
     /** Signing out: HA no longer sends alarms to this phone. */
     @DELETE("installations/{id}") suspend fun deleteInstallation(@Path("id") id: String)
 
+    /** Whether this phone needs a new key; never key material. */
     @GET("installations/{id}/key") suspend fun keyState(@Path("id") id: String): KeyState
 
     /** A new pending key, handed out this once. */
@@ -78,10 +80,20 @@ interface AvertlyApi {
     @POST("installations/{id}/test")
     suspend fun testAlarm(@Path("id") id: String, @Body body: TestAlarmRequest): TestAlarmSent
 
-    /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
     @POST("installations/{id}/self-test")
     suspend fun reportSelfTest(@Path("id") id: String, @Body body: SelfTestReport)
 
+    @GET("sounds") suspend fun sounds(@Query("installation_id") installationId: String): SoundList
+
+    /** Read as a stream, so a file larger than announced is cut off instead of loaded. */
+    @Streaming
+    @GET("sounds/{id}")
+    suspend fun sound(
+        @Path("id") id: String,
+        @Query("installation_id") installationId: String,
+    ): okhttp3.ResponseBody
+
+    /** A file from HA itself, e.g. the profile picture; [path] is checked by [isHaPath]. */
     @GET suspend fun download(@Url path: String): okhttp3.ResponseBody
 
     /** HA's own configuration endpoint, for its internal and external URL. */

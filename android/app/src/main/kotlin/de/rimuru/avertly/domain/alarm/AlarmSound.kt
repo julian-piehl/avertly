@@ -29,7 +29,8 @@ sealed interface AlarmSound {
 
     companion object {
         const val OWN_PREFIX = "own:"
-        private val OWN_ID = Regex("^[A-Za-z0-9_-]{22}$")
+        /** The integration's random IDs, so an ID can never name another file. */
+        val OWN_ID = Regex("^[A-Za-z0-9_-]{22}$")
 
         /** The level's own sound: unmistakable for emergency, calmer for alert. */
         fun default(level: Level): Bundled =
@@ -42,13 +43,14 @@ sealed interface AlarmSound {
                 val id = name.removePrefix(OWN_PREFIX)
                 return if (OWN_ID.matches(id)) Own(id) else default(content.level)
             }
-            val builtIn =
-                BuiltInSound.entries.find { it.key == name } ?: return default(content.level)
-            return when (builtIn) {
+            return of(BuiltInSound.entries.find { it.key == name } ?: return default(content.level))
+        }
+
+        fun of(sound: BuiltInSound): AlarmSound =
+            when (sound) {
                 BuiltInSound.PHONE_ALARM -> PhoneAlarm
                 BuiltInSound.PHONE_RINGTONE -> PhoneRingtone
-                else -> Bundled(builtIn)
+                else -> Bundled(sound)
             }
-        }
     }
 }

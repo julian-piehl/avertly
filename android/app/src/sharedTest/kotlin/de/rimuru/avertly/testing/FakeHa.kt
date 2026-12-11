@@ -23,6 +23,9 @@ import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.PushMessage
 import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.protocol.Sound
+import de.rimuru.avertly.data.protocol.SoundList
+import de.rimuru.avertly.data.protocol.SoundsChangedData
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
@@ -30,8 +33,12 @@ import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.buffer
+import okio.source
 import retrofit2.HttpException
 import retrofit2.Response
 
@@ -238,6 +245,45 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     override suspend fun reportSelfTest(id: String, body: SelfTestReport) {
         online()
         selfTests += body
+    }
+
+    /** Own sounds as HA lists them, with the files it serves. */
+    val sounds = mutableMapOf<String, Pair<Sound, ByteArray>>()
+
+    /** Downloads of own sounds, by ID. */
+    val soundDownloads = mutableListOf<String>()
+
+    /** Bytes of own sounds the app read, so a test sees where it stopped. */
+    var soundBytesRead = 0L
+
+    /** Adds an own sound as an upload under Configure does; returns how alarms name it. */
+    fun addSound(name: String, file: ByteArray, announced: ByteArray = file): String {
+        val id = id("sound")
+        val sha256 =
+            java.security.MessageDigest.getInstance("SHA-256").digest(announced).joinToString("") {
+                "%02x".format(it)
+            }
+        sounds[id] = Sound(id, name, announced.size.toLong(), sha256) to file
+        return "own:$id"
+    }
+
+    fun soundsChanged() = PushMessage.SoundsChanged(id("message"), clock.now(), SoundsChangedData)
+
+    override suspend fun sounds(installationId: String): SoundList {
+        online()
+        return SoundList(sounds.values.map { it.first })
+    }
+
+    override suspend fun sound(id: String, installationId: String): ResponseBody {
+        online()
+        soundDownloads += id
+        val file = sounds[id]?.second ?: refuse(404)
+        val counting =
+            object : java.io.FilterInputStream(file.inputStream()) {
+                override fun read(b: ByteArray, off: Int, len: Int) =
+                    super.read(b, off, len).also { if (it > 0) soundBytesRead += it }
+            }
+        return counting.source().buffer().asResponseBody("audio/ogg".toMediaType())
     }
 
     override suspend fun download(path: String): ResponseBody = refuse(404)

@@ -38,6 +38,13 @@ internal fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (S
                 open(Screen.RELIABILITY)
             }
             NavigationRow(
+                R.drawable.ic_music_note,
+                stringResource(R.string.section_sounds),
+                stringResource(R.string.sounds_summary),
+            ) {
+                open(Screen.SOUNDS)
+            }
+            NavigationRow(
                 R.drawable.ic_account_circle,
                 stringResource(R.string.section_account),
                 if (signedIn == true)

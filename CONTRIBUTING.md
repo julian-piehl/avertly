@@ -58,6 +58,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Trigger / end an alarm through HA       | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
 | Send a test push straight to the app    | `dev/dev.py push <kind>`                                                              |
 | Force Doze, as after hours of idle time | `dev/dev.py doze on` / `dev/dev.py doze off`                                          |
+| Regenerate the built-in alarm sounds    | `dev/alarm_sounds.py` (needs ffmpeg; same ffmpeg, same files)                         |
 
 Settings in `dev/.env`:
 

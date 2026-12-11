@@ -10,9 +10,12 @@ import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -65,6 +68,14 @@ constructor(
         api.reportSelfTest(it, report)
     }
 
+    /** Own sounds in HA, to load in advance. */
+    suspend fun sounds(): AlarmCall<List<Sound>> = call { api.sounds(it).sounds }
+
+    /** An own sound's file, or null if HA sends more than [limit] bytes; it stops reading there. */
+    suspend fun soundFile(id: String, limit: Long): AlarmCall<ByteArray?> = call { installationId ->
+        api.sound(id, installationId).use { body -> body.byteStream().readAtMost(limit) }
+    }
+
     /**
      * Asks for a new key when HA wants one or uses a key this phone does not hold: stored first,
      * then confirmed, so HA switches only once this phone can decrypt with it
@@ -107,3 +118,15 @@ constructor(
 }
 
 private const val TAG = "AlarmRepository"
+
+/** All of the stream, or null as soon as it is longer than [limit]. */
+private fun InputStream.readAtMost(limit: Long): ByteArray? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) return out.toByteArray()
+        if (out.size() + read > limit) return null
+        out.write(buffer, 0, read)
+    }
+}

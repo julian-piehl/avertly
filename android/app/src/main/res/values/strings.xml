@@ -213,6 +213,7 @@
     <string name="companion_install">Install from Play Store</string>
     <string name="issue_companion_missing">Companion app missing</string>
     <string name="issue_companion_missing_detail">Alarms reach this phone through the Home Assistant Companion app.</string>
+    <string name="issue_sounds_missing">Own alarm sounds not loaded yet</string>
     <string name="issue_no_address">No usable address</string>
     <string name="issue_unreachable">Home Assistant not reachable</string>
     <string name="issue_location">Home network not recognized</string>
@@ -286,4 +287,20 @@
     <string name="do_not_disturb_steps">Do Not Disturb is on in a way that mutes alarms for every app. In the settings, open the mode that is on and let alarms through, or turn off Total silence. Normal Do Not Disturb lets alarms through by itself.</string>
     <string name="permission_full_screen_off">Full-screen alarms not allowed</string>
     <string name="permission_battery_off">Battery optimization is on</string>
+    <string name="section_sounds">Sounds</string>
+    <string name="sounds_summary">Listen to what alarms play</string>
+    <string name="sounds_built_in">Built in</string>
+    <string name="sounds_own">Own sounds from Home Assistant</string>
+    <string name="sounds_own_none">None yet. Add them in Home Assistant under Avertly → Configure → Sounds.</string>
+    <string name="sounds_not_loaded">Not loaded yet</string>
+    <string name="sounds_play">Play %1$s</string>
+    <string name="sounds_stop">Stop %1$s</string>
+    <string name="sound_falling_tone">Falling tone (DIN 33404)</string>
+    <string name="sound_glass">Glass</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_phone_alarm">Phone\'s alarm sound</string>
+    <string name="sound_phone_ringtone">Phone\'s ringtone</string>
+    <string name="sound_role_emergency">Default for emergencies</string>
+    <string name="sound_role_alert">Default for alerts</string>
+    <string name="sound_role_info">Info alarms, played once</string>
 </resources>

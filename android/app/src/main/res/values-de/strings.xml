@@ -211,6 +211,7 @@
     <string name="companion_install">Im Play Store installieren</string>
     <string name="issue_companion_missing">Companion App fehlt</string>
     <string name="issue_companion_missing_detail">Alarme erreichen dieses Handy über die Home Assistant Companion App.</string>
+    <string name="issue_sounds_missing">Eigene Alarmtöne noch nicht geladen</string>
     <string name="issue_no_address">Keine nutzbare Adresse</string>
     <string name="issue_unreachable">Home Assistant nicht erreichbar</string>
     <string name="issue_location">Heimnetz wird nicht erkannt</string>
@@ -283,4 +284,20 @@
     <string name="do_not_disturb_steps">„Bitte nicht stören“ ist so eingestellt, dass Alarme bei allen Apps stumm sind. Öffne in den Einstellungen den aktiven Modus und lass Alarme zu, oder schalte „Lautlos“ aus. Das normale „Bitte nicht stören“ lässt Alarme von selbst durch.</string>
     <string name="permission_full_screen_off">Vollbild-Alarme nicht erlaubt</string>
     <string name="permission_battery_off">Akku-Optimierung ist an</string>
+    <string name="section_sounds">Töne</string>
+    <string name="sounds_summary">Anhören, was Alarme spielen</string>
+    <string name="sounds_built_in">Eingebaut</string>
+    <string name="sounds_own">Eigene Töne aus Home Assistant</string>
+    <string name="sounds_own_none">Noch keine. Füge sie in Home Assistant unter Avertly → Konfigurieren → Töne hinzu.</string>
+    <string name="sounds_not_loaded">Noch nicht geladen</string>
+    <string name="sounds_play">%1$s abspielen</string>
+    <string name="sounds_stop">%1$s stoppen</string>
+    <string name="sound_falling_tone">Fallender Ton (DIN 33404)</string>
+    <string name="sound_glass">Glas</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_phone_alarm">Weckton des Handys</string>
+    <string name="sound_phone_ringtone">Klingelton des Handys</string>
+    <string name="sound_role_emergency">Standard für Notfälle</string>
+    <string name="sound_role_alert">Standard für Warnungen</string>
+    <string name="sound_role_info">Info-Alarme, einmal gespielt</string>
 </resources>

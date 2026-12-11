@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.ui.alarms.HistoryScreen
 import de.rimuru.avertly.ui.setup.SetupScreen
 import de.rimuru.avertly.ui.setup.Step
+import de.rimuru.avertly.ui.sounds.SoundsPage
 
 internal enum class ConnectionFocus {
     ADDRESSES
@@ -27,6 +28,7 @@ internal enum class Screen {
     LICENSES,
     HISTORY,
     SETTINGS,
+    SOUNDS,
 }
 
 /**
@@ -85,5 +87,6 @@ fun HomeScreen(viewModel: HomeViewModel) {
         Screen.DEBUG -> DebugScreen(viewModel, back)
         Screen.LICENSES -> LicensesScreen(back)
         Screen.HISTORY -> HistoryScreen(hiltViewModel(), back, historyFocus)
+        Screen.SOUNDS -> SoundsPage(hiltViewModel(), back)
     }
 }

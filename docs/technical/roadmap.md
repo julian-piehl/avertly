@@ -88,7 +88,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 ### Phase 6 – Harden and release
 
 - [x] Alarm look: icon and color per alarm type and alarm ([architecture.md](architecture.md#alarm-look))
-- [ ] Alarm sounds: a sound per level, sound and ring time per alarm type and alarm, own sounds uploaded in HA ([architecture.md](architecture.md#alarm-sounds))
+- [x] Alarm sounds: a sound per level, sound and ring time per alarm type and alarm, own sounds uploaded in HA ([architecture.md](architecture.md#alarm-sounds))
 - [ ] Security review of app and integration against [security.md](security.md)
 - [ ] Escalation in HA, weekly silent test
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)

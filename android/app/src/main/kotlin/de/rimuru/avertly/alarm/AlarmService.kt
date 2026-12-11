@@ -27,6 +27,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.sounds.SoundUris
+import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.domain.alarm.AlarmSound
@@ -47,6 +49,8 @@ class AlarmService : LifecycleService() {
     @Inject lateinit var alarms: ActiveAlarms
     @Inject lateinit var controller: AlarmController
     @Inject lateinit var clock: Clock
+    @Inject lateinit var soundUris: SoundUris
+    @Inject lateinit var soundWork: SoundWork
 
     /** What plays, or null while silent. */
     private var ring: Ring? = null
@@ -190,16 +194,13 @@ class AlarmService : LifecycleService() {
         }
     }
 
-    /** The phone's or the app's sound; an own sound comes with its store. */
     private fun uri(sound: AlarmSound): Uri? =
-        when (sound) {
-            is AlarmSound.Bundled -> AlarmNotifications.rawSound(this, sound.resource)
-            AlarmSound.PhoneAlarm ->
-                RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-            AlarmSound.PhoneRingtone ->
-                RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE)
-            is AlarmSound.Own -> null
-        }
+        soundUris.of(sound)
+            // An own sound not loaded yet: the level's plays now, it is there for the next alarm
+            ?: run {
+                if (sound is AlarmSound.Own) soundWork.sync()
+                null
+            }
 
     /**
      * Plays the chosen sound, else the level's, else a system alarm sound, e.g. for a deleted

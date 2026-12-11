@@ -361,6 +361,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             SelfTest.ALARM_SOUND -> R.string.permission_alarm_sound_off
             SelfTest.FULL_SCREEN_INTENT -> R.string.permission_full_screen_off
             SelfTest.BATTERY_OPTIMIZATION -> R.string.permission_battery_off
+            SelfTest.SOUNDS -> R.string.issue_sounds_missing
             else -> R.string.issue_companion_missing
         }
 

@@ -10,6 +10,7 @@ import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.ui.common.Permissions
 import javax.inject.Inject
@@ -29,6 +30,7 @@ constructor(
     private val repository: AlarmRepository,
     private val notifications: AlarmNotifications,
     private val clock: Clock,
+    private val sounds: SoundStore,
 ) {
     fun checks(): List<SelfTestCheck> {
         val permissions = Permissions.read(context)
@@ -39,6 +41,7 @@ constructor(
             SelfTestCheck(FULL_SCREEN_INTENT, permissions.fullScreen),
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
+            SelfTestCheck(SOUNDS, sounds.allLoaded()),
         )
     }
 
@@ -52,8 +55,13 @@ constructor(
 
     /** Checks and reports to HA; only a paired installation has a phone there. */
     suspend fun run(): AlarmCall<Unit> {
+        if (!installation.local.first().paired) {
+            check()
+            return AlarmCall.Done(Unit)
+        }
+        // Sounds whose push got lost are loaded here at the latest, before checking them
+        sounds.sync()
         val checks = check()
-        if (!installation.local.first().paired) return AlarmCall.Done(Unit)
         // A key rotation whose push got lost is picked up here at the latest
         if (repository.syncKey() == AlarmCall.Retry) return AlarmCall.Retry
         return repository.reportSelfTest(
@@ -74,5 +82,6 @@ constructor(
         const val FULL_SCREEN_INTENT = "full_screen_intent"
         const val BATTERY_OPTIMIZATION = "battery_optimization"
         const val COMPANION_APP = "companion_app"
+        const val SOUNDS = "sounds"
     }
 }
