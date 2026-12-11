@@ -436,12 +436,23 @@ def cmd_api(args: argparse.Namespace) -> None:
         print(json.dumps(redacted(body), indent=2, ensure_ascii=False))
 
 
+def look(args: argparse.Namespace) -> dict[str, str]:
+    """Icon and color for an alarm, as far as given; the integration and the app check them."""
+    return {k: v for k, v in (("icon", args.icon), ("color", args.color)) if v}
+
+
+def add_look(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--icon", help="Material Design Icon, e.g. mdi:fire")
+    parser.add_argument("--color", help="HA theme color name, e.g. deep-orange or black")
+
+
 def cmd_trigger(args: argparse.Namespace) -> None:
     data = {"title": args.title, "level": args.level}
     if args.text:
         data["text"] = args.text
     if args.auto_end:
         data["auto_end_after"] = args.auto_end
+    data |= look(args)
     response = call_action("trigger", data, response=True) or {}
     print(response.get("alarm_id"))
 
@@ -497,6 +508,7 @@ def cmd_push(args: argparse.Namespace) -> None:
             title=args.title or f"Test: {kind}",
             text=PUSH_KINDS[kind],
             started=ts,
+            **look(args),
         )
         return alarm_message(content, ts=ts)
 
@@ -684,6 +696,7 @@ def parser() -> argparse.ArgumentParser:
     # HA's action schema checks it, so the levels live in one place
     trigger.add_argument("--level", default="emergency", help="alarm level (default: emergency)")
     trigger.add_argument("--auto-end", type=int, metavar="SECONDS")
+    add_look(trigger)
     add("end", cmd_end, "end an alarm, or all active alarms", uses_env=True).add_argument("alarm_id", nargs="?")
 
     push = add("push", cmd_push, "send a push straight to the app over adb, without Home Assistant", uses_device=True)
@@ -691,6 +704,7 @@ def parser() -> argparse.ArgumentParser:
     push.epilog = "kinds:\n" + "\n".join(f"  {k:<12} {v}" for k, v in PUSH_KINDS.items())
     push.add_argument("kind", choices=PUSH_KINDS, metavar="kind", help="what to send, see below")
     push.add_argument("--title")
+    add_look(push)
     push.add_argument(
         "--installation", help="installation ID from the app's debug screen (default: AVERTLY_INSTALLATION)"
     )
