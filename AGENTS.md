@@ -32,6 +32,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 - **Look things up.** Check current docs for Home Assistant, Android and libraries instead of relying on memory; APIs and rules change (e.g. HA device/subentry rules).
 - **English only** in the repository: code, comments, docs, commit messages.
 - **Stay consistent.** Reuse constants, prefixes and helpers instead of writing values out again.
+- **No duplicated logic.** Logic needed in two places goes into one shared function or class, unless sharing makes the code harder to follow. Look for an existing helper before writing similar code.
 - **Spec first.** Change `spec/openapi.yaml` before changing API code on either side.
 - **Docs are the source of truth.** Update `docs/technical/` in the same commit as the decision or code it describes. Tick off roadmap items when done.
 - **Security.** Follow [docs/technical/security.md](docs/technical/security.md) for every change; it is binding. Never log or expose keys or tokens.
