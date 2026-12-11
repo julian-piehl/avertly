@@ -32,7 +32,7 @@ Binding for everyone working on Avertly, people and AI assistants alike. When ru
 - **Look things up, never invent.** Current docs of HA, Android and libraries over memory; facts that cannot be verified are marked as such.
 - **Spec first, docs as source of truth.** `spec/openapi.yaml` changes before API code; `docs/technical/` changes in the same commit as the code it describes.
 - **Consistent:** reuse constants, helpers and wording instead of writing them out again.
-- **Shared logic lives once.** What two places need (app or integration) goes into one function or class instead of copies, which drift apart; only where sharing would make the code harder to follow than the copy, keep the copy.
+- **Shared logic lives once, plain code stays plain.** Logic that must behave the same in several places (a check, a setup, a calculation) goes into one function, so a fix reaches all of them; copies drift apart. A few obvious lines may repeat. No base classes, interfaces or generic layers just to avoid repetition: share with a plain function or class once copies would have to change together.
 
 ## Tests
 
