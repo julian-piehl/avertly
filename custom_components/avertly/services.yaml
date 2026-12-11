@@ -21,6 +21,27 @@ trigger:
             - emergency
             - alert
             - info
+    recipients:
+      collapsed: true
+      fields:
+        all_people:
+          selector:
+            boolean:
+        people:
+          selector:
+            entity:
+              filter:
+                domain: person
+              multiple: true
+        phones:
+          selector:
+            device:
+              filter:
+                integration: avertly
+              entity:
+                integration: avertly
+                domain: button
+              multiple: true
     look:
       collapsed: true
       fields:
@@ -53,27 +74,6 @@ trigger:
                 - dark-grey
                 - grey
                 - black
-    recipients:
-      collapsed: true
-      fields:
-        all_people:
-          selector:
-            boolean:
-        people:
-          selector:
-            entity:
-              filter:
-                domain: person
-              multiple: true
-        phones:
-          selector:
-            device:
-              filter:
-                integration: avertly
-              entity:
-                integration: avertly
-                domain: button
-              multiple: true
     ending:
       collapsed: true
       fields:

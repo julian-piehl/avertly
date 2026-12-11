@@ -25,29 +25,55 @@
             "name": "Name",
             "level": "Level",
             "title": "Title",
-            "text": "Text",
-            "icon": "Icon",
-            "color": "Color",
-            "all_people": "All people",
-            "people": "People",
-            "phones": "Phones",
-            "auto_end_after": "Auto end after",
-            "end_when_acknowledged": "Ends when acknowledged",
-            "can_end": "May be ended from the app"
+            "text": "Text"
           },
           "data_description": {
             "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
-            "text": "Details below the title.",
-            "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
-            "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen.",
-            "all_people": "Every phone with Avertly, also those added later.",
-            "people": "Every phone of these people with Avertly.",
-            "phones": "Individual phones, in addition to the people.",
-            "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
-            "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
-            "can_end": "Anyone who receives the alarm may end it for everyone."
+            "text": "Details below the title."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Recipients",
+              "description": "Who receives the alarm.",
+              "data": {
+                "all_people": "All people",
+                "people": "People",
+                "phones": "Phones"
+              },
+              "data_description": {
+                "all_people": "Every phone with Avertly, also those added later.",
+                "people": "Every phone of these people with Avertly.",
+                "phones": "Individual phones, in addition to the people."
+              }
+            },
+            "look": {
+              "name": "Look",
+              "description": "Icon and color; without them, the level's.",
+              "data": {
+                "icon": "Icon",
+                "color": "Color"
+              },
+              "data_description": {
+                "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
+                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen."
+              }
+            },
+            "ending": {
+              "name": "Ending",
+              "description": "When and by whom the alarm ends.",
+              "data": {
+                "auto_end_after": "Auto end after",
+                "end_when_acknowledged": "Ends when acknowledged",
+                "can_end": "May be ended from the app"
+              },
+              "data_description": {
+                "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+                "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
+                "can_end": "Anyone who receives the alarm may end it for everyone."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -56,29 +82,55 @@
             "name": "Name",
             "level": "Level",
             "title": "Title",
-            "text": "Text",
-            "icon": "Icon",
-            "color": "Color",
-            "all_people": "All people",
-            "people": "People",
-            "phones": "Phones",
-            "auto_end_after": "Auto end after",
-            "end_when_acknowledged": "Ends when acknowledged",
-            "can_end": "May be ended from the app"
+            "text": "Text"
           },
           "data_description": {
             "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
             "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
-            "text": "Details below the title.",
-            "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
-            "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen.",
-            "all_people": "Every phone with Avertly, also those added later.",
-            "people": "Every phone of these people with Avertly.",
-            "phones": "Individual phones, in addition to the people.",
-            "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
-            "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
-            "can_end": "Anyone who receives the alarm may end it for everyone."
+            "text": "Details below the title."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Recipients",
+              "description": "Who receives the alarm.",
+              "data": {
+                "all_people": "All people",
+                "people": "People",
+                "phones": "Phones"
+              },
+              "data_description": {
+                "all_people": "Every phone with Avertly, also those added later.",
+                "people": "Every phone of these people with Avertly.",
+                "phones": "Individual phones, in addition to the people."
+              }
+            },
+            "look": {
+              "name": "Look",
+              "description": "Icon and color; without them, the level's.",
+              "data": {
+                "icon": "Icon",
+                "color": "Color"
+              },
+              "data_description": {
+                "icon": "Shown on the alarm screen, in the notification and the history; the level's icon if empty. Material Design Icons (mdi:) only.",
+                "color": "Colors the alarm screen, the notification and the history; the level's color if empty. Only the look: the level decides sound and full screen."
+              }
+            },
+            "ending": {
+              "name": "Ending",
+              "description": "When and by whom the alarm ends.",
+              "data": {
+                "auto_end_after": "Auto end after",
+                "end_when_acknowledged": "Ends when acknowledged",
+                "can_end": "May be ended from the app"
+              },
+              "data_description": {
+                "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
+                "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
+                "can_end": "Anyone who receives the alarm may end it for everyone."
+              }
+            }
           }
         }
       },
@@ -318,14 +370,6 @@
           "name": "Level",
           "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Overrides the alarm type's level."
         },
-        "icon": {
-          "name": "Icon",
-          "description": "Material Design Icon (mdi:…) shown with the alarm. Overrides the alarm type's icon."
-        },
-        "color": {
-          "name": "Color",
-          "description": "Color of the alarm screen, notification and history. Overrides the alarm type's color."
-        },
         "all_people": {
           "name": "All people",
           "description": "Every phone with Avertly."
@@ -337,6 +381,14 @@
         "phones": {
           "name": "Phones",
           "description": "Individual phones."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Material Design Icon (mdi:…) shown with the alarm. Overrides the alarm type's icon."
+        },
+        "color": {
+          "name": "Color",
+          "description": "Color of the alarm screen, notification and history. Overrides the alarm type's color."
         },
         "auto_end_after": {
           "name": "Auto end after",
@@ -360,11 +412,11 @@
         }
       },
       "sections": {
-        "look": {
-          "name": "Look"
-        },
         "recipients": {
           "name": "Recipients"
+        },
+        "look": {
+          "name": "Look"
         },
         "ending": {
           "name": "Ending"

@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.avertly.const import DOMAIN, EVENT_ENDED, SUBENTRY_ALARM_TYPE
 from custom_components.avertly.crypto import Key
 
-from .conftest import add_alarm_type, received
+from .conftest import add_alarm_type, alarm_type_form, received
 
 SIREN = "siren.fire"
 
@@ -21,7 +21,7 @@ async def test_no_recipients(hass: HomeAssistant, avertly_entry: MockConfigEntry
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"name": "Fire", "level": "emergency", "all_people": False, "can_end": True}
+        result["flow_id"], alarm_type_form({"name": "Fire", "level": "emergency", "all_people": False, "can_end": True})
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "no_recipients"}
@@ -52,14 +52,16 @@ async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) 
     )
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {
-            "name": "Fire alarm",
-            "level": "alert",
-            "all_people": True,
-            "end_when_acknowledged": "first",
-            "can_end": False,
-            "text": "Leave the house",
-        },
+        alarm_type_form(
+            {
+                "name": "Fire alarm",
+                "level": "alert",
+                "all_people": True,
+                "end_when_acknowledged": "first",
+                "can_end": False,
+                "text": "Leave the house",
+            }
+        ),
     )
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
@@ -137,7 +139,32 @@ async def test_only_material_design_icons(hass: HomeAssistant, avertly_entry: Mo
     )
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {"name": "Fire", "level": "emergency", "all_people": True, "can_end": True, "icon": "hass:fire"},
+        alarm_type_form(
+            {"name": "Fire", "level": "emergency", "all_people": True, "can_end": True, "icon": "hass:fire"}
+        ),
     )
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"icon": "icon_not_mdi"}
+    assert result["errors"] == {"look": "icon_not_mdi"}
+
+
+async def test_sections_open_where_something_is_set(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """A new type shows only who gets it; a changed setting is never hidden in a closed section."""
+
+    def collapsed(result: dict) -> dict[str, bool]:
+        return {
+            str(key): value.options["collapsed"]
+            for key, value in result["data_schema"].schema.items()
+            if hasattr(value, "options")
+        }
+
+    new = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    assert collapsed(new) == {"recipients": False, "look": True, "ending": True}
+
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, color="black")
+    changed = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": alarm_type_id},
+    )
+    assert collapsed(changed) == {"recipients": False, "look": False, "ending": True}

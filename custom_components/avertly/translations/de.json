@@ -25,29 +25,55 @@
             "name": "Name",
             "level": "Stufe",
             "title": "Titel",
-            "text": "Text",
-            "icon": "Symbol",
-            "color": "Farbe",
-            "all_people": "Alle Personen",
-            "people": "Personen",
-            "phones": "Handys",
-            "auto_end_after": "Automatisch beenden nach",
-            "end_when_acknowledged": "Endet bei Bestätigung",
-            "can_end": "Darf in der App beendet werden"
+            "text": "Text"
           },
           "data_description": {
             "name": "In Home Assistant und im Verlauf der App angezeigt, z. B. Feuer.",
             "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
-            "text": "Details unter dem Titel.",
-            "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
-            "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe.",
-            "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
-            "people": "Jedes Handy dieser Personen mit Avertly.",
-            "phones": "Einzelne Handys, zusätzlich zu den Personen.",
-            "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
-            "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
-            "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+            "text": "Details unter dem Titel."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Empfänger",
+              "description": "Wer den Alarm bekommt.",
+              "data": {
+                "all_people": "Alle Personen",
+                "people": "Personen",
+                "phones": "Handys"
+              },
+              "data_description": {
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
+                "people": "Jedes Handy dieser Personen mit Avertly.",
+                "phones": "Einzelne Handys, zusätzlich zu den Personen."
+              }
+            },
+            "look": {
+              "name": "Aussehen",
+              "description": "Symbol und Farbe; ohne sie die der Stufe.",
+              "data": {
+                "icon": "Symbol",
+                "color": "Farbe"
+              },
+              "data_description": {
+                "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
+                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe."
+              }
+            },
+            "ending": {
+              "name": "Beenden",
+              "description": "Wann und von wem der Alarm beendet wird.",
+              "data": {
+                "auto_end_after": "Automatisch beenden nach",
+                "end_when_acknowledged": "Endet bei Bestätigung",
+                "can_end": "Darf in der App beendet werden"
+              },
+              "data_description": {
+                "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
+                "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
+                "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -56,29 +82,55 @@
             "name": "Name",
             "level": "Stufe",
             "title": "Titel",
-            "text": "Text",
-            "icon": "Symbol",
-            "color": "Farbe",
-            "all_people": "Alle Personen",
-            "people": "Personen",
-            "phones": "Handys",
-            "auto_end_after": "Automatisch beenden nach",
-            "end_when_acknowledged": "Endet bei Bestätigung",
-            "can_end": "Darf in der App beendet werden"
+            "text": "Text"
           },
           "data_description": {
             "name": "In Home Assistant und im Verlauf der App angezeigt, z. B. Feuer.",
             "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
-            "text": "Details unter dem Titel.",
-            "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
-            "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe.",
-            "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
-            "people": "Jedes Handy dieser Personen mit Avertly.",
-            "phones": "Einzelne Handys, zusätzlich zu den Personen.",
-            "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
-            "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
-            "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+            "text": "Details unter dem Titel."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Empfänger",
+              "description": "Wer den Alarm bekommt.",
+              "data": {
+                "all_people": "Alle Personen",
+                "people": "Personen",
+                "phones": "Handys"
+              },
+              "data_description": {
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
+                "people": "Jedes Handy dieser Personen mit Avertly.",
+                "phones": "Einzelne Handys, zusätzlich zu den Personen."
+              }
+            },
+            "look": {
+              "name": "Aussehen",
+              "description": "Symbol und Farbe; ohne sie die der Stufe.",
+              "data": {
+                "icon": "Symbol",
+                "color": "Farbe"
+              },
+              "data_description": {
+                "icon": "Auf dem Alarmbildschirm, in der Benachrichtigung und im Verlauf; leer das Symbol der Stufe. Nur Material Design Icons (mdi:).",
+                "color": "Färbt Alarmbildschirm, Benachrichtigung und Verlauf; leer die Farbe der Stufe. Nur das Aussehen: Ton und Vollbild bestimmt die Stufe."
+              }
+            },
+            "ending": {
+              "name": "Beenden",
+              "description": "Wann und von wem der Alarm beendet wird.",
+              "data": {
+                "auto_end_after": "Automatisch beenden nach",
+                "end_when_acknowledged": "Endet bei Bestätigung",
+                "can_end": "Darf in der App beendet werden"
+              },
+              "data_description": {
+                "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
+                "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
+                "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+              }
+            }
           }
         }
       },
@@ -318,14 +370,6 @@
           "name": "Stufe",
           "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ersetzt die Stufe des Alarmtyps."
         },
-        "icon": {
-          "name": "Symbol",
-          "description": "Material Design Icon (mdi:…), das mit dem Alarm angezeigt wird. Ersetzt das Symbol des Alarmtyps."
-        },
-        "color": {
-          "name": "Farbe",
-          "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Ersetzt die Farbe des Alarmtyps."
-        },
         "all_people": {
           "name": "Alle Personen",
           "description": "Jedes Handy mit Avertly."
@@ -337,6 +381,14 @@
         "phones": {
           "name": "Handys",
           "description": "Einzelne Handys."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Material Design Icon (mdi:…), das mit dem Alarm angezeigt wird. Ersetzt das Symbol des Alarmtyps."
+        },
+        "color": {
+          "name": "Farbe",
+          "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Ersetzt die Farbe des Alarmtyps."
         },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
@@ -360,11 +412,11 @@
         }
       },
       "sections": {
-        "look": {
-          "name": "Aussehen"
-        },
         "recipients": {
           "name": "Empfänger"
+        },
+        "look": {
+          "name": "Aussehen"
         },
         "ending": {
           "name": "Beenden"

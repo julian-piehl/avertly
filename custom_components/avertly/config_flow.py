@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DeviceSelector,
@@ -72,9 +73,26 @@ AUTO_END_SELECTOR = NumberSelector(
 )
 
 
+# Sections of the alarm type form, in the order of avertly.trigger's; the stored data stays flat
+SECTION_RECIPIENTS = "recipients"
+SECTION_LOOK = "look"
+SECTION_ENDING = "ending"
+SECTIONS = {
+    SECTION_RECIPIENTS: (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES),
+    SECTION_LOOK: (ATTR_ICON, ATTR_COLOR),
+    SECTION_ENDING: (ATTR_AUTO_END_AFTER, ATTR_END_WHEN_ACKNOWLEDGED, ATTR_CAN_END),
+}
+
+
 def _schema(defaults: dict[str, Any]) -> probatio.Schema:
+    """The form, filled from flat data."""
+
     def default(key: str) -> dict[str, Any]:
         return {"default": defaults[key]} if key in defaults else {}
+
+    def collapsed(name: str) -> bool:
+        """Open where something differs from a new type, so a changed setting is not hidden."""
+        return all(defaults.get(key) == NEW_TYPE_DEFAULTS.get(key) for key in SECTIONS[name])
 
     return probatio.Schema(
         {
@@ -82,31 +100,68 @@ def _schema(defaults: dict[str, Any]) -> probatio.Schema:
             probatio.Required(ATTR_LEVEL, **default(ATTR_LEVEL)): LEVEL_SELECTOR,
             probatio.Optional(ATTR_TITLE, **default(ATTR_TITLE)): TextSelector(),
             probatio.Optional(ATTR_TEXT, **default(ATTR_TEXT)): TextSelector(TextSelectorConfig(multiline=True)),
-            probatio.Optional(ATTR_ICON, **default(ATTR_ICON)): IconSelector(),
-            probatio.Optional(ATTR_COLOR, **default(ATTR_COLOR)): COLOR_SELECTOR,
-            probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
-            probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
-            probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
-            probatio.Optional(ATTR_AUTO_END_AFTER, **default(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
-            probatio.Required(
-                ATTR_END_WHEN_ACKNOWLEDGED, default=defaults.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER)
-            ): END_WHEN_SELECTOR,
-            probatio.Required(ATTR_CAN_END, **default(ATTR_CAN_END)): BooleanSelector(),
+            # Always open: who gets the alarm is part of every alarm type
+            probatio.Required(SECTION_RECIPIENTS): section(
+                probatio.Schema(
+                    {
+                        probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
+                        probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
+                        probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
+                    }
+                ),
+                {"collapsed": False},
+            ),
+            probatio.Required(SECTION_LOOK): section(
+                probatio.Schema(
+                    {
+                        probatio.Optional(ATTR_ICON, **default(ATTR_ICON)): IconSelector(),
+                        probatio.Optional(ATTR_COLOR, **default(ATTR_COLOR)): COLOR_SELECTOR,
+                    }
+                ),
+                {"collapsed": collapsed(SECTION_LOOK)},
+            ),
+            probatio.Required(SECTION_ENDING): section(
+                probatio.Schema(
+                    {
+                        probatio.Optional(ATTR_AUTO_END_AFTER, **default(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
+                        probatio.Required(
+                            ATTR_END_WHEN_ACKNOWLEDGED,
+                            default=defaults.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER),
+                        ): END_WHEN_SELECTOR,
+                        probatio.Required(ATTR_CAN_END, **default(ATTR_CAN_END)): BooleanSelector(),
+                    }
+                ),
+                {"collapsed": collapsed(SECTION_ENDING)},
+            ),
         }
     )
 
 
-NEW_TYPE_DEFAULTS = {ATTR_LEVEL: Level.EMERGENCY, ATTR_ALL_PEOPLE: True, ATTR_CAN_END: True}
+def _flat(user_input: dict[str, Any]) -> dict[str, Any]:
+    """The form's input without its sections."""
+    flat = {k: v for k, v in user_input.items() if k not in SECTIONS}
+    for name in SECTIONS:
+        flat |= user_input.get(name, {})
+    return flat
+
+
+NEW_TYPE_DEFAULTS = {
+    ATTR_LEVEL: Level.EMERGENCY,
+    ATTR_ALL_PEOPLE: True,
+    ATTR_END_WHEN_ACKNOWLEDGED: EndWhen.NEVER,
+    ATTR_CAN_END: True,
+}
 
 
 def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, str]]:
-    """Name, subentry data and errors."""
+    """Name, subentry data and errors; [user_input] is flat."""
     data = {k: v for k, v in user_input.items() if k != CONF_NAME and v not in (None, "", [])}
     if ATTR_AUTO_END_AFTER in data:
         data[ATTR_AUTO_END_AFTER] = int(data[ATTR_AUTO_END_AFTER])
     errors = {}
     if ATTR_ICON in data and not re.fullmatch(ICON_PATTERN, data[ATTR_ICON]):
-        errors[ATTR_ICON] = "icon_not_mdi"
+        # Fields inside a section report under its name, as in HA's own flows
+        errors[SECTION_LOOK] = "icon_not_mdi"
     if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors
@@ -141,6 +196,7 @@ class AlarmTypeFlow(ConfigSubentryFlow):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _flat(user_input)
             name, data, errors = _validate(user_input)
             if not errors:
                 return self.async_create_entry(title=name, data=data)
@@ -150,6 +206,7 @@ class AlarmTypeFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _flat(user_input)
             name, data, errors = _validate(user_input)
             if not errors:
                 # The entry's update listener reloads it, so the siren follows the change

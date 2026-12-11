@@ -3,8 +3,8 @@
     "trigger": {
       "service": "mdi:alarm-light",
       "sections": {
-        "look": "mdi:palette",
         "recipients": "mdi:account-multiple",
+        "look": "mdi:palette",
         "ending": "mdi:timer-off-outline",
         "waiting": "mdi:timer-sand"
       }
