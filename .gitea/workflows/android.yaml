@@ -4,9 +4,6 @@ name: Android
 # a skipped run as "skipped" to required checks (since 1.27). The release build with R8 runs in the
 # release pipeline and in `dev/dev.py check`.
 on:
-  push:
-    branches: [main]
-    paths: [android/**, spec/**, .gitea/workflows/android.yaml]
   pull_request:
     paths: [android/**, spec/**, .gitea/workflows/android.yaml]
 

@@ -3,10 +3,6 @@ name: Integration
 # Only when the integration, its tests or the API changed. Gitea reports a skipped run as "skipped"
 # to required checks (since 1.27)
 on:
-  push:
-    branches: [main]
-    paths:
-      [custom_components/**, tests/**, spec/**, pyproject.toml, uv.lock, dev/dev.py, .gitea/workflows/integration.yaml]
   pull_request:
     paths:
       [custom_components/**, tests/**, spec/**, pyproject.toml, uv.lock, dev/dev.py, .gitea/workflows/integration.yaml]
