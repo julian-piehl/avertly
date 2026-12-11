@@ -284,6 +284,16 @@
       }
     },
     {
+      "name": "push_sounds_changed",
+      "schema": "SoundsChangedMessage",
+      "value": {
+        "type": "sounds_changed",
+        "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+        "ts": 1765000000,
+        "data": {}
+      }
+    },
+    {
       "name": "push_pairing",
       "schema": "PairingMessage",
       "value": {

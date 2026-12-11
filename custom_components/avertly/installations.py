@@ -33,7 +33,7 @@ from .const import (
 from .crypto import Key, b64decode, b64encode
 from .devices import display_name
 from .health import async_delete_issues, async_sync_issues, issued_problems, not_reporting, problems
-from .messages import PushMessage, key_rotation_message, new_id, pairing_message
+from .messages import PushMessage, key_rotation_message, new_id, pairing_message, sounds_changed_message
 from .push import async_send
 
 _LOGGER = logging.getLogger(__name__)
@@ -564,6 +564,16 @@ class InstallationManager:
                     self.async_renew_key(installation.installation_id),
                     f"{DOMAIN} renew key",
                 )
+
+    async def async_sounds_changed(self) -> None:
+        """Tells every paired phone to sync own sounds; one that misses it catches up at its next sync."""
+        for installation in self.installations:
+            if not installation.paired:
+                continue
+            try:
+                await self.async_send(installation, sounds_changed_message())
+            except HomeAssistantError as err:
+                _LOGGER.warning("Sounds push to %s failed, the app syncs later: %s", installation.name, err)
 
     # Sending
 

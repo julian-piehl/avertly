@@ -103,5 +103,10 @@ def key_rotation_message(**header: Any) -> PushMessage:
     return PushMessage(type="key_rotation", data={}, **header)
 
 
+def sounds_changed_message(**header: Any) -> PushMessage:
+    """Own sounds changed; carries nothing, the app gets the list through the API."""
+    return PushMessage(type="sounds_changed", data={}, **header)
+
+
 def pairing_message(code: str, **header: Any) -> PushMessage:
     return PushMessage(type="pairing", data={"code": code}, **header)

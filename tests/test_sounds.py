@@ -191,7 +191,25 @@ async def test_alarm_plays_own_sound(
     await hass.services.async_call(
         "avertly", "trigger", {"title": "Door", "level": "alert", "sound": value}, blocking=True
     )
-    assert [received(c, key)["data"]["sound"] for c in notify_calls] == [value, value]
+    alarms = [m for m in (received(c, key) for c in notify_calls) if m["type"] == "alarm"]
+    assert [m["data"]["sound"] for m in alarms] == [value, value]
+
+
+async def test_phones_hear_of_changes(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    notify_calls: list[ServiceCall],
+    key: Key,
+) -> None:
+    """Every change pushes `sounds_changed`, so phones load a new sound before an alarm needs it."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    form = await options_step(hass, avertly_entry, "rename_sound")
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {"sound_id": value.removeprefix("own:"), "name": "Bell"}
+    )
+    await hass.async_block_till_done()
+    assert [received(c, key)["type"] for c in notify_calls] == ["sounds_changed", "sounds_changed"]
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

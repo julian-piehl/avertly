@@ -1033,6 +1033,7 @@ components:
         - $ref: "#/components/schemas/KeyRotationMessage"
         - $ref: "#/components/schemas/PairingMessage"
         - $ref: "#/components/schemas/AcknowledgedMessage"
+        - $ref: "#/components/schemas/SoundsChangedMessage"
       discriminator:
         propertyName: type
         mapping:
@@ -1041,6 +1042,7 @@ components:
           key_rotation: "#/components/schemas/KeyRotationMessage"
           pairing: "#/components/schemas/PairingMessage"
           acknowledged: "#/components/schemas/AcknowledgedMessage"
+          sounds_changed: "#/components/schemas/SoundsChangedMessage"
     PushHeader:
       type: object
       required: [type, id, ts]
@@ -1108,6 +1110,21 @@ components:
               description: |
                 HA asks for a new key (`POST /installations/{installation_id}/key`). Carries nothing, so
                 someone holding the current key learns only that a renewal was asked for.
+              type: object
+              additionalProperties: false
+    SoundsChangedMessage:
+      description: |
+        Own sounds were added, renamed or removed in HA; the app syncs them (`GET /sounds`) once it has
+        network. Carries nothing: the list comes through the API. A lost push is caught up by the app's
+        regular sync.
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: sounds_changed
+            data:
               type: object
               additionalProperties: false
     PairingMessage:
