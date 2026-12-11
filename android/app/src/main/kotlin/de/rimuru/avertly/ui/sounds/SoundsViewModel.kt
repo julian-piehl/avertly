@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.protocol.Sound
+import de.rimuru.avertly.data.sounds.SoundPlayer
 import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.data.sounds.SoundUris
 import de.rimuru.avertly.data.sounds.SoundWork
@@ -48,28 +49,15 @@ constructor(
     fun play(sound: AlarmSound): Boolean {
         stop()
         val uri = uris.of(sound) ?: return false
+        // Media volume, so the volume buttons set it on this page; an alarm uses its own stream
         val started =
-            MediaPlayer().apply {
-                // Media volume, so the volume buttons set it on this page; an alarm is louder
-                setAudioAttributes(
-                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
-                )
-                isLooping = true
+            SoundPlayer.start(context, uri, AudioAttributes.USAGE_MEDIA, loop = true) {
                 // The view model's stop, not the player's: the page shows the play button again
                 setOnErrorListener { _, _, _ ->
                     this@SoundsViewModel.stop()
                     true
                 }
-            }
-        try {
-            started.setDataSource(context, uri)
-            started.prepare()
-            started.start()
-        } catch (_: Exception) {
-            // Unreadable or gone, e.g. a ringtone the user deleted
-            started.release()
-            return false
-        }
+            } ?: return false
         player = started
         _playing.value = sound
         return true

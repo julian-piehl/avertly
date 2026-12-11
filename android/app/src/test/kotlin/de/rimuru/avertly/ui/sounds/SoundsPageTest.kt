@@ -1,5 +1,6 @@
 package de.rimuru.avertly.ui.sounds
 
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -91,6 +92,15 @@ class SoundsPageTest : AppTest() {
         compose.mainClock.advanceTimeByFrame()
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
         compose.onNodeWithContentDescription(text(R.string.sounds_stop, glass)).assertExists()
+    }
+
+    @Test
+    fun `a preview is set up like the alarm, on the media volume`() = test {
+        open()
+        play(text(R.string.sound_glass))
+        val attributes = shadowOf(players.last()).audioAttributes
+        assertEquals(AudioAttributes.CONTENT_TYPE_SONIFICATION, attributes.contentType)
+        assertEquals(AudioAttributes.USAGE_MEDIA, attributes.usage)
     }
 
     @Test

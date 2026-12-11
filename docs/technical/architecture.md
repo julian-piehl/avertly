@@ -40,7 +40,7 @@ Sound and vibration:
 
 - The app plays sound and vibration itself through a short-lived foreground service. Starting it from the background is allowed because the app holds the battery optimization exemption.
 - Fallback if the service cannot start: a notification on a channel with a looping sound.
-- The sound ramps up briefly (to avoid a shock); vibration always runs.
+- The sound plays at full volume from the start, like an emergency signal, and vibration always runs. There is no slow ramp up as in wake-up alarms: it would leave a sound played once or a short ring time quiet, and how loud an `alert` is already follows the ringer volume.
 - During a phone call the app alerts the user, but discreetly.
 - Sound and channel settings stay changeable afterwards.
 - Auto-ending without reaction is configurable per alarm type.
@@ -64,7 +64,7 @@ Icon and color of an alarm are only its look; the level decides Do Not Disturb a
 Each level has a sound of its own, so an alarm is recognizable by ear and sounds the same on every phone; an alarm type may choose another and ring shorter, overridable per alarm. The level still decides the stream (alarm or ring), Do Not Disturb and the maximum ring time.
 
 - **Defaults:** `emergency` plays the falling tone of DIN 33404-3 (the German unified emergency signal, 1200 to 500 Hz once per second), unmistakable and unlike any wake-up sound; `alert` a glass-like two-tone chime; `info` a short marimba figure. The phone's ringtone is no default: an alert would sound like a call.
-- **Who plays:** the alarm service plays `emergency` and `alert`, so looping, ring time, the volume ramp and "only one sound at a time" stay in the app. `info` rings once through its notification channel, so it follows the phone's notification settings and can be changed there.
+- **Who plays:** the alarm service plays `emergency` and `alert`, so looping, ring time and "only one sound at a time" stay in the app. `info` rings once through its notification channel, so it follows the phone's notification settings and can be changed there.
 - **Choices:** `default` (the level's sound, decided by the app), a built-in sound, the phone's alarm sound or ringtone, or an own sound. Only `emergency` and `alert` can choose; an own sound for `info` would need the app to play it next to a silent notification and is left for later.
 - **Stable names:** HA never stores the default, only `default`, so the defaults can change with an app update. Built-in sounds are named for their character (`falling_tone`, `glass`, `marimba`), not their role: who picks "glass" for a doorbell wants that sound. A sound may be improved under its name but never renamed or removed; an unknown name plays the default.
 - **Channel sounds:** Android fixes a channel's sound when the channel is created. The info and fallback channels point to a raw resource by name (`channel_info`, `channel_fallback`; resource IDs change between builds), whose content can be replaced; a test checks that every name a channel uses exists. Dropping a name would need a new channel, losing the user's channel settings once.

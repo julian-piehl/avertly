@@ -27,6 +27,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.sounds.SoundPlayer
 import de.rimuru.avertly.data.sounds.SoundUris
 import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.domain.alarm.AlarmEntry
@@ -60,7 +61,6 @@ class AlarmService : LifecycleService() {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
-    private var ramp: Job? = null
     private var watching = false
     private var ringingId: String? = null
 
@@ -217,48 +217,25 @@ class AlarmService : LifecycleService() {
             return
         }
         Log.i(TAG, "Alarm sound started")
-        ramp = lifecycleScope.launch { rampVolume() }
     }
 
     /** Loops, or plays once through for [onceFor], which then rang out. */
-    private fun play(usage: Int, uri: Uri, onceFor: String?): MediaPlayer? {
-        val player = MediaPlayer()
-        return try {
-            player.apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(usage)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                setDataSource(this@AlarmService, uri)
-                setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
-                isLooping = onceFor == null
-                if (onceFor != null) {
-                    setOnCompletionListener {
-                        lifecycleScope.launch { controller.rangOut(onceFor) }
-                    }
-                }
-                setVolume(RAMP_START, RAMP_START)
-                // A broken player stops silently; start a new one instead of falling quiet
-                setOnErrorListener { _, what, extra ->
-                    Log.w(TAG, "Alarm sound failed ($what, $extra), restarting it")
-                    ring?.let {
-                        stopRinging()
-                        startRinging(it)
-                    }
-                    true
-                }
-                prepare()
-                start()
+    private fun play(usage: Int, uri: Uri, onceFor: String?): MediaPlayer? =
+        SoundPlayer.start(this, uri, usage, loop = onceFor == null) {
+            setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
+            if (onceFor != null) {
+                setOnCompletionListener { lifecycleScope.launch { controller.rangOut(onceFor) } }
             }
-        } catch (e: Exception) {
-            // IOException, IllegalStateException, SecurityException and others from the source
-            Log.w(TAG, "Alarm sound not playable: ${e.javaClass.simpleName}")
-            player.release()
-            null
+            // A broken player stops silently; start a new one instead of falling quiet
+            setOnErrorListener { _, what, extra ->
+                Log.w(TAG, "Alarm sound failed ($what, $extra), restarting it")
+                ring?.let {
+                    stopRinging()
+                    startRinging(it)
+                }
+                true
+            }
         }
-    }
 
     /** The first alarm sound that comes with the system, independent of the user's choice. */
     private fun systemAlarmSound(): Uri? =
@@ -279,15 +256,6 @@ class AlarmService : LifecycleService() {
         } catch (_: SecurityException) {
             // Some Do Not Disturb modes refuse volume changes; the alarm still plays at the current
             // volume
-        }
-    }
-
-    private suspend fun rampVolume() {
-        val steps = (RAMP_MILLIS / RAMP_STEP_MILLIS).toInt()
-        for (step in 1..steps) {
-            delay(RAMP_STEP_MILLIS)
-            val volume = RAMP_START + (1f - RAMP_START) * step / steps
-            player?.setVolume(volume, volume)
         }
     }
 
@@ -320,7 +288,6 @@ class AlarmService : LifecycleService() {
     private fun stopRinging() {
         if (ring != null) Log.i(TAG, "Alarm sound stopped")
         ring = null
-        ramp?.cancel()
         ringOut?.cancel()
         ringOut = null
         player?.release()
@@ -341,9 +308,6 @@ class AlarmService : LifecycleService() {
     companion object {
         private const val TAG = "AlarmService"
         private const val FOREGROUND_ID = 1
-        private const val RAMP_START = 0.1f
-        private const val RAMP_MILLIS = 10_000L
-        private const val RAMP_STEP_MILLIS = 250L
         /** Nothing will change on its own; a safety check now and then. */
         private const val IDLE_CHECK_MILLIS = 60_000L
         private val VIBRATION_PATTERN = longArrayOf(0, 800, 400)
