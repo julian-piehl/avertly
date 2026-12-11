@@ -1,0 +1,30 @@
+name: Integration
+
+# Only when the integration, its tests or the API changed. Gitea reports a skipped run as "skipped"
+# to required checks (since 1.27)
+on:
+  push:
+    branches: [main]
+    paths:
+      [custom_components/**, tests/**, spec/**, pyproject.toml, uv.lock, dev/dev.py, .gitea/workflows/integration.yaml]
+  pull_request:
+    paths:
+      [custom_components/**, tests/**, spec/**, pyproject.toml, uv.lock, dev/dev.py, .gitea/workflows/integration.yaml]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tags
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Same as `dev/dev.py check`; needs Docker on the runner
+      - run: python3 dev/dev.py hassfest

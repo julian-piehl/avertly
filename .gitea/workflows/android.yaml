@@ -1,7 +1,8 @@
 name: Android
 
-# A check, not a build: only when the app or the API it speaks changed, without APKs. The release
-# build with R8 runs in the release pipeline and in `dev/dev.py check`.
+# A check, not a build: only when the app or the API it speaks changed, without APKs. Gitea reports
+# a skipped run as "skipped" to required checks (since 1.27). The release build with R8 runs in the
+# release pipeline and in `dev/dev.py check`.
 on:
   push:
     branches: [main]

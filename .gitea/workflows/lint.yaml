@@ -1,5 +1,6 @@
-name: CI
+name: Lint
 
+# Every file, docs included; light, so always
 on:
   push:
     branches: [main]
@@ -21,20 +22,3 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: uvx pre-commit run --all-files --show-diff-on-failure
-
-  integration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tags
-        with:
-          enable-cache: true
-      - run: uv sync --locked
-      - run: uv run pytest
-
-  hassfest:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Same as `dev/dev.py check`; needs Docker on the runner
-      - run: python3 dev/dev.py hassfest
