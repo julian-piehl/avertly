@@ -8,11 +8,9 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -58,7 +56,7 @@ class AlarmService : LifecycleService() {
     // Whether it vibrates in a loop, and as an alarm or a ringtone
     private var vibratingAlarm: Boolean? = null
     private var ringOut: Job? = null
-    private var player: MediaPlayer? = null
+    private var player: SoundPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
     private var watching = false
@@ -220,22 +218,23 @@ class AlarmService : LifecycleService() {
     }
 
     /** Loops, or plays once through for [onceFor], which then rang out. */
-    private fun play(usage: Int, uri: Uri, onceFor: String?): MediaPlayer? =
-        SoundPlayer.start(this, uri, usage, loop = onceFor == null) {
-            setWakeMode(this@AlarmService, PowerManager.PARTIAL_WAKE_LOCK)
-            if (onceFor != null) {
-                setOnCompletionListener { lifecycleScope.launch { controller.rangOut(onceFor) } }
-            }
+    private fun play(usage: Int, uri: Uri, onceFor: String?): SoundPlayer? =
+        SoundPlayer.start(
+            this,
+            uri,
+            usage,
+            loop = onceFor == null,
+            wakeLock = true,
+            onDone = { onceFor?.let { lifecycleScope.launch { controller.rangOut(it) } } },
             // A broken player stops silently; start a new one instead of falling quiet
-            setOnErrorListener { _, what, extra ->
-                Log.w(TAG, "Alarm sound failed ($what, $extra), restarting it")
+            onError = {
+                Log.w(TAG, "Alarm sound failed, restarting it")
                 ring?.let {
                     stopRinging()
                     startRinging(it)
                 }
-                true
-            }
-        }
+            },
+        )
 
     /** The first alarm sound that comes with the system, independent of the user's choice. */
     private fun systemAlarmSound(): Uri? =

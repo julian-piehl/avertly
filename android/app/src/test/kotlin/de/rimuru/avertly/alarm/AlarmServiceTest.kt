@@ -59,18 +59,14 @@ class AlarmServiceTest : AppTest() {
         shadow.isStoppedBySelf.also { if (it) destroy() }
 
     private val playing
-        get() =
-            players.lastOrNull()?.let { shadowOf(it).state == ShadowMediaPlayer.State.STARTED } ==
-                true
+        get() = started != null
 
     private val usage
-        get() = shadowOf(players.last()).audioAttributes.usage
+        get() = shadowOf(started!!).audioAttributes.usage
 
     /** What the playing sound is. */
     private val source
-        get() =
-            shadowOf(players.last { shadowOf(it).state == ShadowMediaPlayer.State.STARTED })
-                .dataSource
+        get() = shadowOf(started!!).dataSource
 
     private fun raw(name: String) =
         DataSource.toDataSource(context, AlarmNotifications.rawSound(context, name))
@@ -201,6 +197,23 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
+    fun `a looping sound has its next pass ready, so passes follow without a gap`() = test {
+        ring()
+        val (first, second) = players
+        assertEquals(ShadowMediaPlayer.State.PREPARED, shadowOf(second).state)
+
+        // The sound is 60 seconds long here; Android starts the next pass as this one ends
+        passTime(59)
+        second.start()
+        passTime(1)
+
+        assertEquals(ShadowMediaPlayer.State.END, shadowOf(first).state)
+        assertEquals(second, started)
+        assertEquals(ShadowMediaPlayer.State.PREPARED, shadowOf(players[2]).state)
+        assertEquals(shadowOf(second).dataSource, shadowOf(players[2]).dataSource)
+    }
+
+    @Test
     fun `an alarm rings as long as it chose`() = test {
         val (alarmId, service) = ring(ringFor = 10)
 
@@ -224,7 +237,8 @@ class AlarmServiceTest : AppTest() {
     @Test
     fun `ringing once plays the sound through, then the alarm stays silent`() = test {
         val (alarmId, service) = ring(ringFor = 0)
-        assertFalse(players.last().isLooping)
+        // No next pass prepared
+        assertEquals(1, players.size)
 
         // The sound is 60 seconds long here; the emergency could ring for 5 minutes
         passTime(61)

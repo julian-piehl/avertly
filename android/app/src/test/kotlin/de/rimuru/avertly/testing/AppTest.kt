@@ -74,6 +74,10 @@ abstract class AppTest {
     /** Every media player the app created, in order. */
     val players = mutableListOf<MediaPlayer>()
 
+    /** The player playing right now; a looping sound also has the next pass prepared. */
+    val started: MediaPlayer?
+        get() = players.lastOrNull { shadowOf(it).state == ShadowMediaPlayer.State.STARTED }
+
     /** Runs [block] once the app went through its setup with [ha]. */
     fun test(block: suspend TestScope.() -> Unit) =
         runTest(dispatcher) {

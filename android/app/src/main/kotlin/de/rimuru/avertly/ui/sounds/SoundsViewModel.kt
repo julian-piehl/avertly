@@ -2,7 +2,6 @@ package de.rimuru.avertly.ui.sounds
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.MediaPlayer
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,7 +26,7 @@ constructor(
     private val uris: SoundUris,
     soundWork: SoundWork,
 ) : ViewModel() {
-    private var player: MediaPlayer? = null
+    private var player: SoundPlayer? = null
     private val _playing = MutableStateFlow<AlarmSound?>(null)
 
     val ownSounds: StateFlow<List<Sound>> = store.sounds
@@ -51,24 +50,20 @@ constructor(
         val uri = uris.of(sound) ?: return false
         // Media volume, so the volume buttons set it on this page; an alarm uses its own stream
         val started =
-            SoundPlayer.start(context, uri, AudioAttributes.USAGE_MEDIA, loop = true) {
-                // The view model's stop, not the player's: the page shows the play button again
-                setOnErrorListener { _, _, _ ->
-                    this@SoundsViewModel.stop()
-                    true
-                }
-            } ?: return false
+            SoundPlayer.start(
+                context,
+                uri,
+                AudioAttributes.USAGE_MEDIA,
+                loop = true,
+                onError = ::stop,
+            ) ?: return false
         player = started
         _playing.value = sound
         return true
     }
 
     /** How far the current pass is, 0 to 1; null if unknown, e.g. for a stream. */
-    fun progress(): Float? {
-        val player = player ?: return null
-        val duration = player.duration.takeIf { it > 0 } ?: return null
-        return (player.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
-    }
+    fun progress(): Float? = player?.progress
 
     fun stop() {
         player?.release()

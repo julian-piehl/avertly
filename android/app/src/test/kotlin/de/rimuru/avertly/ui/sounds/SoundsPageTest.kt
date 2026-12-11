@@ -26,12 +26,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
 
 /** Listening to the sounds alarms can play: docs/technical/android-app.md#alarms. */
@@ -47,9 +45,7 @@ class SoundsPageTest : AppTest() {
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
 
     private val playing
-        get() =
-            players.lastOrNull()?.let { shadowOf(it).state == ShadowMediaPlayer.State.STARTED } ==
-                true
+        get() = started != null
 
     private suspend fun TestScope.open() {
         val viewModel = SoundsViewModel(context, store, uris, soundWork)
@@ -75,7 +71,7 @@ class SoundsPageTest : AppTest() {
         play(glass)
         assertEquals(
             DataSource.toDataSource(context, AlarmNotifications.rawSound(context, "sound_glass")),
-            shadowOf(players.last()).dataSource,
+            shadowOf(started!!).dataSource,
         )
         compose.onNodeWithContentDescription(text(R.string.sounds_stop, glass)).performClick()
         assertFalse(playing)
@@ -86,7 +82,6 @@ class SoundsPageTest : AppTest() {
         open()
         val glass = text(R.string.sound_glass)
         play(glass)
-        assertTrue(players.last().isLooping)
         // Every sound lasts 60 seconds in these tests
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(15))
         compose.mainClock.advanceTimeByFrame()
@@ -98,7 +93,7 @@ class SoundsPageTest : AppTest() {
     fun `a preview is set up like the alarm, on the media volume`() = test {
         open()
         play(text(R.string.sound_glass))
-        val attributes = shadowOf(players.last()).audioAttributes
+        val attributes = shadowOf(started!!).audioAttributes
         assertEquals(AudioAttributes.CONTENT_TYPE_SONIFICATION, attributes.contentType)
         assertEquals(AudioAttributes.USAGE_MEDIA, attributes.usage)
     }
@@ -108,7 +103,7 @@ class SoundsPageTest : AppTest() {
         open()
         val glass = text(R.string.sound_glass)
         play(glass)
-        shadowOf(players.last()).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
+        shadowOf(started!!).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithContentDescription(text(R.string.sounds_play, glass)).assertExists()
         assertFalse(playing)
