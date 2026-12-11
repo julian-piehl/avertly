@@ -23,6 +23,15 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      # Own sounds are tested with the real ffmpeg (libopus), as Home Assistant OS and Container ship it
+      - name: ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo=$(command -v sudo || true)
+            $sudo apt-get update -qq
+            $sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -encoders | grep -q libopus
       - run: uv run pytest
 
   hassfest:
