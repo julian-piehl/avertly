@@ -340,15 +340,37 @@
         },
         "auto_end_after": {
           "name": "Auto end after",
-          "description": "Ends the alarm for everyone if nobody ends it."
+          "description": "Ends the alarm for everyone if nobody ends it before."
+        },
+        "end_when_acknowledged": {
+          "name": "Ends when acknowledged",
+          "description": "E.g. a doorbell: done as soon as someone acknowledged. Overrides the alarm type's setting; without alarm type never."
+        },
+        "can_end": {
+          "name": "May be ended from the app",
+          "description": "Anyone who receives the alarm may end it for everyone. Overrides the alarm type's setting; without alarm type yes."
         },
         "wait_for": {
           "name": "Wait for",
-          "description": "Return only when someone acknowledges or the alarm ends, with the outcome as response. Needs a timeout."
+          "description": "Return only when someone acknowledges or the alarm ends, with the outcome as response. Needs \"Wait at most\"."
         },
         "timeout": {
-          "name": "Timeout",
-          "description": "How long to wait at most; the response then says timeout."
+          "name": "Wait at most",
+          "description": "How long the action waits for the outcome; the response then says timeout. The alarm keeps running."
+        }
+      },
+      "sections": {
+        "look": {
+          "name": "Look"
+        },
+        "recipients": {
+          "name": "Recipients"
+        },
+        "ending": {
+          "name": "Ending"
+        },
+        "waiting": {
+          "name": "Wait for the outcome"
         }
       }
     },

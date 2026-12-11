@@ -1,7 +1,13 @@
 {
   "services": {
     "trigger": {
-      "service": "mdi:alarm-light"
+      "service": "mdi:alarm-light",
+      "sections": {
+        "look": "mdi:palette",
+        "recipients": "mdi:account-multiple",
+        "ending": "mdi:timer-off-outline",
+        "waiting": "mdi:timer-sand"
+      }
     },
     "end": {
       "service": "mdi:alarm-light-off"

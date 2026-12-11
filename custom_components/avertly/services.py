@@ -15,7 +15,9 @@ from .const import (
     ATTR_ALARM_ID,
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
+    ATTR_CAN_END,
     ATTR_COLOR,
+    ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_ICON,
     ATTR_LEVEL,
     ATTR_PEOPLE,
@@ -31,6 +33,7 @@ from .const import (
     SERVICE_TRIGGER,
     AlarmColor,
     EndReason,
+    EndWhen,
     Level,
 )
 from .messages import AlarmContent, new_id
@@ -52,6 +55,8 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_PEOPLE): cv.entity_ids,
         probatio.Optional(ATTR_PHONES): probatio.All(cv.ensure_list, [cv.string]),
         probatio.Optional(ATTR_AUTO_END_AFTER): probatio.All(probatio.Coerce(int), probatio.Range(min=1)),
+        probatio.Optional(ATTR_END_WHEN_ACKNOWLEDGED): probatio.Coerce(EndWhen),
+        probatio.Optional(ATTR_CAN_END): cv.boolean,
         probatio.Optional(ATTR_WAIT_FOR): probatio.In([WAIT_ACKNOWLEDGED, WAIT_ENDED]),
         probatio.Optional(ATTR_TIMEOUT): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_TIMEOUT)),
     }
@@ -137,6 +142,8 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
             color=data.get(ATTR_COLOR),
             recipients=recipients,
             auto_end_after=data.get(ATTR_AUTO_END_AFTER),
+            end_when_acknowledged=data.get(ATTR_END_WHEN_ACKNOWLEDGED),
+            can_end=data.get(ATTR_CAN_END),
             context=context,
         )
     if ATTR_TITLE not in data:
@@ -153,7 +160,14 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
         color=data.get(ATTR_COLOR),
     )
     targets = alarms.resolve(recipients or Recipients(all_people=True))
-    alarm = await alarms.async_trigger(content, targets, alarm_type_name=None, can_end=True, context=context)
+    alarm = await alarms.async_trigger(
+        content,
+        targets,
+        alarm_type_name=None,
+        can_end=data.get(ATTR_CAN_END, True),
+        end_when_acknowledged=data.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER),
+        context=context,
+    )
     return alarm.alarm_id
 
 

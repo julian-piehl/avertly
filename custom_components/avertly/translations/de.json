@@ -320,11 +320,11 @@
         },
         "icon": {
           "name": "Symbol",
-          "description": "Material Design Icon (mdi:…), das mit dem Alarm angezeigt wird. Überschreibt das Symbol der Alarmart."
+          "description": "Material Design Icon (mdi:…), das mit dem Alarm angezeigt wird. Ersetzt das Symbol des Alarmtyps."
         },
         "color": {
           "name": "Farbe",
-          "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Überschreibt die Farbe der Alarmart."
+          "description": "Farbe von Alarmbildschirm, Benachrichtigung und Verlauf. Ersetzt die Farbe des Alarmtyps."
         },
         "all_people": {
           "name": "Alle Personen",
@@ -340,15 +340,37 @@
         },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
-          "description": "Beendet den Alarm für alle, wenn ihn niemand beendet."
+          "description": "Beendet den Alarm für alle, wenn ihn vorher niemand beendet."
+        },
+        "end_when_acknowledged": {
+          "name": "Endet bei Bestätigung",
+          "description": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp nie."
+        },
+        "can_end": {
+          "name": "Darf in der App beendet werden",
+          "description": "Wer den Alarm bekommt, darf ihn für alle beenden. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp ja."
         },
         "wait_for": {
           "name": "Warten auf",
-          "description": "Kehrt erst zurück, wenn jemand bestätigt oder der Alarm endet, mit dem Ergebnis als Antwort. Braucht ein Zeitlimit."
+          "description": "Kehrt erst zurück, wenn jemand bestätigt oder der Alarm endet, mit dem Ergebnis als Antwort. Braucht „Höchstens warten“."
         },
         "timeout": {
-          "name": "Zeitlimit",
-          "description": "Wie lange höchstens gewartet wird; die Antwort sagt dann timeout."
+          "name": "Höchstens warten",
+          "description": "Wie lange die Aktion auf das Ergebnis wartet; die Antwort sagt dann timeout. Der Alarm läuft weiter."
+        }
+      },
+      "sections": {
+        "look": {
+          "name": "Aussehen"
+        },
+        "recipients": {
+          "name": "Empfänger"
+        },
+        "ending": {
+          "name": "Beenden"
+        },
+        "waiting": {
+          "name": "Auf das Ergebnis warten"
         }
       }
     },

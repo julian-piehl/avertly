@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_TRIGGERED, Status
+from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_TRIGGERED, EndWhen, Status
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation
 
@@ -117,6 +117,26 @@ async def test_look_must_be_known(hass: HomeAssistant, look: dict[str, str], fie
     with pytest.raises(probatio.Invalid) as err:
         await trigger(hass, title="Fire", **look)
     assert err.value.path == [field]
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_ending_can_change(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Ending on acknowledgement and from the app are behavior of this one alarm, not of the type."""
+    await add_alarm_type(hass, avertly_entry, end_when_acknowledged="never", can_end=True)
+    alarm = avertly_entry.runtime_data.alarms.get(
+        await trigger(hass, entity_id=SIREN, end_when_acknowledged="first", can_end=False)
+    )
+    assert (alarm.end_when_acknowledged, alarm.can_end) == (EndWhen.FIRST, False)
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_ad_hoc_alarm_ending(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Without alarm type: endable from the app, not on acknowledgement, unless the call says so."""
+    alarms = avertly_entry.runtime_data.alarms
+    default = alarms.get(await trigger(hass, title="Doorbell"))
+    changed = alarms.get(await trigger(hass, title="Doorbell", end_when_acknowledged="all", can_end=False))
+    assert (default.end_when_acknowledged, default.can_end) == (EndWhen.NEVER, True)
+    assert (changed.end_when_acknowledged, changed.can_end) == (EndWhen.ALL, False)
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

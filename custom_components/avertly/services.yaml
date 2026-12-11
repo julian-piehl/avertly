@@ -21,74 +21,97 @@ trigger:
             - emergency
             - alert
             - info
-    icon:
-      selector:
+    look:
+      collapsed: true
+      fields:
         icon:
-    color:
-      selector:
-        select:
-          translation_key: color
-          options:
-            - red
-            - pink
-            - purple
-            - deep-purple
-            - indigo
-            - blue
-            - light-blue
-            - cyan
-            - teal
-            - green
-            - light-green
-            - lime
-            - yellow
-            - amber
-            - orange
-            - deep-orange
-            - brown
-            - blue-grey
-            - dark-grey
-            - grey
-            - black
-    all_people:
-      selector:
-        boolean:
-    people:
-      selector:
-        entity:
-          filter:
-            domain: person
-          multiple: true
-    phones:
-      selector:
-        device:
-          filter:
-            integration: avertly
-          entity:
-            integration: avertly
-            domain: button
-          multiple: true
-    auto_end_after:
-      selector:
-        number:
-          min: 1
-          max: 86400
-          unit_of_measurement: s
-          mode: box
-    wait_for:
-      selector:
-        select:
-          translation_key: wait_for
-          options:
-            - acknowledged
-            - ended
-    timeout:
-      selector:
-        number:
-          min: 1
-          max: 86400
-          unit_of_measurement: s
-          mode: box
+          selector:
+            icon:
+        color:
+          selector:
+            select:
+              translation_key: color
+              options:
+                - red
+                - pink
+                - purple
+                - deep-purple
+                - indigo
+                - blue
+                - light-blue
+                - cyan
+                - teal
+                - green
+                - light-green
+                - lime
+                - yellow
+                - amber
+                - orange
+                - deep-orange
+                - brown
+                - blue-grey
+                - dark-grey
+                - grey
+                - black
+    recipients:
+      collapsed: true
+      fields:
+        all_people:
+          selector:
+            boolean:
+        people:
+          selector:
+            entity:
+              filter:
+                domain: person
+              multiple: true
+        phones:
+          selector:
+            device:
+              filter:
+                integration: avertly
+              entity:
+                integration: avertly
+                domain: button
+              multiple: true
+    ending:
+      collapsed: true
+      fields:
+        auto_end_after:
+          selector:
+            number:
+              min: 1
+              max: 86400
+              unit_of_measurement: s
+              mode: box
+        end_when_acknowledged:
+          selector:
+            select:
+              translation_key: end_when_acknowledged
+              options:
+                - never
+                - first
+                - all
+        can_end:
+          selector:
+            boolean:
+    waiting:
+      collapsed: true
+      fields:
+        wait_for:
+          selector:
+            select:
+              translation_key: wait_for
+              options:
+                - acknowledged
+                - ended
+        timeout:
+          selector:
+            number:
+              min: 1
+              max: 86400
+              unit_of_measurement: s
+              mode: box
 
 end:
   target:

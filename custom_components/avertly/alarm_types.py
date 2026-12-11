@@ -115,9 +115,11 @@ async def async_trigger_type(
     color: AlarmColor | None = None,
     recipients: Recipients | None = None,
     auto_end_after: int | None = None,
+    end_when_acknowledged: EndWhen | None = None,
+    can_end: bool | None = None,
     context: Context | None = None,
 ) -> str:
-    """Trigger the type as configured; whether the app may end it cannot be overridden."""
+    """Trigger the type as configured, with what the call overrides."""
     started = int(time.time())
     content = AlarmContent(
         alarm_id=new_id(),
@@ -135,8 +137,8 @@ async def async_trigger_type(
         content,
         targets,
         alarm_type_name=alarm_type.name,
-        can_end=alarm_type.can_end,
-        end_when_acknowledged=alarm_type.end_when_acknowledged,
+        can_end=can_end if can_end is not None else alarm_type.can_end,
+        end_when_acknowledged=end_when_acknowledged or alarm_type.end_when_acknowledged,
         context=context,
     )
     return alarm.alarm_id
