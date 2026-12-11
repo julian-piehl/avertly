@@ -42,6 +42,7 @@ tags:
   - name: Installations
   - name: Keys
   - name: Alarms
+  - name: Sounds
 
 paths:
   /client:
@@ -462,6 +463,58 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /sounds:
+    get:
+      tags: [Sounds]
+      operationId: listSounds
+      summary: Own sounds
+      description: |
+        Sounds uploaded in HA (Configure → Sounds), so the app can load them before an alarm uses one.
+        Built-in sounds are part of the app and not listed.
+      parameters:
+        - $ref: "#/components/parameters/InstallationIdQuery"
+      responses:
+        "200":
+          description: All own sounds, in no particular order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoundList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /sounds/{sound_id}:
+    parameters:
+      - $ref: "#/components/parameters/SoundId"
+    get:
+      tags: [Sounds]
+      operationId: getSound
+      summary: Download an own sound
+      description: |
+        Mono Ogg Opus of at most 60 seconds, encoded by the integration; never the uploaded file. The
+        app checks size and SHA-256 against `SoundList` before keeping it.
+      parameters:
+        - $ref: "#/components/parameters/InstallationIdQuery"
+      responses:
+        "200":
+          description: The sound.
+          content:
+            audio/ogg:
+              schema:
+                type: string
+                format: binary
+                maxLength: 2097152
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     homeAssistant:
@@ -482,6 +535,12 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/AlarmIdValue"
+    SoundId:
+      name: sound_id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/SoundIdValue"
     InstallationIdQuery:
       name: installation_id
       in: query
@@ -544,6 +603,8 @@ components:
       $ref: "#/components/schemas/RandomId"
     AlarmIdValue:
       $ref: "#/components/schemas/RandomId"
+    SoundIdValue:
+      $ref: "#/components/schemas/RandomId"
     KeyId:
       type: string
       description: 8 random bytes, base64url without padding.
@@ -591,8 +652,20 @@ components:
         ]
       description: |
         Color of the alarm, named like Home Assistant's theme colors; missing for the level's color. Only
-        the look: the level alone decides sound and full screen. A color the app does not know falls back
-        to the level's, so new colors stay compatible.
+        the look: the level decides full screen. A color the app does not know falls back to the
+        level's, so new colors stay compatible.
+
+    BuiltInSound:
+      type: string
+      enum: [falling_tone, glass, marimba, phone_alarm, phone_ringtone]
+      description: |
+        Sounds every app has: `falling_tone` (DIN 33404-3 emergency signal), `glass`, `marimba`, and
+        the phone's own alarm sound and ringtone. Named for their character, never renamed or removed.
+    OwnSound:
+      type: string
+      pattern: "^own:[A-Za-z0-9_-]{22}$"
+      description: "`own:` and the ID of a sound from `GET /sounds`."
+      examples: ["own:AAECAwQFBgcICQoLDA0ODw"]
 
     Error:
       type: object
@@ -799,6 +872,21 @@ components:
           examples: [mdi:fire]
         color:
           $ref: "#/components/schemas/AlarmColor"
+        sound:
+          description: |
+            Sound of an `emergency` or `alert` alarm; missing for the level's own, ignored for `info`,
+            which rings once through its notification channel. A built-in sound the app does not know,
+            or an own sound not loaded yet, plays the level's, so an alarm never stays silent.
+          oneOf:
+            - $ref: "#/components/schemas/BuiltInSound"
+            - $ref: "#/components/schemas/OwnSound"
+        ring_for:
+          type: integer
+          minimum: 0
+          description: |
+            Seconds an `emergency` or `alert` alarm rings, `0` for one pass of the sound; missing for
+            the level's maximum (5 minutes, 1 minute), which also caps it. The alarm stays shown after.
+          examples: [10]
     Alarm:
       allOf:
         - $ref: "#/components/schemas/AlarmContent"
@@ -872,6 +960,33 @@ components:
             full-screen alarm. HA waits, not the app, which Android may pause once locked. The
             alarm ID is returned at once; the cooldown counts from the sending.
           examples: [5]
+    SoundList:
+      type: object
+      required: [sounds]
+      properties:
+        sounds:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sound"
+    Sound:
+      type: object
+      required: [id, name, size, sha256]
+      properties:
+        id:
+          $ref: "#/components/schemas/SoundIdValue"
+        name:
+          type: string
+          minLength: 1
+          examples: [Doorbell]
+        size:
+          type: integer
+          minimum: 1
+          maximum: 2097152
+          description: Bytes of the file `GET /sounds/{sound_id}` returns.
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: Of that file; changes when the sound is replaced.
     StatusReport:
       type: object
       required: [installation_id, status, ts]

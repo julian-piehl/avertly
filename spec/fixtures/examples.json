@@ -111,6 +111,7 @@
         "started": 1765000000,
         "icon": "mdi:fire",
         "color": "deep-orange",
+        "sound": "falling_tone",
         "ended": null,
         "can_end": true,
         "acknowledged": false,
@@ -172,6 +173,27 @@
       }
     },
     {
+      "name": "sound_list",
+      "schema": "SoundList",
+      "value": {
+        "sounds": [
+          {
+            "id": "AAECAwQFBgcICQoLDA0ODw",
+            "name": "Doorbell",
+            "size": 48211,
+            "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sound_list_empty",
+      "schema": "SoundList",
+      "value": {
+        "sounds": []
+      }
+    },
+    {
       "name": "status_report",
       "schema": "StatusReport",
       "value": {
@@ -220,7 +242,9 @@
           "text": "Smoke detected in the kitchen",
           "auto_end_after": 600,
           "icon": "mdi:fire",
-          "color": "deep-orange"
+          "color": "deep-orange",
+          "sound": "own:AAECAwQFBgcICQoLDA0ODw",
+          "ring_for": 10
         }
       }
     },

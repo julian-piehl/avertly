@@ -81,14 +81,14 @@ Checks after decryption, failing with:
 
 Push (integration → app):
 
-| `type`         | `data`                                                                                                                                                                              | From      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `alarm`        | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](architecture.md#alarm-look)) | Prototype |
-| `ended`        | `alarm_id`                                                                                                                                                                          | Prototype |
-| `key_rotation` | `kid` of the new key                                                                                                                                                                | Version 1 |
-| `pairing`      | `code`: one-time code to confirm through the API                                                                                                                                    | Version 1 |
-| `acknowledged` | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it                                                                                      | Version 1 |
-| `update`       | e.g. "Julian acknowledged"                                                                                                                                                          | Later     |
+| `type`         | `data`                                                                                                                                                                                                                                                                                         | From      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `alarm`        | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](architecture.md#alarm-look)), optional `sound` and `ring_for` (seconds, `0` for one pass; [alarm sounds](architecture.md#alarm-sounds)) | Prototype |
+| `ended`        | `alarm_id`                                                                                                                                                                                                                                                                                     | Prototype |
+| `key_rotation` | `kid` of the new key                                                                                                                                                                                                                                                                           | Version 1 |
+| `pairing`      | `code`: one-time code to confirm through the API                                                                                                                                                                                                                                               | Version 1 |
+| `acknowledged` | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it                                                                                                                                                                                                 | Version 1 |
+| `update`       | e.g. "Julian acknowledged"                                                                                                                                                                                                                                                                     | Later     |
 
 An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.
 
@@ -110,6 +110,8 @@ API (app → integration), base path `/api/avertly`:
 | `GET /alarms/{alarm_id}`                   | Alarm details                                               |
 | `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                 |
 | `POST /alarms/{alarm_id}/end`              | End for everyone; allowed unless the alarm type forbids it  |
+| `GET /sounds`                              | Own sounds with size and SHA-256, to load them in advance   |
+| `GET /sounds/{sound_id}`                   | Download an own sound (Ogg Opus, at most 2 MiB)             |
 
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
 - **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([security.md](security.md#api-integration)).
@@ -118,6 +120,7 @@ API (app → integration), base path `/api/avertly`:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
   - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation, counted from the sending; an optional `delay` of at most 60 seconds.
   - At most 3 unpaired installations per user; a 4th registration removes the oldest unpaired one. Unpaired installations are removed after 24 hours.
+- **Sounds:** `sound` is a built-in name (`falling_tone`, `glass`, `marimba`, `phone_alarm`, `phone_ringtone`) or `own:<id>` of a sound from `GET /sounds`. The app loads own sounds when it syncs, never at alarm time; an alarm whose sound is unknown or not loaded plays the level's.
 - Errors share one body: `{"error": "<code>", "message": "…"}`.
 - Push messages have no endpoint; the spec defines them under `components/schemas`.
 
