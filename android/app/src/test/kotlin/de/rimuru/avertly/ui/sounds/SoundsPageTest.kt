@@ -90,6 +90,16 @@ class SoundsPageTest : AppTest() {
     }
 
     @Test
+    fun `the ring counts every pass in full, also after a handover`() = test {
+        open()
+        play(text(R.string.sound_glass))
+        // The first pass ends; the player taking over reports no usable position yet
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(75))
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
+    }
+
+    @Test
     fun `a preview is set up like the alarm, on the media volume`() = test {
         open()
         play(text(R.string.sound_glass))

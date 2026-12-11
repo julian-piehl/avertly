@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 
 /**
@@ -26,13 +27,19 @@ private constructor(
 ) {
     private var current: MediaPlayer? = null
     private var next: MediaPlayer? = null
+    private var startedAt = 0L
 
-    /** How far the current pass is, 0 to 1; null if unknown, e.g. for a stream. */
+    /**
+     * How far the current pass is, 0 to 1; null if unknown, e.g. for a stream. Counted from the
+     * start: a player started by setNextMediaPlayer reports its position late, while passes follow
+     * each other without a gap, so each lasts exactly the sound's length.
+     */
     val progress: Float?
         get() {
-            val player = current ?: return null
-            val duration = player.duration.takeIf { it > 0 } ?: return null
-            return (player.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
+            val duration = current?.duration?.takeIf { it > 0 } ?: return null
+            val elapsed = SystemClock.elapsedRealtime() - startedAt
+            return if (loop) (elapsed % duration).toFloat() / duration
+            else (elapsed.toFloat() / duration).coerceAtMost(1f)
         }
 
     fun release() {
@@ -110,6 +117,7 @@ private constructor(
                     sound.next = sound.prepared().also { first.setNextMediaPlayer(it) }
                 }
                 first.start()
+                sound.startedAt = SystemClock.elapsedRealtime()
                 sound
             } catch (e: Exception) {
                 // IOException, IllegalStateException, SecurityException and others from the source
