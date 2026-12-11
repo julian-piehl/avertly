@@ -58,6 +58,8 @@ async def upload(hass_client: ClientSessionGenerator, data: bytes, name: str = "
 async def options_step(hass: HomeAssistant, entry: MockConfigEntry, step: str) -> dict:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "sounds"})
+    assert result["type"] is FlowResultType.MENU
     return await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": step})
 
 

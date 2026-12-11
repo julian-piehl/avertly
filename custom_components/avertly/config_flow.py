@@ -282,13 +282,17 @@ FILE_SELECTOR = FileSelector(FileSelectorConfig(accept="audio/*"))
 
 
 class AvertlyOptionsFlow(OptionsFlow):
-    """Configure: own sounds, see docs/technical/architecture.md#alarm-sounds."""
+    """Configure: what Avertly offers to change, so far own sounds (docs/technical/integration.md)."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["sounds"])
+
+    async def async_step_sounds(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Own sounds, see docs/technical/architecture.md#alarm-sounds."""
         steps = ["add_sound"]
         if sounds(self.config_entry):
             steps += ["rename_sound", "remove_sound"]
-        return self.async_show_menu(step_id="init", menu_options=steps)
+        return self.async_show_menu(step_id="sounds", menu_options=steps)
 
     def _saved(self, own: list[Sound]) -> ConfigFlowResult:
         """Options as a whole; the update listener sets up sirens and actions again."""

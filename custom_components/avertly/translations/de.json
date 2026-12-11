@@ -182,6 +182,12 @@
   "options": {
     "step": {
       "init": {
+        "title": "Optionen",
+        "menu_options": {
+          "sounds": "Töne"
+        }
+      },
+      "sounds": {
         "title": "Töne",
         "description": "Eigene Töne für Notfall- und Warnalarme. Handys laden sie vorab, damit sie auch ohne Netz spielen.",
         "menu_options": {

@@ -182,6 +182,12 @@
   "options": {
     "step": {
       "init": {
+        "title": "Options",
+        "menu_options": {
+          "sounds": "Sounds"
+        }
+      },
+      "sounds": {
         "title": "Sounds",
         "description": "Own sounds for emergency and alert alarms. Phones load them in advance, so they play without the network.",
         "menu_options": {
