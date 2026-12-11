@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,6 +175,35 @@ class AlarmServiceTest : AppTest() {
         assertEquals(AlarmNotifications.CHANNEL_FALLBACK, fallback.channelId)
         assertNotNull(fallback.fullScreenIntent)
         assertTrue(fallback.flags and Notification.FLAG_INSISTENT != 0)
+    }
+
+    @Test
+    fun `once the service rings, the fallback stops ringing`() = test {
+        val push = ha.alarm()
+        receive(push)
+        val refused = Robolectric.buildService(AlarmService::class.java).create()
+        shadowOf(refused.get()).setThrowInStartForeground(IllegalStateException("not allowed"))
+        refused.startCommand(0, 1)
+        settle()
+
+        Robolectric.buildService(AlarmService::class.java).create().startCommand(0, 1)
+        settle()
+
+        // Its notification would ring on its own channel next to the service's sound
+        assertNull(notification(push.data.alarmId))
+        assertEquals(1, players.count { shadowOf(it).state == ShadowMediaPlayer.State.STARTED })
+    }
+
+    @Test
+    fun `a new alarm or a new start never plays a second sound`() = test {
+        val (_, service) = ring(Level.ALERT)
+
+        service.startCommand(0, 2)
+        // A higher level takes over the sound
+        receive(ha.alarm(level = Level.EMERGENCY))
+        settle()
+
+        assertEquals(1, players.count { shadowOf(it).state == ShadowMediaPlayer.State.STARTED })
     }
 
     @Test
