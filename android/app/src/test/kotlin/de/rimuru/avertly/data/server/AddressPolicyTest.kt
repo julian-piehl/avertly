@@ -213,6 +213,18 @@ class AddressPolicyTest {
     }
 
     @Test
+    fun `only Home Assistant Link is remembered as declined`() {
+        // Declined before declined addresses counted as changed manually
+        val declined = both.copy(declined = HaAddresses(both.internal.ha, "https://new.example"))
+        assertEquals(
+            "https://new.example",
+            AddressPolicy.synced(declined, both.internal.ha, "https://new.example", null, false)
+                .proposed
+                ?.external,
+        )
+    }
+
+    @Test
     fun `a declined address HA newly set keeps the address unset`() {
         val external = ServerConfig(external = AddressSetting(ha = "https://ha.example"))
         val proposed =

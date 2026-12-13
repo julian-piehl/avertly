@@ -213,7 +213,8 @@ object AddressPolicy {
         return when {
             next == current -> config.copy(proposed = null)
             trusted || sameInUse(config, applied) -> applied
-            next == config.declined -> config.copy(proposed = null)
+            next.copy(link = current.link) == current && next.link == config.declined?.link ->
+                config.copy(proposed = null)
             else -> config.copy(proposed = next)
         }
     }
