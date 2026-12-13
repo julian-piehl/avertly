@@ -9,6 +9,7 @@ import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.alarm.AlarmNotifications
+import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.testing.AppTest
 import de.rimuru.avertly.testing.FakeHa
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
 class SelfTestTest : AppTest() {
     @Inject lateinit var work: SelfTestWork
+    @Inject lateinit var encryption: StorageEncryption
 
     private val power
         get() = shadowOf(context.getSystemService(PowerManager::class.java))
@@ -74,6 +76,13 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertEquals(emptyList<String>(), failed())
         assertNull(warning)
+    }
+
+    @Test
+    fun `stored secrets without the Keystore's protection are reported`() = test {
+        encryption.keystore = false
+        selfTest()
+        assertEquals(listOf(SelfTest.KEYSTORE), failed())
     }
 
     @Test

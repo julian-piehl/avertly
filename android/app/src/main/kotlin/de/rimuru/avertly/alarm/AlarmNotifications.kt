@@ -404,6 +404,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             SelfTest.FULL_SCREEN_INTENT -> R.string.permission_full_screen_off
             SelfTest.BATTERY_OPTIMIZATION -> R.string.permission_battery_off
             SelfTest.SOUNDS -> R.string.issue_sounds_missing
+            SelfTest.KEYSTORE -> R.string.issue_keystore
             else -> R.string.issue_companion_missing
         }
 

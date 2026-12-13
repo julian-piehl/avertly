@@ -224,6 +224,7 @@
     <string name="issue_companion_missing">Companion app missing</string>
     <string name="issue_companion_missing_detail">Alarms reach this phone through the Home Assistant Companion app.</string>
     <string name="issue_sounds_missing">Own alarm sounds not loaded yet</string>
+    <string name="issue_keystore">Android\'s secure key storage isn\'t available, so login and keys are stored without it</string>
     <string name="issue_no_address">No usable address</string>
     <string name="issue_unreachable">Home Assistant not reachable</string>
     <string name="issue_location">Home network not recognized</string>

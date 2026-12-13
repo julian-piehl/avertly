@@ -5,6 +5,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmRepository
+import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.protocol.SelfTestCheck
@@ -31,6 +32,7 @@ constructor(
     private val notifications: AlarmNotifications,
     private val clock: Clock,
     private val sounds: SoundStore,
+    private val encryption: StorageEncryption,
 ) {
     fun checks(): List<SelfTestCheck> {
         val permissions = Permissions.read(context)
@@ -42,6 +44,7 @@ constructor(
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
             SelfTestCheck(SOUNDS, sounds.allLoaded()),
+            SelfTestCheck(KEYSTORE, encryption.keystore),
         )
     }
 
@@ -83,5 +86,6 @@ constructor(
         const val BATTERY_OPTIMIZATION = "battery_optimization"
         const val COMPANION_APP = "companion_app"
         const val SOUNDS = "sounds"
+        const val KEYSTORE = "keystore"
     }
 }

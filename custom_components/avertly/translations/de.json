@@ -702,6 +702,10 @@
     "unknown_check": {
       "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",
       "description": "Die Avertly-App auf {phone} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
+    "keystore": {
+      "title": "{phone}: sicherer Schlüsselspeicher nicht verfügbar",
+      "description": "Androids sicherer Schlüsselspeicher (Keystore) funktioniert auf {phone} nicht, daher speichert Avertly seine Home-Assistant-Anmeldung und seinen Schlüssel ohne diesen Schutz. Das ist ein Problem des Telefons; ein Android-Update oder Avertly neu zu installieren kann helfen."
     }
   },
   "common": {

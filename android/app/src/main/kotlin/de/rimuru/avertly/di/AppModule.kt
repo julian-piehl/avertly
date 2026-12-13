@@ -6,10 +6,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
-import com.google.crypto.tink.RegistryConfiguration
-import com.google.crypto.tink.aead.AeadConfig
-import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -18,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.alarms.AlarmSync
+import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.keys.KeyRing
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.server.AddressResolver
@@ -85,16 +82,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun aead(@ApplicationContext context: Context): Aead {
-        AeadConfig.register()
-        return AndroidKeysetManager.Builder()
-            .withSharedPref(context, "keyset", "avertly_keyset")
-            .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
-            .withMasterKeyUri("android-keystore://avertly_master_key")
-            .build()
-            .keysetHandle
-            .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-    }
+    fun storageEncryption(@ApplicationContext context: Context) = StorageEncryption.open(context)
+
+    @Provides fun aead(encryption: StorageEncryption): Aead = encryption.aead
 
     @Provides fun clock(): Clock = Clock { System.currentTimeMillis() / 1000 }
 

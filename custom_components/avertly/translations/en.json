@@ -702,6 +702,10 @@
     "unknown_check": {
       "title": "{phone}: check \"{check}\" failed",
       "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+    },
+    "keystore": {
+      "title": "{phone}: secure key storage unavailable",
+      "description": "Android's secure key storage (Keystore) does not work on {phone}, so Avertly stores its Home Assistant login and its key without that protection. This is a problem of the phone; an Android update or reinstalling Avertly may help."
     }
   },
   "common": {

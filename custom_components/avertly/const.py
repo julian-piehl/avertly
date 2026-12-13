@@ -182,4 +182,5 @@ SELF_TEST_CHECKS = (
     "battery_optimization",
     "companion_app",
     "sounds",
+    "keystore",
 )

@@ -90,7 +90,8 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 
 - Exported components: only the launcher activity and the push receiver. The login callback lands on the launcher activity.
 - `PendingIntent`s are immutable.
-- **Lost Keystore keys:** some system updates invalidate Keystore keys. Whatever can no longer be decrypted counts as missing, never as an error: the app asks for a new installation key at the next key check (an unknown `kid` triggers one), a login is gone (sign in again), alarm lists start empty and the sync refills them.
+- **Lost Keystore keys:** some system updates invalidate Keystore keys. Whatever can no longer be decrypted counts as missing, never as an error: the app asks for a new installation key at the next key check (an unknown `kid` triggers one), a login is gone (sign in again), alarm lists start empty and the sync refills them. The same holds for the keyset itself: a keyset or master key that can no longer be used is deleted and replaced, instead of the app failing at every start, alarms included.
+- **Without a working Keystore** Tink keeps its keyset unwrapped rather than failing. The app then still works, but the self-test check `keystore` fails, so the phone shows it and HA raises a repair issue ([android-app.md](android-app.md#self-test)).
 - Nothing of the app goes into Android backups or device transfer: keys and tokens are bound to this phone's Keystore and useless elsewhere, and settings without them only lead to a broken half-setup. A new phone is set up again.
 - No WebView.
 

@@ -9,6 +9,7 @@ import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.di.AlarmStore
 import de.rimuru.avertly.di.AppModule
 import de.rimuru.avertly.di.ApplicationScope
@@ -44,6 +45,10 @@ object TestAppModule {
     @Provides @Singleton fun clock(clock: TestClock): Clock = clock
 
     @Provides @Singleton fun aead(): Aead = TestAead()
+
+    @Provides
+    @Singleton
+    fun storageEncryption(aead: Aead) = StorageEncryption(aead, keystore = true)
 
     @Provides
     @Singleton
