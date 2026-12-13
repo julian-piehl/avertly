@@ -12,6 +12,7 @@ from .alarm_types import AlarmType, alarm_types, async_trigger_type
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, siren_unique_id
 from .const import RINGING_LEVELS, EndReason
 from .devices import alarm_type_device_info, async_version
+from .permissions import async_check_may_end
 from .runtime import AvertlyConfigEntry
 from .sounds import Sound, sound_choices
 
@@ -91,5 +92,7 @@ class AlarmTypeSiren(SirenEntity):
         )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        for alarm in self._alarms.active_of_type(self._type.alarm_type_id):
+        active = self._alarms.active_of_type(self._type.alarm_type_id)
+        await async_check_may_end(self.hass, [(a.content.title, a.can_end) for a in active], self._context)
+        for alarm in active:
             await self._alarms.async_end(alarm, EndReason.SIREN, context=self._context)

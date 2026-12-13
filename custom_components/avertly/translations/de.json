@@ -78,12 +78,12 @@
               "data": {
                 "auto_end_after": "Automatisch beenden nach",
                 "end_when_acknowledged": "Endet bei Bestätigung",
-                "can_end": "Darf in der App beendet werden"
+                "can_end": "Jeder darf ihn für alle beenden"
               },
               "data_description": {
                 "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
                 "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
-                "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+                "can_end": "Empfänger in der App und alle Home-Assistant-Benutzer dürfen ihn für alle beenden; sonst nur Administratoren und Automatisierungen."
               }
             }
           }
@@ -147,12 +147,12 @@
               "data": {
                 "auto_end_after": "Automatisch beenden nach",
                 "end_when_acknowledged": "Endet bei Bestätigung",
-                "can_end": "Darf in der App beendet werden"
+                "can_end": "Jeder darf ihn für alle beenden"
               },
               "data_description": {
                 "auto_end_after": "Beendet den Alarm für alle, wenn ihn niemand beendet.",
                 "end_when_acknowledged": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat.",
-                "can_end": "Wer den Alarm bekommt, darf ihn für alle beenden."
+                "can_end": "Empfänger in der App und alle Home-Assistant-Benutzer dürfen ihn für alle beenden; sonst nur Administratoren und Automatisierungen."
               }
             }
           }
@@ -515,8 +515,8 @@
           "description": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp nie."
         },
         "can_end": {
-          "name": "Darf in der App beendet werden",
-          "description": "Wer den Alarm bekommt, darf ihn für alle beenden. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp ja."
+          "name": "Jeder darf ihn für alle beenden",
+          "description": "Empfänger in der App und alle Home-Assistant-Benutzer dürfen ihn für alle beenden; sonst nur Administratoren und Automatisierungen. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp ja."
         },
         "wait_for": {
           "name": "Warten auf",
@@ -593,6 +593,15 @@
     },
     "unknown_sound": {
       "message": "Unbekannter Ton. Er wurde vielleicht unter Avertly → Konfigurieren entfernt."
+    },
+    "may_not_end": {
+      "message": "Nur ein Administrator oder eine Automatisierung darf diese Alarme für alle beenden: {alarms}. Ihr Alarmtyp erlaubt es anderen nicht."
+    },
+    "too_many_alarms": {
+      "message": "Zu viele Alarme: höchstens {limit} innerhalb von {seconds} Sekunden für Benutzer, die keine Administratoren sind."
+    },
+    "not_your_phone": {
+      "message": "Nur der Benutzer des Telefons oder ein Administrator darf diese Einstellung ändern."
     }
   },
   "triggers": {

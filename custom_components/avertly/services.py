@@ -9,7 +9,7 @@ import probatio
 from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.service import async_set_service_schema
+from homeassistant.helpers.service import async_set_service_schema, verify_domain_control
 from homeassistant.helpers.target import TargetSelection
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
@@ -48,6 +48,7 @@ from .const import (
     Level,
 )
 from .messages import AlarmContent, new_id
+from .permissions import async_check_may_end
 from .runtime import AvertlyConfigEntry, loaded_entry
 from .sounds import Sound, sound, sound_options
 
@@ -87,10 +88,15 @@ END_SCHEMA = probatio.Schema(
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions."""
+    # Like HA's own integrations: whoever may control Avertly's entities, so not read-only users
     hass.services.async_register(
-        DOMAIN, SERVICE_TRIGGER, _async_trigger, schema=TRIGGER_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+        DOMAIN,
+        SERVICE_TRIGGER,
+        verify_domain_control(DOMAIN)(_async_trigger),
+        schema=TRIGGER_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(DOMAIN, SERVICE_END, _async_end, schema=END_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_END, verify_domain_control(DOMAIN)(_async_end), schema=END_SCHEMA)
 
 
 DATA_DESCRIPTION: HassKey[dict[str, Any]] = HassKey(f"{DOMAIN}_trigger_description")
@@ -223,5 +229,6 @@ async def _async_end(call: ServiceCall) -> None:
             selected |= {a.alarm_id: a for a in alarms.active_of_type(alarm_type.alarm_type_id)}
     elif not data[ATTR_ALL_ALARMS] and ATTR_ALARM_ID not in data:
         raise _error("nothing_to_end")
+    await async_check_may_end(call.hass, [(a.content.title, a.can_end) for a in selected.values()], call.context)
     for alarm in selected.values():
         await alarms.async_end(alarm, EndReason.ACTION, context=call.context)

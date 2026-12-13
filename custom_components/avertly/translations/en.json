@@ -78,12 +78,12 @@
               "data": {
                 "auto_end_after": "Auto end after",
                 "end_when_acknowledged": "Ends when acknowledged",
-                "can_end": "May be ended from the app"
+                "can_end": "Anyone may end it for everyone"
               },
               "data_description": {
                 "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
                 "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
-                "can_end": "Anyone who receives the alarm may end it for everyone."
+                "can_end": "Recipients in the app and every Home Assistant user may end it for everyone; otherwise only administrators and automations."
               }
             }
           }
@@ -147,12 +147,12 @@
               "data": {
                 "auto_end_after": "Auto end after",
                 "end_when_acknowledged": "Ends when acknowledged",
-                "can_end": "May be ended from the app"
+                "can_end": "Anyone may end it for everyone"
               },
               "data_description": {
                 "auto_end_after": "Ends the alarm for everyone if nobody ends it.",
                 "end_when_acknowledged": "E.g. a doorbell: done as soon as someone acknowledged.",
-                "can_end": "Anyone who receives the alarm may end it for everyone."
+                "can_end": "Recipients in the app and every Home Assistant user may end it for everyone; otherwise only administrators and automations."
               }
             }
           }
@@ -515,8 +515,8 @@
           "description": "E.g. a doorbell: done as soon as someone acknowledged. Overrides the alarm type's setting; without alarm type never."
         },
         "can_end": {
-          "name": "May be ended from the app",
-          "description": "Anyone who receives the alarm may end it for everyone. Overrides the alarm type's setting; without alarm type yes."
+          "name": "Anyone may end it for everyone",
+          "description": "Recipients in the app and every Home Assistant user may end it for everyone; otherwise only administrators and automations. Overrides the alarm type's setting; without alarm type yes."
         },
         "wait_for": {
           "name": "Wait for",
@@ -593,6 +593,15 @@
     },
     "unknown_sound": {
       "message": "Unknown sound. It may have been removed under Avertly → Configure."
+    },
+    "may_not_end": {
+      "message": "Only an administrator or an automation may end these alarms for everyone: {alarms}. Their alarm type does not allow it for others."
+    },
+    "too_many_alarms": {
+      "message": "Too many alarms: at most {limit} within {seconds} seconds for users who are no administrators."
+    },
+    "not_your_phone": {
+      "message": "Only the phone's own user or an administrator may change this setting."
     }
   },
   "triggers": {

@@ -4,14 +4,14 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 ## Threats
 
-| Who                                  | Could try to                                           |
-| ------------------------------------ | ------------------------------------------------------ |
-| Other apps on the phone              | Send fake pushes, catch the login callback, read data  |
-| The network (café Wi-Fi, ISP)        | Read or change traffic, catch tokens                   |
-| Push services (FCM, Companion relay) | Read alarm contents, replay or delay pushes            |
-| Other HA users of the same household | Use or remove someone else's installation, spam pushes |
-| Someone with a leaked token or key   | Act as the app, decrypt pushes                         |
-| Someone holding the unlocked phone   | Read tokens or keys through backups or debug output    |
+| Who                                  | Could try to                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Other apps on the phone              | Send fake pushes, catch the login callback, read data                                           |
+| The network (café Wi-Fi, ISP)        | Read or change traffic, catch tokens                                                            |
+| Push services (FCM, Companion relay) | Read alarm contents, replay or delay pushes                                                     |
+| Other HA users of the same household | Use or remove someone else's installation, spam pushes                                          |
+| Someone with a leaked token or key   | Act as the user in HA (the app's login is a full HA login, an admin's included), decrypt pushes |
+| Someone holding the unlocked phone   | Read tokens or keys through backups or debug output                                             |
 
 ## Login (app)
 
@@ -67,6 +67,15 @@ Binding rules for the app and the integration. Every change follows them; every 
 - Pairing codes are 16 random bytes, single-use, valid for 10 minutes and invalidated after 5 wrong attempts. Every failure answers the same `invalid_code`.
 - **Own sounds** are uploaded by an HA admin, but treated as untrusted files, since they reach every phone. The integration reads at most 5 MB, lets the file's signature (not its name) pick the only demuxer ffmpeg may use, allows ffmpeg only the local file, maps the first audio stream alone, drops metadata, chapters, pictures and other streams, and re-encodes to mono Ogg Opus with one thread and a time limit; it keeps only that result and checks its length by walking the Ogg pages. Downloads serve only IDs of known sounds, never a path built from the request. The app checks size and SHA-256 again and walks the Ogg pages itself: one mono Opus stream of at most 60 seconds ([android-app.md](android-app.md#alarms)).
 - Pushes the API can cause are rate limited, so that a client cannot flood the user's phones ([protocol.md](protocol.md#messages)). They cost no relay quota.
+
+## Actions and entities (integration)
+
+HA itself checks actions on entities (siren, buttons, switches): read-only users may not control them, every other user may. What HA has no notion of is checked in `permissions.py`; a call without a user is an automation or HA itself and may do everything.
+
+- `avertly.trigger` and `avertly.end` use HA's `verify_domain_control`, like HA's own integrations: read-only users may not call them.
+- **Ending for everyone** through HA (the siren, `avertly.end`) follows the alarm type's "Anyone may end it for everyone", as in the app: without it, only administrators and automations may. Several alarms end all or none. Ending because someone acknowledged is not affected.
+- **Flood limit:** a user who is no administrator may trigger at most 10 alarms within 60 seconds (through actions, sirens, test buttons or the API), so a household member or a leaked token cannot flood every phone. Automations and administrators are not limited.
+- **A phone's settings** (_Renew key_, _Sync acknowledgements_) are for its own user and administrators; another user could otherwise use up its key handouts or keep it ringing.
 
 ## Android
 

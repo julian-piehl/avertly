@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import PhoneEntity, async_setup_phones
+from .permissions import async_check_phone_owner
 from .runtime import AvertlyConfigEntry
 
 
@@ -30,7 +31,13 @@ class FollowAcknowledgementsSwitch(PhoneEntity, SwitchEntity):
         return installation is None or installation.follow_acknowledgements
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self._manager.async_set_follow_acknowledgements(self._installation_id, True)
+        await self._async_set(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        self._manager.async_set_follow_acknowledgements(self._installation_id, False)
+        await self._async_set(False)
+
+    async def _async_set(self, follow: bool) -> None:
+        installation = self._installation
+        assert installation is not None
+        await async_check_phone_owner(self.hass, installation.user_id, self._context)
+        self._manager.async_set_follow_acknowledgements(self._installation_id, follow)

@@ -7,6 +7,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alarms import AlarmManager
 from .entity import PhoneEntity, async_setup_phones
+from .permissions import async_check_phone_owner
 from .runtime import AvertlyConfigEntry
 
 
@@ -49,4 +50,7 @@ class RenewKeyButton(PhoneEntity, ButtonEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
     async def async_press(self) -> None:
+        installation = self._installation
+        assert installation is not None
+        await async_check_phone_owner(self.hass, installation.user_id, self._context)
         await self._manager.async_renew_key(self._installation_id)

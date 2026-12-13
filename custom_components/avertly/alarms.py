@@ -45,6 +45,7 @@ from .const import (
 )
 from .installations import ApiError, Installation, InstallationManager
 from .messages import AlarmContent, PushMessage, acknowledged_message, alarm_message, ended_message, new_id
+from .permissions import TriggerLimit
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -176,6 +177,7 @@ class AlarmManager:
         self.counts = Counts()
         # Futures of `avertly.trigger` calls waiting for an alarm, woken on each change of it
         self._waiters: dict[str, set[asyncio.Future[None]]] = {}
+        self.trigger_limit = TriggerLimit(hass)
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -332,6 +334,7 @@ class AlarmManager:
         context: Context | None = None,
     ) -> Alarm:
         """Send the alarm to every target; fails only if it reached none. [context] is the cause."""
+        await self.trigger_limit.async_count(context)
         context = context or Context()
         targets = list(targets)
         if not targets:
