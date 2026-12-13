@@ -1,5 +1,7 @@
 package de.rimuru.avertly.ui.alarm
 
+import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -52,7 +54,8 @@ class AlarmActivity : ComponentActivity() {
                         onDisplayed = viewModel::displayed,
                         onAcknowledge = { id -> viewModel.acknowledge(id) },
                         onAcknowledgeAll = { viewModel.acknowledgeAll() },
-                        onEnd = { id -> viewModel.endForEveryone(id) },
+                        // For the whole household, so not by whoever holds the locked phone
+                        onEnd = { id -> whenUnlocked { viewModel.endForEveryone(id) } },
                         onClose = ::finish,
                     )
                 }
@@ -164,4 +167,22 @@ data class AlarmRequest(val alarmId: String?, val confirmEnd: Boolean) {
                 intent.getBooleanExtra(AlarmActivity.EXTRA_CONFIRM_END, false),
             )
     }
+}
+
+/**
+ * Runs [action] at once on an unlocked phone; on a locked one Android asks to unlock first, and it
+ * runs only once that succeeded (docs/technical/security.md#android).
+ */
+internal fun Activity.whenUnlocked(action: () -> Unit) {
+    val keyguard = getSystemService(KeyguardManager::class.java)
+    if (!keyguard.isKeyguardLocked) {
+        action()
+        return
+    }
+    keyguard.requestDismissKeyguard(
+        this,
+        object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = action()
+        },
+    )
 }
