@@ -257,12 +257,13 @@ def read_sound(hass: HomeAssistant, sound_id: str) -> bytes | None:
 
 
 def remove_unused(hass: HomeAssistant, keep: set[str]) -> None:
-    """Delete files of sounds that are gone, e.g. after a removal that failed halfway; run in the executor."""
+    """Delete every file but the kept sounds, e.g. after a removal or write that failed halfway; run in the
+    executor."""
     directory = sound_dir(hass)
     if not directory.is_dir():
         return
     for path in directory.iterdir():
-        # Also a .tmp a write left behind
+        # A leftover <id>.tmp has the stem of a kept sound
         if path.suffix != ".ogg" or path.stem not in keep:
             path.unlink(missing_ok=True)
 

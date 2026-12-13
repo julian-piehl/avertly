@@ -257,7 +257,6 @@ async def test_renaming_keeps_alarm_types(
     value = await add_sound(hass, avertly_entry, hass_client)
     await add_alarm_type(hass, avertly_entry, sound=value)
     form = await options_step(hass, avertly_entry, "sound_0")
-    # The form starts with the current name
     (name,) = (key for key in form["data_schema"].schema if key == "name")
     assert name.description == {"suggested_value": "Doorbell"}
     result = await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Bell"})
