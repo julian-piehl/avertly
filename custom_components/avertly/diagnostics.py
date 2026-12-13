@@ -12,11 +12,13 @@ from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .alarm_types import AlarmType
 from .alarms import Alarm
 from .const import DOMAIN
+from .devices import display_name
 from .installations import Installation, InstallationManager
 from .runtime import AvertlyConfigEntry
 
@@ -73,12 +75,14 @@ def _alarm_type(alarm_type: AlarmType) -> dict[str, Any]:
 
 
 def _phone(manager: InstallationManager, installation: Installation) -> dict[str, Any]:
-    # The device's name as HA shows it; the name the app registered with comes from Android's
-    # settings and often contains the owner's name, so it is left out
+    # The device's name as HA shows it, so none before pairing; the name the app registered with comes
+    # from Android's settings and often contains the owner's name, so it is left out
+    device_id = manager.device_id(installation)
+    device = dr.async_get(manager.hass).async_get(device_id) if device_id else None
     return {
         "installation_id": installation.installation_id,
         "user_id": installation.user_id,
-        "name": manager.device_name(installation),
+        "name": display_name(device) if device else None,
         "app_version": installation.app_version,
         "device_model": installation.device_model,
         "android_version": installation.android_version,

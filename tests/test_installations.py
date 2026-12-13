@@ -13,7 +13,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.avertly.const import DOMAIN, UNPAIRED_TTL
+from custom_components.avertly.const import DOMAIN, TEST_ALARM_AUTO_END, UNPAIRED_TTL
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation, InstallationManager
 
@@ -33,6 +33,8 @@ async def test_test_button(
     assert message["data"]["sound"] == "glass"
     # In HA's language, like the app's own test
     assert message["data"]["title"] == "Test alarm"
+    # Ends by itself when nobody acknowledges it, so test alarms never pile up
+    assert message["data"]["auto_end_after"] == TEST_ALARM_AUTO_END
 
 
 @pytest.mark.usefixtures("installation")

@@ -161,7 +161,9 @@
       "error": {
         "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy.",
         "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…).",
-        "sound_not_for_info": "Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer."
+        "sound_not_for_info": "Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer.",
+        "title_too_long": "Höchstens 100 Zeichen.",
+        "text_too_long": "Höchstens 500 Zeichen."
       }
     },
     "phone": {

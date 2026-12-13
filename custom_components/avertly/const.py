@@ -65,6 +65,11 @@ PAIRING_PUSHES_PER_HOUR = 10
 # Test alarms from the app, per installation
 TEST_ALARM_COOLDOWN = 10
 TEST_ALARM_MAX_DELAY = 60
+# Seconds after which an unacknowledged test alarm ends, so it never stays active
+TEST_ALARM_AUTO_END = 10 * 60
+# Characters; they also bound what is stored per alarm
+MAX_TITLE_LENGTH = 100
+MAX_TEXT_LENGTH = 500
 
 
 class Level(StrEnum):

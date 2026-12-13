@@ -31,6 +31,9 @@ MAX_SECONDS = 60
 MAX_SOUND = 2 * 1024 * 1024
 MAX_SOUNDS = 20
 ENCODE_TIMEOUT = 60
+# Bytes: the largest single allocation ffmpeg may make, and how much of its error output is kept
+FFMPEG_MAX_ALLOC = 16 * 1024 * 1024
+FFMPEG_MAX_LOG = 4096
 OPUS_RATE = 48000
 
 # The upload's first bytes decide the only demuxer ffmpeg may use, so a file cannot pose as another format
@@ -159,6 +162,10 @@ def _ffmpeg_args(binary: str, fmt: str, source: Path) -> list[str]:
     return [
         binary,
         *("-hide_banner", "-nostdin", "-loglevel", "error"),
+        # No single allocation beyond this; a crafted file cannot ask for huge buffers
+        *("-max_alloc", str(FFMPEG_MAX_ALLOC)),
+        # One decoder thread; the one at the output options below is the encoder's
+        *("-threads", "1"),
         # Only the local file, read with the one demuxer its signature allows
         *("-protocol_whitelist", "file", "-f", fmt, "-i", str(source)),
         # The first audio stream only; pictures, subtitles, data and metadata are dropped
@@ -216,8 +223,16 @@ class SoundEncoder:
             )
         except FileNotFoundError:
             raise SoundError("ffmpeg_missing") from None
+        assert process.stdout is not None and process.stderr is not None
         try:
-            stdout, stderr = await asyncio.wait_for(process.communicate(), ENCODE_TIMEOUT)
+            stdout, stderr, _ = await asyncio.wait_for(
+                asyncio.gather(
+                    _read_bounded(process.stdout, MAX_SOUND + 1),
+                    _read_bounded(process.stderr, FFMPEG_MAX_LOG),
+                    process.wait(),
+                ),
+                ENCODE_TIMEOUT,
+            )
         except TimeoutError:
             process.kill()
             await process.wait()
@@ -230,6 +245,14 @@ class SoundEncoder:
             _LOGGER.debug("ffmpeg refused an upload: %s", next(iter(message.strip().splitlines()), ""))
             raise SoundError("not_audio")
         return stdout
+
+
+async def _read_bounded(stream: asyncio.StreamReader, limit: int) -> bytes:
+    """At most [limit] bytes; the rest is read and dropped, so ffmpeg never blocks on a full pipe."""
+    kept = bytearray()
+    while chunk := await stream.read(1 << 16):
+        kept += chunk[: limit - len(kept)]
+    return bytes(kept)
 
 
 def _write_temp(data: bytes) -> Path:

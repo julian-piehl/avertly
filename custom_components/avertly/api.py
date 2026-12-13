@@ -17,7 +17,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .alarms import Alarm, person_of_user
-from .const import API_BASE, APP_CALLBACK, DOMAIN, TEST_ALARM_MAX_DELAY, Status
+from .const import (
+    API_BASE,
+    APP_CALLBACK,
+    DOMAIN,
+    MAX_TEXT_LENGTH,
+    MAX_TITLE_LENGTH,
+    TEST_ALARM_MAX_DELAY,
+    Status,
+)
 from .crypto import b64encode
 from .devices import display_name
 from .installations import ApiError, Installation, InstallationManager
@@ -83,8 +91,8 @@ SELF_TEST_SCHEMA = _schema(
 )
 TEST_ALARM_SCHEMA = _schema(
     {
-        probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=100)),
-        probatio.Optional("text"): probatio.All(str, probatio.Length(max=500)),
+        probatio.Required("title"): probatio.All(str, probatio.Length(min=1, max=MAX_TITLE_LENGTH)),
+        probatio.Optional("text"): probatio.All(str, probatio.Length(max=MAX_TEXT_LENGTH)),
         probatio.Optional("delay", default=0): probatio.All(int, probatio.Range(min=0, max=TEST_ALARM_MAX_DELAY)),
     }
 )

@@ -34,6 +34,7 @@ from .const import (
     PERSON_DOMAIN,
     PERSON_USER_ID,
     STORAGE_FOLDER,
+    TEST_ALARM_AUTO_END,
     TEST_ALARM_COOLDOWN,
     TEST_ALARM_SOUND,
     TEST_ALARM_TYPE,
@@ -457,6 +458,7 @@ class AlarmManager:
             title=title,
             text=text,
             started=int(time.time()),
+            auto_end_after=TEST_ALARM_AUTO_END,
         )
         return await self.async_trigger(
             content,

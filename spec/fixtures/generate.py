@@ -79,7 +79,9 @@ def max_size() -> str:
         "max",
         {"alarm_id": ALARM_ID, "alarm_type": "x", "level": "info", "title": "Max", "text": "", "started": 1765000000},
     )
-    return base.replace('"text":""', '"text":"' + "x" * (MAX_PLAINTEXT - len(base.encode())) + '"')
+    # 4-byte characters reach the size limit within the text's 500 characters
+    free = MAX_PLAINTEXT - len(base.encode())
+    return base.replace('"text":""', '"text":"' + "🔥" * (free // 4) + "x" * (free % 4) + '"')
 
 
 def ok(name: str, description: str, plaintext: str) -> dict:

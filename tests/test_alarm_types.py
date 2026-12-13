@@ -8,7 +8,13 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
-from custom_components.avertly.const import DOMAIN, EVENT_ENDED, SUBENTRY_ALARM_TYPE
+from custom_components.avertly.const import (
+    DOMAIN,
+    EVENT_ENDED,
+    MAX_TEXT_LENGTH,
+    MAX_TITLE_LENGTH,
+    SUBENTRY_ALARM_TYPE,
+)
 from custom_components.avertly.crypto import Key
 
 from .conftest import add_alarm_type, alarm_type_form, received
@@ -211,6 +217,26 @@ async def test_only_material_design_icons(hass: HomeAssistant, avertly_entry: Mo
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"look": "icon_not_mdi"}
+
+
+async def test_title_and_text_are_limited(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        alarm_type_form(
+            {
+                "name": "Fire",
+                "level": "emergency",
+                "all_people": True,
+                "can_end": True,
+                "title": "x" * (MAX_TITLE_LENGTH + 1),
+                "text": "x" * (MAX_TEXT_LENGTH + 1),
+            }
+        ),
+    )
+    assert result["errors"] == {"title": "title_too_long", "text": "text_too_long"}
 
 
 async def test_sections_open_where_something_is_set(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:

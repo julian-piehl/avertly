@@ -10,7 +10,15 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.avertly.const import DOMAIN, EVENT_ENDED, EVENT_TRIGGERED, EndWhen, Status
+from custom_components.avertly.const import (
+    DOMAIN,
+    EVENT_ENDED,
+    EVENT_TRIGGERED,
+    MAX_TEXT_LENGTH,
+    MAX_TITLE_LENGTH,
+    EndWhen,
+    Status,
+)
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation
 
@@ -232,13 +240,14 @@ async def test_end_unknown_alarm(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("installation")
-async def test_title_too_long(
-    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall]
+@pytest.mark.parametrize("field", ["title", "text"])
+async def test_title_and_text_are_limited(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], field: str
 ) -> None:
-    """A long text is shortened, a title is not: the alarm is refused and nothing stays active."""
-    with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, title="x" * 2000)
-    assert err.value.translation_key == "title_too_long"
+    """They are stored with the alarm; the push shortens a long text by itself."""
+    limit = {"title": MAX_TITLE_LENGTH, "text": MAX_TEXT_LENGTH}[field]
+    with pytest.raises(probatio.Invalid):
+        await trigger(hass, **{"title": "Fire", field: "x" * (limit + 1)})
     assert not notify_calls
     assert not avertly_entry.runtime_data.alarms.all
 

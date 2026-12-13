@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from homeassistant.auth.models import User
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -17,6 +18,8 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 from custom_components.avertly.const import DOMAIN
 from custom_components.avertly.crypto import b64encode
 from custom_components.avertly.installations import Installation
+
+from .conftest import register
 
 
 @pytest.mark.usefixtures("notify_calls")
@@ -52,3 +55,14 @@ async def test_diagnostics_are_safe_to_share(
         assert phone["name"] == "Pixel 9"
         assert (phone["kid"], phone["pending_kid"]) == (installation.key.kid, installation.pending_key.kid)
         assert diagnostics["alarms"][0]["title"] == REDACTED
+
+
+async def test_an_unpaired_phone_has_no_name(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, avertly_entry: MockConfigEntry, hass_admin_user: User
+) -> None:
+    """Before pairing, HA has only the name from Android's settings, which often contains the owner's name."""
+    assert await async_setup_component(hass, "diagnostics", {})
+    register(avertly_entry.runtime_data.installations, hass_admin_user.id, "Pixel 9 of Julian", "Pixel 9")
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, avertly_entry)
+    assert diagnostics["phones"][0]["name"] is None
+    assert "Pixel 9 of Julian" not in json.dumps(diagnostics)

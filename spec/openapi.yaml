@@ -864,9 +864,12 @@ components:
         title:
           type: string
           minLength: 1
+          maxLength: 100
           examples: [Fire alarm]
         text:
           type: string
+          maxLength: 500
+          description: The `alarm` push message may carry it shortened, ending in `…`, to fit its size.
           examples: [Smoke detected in the kitchen]
         started:
           $ref: "#/components/schemas/Timestamp"

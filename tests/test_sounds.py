@@ -168,6 +168,25 @@ async def test_without_ffmpeg(
     assert result["errors"] == {"file": "ffmpeg_missing"}
 
 
+@pytest.fixture
+async def flooding_ffmpeg(hass: HomeAssistant, tmp_path: Path) -> None:
+    """An ffmpeg that writes far more than any sound, to both outputs."""
+    binary = tmp_path / "ffmpeg"
+    binary.write_text("#!/bin/sh\nhead -c 1000000 /dev/zero >&2\nhead -c 3000000 /dev/zero\n")
+    binary.chmod(0o700)
+    assert await async_setup_component(hass, "ffmpeg", {"ffmpeg": {"ffmpeg_bin": str(binary)}})
+
+
+@pytest.mark.usefixtures("flooding_ffmpeg")
+async def test_flooding_output_is_refused(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Read only up to the limits, without blocking ffmpeg, and nothing is stored."""
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", wav(1))
+    assert result["errors"] == {"file": "not_audio"}
+    assert sounds(avertly_entry) == []
+
+
 async def test_names_are_unique(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
 ) -> None:

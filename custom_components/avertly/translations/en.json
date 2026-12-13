@@ -161,7 +161,9 @@
       "error": {
         "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone.",
         "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app.",
-        "sound_not_for_info": "Info alarms ring once with the phone's notification sound; choose emergency or alert for a sound or ring time."
+        "sound_not_for_info": "Info alarms ring once with the phone's notification sound; choose emergency or alert for a sound or ring time.",
+        "title_too_long": "At most 100 characters.",
+        "text_too_long": "At most 500 characters."
       }
     },
     "phone": {

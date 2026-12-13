@@ -54,6 +54,8 @@ from .const import (
     DOMAIN,
     ICON_PATTERN,
     MAX_RING_FOR,
+    MAX_TEXT_LENGTH,
+    MAX_TITLE_LENGTH,
     PERSON_DOMAIN,
     RINGING_LEVELS,
     SUBENTRY_ALARM_TYPE,
@@ -215,6 +217,9 @@ def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str
         errors[SECTION_LOOK] = "icon_not_mdi"
     if data[ATTR_LEVEL] not in RINGING_LEVELS and (ATTR_SOUND in data or ATTR_RING_FOR in data):
         errors[SECTION_SOUND] = "sound_not_for_info"
+    for key, limit in ((ATTR_TITLE, MAX_TITLE_LENGTH), (ATTR_TEXT, MAX_TEXT_LENGTH)):
+        if len(data.get(key, "")) > limit:
+            errors[key] = f"{key}_too_long"
     if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors

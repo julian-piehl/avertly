@@ -37,6 +37,8 @@ from .const import (
     DOMAIN,
     ICON_PATTERN,
     MAX_RING_FOR,
+    MAX_TEXT_LENGTH,
+    MAX_TITLE_LENGTH,
     OWN_SOUND_PATTERN,
     OWN_SOUND_PREFIX,
     SERVICE_END,
@@ -59,8 +61,8 @@ ATTR_ALL_ALARMS = "all_alarms"
 TRIGGER_SCHEMA = probatio.Schema(
     {
         **cv.ENTITY_SERVICE_FIELDS,
-        probatio.Optional(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1)),
-        probatio.Optional(ATTR_TEXT): cv.string,
+        probatio.Optional(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1, max=MAX_TITLE_LENGTH)),
+        probatio.Optional(ATTR_TEXT): probatio.All(cv.string, probatio.Length(max=MAX_TEXT_LENGTH)),
         probatio.Optional(ATTR_LEVEL): probatio.Coerce(Level),
         probatio.Optional(ATTR_ICON): probatio.All(cv.string, probatio.Match(ICON_PATTERN)),
         probatio.Optional(ATTR_COLOR): probatio.Coerce(AlarmColor),
