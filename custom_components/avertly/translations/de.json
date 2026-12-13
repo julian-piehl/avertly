@@ -189,11 +189,30 @@
       },
       "sounds": {
         "title": "Töne",
-        "description": "Eigene Töne für Notfall- und Warnalarme. Handys laden sie vorab, damit sie auch ohne Netz spielen.",
+        "description": "Eigene Töne für Notfall- und Warnalarme. Handys laden sie vorab, damit sie auch ohne Netz spielen. Wähle einen Ton, um ihn umzubenennen oder zu entfernen.",
         "menu_options": {
           "add_sound": "Ton hinzufügen",
-          "rename_sound": "Ton umbenennen",
-          "remove_sound": "Ton entfernen"
+          "sound_0": "{sound_0}",
+          "sound_1": "{sound_1}",
+          "sound_2": "{sound_2}",
+          "sound_3": "{sound_3}",
+          "sound_4": "{sound_4}",
+          "sound_5": "{sound_5}",
+          "sound_6": "{sound_6}",
+          "sound_7": "{sound_7}",
+          "sound_8": "{sound_8}",
+          "sound_9": "{sound_9}",
+          "sound_10": "{sound_10}",
+          "sound_11": "{sound_11}",
+          "sound_12": "{sound_12}",
+          "sound_13": "{sound_13}",
+          "sound_14": "{sound_14}",
+          "sound_15": "{sound_15}",
+          "sound_16": "{sound_16}",
+          "sound_17": "{sound_17}",
+          "sound_18": "{sound_18}",
+          "sound_19": "{sound_19}",
+          "init": "Zurück"
         }
       },
       "add_sound": {
@@ -208,19 +227,15 @@
           "file": "Läuft in Schleife, solange der Alarm klingelt; ein kurzer Ton passt daher am besten."
         }
       },
-      "rename_sound": {
-        "title": "Ton umbenennen",
-        "description": "Alarmtypen und Automationen nutzen ihn weiter: Sie verweisen auf den Ton, nicht auf seinen Namen.",
+      "edit_sound": {
+        "title": "{sound}",
+        "description": "Alarmtypen und Automationen nutzen ihn nach dem Umbenennen weiter: Sie verweisen auf den Ton, nicht auf seinen Namen.",
         "data": {
-          "sound_id": "Ton",
-          "name": "Neuer Name"
-        }
-      },
-      "remove_sound": {
-        "title": "Ton entfernen",
-        "description": "Handys löschen ihn beim nächsten Abgleich.",
-        "data": {
-          "sound_id": "Ton"
+          "name": "Name",
+          "remove": "Ton entfernen"
+        },
+        "data_description": {
+          "remove": "Handys löschen ihn bei ihrem nächsten Abgleich. Nicht möglich, solange ein Alarmtyp ihn nutzt."
         }
       }
     },
@@ -234,7 +249,8 @@
       "sound_in_use": "Noch verwendet von: {alarm_types}. Wähle dort zuerst einen anderen Ton."
     },
     "abort": {
-      "too_many_sounds": "Avertly behält höchstens {max} eigene Töne. Entferne zuerst einen."
+      "too_many_sounds": "Avertly behält höchstens {max} eigene Töne. Entferne zuerst einen.",
+      "sound_gone": "Dieser Ton wurde inzwischen entfernt."
     }
   },
   "entity": {

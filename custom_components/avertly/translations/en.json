@@ -189,11 +189,30 @@
       },
       "sounds": {
         "title": "Sounds",
-        "description": "Own sounds for emergency and alert alarms. Phones load them in advance, so they play without the network.",
+        "description": "Own sounds for emergency and alert alarms. Phones load them in advance, so they play without the network. Choose a sound to rename or remove it.",
         "menu_options": {
           "add_sound": "Add sound",
-          "rename_sound": "Rename sound",
-          "remove_sound": "Remove sound"
+          "sound_0": "{sound_0}",
+          "sound_1": "{sound_1}",
+          "sound_2": "{sound_2}",
+          "sound_3": "{sound_3}",
+          "sound_4": "{sound_4}",
+          "sound_5": "{sound_5}",
+          "sound_6": "{sound_6}",
+          "sound_7": "{sound_7}",
+          "sound_8": "{sound_8}",
+          "sound_9": "{sound_9}",
+          "sound_10": "{sound_10}",
+          "sound_11": "{sound_11}",
+          "sound_12": "{sound_12}",
+          "sound_13": "{sound_13}",
+          "sound_14": "{sound_14}",
+          "sound_15": "{sound_15}",
+          "sound_16": "{sound_16}",
+          "sound_17": "{sound_17}",
+          "sound_18": "{sound_18}",
+          "sound_19": "{sound_19}",
+          "init": "Back"
         }
       },
       "add_sound": {
@@ -208,19 +227,15 @@
           "file": "Loops while the alarm rings, so a short sound works best."
         }
       },
-      "rename_sound": {
-        "title": "Rename sound",
-        "description": "Alarm types and automations keep using it: they refer to the sound, not its name.",
+      "edit_sound": {
+        "title": "{sound}",
+        "description": "Alarm types and automations keep using it when renamed: they refer to the sound, not its name.",
         "data": {
-          "sound_id": "Sound",
-          "name": "New name"
-        }
-      },
-      "remove_sound": {
-        "title": "Remove sound",
-        "description": "Phones delete it at their next sync.",
-        "data": {
-          "sound_id": "Sound"
+          "name": "Name",
+          "remove": "Remove sound"
+        },
+        "data_description": {
+          "remove": "Phones delete it at their next sync. Not possible while an alarm type uses it."
         }
       }
     },
@@ -234,7 +249,8 @@
       "sound_in_use": "Still used by: {alarm_types}. Choose another sound there first."
     },
     "abort": {
-      "too_many_sounds": "Avertly keeps at most {max} own sounds. Remove one first."
+      "too_many_sounds": "Avertly keeps at most {max} own sounds. Remove one first.",
+      "sound_gone": "This sound was removed in the meantime."
     }
   },
   "entity": {

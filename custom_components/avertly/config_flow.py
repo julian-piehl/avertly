@@ -1,6 +1,7 @@
 """Config flow: one Avertly entry; alarm types are its subentries, phones are added from the app."""
 
 import re
+from functools import partial
 from typing import Any
 
 import probatio
@@ -276,7 +277,10 @@ class AlarmTypeFlow(ConfigSubentryFlow):
 
 
 ATTR_FILE = "file"
-ATTR_SOUND_ID = "sound_id"
+ATTR_REMOVE = "remove"
+# Menu entries sound_0 … sound_19, labelled through placeholders: the frontend translates only
+# entries it knows by key, and the sounds are known only at runtime
+SOUND_SLOT = "sound_"
 # Browsers offer audio files first; the integration still checks every file's signature
 FILE_SELECTOR = FileSelector(FileSelectorConfig(accept="audio/*"))
 
@@ -284,15 +288,30 @@ FILE_SELECTOR = FileSelector(FileSelectorConfig(accept="audio/*"))
 class AvertlyOptionsFlow(OptionsFlow):
     """Configure: what Avertly offers to change, so far own sounds (docs/technical/integration.md)."""
 
+    # Sound IDs in the order of the last Sounds menu, so a menu entry finds its sound
+    _listed: tuple[str, ...] = ()
+    _editing: str | None = None
+
+    def __getattr__(self, name: str) -> Any:
+        """`async_step_sound_<n>`: the n-th sound of the Sounds menu, all edited by one step."""
+        slot = name.removeprefix(f"async_step_{SOUND_SLOT}")
+        if slot != name and slot.isdigit() and int(slot) < len(self._listed):
+            return partial(self.async_step_edit_sound, sound_id=self._listed[int(slot)])
+        raise AttributeError(name)
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(step_id="init", menu_options=["sounds"])
 
     async def async_step_sounds(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Own sounds, see docs/technical/architecture.md#alarm-sounds."""
-        steps = ["add_sound"]
-        if sounds(self.config_entry):
-            steps += ["rename_sound", "remove_sound"]
-        return self.async_show_menu(step_id="sounds", menu_options=steps)
+        """Own sounds by name, see docs/technical/architecture.md#alarm-sounds; `init` goes back."""
+        own = sorted(sounds(self.config_entry), key=lambda s: s.name.casefold())
+        self._listed = tuple(s.sound_id for s in own)
+        slots = [f"{SOUND_SLOT}{n}" for n in range(len(own))]
+        return self.async_show_menu(
+            step_id="sounds",
+            menu_options=["add_sound", *slots, "init"],
+            description_placeholders={slot: s.name for slot, s in zip(slots, own, strict=True)},
+        )
 
     def _saved(self, own: list[Sound]) -> ConfigFlowResult:
         """Options as a whole; the update listener sets up sirens and actions again."""
@@ -304,10 +323,6 @@ class AvertlyOptionsFlow(OptionsFlow):
         if any(s.name.casefold() == name.casefold() for s in own):
             return "name_taken"
         return None
-
-    def _sound_selector(self) -> SelectSelector:
-        own = sorted(sounds(self.config_entry), key=lambda s: s.name.casefold())
-        return SelectSelector(SelectSelectorConfig(options=[{"value": s.sound_id, "label": s.name} for s in own]))
 
     async def async_step_add_sound(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         own = sounds(self.config_entry)
@@ -339,45 +354,44 @@ class AvertlyOptionsFlow(OptionsFlow):
             errors=errors,
         )
 
-    async def async_step_rename_sound(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_edit_sound(
+        self, user_input: dict[str, Any] | None = None, *, sound_id: str | None = None
+    ) -> ConfigFlowResult:
+        """Rename or remove one sound; entered from its entry in the Sounds menu."""
+        if sound_id is not None:
+            self._editing = sound_id
         own = sounds(self.config_entry)
+        if (edited := next((s for s in own if s.sound_id == self._editing), None)) is None:
+            return self.async_abort(reason="sound_gone")
         errors: dict[str, str] = {}
+        placeholders = {"sound": edited.name}
         if user_input is not None:
-            name = user_input[CONF_NAME].strip()
-            others = [s for s in own if s.sound_id != user_input[ATTR_SOUND_ID]]
-            if error := self._name_error(name, others):
-                errors[CONF_NAME] = error
+            if user_input.get(ATTR_REMOVE):
+                if users := [t.name for t in alarm_types(self.config_entry) if t.sound == edited.value]:
+                    # An alarm type would play the default without anyone having chosen it
+                    errors["base"] = "sound_in_use"
+                    placeholders["alarm_types"] = ", ".join(sorted(users))
+                else:
+                    # The file goes when the entry is set up again, so a failed save loses nothing
+                    return self._saved([s for s in own if s.sound_id != edited.sound_id])
             else:
-                return self._saved(
-                    [
-                        Sound(**{**s.as_option(), "name": name}) if s.sound_id == user_input[ATTR_SOUND_ID] else s
-                        for s in own
-                    ]
-                )
+                name = user_input[CONF_NAME].strip()
+                others = [s for s in own if s.sound_id != edited.sound_id]
+                if error := self._name_error(name, others):
+                    errors[CONF_NAME] = error
+                else:
+                    return self._saved([Sound(**{**s.as_option(), "name": name}) if s is edited else s for s in own])
         return self.async_show_form(
-            step_id="rename_sound",
-            data_schema=probatio.Schema(
-                {probatio.Required(ATTR_SOUND_ID): self._sound_selector(), probatio.Required(CONF_NAME): TextSelector()}
+            step_id="edit_sound",
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(
+                    {
+                        probatio.Required(CONF_NAME): TextSelector(),
+                        probatio.Optional(ATTR_REMOVE, default=False): BooleanSelector(),
+                    }
+                ),
+                user_input or {CONF_NAME: edited.name},
             ),
-            errors=errors,
-        )
-
-    async def async_step_remove_sound(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        own = sounds(self.config_entry)
-        errors: dict[str, str] = {}
-        placeholders: dict[str, str] = {}
-        if user_input is not None:
-            removed = next(s for s in own if s.sound_id == user_input[ATTR_SOUND_ID])
-            if users := [t.name for t in alarm_types(self.config_entry) if t.sound == removed.value]:
-                # An alarm type would play the default without anyone having chosen it
-                errors[ATTR_SOUND_ID] = "sound_in_use"
-                placeholders["alarm_types"] = ", ".join(sorted(users))
-            else:
-                # The file goes when the entry is set up again, so a failed save loses nothing
-                return self._saved([s for s in own if s.sound_id != removed.sound_id])
-        return self.async_show_form(
-            step_id="remove_sound",
-            data_schema=probatio.Schema({probatio.Required(ATTR_SOUND_ID): self._sound_selector()}),
             errors=errors,
             description_placeholders=placeholders,
         )

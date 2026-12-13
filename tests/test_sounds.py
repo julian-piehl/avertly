@@ -5,6 +5,7 @@ These tests run the real ffmpeg (with libopus), as Home Assistant OS and Contain
 
 import hashlib
 import io
+import json
 import math
 import struct
 import subprocess
@@ -29,6 +30,8 @@ from .conftest import add_alarm_type, received
 from .test_api import BASE, app_client
 
 SIREN = "siren.fire"
+
+COMPONENT = Path(__file__).parents[1] / "custom_components" / "avertly"
 
 
 def wav(seconds: float, *, rate: int = 8000, comment: bytes | None = None) -> bytes:
@@ -55,12 +58,19 @@ async def upload(hass_client: ClientSessionGenerator, data: bytes, name: str = "
     return (await response.json())["file_id"]
 
 
-async def options_step(hass: HomeAssistant, entry: MockConfigEntry, step: str) -> dict:
+async def sounds_menu(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
+    """Configure → Sounds."""
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.MENU
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "sounds"})
     assert result["type"] is FlowResultType.MENU
-    return await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": step})
+    return result
+
+
+async def options_step(hass: HomeAssistant, entry: MockConfigEntry, step: str) -> dict:
+    """An entry of the Sounds menu: `add_sound`, or `sound_<n>` for the n-th sound by name."""
+    menu = await sounds_menu(hass, entry)
+    return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": step})
 
 
 async def try_add(
@@ -205,11 +215,9 @@ async def test_phones_hear_of_changes(
     key: Key,
 ) -> None:
     """Every change pushes `sounds_changed`, so phones load a new sound before an alarm needs it."""
-    value = await add_sound(hass, avertly_entry, hass_client)
-    form = await options_step(hass, avertly_entry, "rename_sound")
-    await hass.config_entries.options.async_configure(
-        form["flow_id"], {"sound_id": value.removeprefix("own:"), "name": "Bell"}
-    )
+    await add_sound(hass, avertly_entry, hass_client)
+    form = await options_step(hass, avertly_entry, "sound_0")
+    await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Bell"})
     await hass.async_block_till_done()
     assert [received(c, key)["type"] for c in notify_calls] == ["sounds_changed", "sounds_changed"]
 
@@ -248,13 +256,58 @@ async def test_renaming_keeps_alarm_types(
     """Alarm types and automations refer to the sound, not its name."""
     value = await add_sound(hass, avertly_entry, hass_client)
     await add_alarm_type(hass, avertly_entry, sound=value)
-    form = await options_step(hass, avertly_entry, "rename_sound")
-    sound_id = value.removeprefix("own:")
-    result = await hass.config_entries.options.async_configure(form["flow_id"], {"sound_id": sound_id, "name": "Bell"})
+    form = await options_step(hass, avertly_entry, "sound_0")
+    # The form starts with the current name
+    (name,) = (key for key in form["data_schema"].schema if key == "name")
+    assert name.description == {"suggested_value": "Doorbell"}
+    result = await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Bell"})
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert [(s.value, s.name) for s in sounds(avertly_entry)] == [(value, "Bell")]
     assert hass.states.get(SIREN).attributes["available_tones"][value] == "Bell"
+
+
+async def test_sounds_are_listed_by_name(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Configure → Sounds lists every sound to pick, between adding one and going back."""
+    await add_sound(hass, avertly_entry, hass_client, "Doorbell")
+    await add_sound(hass, avertly_entry, hass_client, "alarm")
+    menu = await sounds_menu(hass, avertly_entry)
+    assert menu["menu_options"] == ["add_sound", "sound_0", "sound_1", "init"]
+    assert menu["description_placeholders"] == {"sound_0": "alarm", "sound_1": "Doorbell"}
+
+    form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "sound_1"})
+    assert (form["step_id"], form["description_placeholders"]) == ("edit_sound", {"sound": "Doorbell"})
+
+
+async def test_back_to_options(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Menus have a way back, since HA's dialogs have no back button."""
+    menu = await sounds_menu(hass, avertly_entry)
+    result = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "init"})
+    assert (result["step_id"], result["menu_options"]) == ("init", ["sounds"])
+
+
+async def test_a_sound_removed_meanwhile(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """Two dialogs open at once: the second one finds its sound gone instead of saving an old list."""
+    await add_sound(hass, avertly_entry, hass_client)
+    first = await options_step(hass, avertly_entry, "sound_0")
+    second = await options_step(hass, avertly_entry, "sound_0")
+    await hass.config_entries.options.async_configure(first["flow_id"], {"name": "Doorbell", "remove": True})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_configure(second["flow_id"], {"name": "Bell"})
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "sound_gone")
+    assert sounds(avertly_entry) == []
+
+
+def test_every_sound_has_a_menu_entry() -> None:
+    """Each possible sound needs its labelled slot in every language, or its entry has no name."""
+    for language in ("en", "de"):
+        translations = json.loads((COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8"))
+        entries = translations["options"]["step"]["sounds"]["menu_options"]
+        assert all(entries[f"sound_{n}"] == f"{{sound_{n}}}" for n in range(MAX_SOUNDS))
 
 
 async def test_sound_in_use_stays(
@@ -263,12 +316,11 @@ async def test_sound_in_use_stays(
     """Removing it would make the alarm type play another sound without anyone choosing that."""
     value = await add_sound(hass, avertly_entry, hass_client)
     await add_alarm_type(hass, avertly_entry, name="Door", sound=value)
-    form = await options_step(hass, avertly_entry, "remove_sound")
-    result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"sound_id": value.removeprefix("own:")}
-    )
-    assert result["errors"] == {"sound_id": "sound_in_use"}
-    assert result["description_placeholders"] == {"alarm_types": "Door"}
+    form = await options_step(hass, avertly_entry, "sound_0")
+    result = await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Doorbell", "remove": True})
+    assert result["errors"] == {"base": "sound_in_use"}
+    assert result["description_placeholders"] == {"sound": "Doorbell", "alarm_types": "Door"}
+    assert [s.value for s in sounds(avertly_entry)] == [value]
 
 
 @pytest.mark.usefixtures("installation")
@@ -293,8 +345,8 @@ async def test_phones_load_sounds(
         "sounds": [{"id": sound_id, "name": "Doorbell", "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}]
     }
 
-    form = await options_step(hass, avertly_entry, "remove_sound")
-    await hass.config_entries.options.async_configure(form["flow_id"], {"sound_id": sound_id})
+    form = await options_step(hass, avertly_entry, "sound_0")
+    await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Doorbell", "remove": True})
     await hass.async_block_till_done()
     assert await (await client.get(f"{BASE}/sounds?{query}")).json() == {"sounds": []}
     assert (await client.get(f"{BASE}/sounds/{sound_id}?{query}")).status == HTTPStatus.NOT_FOUND
