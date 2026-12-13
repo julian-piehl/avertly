@@ -65,10 +65,12 @@ UTF-8 JSON:
 
 Checks after decryption, failing with:
 
-| Code       | Rule                                                                           |
-| ---------- | ------------------------------------------------------------------------------ |
-| `replayed` | The `id` was seen before; seen IDs are kept for 2 hours                        |
-| `expired`  | `ts` is more than 5 minutes in the future; old messages follow the rules below |
+| Code       | Rule                                                                        |
+| ---------- | --------------------------------------------------------------------------- |
+| `replayed` | The `id` was seen before; seen IDs are kept for 24 hours and 10 minutes     |
+| `expired`  | `ts` is more than 5 minutes in the future or more than 24 hours in the past |
+
+Seen IDs outlive the oldest accepted message, so a replayed message is always either remembered or too old. Messages younger than that follow the rules below; the sync on app start brings back alarms still active.
 
 ### Late and stale alarms
 

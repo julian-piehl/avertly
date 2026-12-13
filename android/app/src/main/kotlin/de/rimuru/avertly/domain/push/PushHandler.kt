@@ -75,7 +75,10 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
                 return PushDecision.Ignore("unsupported_payload")
             }
         val now = clock.now()
-        if (message.ts > now + MAX_CLOCK_SKEW) return PushDecision.Ignore("expired")
+        // Too old to be remembered as seen, so a replay could not be told apart
+        if (message.ts !in now - MAX_MESSAGE_AGE..now + MAX_CLOCK_SKEW) {
+            return PushDecision.Ignore("expired")
+        }
         if (!state.markSeen(message.id, now)) return PushDecision.Ignore("replayed")
         return when (message) {
             is PushMessage.Alarm -> alarm(message, now)
@@ -105,6 +108,9 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
     companion object {
         const val MAX_CLOCK_SKEW = 5 * 60L
         const val MAX_AGE = 60 * 60L
+
+        /** Older messages are dropped; the sync brings back alarms still active. */
+        const val MAX_MESSAGE_AGE = 24 * 60 * 60L
 
         /** From this delay on, the alarm screen shows how late the alarm is. */
         const val DELAYED_AFTER = 30L

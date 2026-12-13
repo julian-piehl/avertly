@@ -8,9 +8,14 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.protocol.PairingData
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.PushMessage
+import de.rimuru.avertly.data.state.PushStateStore
+import de.rimuru.avertly.di.preferencesStore
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Payload checks and stale-alarm rules from docs/technical/protocol.md. */
@@ -22,6 +27,8 @@ class PushHandlerTest {
     private val handler = PushHandler({ mapOf(kid to secret) }, state, { now })
 
     private var counter = 0
+
+    private fun tempDir(): File = Files.createTempDirectory("push").toFile()
 
     private fun id() = "message${counter++}".padEnd(22, 'A')
 
@@ -65,6 +72,36 @@ class PushHandlerTest {
             PushDecision.Ignore("expired"),
             handle(alarm(ts = now + PushHandler.MAX_CLOCK_SKEW + 1)),
         )
+    }
+
+    @Test
+    fun `messages older than a day are dropped`() = runTest {
+        assertEquals(
+            PushDecision.Ignore("expired"),
+            handle(alarm(ts = now - PushHandler.MAX_MESSAGE_AGE - 1)),
+        )
+        assertEquals(
+            PushDecision.Notify::class,
+            handle(alarm(ts = now - PushHandler.MAX_MESSAGE_AGE))::class,
+        )
+    }
+
+    @Test
+    fun `a message replayed any time later is never taken again`() = runTest {
+        val stored =
+            PushHandler(
+                { mapOf(kid to secret) },
+                PushStateStore(preferencesStore { File(tempDir(), "push.preferences_pb") }),
+                { now },
+            )
+        // Sent with the clock skew HA may have, so it stays acceptable longest
+        val extras = envelope(alarm(ts = now + PushHandler.MAX_CLOCK_SKEW))
+        assertEquals(PushDecision.Ring::class, stored.handle(extras)::class)
+        val sent = now
+        for (later in 0L..PushHandler.MAX_MESSAGE_AGE + 2 * PushHandler.MAX_CLOCK_SKEW step 60) {
+            now = sent + later
+            assertTrue(stored.handle(extras) is PushDecision.Ignore)
+        }
     }
 
     @Test

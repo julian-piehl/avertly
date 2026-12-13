@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import de.rimuru.avertly.di.PushStore
+import de.rimuru.avertly.domain.push.PushHandler
 import de.rimuru.avertly.domain.push.PushState
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,8 +42,8 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
         }
 
     private companion object {
-        /** Longer than the maximum alarm age, see docs/technical/protocol.md. */
-        const val RETENTION = 2 * 60 * 60L
+        /** Every message young enough to be accepted is remembered, whatever the clocks say. */
+        const val RETENTION = PushHandler.MAX_MESSAGE_AGE + 2 * PushHandler.MAX_CLOCK_SKEW
         val SEEN = stringSetPreferencesKey("seen_message_ids")
         val ENDED = stringSetPreferencesKey("ended_alarm_ids")
     }
