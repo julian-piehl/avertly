@@ -105,5 +105,6 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 
 - Few dependencies, versions pinned; downloaded tools are checksummed (e.g. ktfmt).
 - **Gradle dependency verification** (`android/gradle/verification-metadata.xml`): every artifact and plugin the build resolves must match its SHA-256, so a changed or swapped download fails the build. A new or updated dependency needs new entries ([development.md](development.md#distribution-and-ci)).
+- **Updates** come through Renovate only once a release is 3 days old, since broken or hijacked releases are usually pulled by then; major updates need approval ([development.md](development.md#distribution-and-ci)).
 - **CI:** actions are pinned by commit hash with the version as comment, since tags can be moved; tools are run in fixed versions (`pre-commit@…`). The self-hosted runner only runs pull requests from the private Gitea instance, which has no outside contributors.
 - Crypto comes from the platform or maintained libraries (`cryptography`, javax.crypto, Tink), never written by hand.
