@@ -1,5 +1,6 @@
 """App installations: registration, keys, pairing and their devices, see docs/technical/protocol.md."""
 
+import hmac
 import logging
 import time
 from collections import deque
@@ -519,7 +520,11 @@ class InstallationManager:
         if pairing is None or pairing.expires < time.time():
             self._pairings.pop(installation_id, None)
             raise _invalid_code()
-        device_id = pairing.codes.get(code)
+        # Compared in constant time, like secrets should be, although a code's 128 bits leave nothing to time
+        device_id = next(
+            (device for known, device in pairing.codes.items() if hmac.compare_digest(known.encode(), code.encode())),
+            None,
+        )
         if device_id is None:
             pairing.attempts += 1
             if pairing.attempts >= PAIRING_MAX_ATTEMPTS:
