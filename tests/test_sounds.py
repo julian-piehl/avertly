@@ -323,6 +323,30 @@ async def test_sound_in_use_stays(
     assert [s.value for s in sounds(avertly_entry)] == [value]
 
 
+async def test_files_without_a_sound_go(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    """A removal or a write that failed halfway leaves nothing behind once the entry is set up again."""
+    value = await add_sound(hass, avertly_entry, hass_client)
+    kept = sound_path(hass, value.removeprefix("own:"))
+    stray = [kept.with_name("AAAAAAAAAAAAAAAAAAAAAA.ogg"), kept.with_suffix(".tmp")]
+    for path in stray:
+        path.write_bytes(b"x")
+    await hass.config_entries.async_reload(avertly_entry.entry_id)
+    await hass.async_block_till_done()
+    assert kept.is_file()
+    assert not any(path.exists() for path in stray)
+
+
+async def test_removing_the_integration_takes_its_sounds(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
+) -> None:
+    value = await add_sound(hass, avertly_entry, hass_client)
+    await hass.config_entries.async_remove(avertly_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not sound_path(hass, value.removeprefix("own:")).parent.exists()
+
+
 @pytest.mark.usefixtures("installation")
 async def test_phones_load_sounds(
     hass: HomeAssistant,

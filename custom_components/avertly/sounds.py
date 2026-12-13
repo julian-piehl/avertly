@@ -150,7 +150,7 @@ def opus_seconds(ogg: bytes) -> float:
         raise SoundError("not_audio")
     # The first packet is the identification header (RFC 7845); pre-skip follows magic, version, channels
     first = 27 + ogg[26] if len(ogg) > 26 else 0
-    if granule is None or ogg[first : first + 8] != b"OpusHead":
+    if granule is None or ogg[first : first + 8] != b"OpusHead" or len(ogg) < first + 12:
         raise SoundError("not_audio")
     (pre_skip,) = struct.unpack_from("<H", ogg, first + 10)
     return (granule - pre_skip) / OPUS_RATE
@@ -228,7 +228,7 @@ class SoundEncoder:
             if "libopus" in message and ("Unknown encoder" in message or "not found" in message):
                 raise SoundError("ffmpeg_missing")
             # Only the first line: enough to see why, without the whole log
-            _LOGGER.debug("ffmpeg refused an upload: %s", message.strip().splitlines()[:1])
+            _LOGGER.debug("ffmpeg refused an upload: %s", next(iter(message.strip().splitlines()), ""))
             raise SoundError("not_audio")
         return stdout
 
@@ -262,7 +262,8 @@ def remove_unused(hass: HomeAssistant, keep: set[str]) -> None:
     if not directory.is_dir():
         return
     for path in directory.iterdir():
-        if path.stem not in keep:
+        # Also a .tmp a write left behind
+        if path.suffix != ".ogg" or path.stem not in keep:
             path.unlink(missing_ok=True)
 
 

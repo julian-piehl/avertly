@@ -56,9 +56,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
 
 async def _async_entry_updated(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
     """A changed alarm type or sound sets up the entities again; phones come and go without a reload."""
-    if sounds(entry) != entry.runtime_data.sounds:
+    sounds_changed = sounds(entry) != entry.runtime_data.sounds
+    if sounds_changed:
         await entry.runtime_data.installations.async_sounds_changed()
-    if alarm_types(entry) != entry.runtime_data.alarm_types or sounds(entry) != entry.runtime_data.sounds:
+    if sounds_changed or alarm_types(entry) != entry.runtime_data.alarm_types:
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     entry.runtime_data.installations.async_subentries_changed()
