@@ -50,7 +50,7 @@ private fun Change(label: String, now: String?, new: String?) {
     Column {
         Text(label, style = MaterialTheme.typography.titleSmall)
         Text(
-            stringResource(R.string.address_proposal_now, now ?: none),
+            stringResource(R.string.address_proposal_current, now ?: none),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -171,7 +171,7 @@
     <string name="address_proposal_title">Home Assistant meldet neue Adressen</string>
     <string name="address_proposal_text">Übernimm sie nur, wenn du sie in Home Assistant geändert hast. Sonst versucht vielleicht jemand, deine Anmeldung an einen anderen Server zu schicken. Bis du entscheidest, behält Avertly die aktuellen.</string>
     <string name="address_proposal_notification">Avertly nutzt weiter die aktuellen, bis du sie in der App prüfst.</string>
-    <string name="address_proposal_now">Jetzt: %1$s</string>
+    <string name="address_proposal_current">Bisher: %1$s</string>
     <string name="address_proposal_new">Neu: %1$s</string>
     <string name="address_proposal_none">keine</string>
     <string name="address_proposal_other_server">Anderer Server</string>

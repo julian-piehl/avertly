@@ -173,7 +173,7 @@
     <string name="address_proposal_title">Home Assistant reports new addresses</string>
     <string name="address_proposal_text">Use them only if you changed them in Home Assistant. Otherwise someone may be trying to send your login to another server. Until you decide, Avertly keeps the current ones.</string>
     <string name="address_proposal_notification">Avertly keeps using the current ones until you check them in the app.</string>
-    <string name="address_proposal_now">Now: %1$s</string>
+    <string name="address_proposal_current">Current: %1$s</string>
     <string name="address_proposal_new">New: %1$s</string>
     <string name="address_proposal_none">none</string>
     <string name="address_proposal_other_server">Another server</string>
