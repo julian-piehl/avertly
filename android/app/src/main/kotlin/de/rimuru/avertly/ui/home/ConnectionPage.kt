@@ -1,8 +1,8 @@
 package de.rimuru.avertly.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -275,13 +274,15 @@ internal fun AddressRow(
                 } else null,
         )
         if (proposed != null) {
-            TextButton(onClick = onReview, contentPadding = PaddingValues(0.dp)) {
-                Text(
-                    proposed.url?.let { stringResource(R.string.address_proposal_pending, it) }
-                        ?: stringResource(R.string.address_proposal_pending_none),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            Text(
+                proposed.url?.let { stringResource(R.string.address_proposal_pending, it) }
+                    ?: stringResource(R.string.address_proposal_pending_none),
+                Modifier.clickable(onClickLabel = stringResource(R.string.address_proposal_check)) {
+                    onReview()
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             return@Column
         }
         val originText =
