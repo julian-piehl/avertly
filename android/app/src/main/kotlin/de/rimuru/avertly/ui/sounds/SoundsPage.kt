@@ -81,7 +81,7 @@ fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
             }
             Text(
                 stringResource(R.string.sounds_own_hint),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

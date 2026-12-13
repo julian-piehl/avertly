@@ -293,7 +293,7 @@
     <string name="sounds_built_in">Built in</string>
     <string name="sounds_own">Own sounds from Home Assistant</string>
     <string name="sounds_own_none">None yet.</string>
-    <string name="sounds_own_hint">Add, rename or remove them in Home Assistant under Avertly → Configure → Sounds.</string>
+    <string name="sounds_own_hint">Configure them in Home Assistant under Avertly → Configure → Sounds.</string>
     <string name="sounds_not_loaded">Not loaded yet</string>
     <string name="sounds_play">Play %1$s</string>
     <string name="sounds_stop">Stop %1$s</string>

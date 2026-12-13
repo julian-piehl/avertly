@@ -290,7 +290,7 @@
     <string name="sounds_built_in">Eingebaut</string>
     <string name="sounds_own">Eigene Töne aus Home Assistant</string>
     <string name="sounds_own_none">Noch keine.</string>
-    <string name="sounds_own_hint">Hinzufügen, umbenennen oder entfernen in Home Assistant unter Avertly → Konfigurieren → Töne.</string>
+    <string name="sounds_own_hint">Konfiguriere sie in Home Assistant unter Avertly → Konfigurieren → Töne.</string>
     <string name="sounds_not_loaded">Noch nicht geladen</string>
     <string name="sounds_play">%1$s abspielen</string>
     <string name="sounds_stop">%1$s stoppen</string>
