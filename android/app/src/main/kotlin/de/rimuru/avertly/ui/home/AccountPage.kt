@@ -49,6 +49,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
     val installation = remote.installation
     // Without a login, the phone cannot be removed in HA: only the data here is reset
     val resetOnly = signedIn == false
+    val reset = stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out)
     Page(stringResource(R.string.section_account), onBack) {
         InfoCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -134,18 +135,14 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                 tint = MaterialTheme.colorScheme.error,
             )
             Spacer(Modifier.size(8.dp))
-            Text(
-                stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out),
-                color = MaterialTheme.colorScheme.error,
-            )
+            Text(reset, color = MaterialTheme.colorScheme.error)
         }
     }
     if (confirmSignOut) {
         // Stays open while HA is asked; the app returns to setup once signed out
         val notRemoved = signOut == SignOutState.NOT_REMOVED
-        val title = stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out)
         ConfirmSheet(
-            title,
+            reset,
             stringResource(
                 when {
                     resetOnly -> R.string.reset_only_text
@@ -153,7 +150,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                     else -> R.string.sign_out_text
                 }
             ),
-            if (notRemoved && !resetOnly) stringResource(R.string.sign_out_anyway) else title,
+            if (notRemoved && !resetOnly) stringResource(R.string.sign_out_anyway) else reset,
             {
                 viewModel.cancelSignOut()
                 confirmSignOut = false

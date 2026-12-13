@@ -164,35 +164,31 @@ fun CheckRow(
         },
         modifier = Modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val (icon, title) = measurables
-        val detailMeasurable = measurables.firstOrNull { it.layoutId == DETAIL }
-        val fixMeasurable = measurables.firstOrNull { it.layoutId == FIX }
         val width = constraints.maxWidth
-        val indent = 24.dp.roundToPx() + 16.dp.roundToPx()
+        val indent = CHECK_ROW_INDENT.roundToPx()
         val gap = 8.dp.roundToPx()
-        val textWidth = (width - indent).coerceAtLeast(0)
-        val loose = Constraints(maxWidth = textWidth)
+        val text = Constraints(maxWidth = (width - indent).coerceAtLeast(0))
+        val (icon, title) = measurables
         val iconP = icon.measure(Constraints())
-        val fixP = fixMeasurable?.measure(loose)
-        val beside =
-            fixP != null &&
-                title.maxIntrinsicWidth(Constraints.Infinity) <= textWidth - fixP.width - gap
+        val fixP = measurables.find { it.layoutId == FIX }?.measure(text)
+        val besideFix = fixP?.takeIf {
+            title.maxIntrinsicWidth(Constraints.Infinity) <= text.maxWidth - it.width - gap
+        }
+        val belowFix = fixP?.takeIf { besideFix == null }
         val titleP =
-            title.measure(loose.copy(maxWidth = textWidth - if (beside) fixP!!.width + gap else 0))
-        val detailP = detailMeasurable?.measure(loose)
-        val firstRow = if (beside) maxOf(titleP.height, fixP!!.height) else titleP.height
-        val detailY = firstRow
-        val belowY = detailY + (detailP?.height ?: 0) + if (fixP != null && !beside) gap else 0
-        val height = belowY + if (fixP != null && !beside) fixP.height else 0
+            title.measure(text.copy(maxWidth = text.maxWidth - (besideFix?.width?.plus(gap) ?: 0)))
+        val detailP = measurables.find { it.layoutId == DETAIL }?.measure(text)
+        val top = maxOf(titleP.height, besideFix?.height ?: 0)
+        val textBottom = top + (detailP?.height ?: 0)
+        val height = belowFix?.let { textBottom + gap + it.height } ?: textBottom
         layout(width, maxOf(height, iconP.height)) {
-            val firstLine = if (beside) firstRow else minOf(titleP.height, iconP.height)
-            iconP.place(0, (firstLine - iconP.height) / 2)
-            titleP.place(indent, (firstRow - titleP.height) / 2)
-            detailP?.place(indent, detailY)
-            if (fixP != null) {
-                if (beside) fixP.place(width - fixP.width, (firstRow - fixP.height) / 2)
-                else fixP.place(indent, belowY)
-            }
+            // Beside the button centered like the label; else on the label's first line, which
+            // is as high as the icon
+            iconP.place(0, if (besideFix != null) (top - iconP.height) / 2 else 0)
+            titleP.place(indent, (top - titleP.height) / 2)
+            detailP?.place(indent, top)
+            besideFix?.place(width - besideFix.width, (top - besideFix.height) / 2)
+            belowFix?.place(indent, textBottom + gap)
         }
     }
 }
@@ -221,6 +217,9 @@ private fun StateIcon(state: CheckState) =
                     .background(MaterialTheme.colorScheme.outlineVariant, CircleShape)
             )
     }
+
+/** Where a [CheckRow]'s text starts: past the state icon. */
+val CHECK_ROW_INDENT = 40.dp
 
 private const val DETAIL = "detail"
 private const val FIX = "fix"

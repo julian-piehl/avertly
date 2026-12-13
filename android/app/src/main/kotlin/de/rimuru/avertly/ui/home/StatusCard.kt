@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.ui.common.CHECK_ROW_INDENT
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.InfoCard
@@ -228,6 +229,10 @@ internal fun status(
 }
 
 @Composable
+private fun IssueRow(issue: Issue, state: CheckState) =
+    CheckRow(state, issue.title, issue.detail, issue.fix, issue.onFix)
+
+@Composable
 private fun locationText(access: LocationAccess, locationOn: Boolean) =
     stringResource(
         when {
@@ -279,7 +284,7 @@ internal fun StatusCard(
         // The first problem is often the cause of the others, so the rest wait behind a tap
         var expanded by rememberSaveable { mutableStateOf(false) }
         val shown = if (expanded) issues else issues.take(1)
-        shown.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        shown.forEach { IssueRow(it, CheckState.FAILED) }
         if (issues.size > 1) {
             Row(
                 Modifier.fillMaxWidth().clickable { expanded = !expanded },
@@ -293,7 +298,7 @@ internal fun StatusCard(
                             issues.size - 1,
                             issues.size - 1,
                         ),
-                    Modifier.weight(1f).padding(start = 40.dp),
+                    Modifier.weight(1f).padding(start = CHECK_ROW_INDENT),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -305,7 +310,7 @@ internal fun StatusCard(
                 )
             }
         }
-        note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
+        note?.let { IssueRow(it, CheckState.UNKNOWN) }
         // Proves the status: a real alarm through HA to this phone
         test()
     }
