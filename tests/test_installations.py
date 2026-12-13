@@ -28,6 +28,8 @@ async def test_test_button(
     await hass.services.async_call("button", "press", {"entity_id": BUTTON}, blocking=True)
     message = received(notify_calls[0], key)
     assert (message["type"], message["data"]["alarm_type"], message["data"]["level"]) == ("alarm", "test", "emergency")
+    # The emergency path, but not the evacuation signal
+    assert message["data"]["sound"] == "glass"
     # In HA's language, like the app's own test
     assert message["data"]["title"] == "Test alarm"
 

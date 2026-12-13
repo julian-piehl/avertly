@@ -132,6 +132,10 @@ class BuiltInSound(StrEnum):
     PHONE_RINGTONE = "phone_ringtone"
 
 
+# Test alarms take the emergency path at full volume, but with a calm sound: the evacuation signal
+# out of nowhere makes people panic, and the path, not the sound, is what a test proves
+TEST_ALARM_SOUND = BuiltInSound.GLASS
+
 # An own sound as an alarm names it: the prefix and its ID
 OWN_SOUND_PREFIX = "own:"
 OWN_SOUND_PATTERN = r"^own:[A-Za-z0-9_-]{22}$"
