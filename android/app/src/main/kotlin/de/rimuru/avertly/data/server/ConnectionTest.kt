@@ -1,6 +1,7 @@
 package de.rimuru.avertly.data.server
 
 import android.util.Log
+import de.rimuru.avertly.data.api.readAtMost
 import de.rimuru.avertly.data.auth.PlainHttp
 import java.io.IOException
 import javax.inject.Inject
@@ -36,7 +37,13 @@ class ConnectionTest @Inject constructor(@PlainHttp plain: OkHttpClient) {
                     .newCall(Request.Builder().url("$base/api/avertly/client").build())
                     .execute()
                     .use {
-                        if (it.code == 200 && "redirect_uri" in it.body.string())
+                        // The page is tiny; whatever answers at an address the user typed may not
+                        // be
+                        if (
+                            it.code == 200 &&
+                                "redirect_uri" in
+                                    it.body.byteStream().readAtMost(MAX_PAGE).decodeToString()
+                        )
                             ConnectionResult.OK
                         else ConnectionResult.NO_INTEGRATION
                     }
@@ -51,4 +58,8 @@ class ConnectionTest @Inject constructor(@PlainHttp plain: OkHttpClient) {
                 ConnectionResult.UNREACHABLE
             }
         }
+
+    private companion object {
+        const val MAX_PAGE = 16 * 1024
+    }
 }

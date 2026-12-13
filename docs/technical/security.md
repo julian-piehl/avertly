@@ -54,7 +54,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 - https by default, with Android's normal certificate checks; no custom trust managers, no disabled hostname checks.
 - Plain http only to a configured address while on the home network, unless the user explicitly allows http always after a warning. Enforced by an OkHttp network interceptor right before sending, so no code path can bypass it.
-- Only exception: the connection test fetches the integration's public client page, during setup before the home network is known and in the settings before an entered address is saved. It carries no credentials.
+- Only exception: the connection test fetches the integration's public client page, during setup before the home network is known and in the settings before an entered address is saved. It carries no credentials and reads at most 16 KiB of the answer, since anything may answer at a typed address.
 - Redirects are not followed, so a request cannot be diverted to another host.
 - **Unreadable answers** (a captive portal's page, a cut-off response, a key that breaks the protocol) count as a failed request, like an unreachable HA, and are retried; their errors carry no cause, since decoding errors quote the answer and with it tokens or keys. Interceptors throw only `IOException`, because OkHttp ends the process for anything else.
 - Android's cleartext switch is on for the whole app, because HA addresses are only known at runtime; the interceptor above decides instead. Only system CAs are trusted.

@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.apiError
 import de.rimuru.avertly.data.api.isHaPath
+import de.rimuru.avertly.data.api.readAtMost
 import de.rimuru.avertly.data.auth.InvalidGrantException
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.keys.KeyStorage
@@ -197,7 +198,7 @@ constructor(
         return runCatching {
             api.download(path).use { body ->
                 if (body.contentLength() > MAX_PICTURE_BYTES) return null
-                val bytes = body.byteStream().readNBytesCompat(MAX_PICTURE_BYTES + 1)
+                val bytes = body.byteStream().readAtMost(MAX_PICTURE_BYTES + 1)
                 if (bytes.size > MAX_PICTURE_BYTES) return null
                 android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
@@ -246,16 +247,4 @@ constructor(
         val LAST_CONTACT = longPreferencesKey("last_contact")
         const val MAX_PICTURE_BYTES = 2 * 1024 * 1024
     }
-}
-
-/** Reads at most [limit] bytes; InputStream.readNBytes needs API 33. */
-private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
-    val buffer = ByteArray(8192)
-    while (out.size() < limit) {
-        val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
-        if (read < 0) break
-        out.write(buffer, 0, read)
-    }
-    return out.toByteArray()
 }
