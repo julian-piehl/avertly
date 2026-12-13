@@ -22,8 +22,13 @@ class AddressRowTest {
     private fun text(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
     private var followed = 0
+    private var reviewed = 0
 
-    private fun show(setting: AddressSetting, origin: AddressOrigin?) = compose.setContent {
+    private fun show(
+        setting: AddressSetting,
+        origin: AddressOrigin?,
+        proposed: Proposed? = null,
+    ) = compose.setContent {
         AddressRow(
             "Internet",
             if (setting.manual) setting.own else setting.ha,
@@ -33,6 +38,8 @@ class AddressRowTest {
             onSave = {},
             onFollowHa = { followed++ },
             validate = { null },
+            proposed = proposed,
+            onReview = { reviewed++ },
         )
     }
 
@@ -55,5 +62,26 @@ class AddressRowTest {
         show(AddressSetting(ha = "https://ha.example"), AddressOrigin.HOME_ASSISTANT)
 
         compose.onNodeWithContentDescription(text(R.string.addresses_use_ha)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an address waiting for the user's OK shows HA's new one and opens it`() {
+        show(AddressSetting(), null, Proposed("https://new.example"))
+
+        compose.onNodeWithText(text(R.string.address_not_in_ha)).assertDoesNotExist()
+        compose
+            .onNodeWithText(text(R.string.address_proposal_pending, "https://new.example"))
+            .performClick()
+        assertEquals(1, reviewed)
+    }
+
+    @Test
+    fun `a declined address HA newly set stays unused, with HA's to go back to`() {
+        show(AddressSetting(ha = "https://new.example", manual = true), null)
+
+        compose
+            .onNodeWithText(text(R.string.address_unused_ha_has, "https://new.example"))
+            .assertExists()
+        compose.onNodeWithContentDescription(text(R.string.addresses_use_ha)).assertExists()
     }
 }

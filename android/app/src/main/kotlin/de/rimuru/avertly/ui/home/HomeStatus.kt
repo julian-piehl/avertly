@@ -29,8 +29,12 @@ enum class Problem {
 internal fun needsHomeNetwork(choice: AddressChoice?, config: ServerConfig) =
     (choice as? AddressChoice.None)?.reason is NoAddress.HttpBlocked && !config.hasHomeNetwork
 
-/** Worth knowing while alarms still work: shown neutral, and only without problems. */
+/**
+ * Worth knowing while alarms still work: shown neutral, and only without problems, except new
+ * addresses from HA, which wait for a decision.
+ */
 enum class StatusNote {
+    ADDRESS_PROPOSAL,
     NO_INTERNET,
     HA_UNREACHABLE,
 }
@@ -55,7 +59,13 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
     companion object {
         fun of(facts: StatusFacts): HomeStatus {
             val problems = problems(facts)
-            return HomeStatus(problems, if (problems.isEmpty()) note(facts) else null)
+            val note =
+                when {
+                    facts.config.proposed != null -> StatusNote.ADDRESS_PROPOSAL
+                    problems.isEmpty() -> note(facts)
+                    else -> null
+                }
+            return HomeStatus(problems, note)
         }
 
         private fun problems(facts: StatusFacts) =

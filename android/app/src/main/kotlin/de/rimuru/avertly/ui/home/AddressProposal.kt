@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,8 +15,8 @@ import de.rimuru.avertly.ui.common.Sheet
 
 /**
  * Addresses HA reported after setup, which the app uses only once the user agrees
- * (docs/technical/security.md#transport). A change of server stands out, since that is what a
- * forged answer would do.
+ * (docs/technical/security.md#transport). Closing it decides nothing. A change of server stands
+ * out, since that is what a forged answer would do.
  */
 @Composable
 internal fun AddressProposalSheet(
@@ -23,12 +24,13 @@ internal fun AddressProposalSheet(
     proposed: HaAddresses,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
+    onClose: () -> Unit,
 ) {
     Sheet(
         stringResource(R.string.address_proposal_title),
         stringResource(R.string.address_proposal_text),
-        stringResource(R.string.address_proposal_keep),
-        onDecline,
+        stringResource(R.string.later),
+        onClose,
     ) { close ->
         listOf(
                 Triple(R.string.address_internal, current.internal, proposed.internal),
@@ -39,6 +41,9 @@ internal fun AddressProposalSheet(
             .forEach { (label, now, new) -> Change(stringResource(label), now, new) }
         Button(onClick = { close(onAccept) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.address_proposal_apply))
+        }
+        OutlinedButton(onClick = { close(onDecline) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.address_proposal_keep))
         }
     }
 }

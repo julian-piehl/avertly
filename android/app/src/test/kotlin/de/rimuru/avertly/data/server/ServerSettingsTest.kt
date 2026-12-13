@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +40,7 @@ class ServerSettingsTest {
                 }
 
     @Test
-    fun `addresses HA proposes are announced until decided`() = runTest {
+    fun `addresses HA proposes are announced until seen in the app or decided`() = runTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         AlarmNotifications(context).createChannels()
         val setUp = ServerConfig(external = AddressSetting(ha = "https://ha.example"))
@@ -48,6 +49,12 @@ class ServerSettingsTest {
         settings.update {
             AddressPolicy.synced(it, null, "https://new.example", null, trusted = false)
         }
+        assertTrue(proposalShown)
+        // Seen in the app: the notification goes, the proposal stays
+        settings.proposalSeen()
+        assertFalse(proposalShown)
+        assertNotNull(settings.config.first().proposed)
+        settings.update { AddressPolicy.synced(it, null, "https://other.example", null, false) }
         assertTrue(proposalShown)
         settings.update(AddressPolicy::decline)
         assertFalse(proposalShown)

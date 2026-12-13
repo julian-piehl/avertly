@@ -2,6 +2,7 @@ package de.rimuru.avertly.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,6 +134,13 @@ internal fun ConnectionPage(
                 onSave = { viewModel.enterAddress(AddressKind.EXTERNAL, it) },
                 onFollowHa = viewModel::followHaExternal,
                 validate = validate(config.internalUrl),
+                proposed =
+                    config.proposed
+                        ?.takeIf { it.external != config.external.ha }
+                        ?.let {
+                            Proposed(it.external)
+                        },
+                onReview = viewModel::openAddressProposal,
             )
             AddressRow(
                 stringResource(R.string.address_internal),
@@ -142,6 +151,13 @@ internal fun ConnectionPage(
                 onSave = { viewModel.enterAddress(AddressKind.INTERNAL, it) },
                 onFollowHa = viewModel::followHaInternal,
                 validate = validate(config.externalUrl),
+                proposed =
+                    config.proposed
+                        ?.takeIf { it.internal != config.internal.ha }
+                        ?.let {
+                            Proposed(it.internal)
+                        },
+                onReview = viewModel::openAddressProposal,
             )
             Text(
                 stringResource(R.string.addresses_explanation),
@@ -215,7 +231,13 @@ internal fun noAddressText(reason: NoAddress) =
 private const val FOCUS_DELAY_MS = 150L
 private const val HIGHLIGHT_MS = 1500L
 
-/** One address with where it comes from, editable, and a way back to HA's value. */
+/** What HA reports for an address while that waits for the user's OK; null when it has none. */
+internal data class Proposed(val url: String?)
+
+/**
+ * One address with where it comes from, editable, and a way back to HA's value. A [proposed] one
+ * replaces where it comes from, since that is about to change, and [onReview] opens it.
+ */
 @Composable
 internal fun AddressRow(
     label: String,
@@ -226,6 +248,8 @@ internal fun AddressRow(
     onSave: (String) -> Unit,
     onFollowHa: () -> Unit,
     validate: (String) -> String?,
+    proposed: Proposed? = null,
+    onReview: () -> Unit = {},
 ) {
     // Only a changed address with one from HA to go back to shows HA's, so few addresses appear
     val canFollowHa = setting.manual && haAlternative != null
@@ -250,9 +274,22 @@ internal fun AddressRow(
                     }
                 } else null,
         )
+        if (proposed != null) {
+            TextButton(onClick = onReview, contentPadding = PaddingValues(0.dp)) {
+                Text(
+                    proposed.url?.let { stringResource(R.string.address_proposal_pending, it) }
+                        ?: stringResource(R.string.address_proposal_pending_none),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            return@Column
+        }
         val originText =
-            if (canFollowHa) stringResource(R.string.address_entered_ha_has, haAlternative!!)
-            else originLabel(origin, setting, haAlternative)
+            when {
+                !canFollowHa -> originLabel(origin, setting, haAlternative)
+                url == null -> stringResource(R.string.address_unused_ha_has, haAlternative!!)
+                else -> stringResource(R.string.address_entered_ha_has, haAlternative!!)
+            }
         originText?.let {
             Text(
                 it,

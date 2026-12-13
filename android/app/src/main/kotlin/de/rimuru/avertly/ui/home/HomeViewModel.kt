@@ -22,6 +22,7 @@ import de.rimuru.avertly.data.server.AnsweringAddress
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.DefaultNetwork
+import de.rimuru.avertly.data.server.HaAddresses
 import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.NoAddress
@@ -225,6 +226,27 @@ constructor(
                     }
                 }
         }
+    }
+
+    private val closedProposal = MutableStateFlow<HaAddresses?>(null)
+
+    /**
+     * The address proposal to show as a sheet: a new one opens by itself, a closed one on request.
+     */
+    val shownProposal: StateFlow<HaAddresses?> =
+        combine(config, closedProposal) { config, closed ->
+                config.proposed?.takeIf { it != closed }
+            }
+            .stateIn(viewModelScope, started, null)
+
+    /** Closes the sheet without deciding; the status card and the Connection page still show it. */
+    fun closeAddressProposal(proposal: HaAddresses) {
+        closedProposal.value = proposal
+        settings.proposalSeen()
+    }
+
+    fun openAddressProposal() {
+        closedProposal.value = null
     }
 
     fun acceptAddresses() {

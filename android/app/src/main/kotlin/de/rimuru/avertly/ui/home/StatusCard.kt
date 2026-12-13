@@ -199,6 +199,13 @@ internal fun status(
         }
     val note =
         when (status.note) {
+            StatusNote.ADDRESS_PROPOSAL ->
+                Issue(
+                    stringResource(R.string.address_proposal_title),
+                    stringResource(R.string.address_proposal_notification),
+                    stringResource(R.string.address_proposal_check),
+                    viewModel::openAddressProposal,
+                )
             StatusNote.NO_INTERNET ->
                 Issue(
                     stringResource(R.string.issue_no_internet),

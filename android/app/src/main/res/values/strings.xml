@@ -179,6 +179,10 @@
     <string name="address_proposal_other_server">Another server</string>
     <string name="address_proposal_apply">Use new addresses</string>
     <string name="address_proposal_keep">Keep current addresses</string>
+    <string name="address_proposal_pending">Home Assistant reports a new one: %1$s</string>
+    <string name="address_proposal_pending_none">Home Assistant no longer reports one</string>
+    <string name="address_proposal_check">Check</string>
+    <string name="address_unused_ha_has">Not used. Home Assistant has %1$s</string>
     <string name="http_home_only">Only on the home network (recommended)</string>
     <string name="http_everywhere">Everywhere (not recommended)</string>
     <string name="http_home_only_detail">Your http address is only used while you\'re on your home network. Away from home, Avertly uses the Internet address, or waits until you\'re back.</string>

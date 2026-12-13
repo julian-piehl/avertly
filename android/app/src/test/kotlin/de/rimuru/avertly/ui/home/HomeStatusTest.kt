@@ -5,6 +5,7 @@ import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.AddressSetting
+import de.rimuru.avertly.data.server.HaAddresses
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.ui.common.LocationAccess
@@ -156,6 +157,21 @@ class HomeStatusTest {
                 Problem.BATTERY,
             ),
             status(facts).problems,
+        )
+    }
+
+    @Test
+    fun `new addresses from HA stay a note until decided, also next to problems`() {
+        val proposed =
+            ready.config.copy(proposed = HaAddresses(external = "https://new.example.org"))
+        val facts =
+            ready.copy(
+                config = proposed,
+                permissions = ready.permissions.copy(batteryExempt = false),
+            )
+        assertEquals(
+            HomeStatus(listOf(Problem.BATTERY), StatusNote.ADDRESS_PROPOSAL),
+            status(facts),
         )
     }
 

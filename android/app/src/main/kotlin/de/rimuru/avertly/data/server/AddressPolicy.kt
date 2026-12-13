@@ -54,7 +54,10 @@ data class ServerConfig(
     @SerialName("companion_server_name") val companionServerName: String? = null,
     /** Reported by HA, changing an address in use, and waiting for the user's OK. */
     @SerialName("proposed") val proposed: HaAddresses? = null,
-    /** A proposal the user turned down; the same one is not asked again. */
+    /**
+     * A proposal the user turned down; the same one is not asked again. Only Home Assistant Link
+     * can still differ from it, since declined addresses count as changed manually.
+     */
     @SerialName("declined") val declined: HaAddresses? = null,
 ) {
     /** What HA reported last and is in use. */
@@ -219,9 +222,22 @@ object AddressPolicy {
     fun accept(config: ServerConfig): ServerConfig =
         config.proposed?.let { applied(config, it).copy(declined = null) } ?: config
 
-    /** The current addresses stay; HA reporting the same again asks no more. */
-    fun decline(config: ServerConfig): ServerConfig =
-        config.copy(proposed = null, declined = config.proposed ?: config.declined)
+    /**
+     * The addresses in use stay, as if changed manually, so HA's are shown next to them with the
+     * way back; HA reporting the same Home Assistant Link again asks no more.
+     */
+    fun decline(config: ServerConfig): ServerConfig {
+        val proposed = config.proposed ?: return config
+        fun kept(setting: AddressSetting, inUse: String?, reported: String?) =
+            if (reported == setting.ha) setting
+            else setting.copy(ha = reported, own = inUse, manual = true)
+        return config.copy(
+            internal = kept(config.internal, config.internalUrl, proposed.internal),
+            external = kept(config.external, config.externalUrl, proposed.external),
+            proposed = null,
+            declined = proposed,
+        )
+    }
 
     private fun applied(config: ServerConfig, addresses: HaAddresses) =
         config.copy(

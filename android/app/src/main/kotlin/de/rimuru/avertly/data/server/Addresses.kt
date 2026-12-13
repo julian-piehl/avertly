@@ -48,7 +48,7 @@ constructor(
 
     val config: Flow<ServerConfig> = store.data.map(::decode)
 
-    /** A new address proposal from HA is announced, also while the app is closed. */
+    /** Applies [change]; a new address proposal from HA is announced by a notification. */
     suspend fun update(change: (ServerConfig) -> ServerConfig) {
         lateinit var before: ServerConfig
         lateinit var after: ServerConfig
@@ -59,6 +59,9 @@ constructor(
         }
         if (after.proposed != before.proposed) notifications.addressProposal(after.proposed != null)
     }
+
+    /** Removes the notification about waiting addresses; the proposal itself stays. */
+    fun proposalSeen() = notifications.addressProposal(false)
 
     private fun decode(prefs: Preferences): ServerConfig =
         prefs[CONFIG]?.let { json.decodeFromJsonElement(ServerConfig.serializer(), migrated(it)) }

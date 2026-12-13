@@ -63,13 +63,16 @@ fun HomeScreen(viewModel: HomeViewModel) {
         return
     }
     val config by viewModel.config.collectAsStateWithLifecycle()
-    config.proposed?.let {
+    val proposal by viewModel.shownProposal.collectAsStateWithLifecycle()
+    proposal?.let {
         AddressProposalSheet(
             config.reported,
             it,
             viewModel::acceptAddresses,
             viewModel::declineAddresses,
-        )
+        ) {
+            viewModel.closeAddressProposal(it)
+        }
     }
     val fixStep = { step: Step -> repair = step }
     val back = { stack = stack.dropLast(1) }

@@ -187,23 +187,45 @@ class AddressPolicyTest {
     }
 
     @Test
-    fun `a declined proposal is not asked again, another one is`() {
+    fun `declined addresses stay as if changed manually, with HA's shown as the way back`() {
         val internal = "http://192.168.1.2:8123"
         val proposed =
             AddressPolicy.synced(both, internal, "https://new.example", null, trusted = false)
         val declined = AddressPolicy.decline(proposed)
-        assertEquals("https://ha.example", declined.externalUrl)
         assertNull(declined.proposed)
-        assertNull(
-            AddressPolicy.synced(declined, internal, "https://new.example", null, trusted = false)
-                .proposed
+        assertEquals("https://ha.example", declined.externalUrl)
+        assertEquals(
+            AddressSetting("https://new.example", "https://ha.example", true),
+            declined.external,
         )
+        // Further changes by HA leave the kept address alone and ask nothing
+        val later =
+            AddressPolicy.synced(declined, internal, "https://other.example", null, trusted = false)
+        assertNull(later.proposed)
+        assertEquals("https://ha.example", later.externalUrl)
+        assertEquals("https://other.example", later.external.ha)
         assertEquals(
             "https://other.example",
-            AddressPolicy.synced(declined, internal, "https://other.example", null, trusted = false)
-                .proposed
-                ?.external,
+            AddressPolicy.followHa(later.external).let {
+                later.copy(external = it).externalUrl
+            },
         )
+    }
+
+    @Test
+    fun `a declined address HA newly set keeps the address unset`() {
+        val external = ServerConfig(external = AddressSetting(ha = "https://ha.example"))
+        val proposed =
+            AddressPolicy.synced(
+                external,
+                "http://192.168.1.2:8123",
+                "https://ha.example",
+                null,
+                trusted = false,
+            )
+        val declined = AddressPolicy.decline(proposed)
+        assertNull(declined.internalUrl)
+        assertEquals(AddressSetting("http://192.168.1.2:8123", null, true), declined.internal)
     }
 
     @Test
@@ -232,6 +254,11 @@ class AddressPolicyTest {
         val changed = AddressPolicy.withLink(linked, "https://xyz.ui.nabu.casa", trusted = false)
         assertEquals("https://abc.ui.nabu.casa", changed.linkUrl)
         assertEquals("https://xyz.ui.nabu.casa", changed.proposed?.link)
+        // A declined Home Assistant Link is not asked again
+        val declined = AddressPolicy.decline(changed)
+        assertNull(
+            AddressPolicy.withLink(declined, "https://xyz.ui.nabu.casa", trusted = false).proposed
+        )
         // A proposal combines what HA's two answers report
         val combined =
             AddressPolicy.synced(
