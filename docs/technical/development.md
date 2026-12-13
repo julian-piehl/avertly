@@ -84,7 +84,8 @@ Short and to the point. Never explain what the code already shows.
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.
 - Marketplace accepts only public GitHub repositories. `hacs.json` in the repository root sets name and minimum HA version; with `zip_release` the Marketplace installs a ZIP asset of the release instead of downloading the whole repository.
 - Play Store comes later; at first the app is distributed as APK in the releases.
-- Renovate is to keep dependencies up to date, configured so it does not flood the repo with PRs (not set up yet).
+- Renovate is to keep dependencies up to date, configured so it does not flood the repo with PRs (not set up yet). It also updates the actions' commit hashes and their version comments.
+- **Dependency verification:** after adding or updating an Android dependency or plugin, the checksums are written anew from what Gradle downloads, for every task CI and `dev.py` run, then checked in the diff: `./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease -Pavertly.debugSigned testDebugUnitTest lintDebug assembleDebugAndroidTest deviceTestTools`.
 - Outside contributions are not planned for now.
 
 ## Changelog
