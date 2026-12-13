@@ -257,6 +257,11 @@
         <item quantity="one">%d Punkt braucht Aufmerksamkeit</item>
         <item quantity="other">%d Punkte brauchen Aufmerksamkeit</item>
     </plurals>
+    <plurals name="status_more_problems">
+        <item quantity="one">%d weiteres Problem</item>
+        <item quantity="other">%d weitere Probleme</item>
+    </plurals>
+    <string name="status_fewer_problems">Weniger anzeigen</string>
     <plurals name="reliability_missing">
         <item quantity="one">%d Berechtigung fehlt</item>
         <item quantity="other">%d Berechtigungen fehlen</item>

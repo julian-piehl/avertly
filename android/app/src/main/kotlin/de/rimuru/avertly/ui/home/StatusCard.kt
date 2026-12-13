@@ -1,7 +1,9 @@
 package de.rimuru.avertly.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -15,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -273,7 +276,35 @@ internal fun StatusCard(
                     Text(address, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        issues.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        // The first problem is often the cause of the others, so the rest wait behind a tap
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        val shown = if (expanded) issues else issues.take(1)
+        shown.forEach { CheckRow(CheckState.FAILED, it.title, it.detail, it.fix, it.onFix) }
+        if (issues.size > 1) {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (expanded) stringResource(R.string.status_fewer_problems)
+                    else
+                        pluralStringResource(
+                            R.plurals.status_more_problems,
+                            issues.size - 1,
+                            issues.size - 1,
+                        ),
+                    Modifier.weight(1f).padding(start = 40.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    null,
+                    Modifier.rotate(if (expanded) -90f else 90f),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
         note?.let { CheckRow(CheckState.UNKNOWN, it.title, it.detail, it.fix, it.onFix) }
         // Proves the status: a real alarm through HA to this phone
         test()

@@ -259,6 +259,11 @@
         <item quantity="one">%d thing needs attention</item>
         <item quantity="other">%d things need attention</item>
     </plurals>
+    <plurals name="status_more_problems">
+        <item quantity="one">%d more problem</item>
+        <item quantity="other">%d more problems</item>
+    </plurals>
+    <string name="status_fewer_problems">Show less</string>
     <plurals name="reliability_missing">
         <item quantity="one">%d permission missing</item>
         <item quantity="other">%d permissions missing</item>
