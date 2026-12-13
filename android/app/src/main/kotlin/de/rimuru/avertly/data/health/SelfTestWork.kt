@@ -41,8 +41,8 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
         )
 
     /**
-     * Fetches and confirms a new key right away, after a key rotation push or an envelope with an
-     * unknown key. A waiting check absorbs further ones, so stray broadcasts cannot pile up.
+     * Fetches and confirms a new key right away. A waiting check absorbs further ones, so stray
+     * broadcasts cannot pile up.
      */
     fun checkKey() =
         workManager.enqueueUniqueWork(

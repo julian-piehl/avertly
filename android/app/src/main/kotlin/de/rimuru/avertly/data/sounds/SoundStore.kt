@@ -53,7 +53,7 @@ constructor(
 
     fun loaded(id: String): Boolean = file(id) != null
 
-    /** Whether every own sound HA listed is loaded, for the self-test. */
+    /** Whether every own sound HA listed is loaded. */
     fun allLoaded(): Boolean = sounds.value.all { loaded(it.id) }
 
     /** Deletes every own sound file and the list. */

@@ -183,7 +183,7 @@ constructor(
         changed()
     }
 
-    /** The alarm screen showed it. */
+    /** Records that the alarm screen showed it. */
     suspend fun displayed(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.displayedAt != null) return
@@ -270,7 +270,7 @@ constructor(
         notifications.cancelAll()
     }
 
-    /** Called when the app starts: restores notifications and ringing after the process died. */
+    /** Loads the stored alarms and brings notifications and ringing in line with them. */
     suspend fun restore() {
         alarms.load()
         changed()

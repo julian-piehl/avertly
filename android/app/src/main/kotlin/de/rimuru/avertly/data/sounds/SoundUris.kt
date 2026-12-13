@@ -10,7 +10,7 @@ import de.rimuru.avertly.domain.alarm.AlarmSound
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Where a sound's file is, for the alarm service and the Sounds page alike. */
+/** Where a sound's file is. */
 @Singleton
 class SoundUris
 @Inject

@@ -81,14 +81,12 @@ constructor(
 
     suspend fun setDebugMode(on: Boolean) = store.edit { it[DEBUG_MODE] = on }
 
-    /**
-     * Forgets the installation locally, e.g. on sign-out. HA keeps its device until removed there.
-     */
+    /** Forgets the installation locally; HA keeps its device until removed there. */
     suspend fun clear() = store.edit { it.clear() }
 
     /**
-     * Removes this phone in HA before signing out, so HA stops sending it alarms it could no longer
-     * show. True once HA no longer has it, also if it was gone already.
+     * Removes this phone in HA, so HA stops sending it alarms. True once HA no longer has it, also
+     * if it was gone already.
      */
     suspend fun removeInHa(): Boolean {
         val id = store.data.first()[ID] ?: return true
@@ -154,9 +152,7 @@ constructor(
         if (paired) soundWork.sync()
     }
 
-    /**
-     * Current state from HA, e.g. for the settings checklist; forgets an installation HA removed.
-     */
+    /** Current state from HA; forgets an installation HA removed. */
     suspend fun refresh(): Installation? = call {
         val id = store.data.first()[ID] ?: return@call null
         try {

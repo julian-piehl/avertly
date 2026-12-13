@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-/** One received push for the debug screen: what was decided, never what it said. */
+/** One received push: what was decided, never what it said. */
 data class PushLogEntry(val time: Long, val decision: String)
 
 /** The last pushes since the app started, in memory only. */

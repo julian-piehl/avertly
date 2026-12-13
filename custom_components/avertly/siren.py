@@ -65,7 +65,7 @@ class AlarmTypeSiren(SirenEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """The newest active alarm of the type, for dashboards and templates."""
+        """The newest active alarm of the type."""
         active = sorted(self._alarms.active_of_type(self._type.alarm_type_id), key=lambda a: a.content.started)
         if not active:
             return None

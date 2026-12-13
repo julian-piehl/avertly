@@ -186,10 +186,9 @@ fun CheckRow(
 
 fun check(ok: Boolean) = if (ok) CheckState.OK else CheckState.FAILED
 
-/** Asks before something that is hard to undo; the confirm button names the action. */
 /**
  * Asks before an action that cannot be undone, as a sheet from below: within thumb reach and
- * clearly part of the screen it came from.
+ * clearly part of the screen it came from. The confirm button names the action.
  */
 @Composable
 fun ConfirmSheet(

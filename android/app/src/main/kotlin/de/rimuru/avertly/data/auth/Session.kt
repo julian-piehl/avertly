@@ -50,7 +50,7 @@ constructor(
 
     private val expiry = MutableStateFlow<Long?>(null)
 
-    /** Unix seconds the current access token expires, null without one; for the debug screen. */
+    /** Unix seconds the current access token expires, null without one. */
     val accessTokenExpiresAt: StateFlow<Long?> = expiry.asStateFlow()
 
     suspend fun signIn(login: PendingLogin, code: String) = mutex.withLock {

@@ -41,9 +41,7 @@ sealed interface PushDecision {
     }
 }
 
-/**
- * What happened to a push, for logcat and the debug screen: the outcome only, never the content.
- */
+/** What happened to a push as one line: the outcome only, never the content. */
 fun PushDecision.logLine(): String =
     when (this) {
         is PushDecision.Ring -> "ring (delay $delaySeconds s)"

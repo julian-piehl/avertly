@@ -220,7 +220,7 @@ class AlarmManager:
 
     @property
     def active_without_tests(self) -> list[Alarm]:
-        """What dashboards show as active alarms."""
+        """Active alarms without test alarms."""
         return [a for a in self.active if not a.is_test]
 
     def active_of_type(self, alarm_type: str) -> list[Alarm]:

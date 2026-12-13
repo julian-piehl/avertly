@@ -129,7 +129,7 @@ constructor(
     /** A single step opened from the main page to fix a problem, or null for the full setup. */
     private var repair: Step? = null
 
-    /** Called whenever the screen is shown; repair always starts fresh. */
+    /** Starts the setup where it stopped, or only [repairStep], which always starts fresh. */
     fun start(repairStep: Step?) {
         repair = repairStep
         viewModelScope.launch {

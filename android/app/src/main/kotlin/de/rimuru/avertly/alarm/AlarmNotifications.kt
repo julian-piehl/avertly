@@ -120,8 +120,8 @@ constructor(@param:ApplicationContext private val context: Context) {
         }
 
     /**
-     * The ringing alarm, shown by the alarm service. As a foreground service notification it may be
-     * colorized; its full-screen intent opens the alarm screen.
+     * The ringing alarm as a foreground service notification, which may be colorized; its
+     * full-screen intent opens the alarm screen.
      */
     fun ringing(entry: AlarmEntry): Notification =
         alarm(if (entry.level == Level.EMERGENCY) CHANNEL_ALARM else CHANNEL_ALERT, entry)
@@ -247,7 +247,9 @@ constructor(@param:ApplicationContext private val context: Context) {
         post(id(entry.alarmId), notification)
     }
 
-    /** Looping alarm sound on a notification channel, used when the service cannot start. */
+    /**
+     * The ringing alarm as a notification whose channel loops the alarm sound, without the service.
+     */
     fun showFallback(entry: AlarmEntry) {
         val notification =
             alarm(
@@ -351,10 +353,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             INTENT_FLAGS,
         )
 
-    /**
-     * While self-test checks fail: what is wrong, opening the app, whose home screen fixes it.
-     * Cleared once all pass; unchanged problems do not alert again.
-     */
+    /** Removes every notification of the app. */
     fun cancelAll() = manager.cancelAll()
 
     /** Shows or removes the notification that new addresses from HA wait for the user's OK. */
@@ -379,6 +378,10 @@ constructor(@param:ApplicationContext private val context: Context) {
         )
     }
 
+    /**
+     * While self-test checks fail: what is wrong, opening the app, whose home screen fixes it.
+     * Cleared once all pass; unchanged problems do not alert again.
+     */
     fun selfTest(failed: List<String>) {
         if (failed.isEmpty()) {
             manager.cancel(SELF_TEST_ID)

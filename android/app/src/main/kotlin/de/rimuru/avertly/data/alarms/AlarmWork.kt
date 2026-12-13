@@ -120,7 +120,7 @@ constructor(
         }
 }
 
-/** Implemented by the alarm controller, which owns the active alarms. */
+/** Brings the active alarms in line with HA. */
 interface AlarmSync {
     suspend fun sync(): AlarmCall<Unit>
 }

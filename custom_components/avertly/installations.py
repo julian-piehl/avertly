@@ -335,7 +335,7 @@ class InstallationManager:
 
     @callback
     def async_remove_for_user(self, user_id: str, installation_id: str) -> None:
-        """The app signing out removes its own installation; others are invisible (404)."""
+        """Remove one of the user's own installations; another user's is invisible (404)."""
         installation = self._installations.get(installation_id)
         if installation is None or installation.user_id != user_id:
             raise ApiError(HTTPStatus.NOT_FOUND, "not_found", "Unknown installation.")

@@ -190,8 +190,8 @@ constructor(
     private var refreshing: Job? = null
 
     /**
-     * Asks HA for the pairing state and its addresses, following them unless changed manually. Also
-     * on every return to the app and network change; a new check replaces one still running.
+     * Asks HA for the pairing state and its addresses, following them unless changed manually; a
+     * new check replaces one still running.
      */
     fun refresh() {
         refreshing?.cancel()
@@ -235,7 +235,6 @@ constructor(
         viewModelScope.launch { settings.update(AddressPolicy::decline) }
     }
 
-    /** A change in the settings stops this address from following HA, until reverted. */
     private val _addressCheck = MutableStateFlow<AddressCheck?>(null)
     val addressCheck: StateFlow<AddressCheck?> = _addressCheck
 
@@ -274,6 +273,7 @@ constructor(
         _addressCheck.value = null
     }
 
+    /** Saves the address as changed manually: it stops following HA until reverted. */
     private fun saveAddress(kind: AddressKind, url: String?) =
         when (kind) {
             AddressKind.INTERNAL -> setInternalUrl(url)
@@ -375,7 +375,7 @@ constructor(
     /** On this phone only: sound and screen, without HA or a network. */
     fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
-    /** Access token expiry for the debug screen; never the token itself. */
+    /** Unix seconds the access token expires; never the token itself. */
     val accessTokenExpiresAt: StateFlow<Long?> = session.accessTokenExpiresAt
 }
 

@@ -40,7 +40,7 @@ interface AvertlyApi {
 
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
-    /** Signing out: HA no longer sends alarms to this phone. */
+    /** Removes the installation in HA, which then sends this phone no more alarms. */
     @DELETE("installations/{id}") suspend fun deleteInstallation(@Path("id") id: String)
 
     /** Whether this phone needs a new key; never key material. */
