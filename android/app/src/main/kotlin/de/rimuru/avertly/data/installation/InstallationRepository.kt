@@ -24,6 +24,7 @@ import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerSettings
+import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.di.InstallationStore
 import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
@@ -68,6 +69,7 @@ constructor(
     private val session: Session,
     private val clock: Clock,
     private val settings: ServerSettings,
+    private val soundWork: SoundWork,
 ) {
     val local: Flow<LocalInstallation> =
         store.data.map { LocalInstallation(it[ID], it[PAIRED] ?: false, it[SETUP_DONE] ?: false) }
@@ -145,7 +147,10 @@ constructor(
     suspend fun requestPairing(id: String) = call { api.requestPairing(id) }
 
     suspend fun confirmPairing(id: String, code: String) = call {
-        setPaired(api.confirmPairing(id, PairingConfirmation(code)).paired)
+        val paired = api.confirmPairing(id, PairingConfirmation(code)).paired
+        setPaired(paired)
+        // Own sounds load in the background while setup goes on, before an alarm needs one
+        if (paired) soundWork.sync()
     }
 
     /**

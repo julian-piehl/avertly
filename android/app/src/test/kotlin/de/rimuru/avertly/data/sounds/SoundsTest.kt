@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.testing.AppTest
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -58,6 +59,14 @@ class SoundsTest : AppTest() {
         receive(ha.soundsChanged())
         assertArrayEquals(doorbell, store.file(id(sound))!!.readBytes())
         assertEquals(listOf("Doorbell"), store.sounds.value.map { it.name })
+    }
+
+    @Test
+    fun `pairing loads own sounds right away`() = test {
+        val sound = ha.addSound("Doorbell", doorbell)
+        installation.confirmPairing(installation.local.first().id!!, "123456")
+        settle()
+        assertTrue(store.loaded(id(sound)))
     }
 
     @Test
