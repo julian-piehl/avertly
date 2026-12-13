@@ -22,6 +22,7 @@ import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.server.WifiName
+import de.rimuru.avertly.domain.alarm.BuiltInSound
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.setup.PairingCodes
 import java.security.SecureRandom
@@ -358,5 +359,16 @@ constructor(
 /** Rings locally through the same path as a received alarm. */
 fun ringTest(controller: AlarmController, clock: Clock, title: String, text: String) {
     val id = Base64Url.encode(ByteArray(16).also(SecureRandom()::nextBytes))
-    controller.ringTest(AlarmContent(id, "test", Level.EMERGENCY, title, text, clock.now()))
+    // The emergency path, with the calm sound HA's test alarms use too (TEST_ALARM_SOUND)
+    controller.ringTest(
+        AlarmContent(
+            id,
+            "test",
+            Level.EMERGENCY,
+            title,
+            text,
+            clock.now(),
+            sound = BuiltInSound.GLASS.key,
+        )
+    )
 }

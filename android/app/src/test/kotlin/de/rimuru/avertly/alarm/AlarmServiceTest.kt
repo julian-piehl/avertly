@@ -12,6 +12,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.testing.AppTest
+import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
@@ -86,6 +87,17 @@ class AlarmServiceTest : AppTest() {
             audio.getStreamVolume(AudioManager.STREAM_ALARM),
         )
         assertTrue(vibrating)
+    }
+
+    @Test
+    fun `the local test takes the emergency path with a calm sound`() = test {
+        ringTest(controller, clock, "Test", "Text")
+        settle()
+        Robolectric.buildService(AlarmService::class.java).create().startCommand(0, 1)
+        settle()
+
+        assertEquals(AudioAttributes.USAGE_ALARM, usage)
+        assertEquals(raw("sound_glass"), source)
     }
 
     @Test
