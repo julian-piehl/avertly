@@ -168,6 +168,15 @@
     <string name="address_entered_ha_has">Von dir eingegeben. Home Assistant hat %1$s</string>
     <string name="address_entered_not_in_ha">Von dir eingegeben, in Home Assistant nicht festgelegt</string>
     <string name="address_not_in_ha">In Home Assistant nicht festgelegt</string>
+    <string name="address_proposal_title">Home Assistant meldet neue Adressen</string>
+    <string name="address_proposal_text">Übernimm sie nur, wenn du sie in Home Assistant geändert hast. Sonst versucht vielleicht jemand, deine Anmeldung an einen anderen Server zu schicken. Bis du entscheidest, behält Avertly die aktuellen.</string>
+    <string name="address_proposal_notification">Avertly nutzt weiter die aktuellen, bis du sie in der App prüfst.</string>
+    <string name="address_proposal_now">Jetzt: %1$s</string>
+    <string name="address_proposal_new">Neu: %1$s</string>
+    <string name="address_proposal_none">keine</string>
+    <string name="address_proposal_other_server">Anderer Server</string>
+    <string name="address_proposal_apply">Neue Adressen nutzen</string>
+    <string name="address_proposal_keep">Aktuelle Adressen behalten</string>
     <string name="http_home_only">Nur im Heimnetz (empfohlen)</string>
     <string name="http_everywhere">Überall (nicht empfohlen)</string>
     <string name="http_home_only_detail">Deine http-Adresse wird nur in deinem Heimnetz verwendet. Unterwegs nutzt Avertly die Internet-Adresse oder wartet, bis du zurück bist.</string>
@@ -178,7 +187,7 @@
     <string name="home_network_location">Nötig, um WLANs zu erkennen, auch im Hintergrund. Ethernet und VPN funktionieren ohne.</string>
     <string name="home_network_no_suggestion">Mit Standortzugriff wird hier das aktuelle WLAN vorgeschlagen</string>
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
-    <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Anmeldung und Alarme mitlesen, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
+    <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Alarme mitlesen und deine Anmeldung, die bis zum Abmelden gültig bleibt, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
     <string name="sign_out">Abmelden und zurücksetzen</string>
     <string name="sign_out_text">Avertly entfernt dieses Handy aus Home Assistant, damit keine Alarme mehr dorthin gehen, meldet sich dann ab und vergisst Schlüssel und Einstellungen.</string>
     <string name="sign_out_not_removed">Home Assistant ist nicht erreichbar, daher bleibt dieses Handy dort und bekommt weiter Alarme, die es dann nicht anzeigen kann. Versuche es erneut, sobald Home Assistant erreichbar ist, oder melde dich trotzdem ab und lösche das Handy in Home Assistant unter Einstellungen › Geräte &amp; Dienste › Avertly.</string>

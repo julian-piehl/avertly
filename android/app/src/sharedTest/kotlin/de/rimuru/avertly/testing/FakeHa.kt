@@ -54,6 +54,8 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
 
     val installationId = "installation1".padEnd(22, 'A')
     var paired = true
+    /** Home Assistant Link as the integration reports it with the installation. */
+    var remoteUiUrl: String? = null
 
     /** Off: HA removed the installation, e.g. its device was deleted. */
     var knowsInstallation = true
@@ -168,7 +170,7 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     override suspend fun installation(id: String): Installation {
         online()
         if (id != installationId || !knowsInstallation) refuse(404)
-        return Installation(installationId, "Pixel 9", paired)
+        return Installation(installationId, "Pixel 9", paired, remoteUiUrl = remoteUiUrl)
     }
 
     override suspend fun deleteInstallation(id: String) {

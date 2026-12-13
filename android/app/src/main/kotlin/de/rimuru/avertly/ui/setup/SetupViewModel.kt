@@ -19,6 +19,7 @@ import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.HomeMonitor
+import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.server.WifiName
@@ -234,14 +235,16 @@ constructor(
     /** @return the URL to open in a Custom Tab, or null if no address can be used right now. */
     fun loginUrl(): String? {
         val config = config.value
-        val base = config.internalUrl ?: config.externalUrl ?: return null
-        if (
-            AddressPolicy.isHttp(base) &&
-                !AddressPolicy.httpAllowed(config, home.isHome(config), base)
-        ) {
-            state.update { it.copy(loginError = HTTP_BLOCKED) }
-            return null
-        }
+        // The internal address only at home, as for every other request
+        val base =
+            try {
+                AddressPolicy.choose(config, home.isHome(config)).base
+            } catch (_: NoAddress.NotConfigured) {
+                return null
+            } catch (_: NoAddress.HttpBlocked) {
+                state.update { it.copy(loginError = HTTP_BLOCKED) }
+                return null
+            }
         state.update { it.copy(loginError = null) }
         return login.start(base)
     }
@@ -263,10 +266,12 @@ constructor(
         }
     }
 
+    /** During the first setup the addresses step shows them; later a change waits for an OK. */
     private suspend fun syncAddresses() {
         val ha = runCatching { installation.haConfig() }.getOrNull() ?: return
+        val trusted = !installation.local.first().setupDone
         settings.update {
-            AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName)
+            AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName, trusted)
         }
     }
 

@@ -17,6 +17,14 @@ data class AddressSetting(
     @SerialName("manual") val manual: Boolean = false,
 )
 
+/** The addresses Home Assistant reports: its two URL settings and Home Assistant Link. */
+@Serializable
+data class HaAddresses(
+    @SerialName("internal") val internal: String? = null,
+    @SerialName("external") val external: String? = null,
+    @SerialName("link") val link: String? = null,
+)
+
 /** Where the address in use comes from, shown next to it. */
 enum class AddressOrigin {
     HOME_ASSISTANT,
@@ -44,7 +52,15 @@ data class ServerConfig(
     @SerialName("ha_name") val haName: String? = null,
     /** Set by the user only if the server is named differently in the Companion app. */
     @SerialName("companion_server_name") val companionServerName: String? = null,
+    /** Reported by HA after setup and changing an address in use: waits for the user's OK. */
+    @SerialName("proposed") val proposed: HaAddresses? = null,
+    /** A proposal the user turned down; the same one is not asked again. */
+    @SerialName("declined") val declined: HaAddresses? = null,
 ) {
+    /** What HA reported last and is in use. */
+    val reported: HaAddresses
+        get() = HaAddresses(internal.ha, external.ha, linkUrl)
+
     val internalUrl: String?
         get() = if (internal.manual) internal.own else internal.ha ?: internal.own
 
@@ -154,22 +170,74 @@ object AddressPolicy {
     /**
      * Takes over HA's "Local network" and "Internet" URL and its name. Addresses changed in the
      * settings keep their own value; HA's is still remembered, so the user can go back to it.
+     *
+     * Only [trusted] (during setup, which shows them) a change to an address in use applies at
+     * once; otherwise it becomes [ServerConfig.proposed]. An answer over http, or from a stranger's
+     * device on a network named like home, could else send the login elsewhere for good
+     * (docs/technical/security.md#transport).
      */
     fun synced(
         config: ServerConfig,
         haInternal: String?,
         haExternal: String?,
-        haName: String? = null,
+        haName: String?,
+        trusted: Boolean,
     ): ServerConfig =
+        report(
+            config.copy(haName = haName?.takeIf { it.isNotBlank() } ?: config.haName),
+            trusted,
+        ) {
+            it.copy(
+                internal = haInternal?.let(::normalize),
+                external = haExternal?.let(::normalize),
+            )
+        }
+
+    /**
+     * Home Assistant Link from the integration, like [synced]; only Nabu Casa's https addresses.
+     */
+    fun withLink(config: ServerConfig, link: String?, trusted: Boolean): ServerConfig =
+        report(config, trusted) { it.copy(link = link?.let(::normalize)?.takeIf(::isLink)) }
+
+    private fun report(
+        config: ServerConfig,
+        trusted: Boolean,
+        change: (HaAddresses) -> HaAddresses,
+    ): ServerConfig {
+        val current = config.reported
+        val next = change(config.proposed ?: current)
+        val applied = applied(config, next)
+        return when {
+            next == current -> config.copy(proposed = null)
+            trusted || sameInUse(config, applied) -> applied
+            next == config.declined -> config.copy(proposed = null)
+            else -> config.copy(proposed = next)
+        }
+    }
+
+    /** The proposed addresses are used from now on. */
+    fun accept(config: ServerConfig): ServerConfig =
+        config.proposed?.let { applied(config, it).copy(declined = null) } ?: config
+
+    /** The current addresses stay; HA reporting the same again asks no more. */
+    fun decline(config: ServerConfig): ServerConfig =
+        config.copy(proposed = null, declined = config.proposed ?: config.declined)
+
+    private fun applied(config: ServerConfig, addresses: HaAddresses) =
         config.copy(
-            internal = config.internal.copy(ha = haInternal?.let(::normalize)),
-            external = config.external.copy(ha = haExternal?.let(::normalize)),
-            haName = haName?.takeIf { it.isNotBlank() } ?: config.haName,
+            internal = config.internal.copy(ha = addresses.internal),
+            external = config.external.copy(ha = addresses.external),
+            linkUrl = addresses.link,
+            proposed = null,
         )
 
-    /** Home Assistant Link from the integration; only https is accepted. */
-    fun withLink(config: ServerConfig, link: String?): ServerConfig =
-        config.copy(linkUrl = link?.let(::normalize)?.takeUnless(::isHttp))
+    private fun sameInUse(a: ServerConfig, b: ServerConfig) =
+        a.internalUrl == b.internalUrl && a.externalUrl == b.externalUrl && a.linkUrl == b.linkUrl
+
+    /** Home Assistant Link's addresses: https on Nabu Casa's domain. */
+    fun isLink(url: String): Boolean =
+        url.startsWith("https://", ignoreCase = true) &&
+            url.substringAfter("://").substringBefore(':').endsWith(".ui.nabu.casa")
 
     /** The address entered during setup: sorted by its form, used until HA reports one. */
     fun entered(base: String): ServerConfig =

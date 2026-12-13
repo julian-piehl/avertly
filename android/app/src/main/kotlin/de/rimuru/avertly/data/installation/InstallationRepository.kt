@@ -205,9 +205,13 @@ constructor(
             .getOrNull()
     }
 
-    /** Home Assistant Link comes and goes with the subscription; HA says on every answer. */
-    private suspend fun followLink(installation: Installation) = settings.update {
-        AddressPolicy.withLink(it, installation.remoteUiUrl)
+    /**
+     * Home Assistant Link comes and goes with the subscription; HA says on every answer. After
+     * setup a change waits for the user's OK, like the other addresses.
+     */
+    private suspend fun followLink(installation: Installation) {
+        val trusted = store.data.first()[SETUP_DONE] != true
+        settings.update { AddressPolicy.withLink(it, installation.remoteUiUrl, trusted) }
     }
 
     private suspend fun setPaired(paired: Boolean) = store.edit { it[PAIRED] = paired }

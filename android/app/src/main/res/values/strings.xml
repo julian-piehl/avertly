@@ -170,6 +170,15 @@
     <string name="address_entered_ha_has">Entered by you. Home Assistant has %1$s</string>
     <string name="address_entered_not_in_ha">Entered by you, not set in Home Assistant</string>
     <string name="address_not_in_ha">Not set in Home Assistant</string>
+    <string name="address_proposal_title">Home Assistant reports new addresses</string>
+    <string name="address_proposal_text">Use them only if you changed them in Home Assistant. Otherwise someone may be trying to send your login to another server. Until you decide, Avertly keeps the current ones.</string>
+    <string name="address_proposal_notification">Avertly keeps using the current ones until you check them in the app.</string>
+    <string name="address_proposal_now">Now: %1$s</string>
+    <string name="address_proposal_new">New: %1$s</string>
+    <string name="address_proposal_none">none</string>
+    <string name="address_proposal_other_server">Another server</string>
+    <string name="address_proposal_apply">Use new addresses</string>
+    <string name="address_proposal_keep">Keep current addresses</string>
     <string name="http_home_only">Only on the home network (recommended)</string>
     <string name="http_everywhere">Everywhere (not recommended)</string>
     <string name="http_home_only_detail">Your http address is only used while you\'re on your home network. Away from home, Avertly uses the Internet address, or waits until you\'re back.</string>
@@ -180,7 +189,7 @@
     <string name="home_network_location">Needed to recognize Wi-Fi networks, also in the background. Ethernet and VPN work without it.</string>
     <string name="home_network_no_suggestion">With location access, the current Wi-Fi is suggested here</string>
     <string name="http_always">Unencrypted connection (http)</string>
-    <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your login and alarms, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
+    <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your alarms and your login, which stays valid until you sign out, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
     <string name="sign_out">Sign out and reset</string>
     <string name="sign_out_text">Avertly removes this phone from Home Assistant, so alarms are no longer sent to it, then signs out and forgets its key and settings.</string>
     <string name="sign_out_not_removed">Home Assistant can\'t be reached, so this phone stays there and alarms are still sent to it, which it then can\'t show. Try again once Home Assistant is reachable, or sign out anyway and delete the phone in Home Assistant under Settings › Devices &amp; services › Avertly.</string>

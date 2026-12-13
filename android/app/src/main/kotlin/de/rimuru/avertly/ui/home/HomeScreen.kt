@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.ui.alarms.HistoryScreen
 import de.rimuru.avertly.ui.setup.SetupScreen
 import de.rimuru.avertly.ui.setup.Step
@@ -60,6 +61,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
             repair = it,
         )
         return
+    }
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    config.proposed?.let {
+        AddressProposalSheet(
+            config.reported,
+            it,
+            viewModel::acceptAddresses,
+            viewModel::declineAddresses,
+        )
     }
     val fixStep = { step: Step -> repair = step }
     val back = { stack = stack.dropLast(1) }

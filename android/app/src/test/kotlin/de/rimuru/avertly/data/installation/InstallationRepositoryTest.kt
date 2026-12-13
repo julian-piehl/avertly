@@ -2,7 +2,9 @@ package de.rimuru.avertly.data.installation
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
+import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.testing.AppTest
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +17,8 @@ import org.junit.runner.RunWith
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class InstallationRepositoryTest : AppTest() {
+    @Inject lateinit var settings: ServerSettings
+
     @Test
     fun `HA's last answer stays while HA cannot be reached`() = test {
         val answer = installation.refresh()
@@ -44,6 +48,21 @@ class InstallationRepositoryTest : AppTest() {
 
         assertFalse(installation.removeInHa())
         assertTrue(ha.knowsInstallation)
+    }
+
+    @Test
+    fun `after setup a new Home Assistant Link waits for the user's OK`() = test {
+        ha.remoteUiUrl = "https://abc.ui.nabu.casa"
+        installation.refresh()
+        assertEquals("https://abc.ui.nabu.casa", settings.config.first().linkUrl)
+
+        installation.setSetupDone(true)
+        ha.remoteUiUrl = "https://attacker.ui.nabu.casa"
+        installation.refresh()
+
+        val config = settings.config.first()
+        assertEquals("https://abc.ui.nabu.casa", config.linkUrl)
+        assertEquals("https://attacker.ui.nabu.casa", config.proposed?.link)
     }
 
     @Test

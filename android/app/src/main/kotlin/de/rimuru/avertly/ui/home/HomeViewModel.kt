@@ -213,10 +213,24 @@ constructor(
                 .onSuccess { ha ->
                     haAddresses.value = ha
                     settings.update {
-                        AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName)
+                        AddressPolicy.synced(
+                            it,
+                            ha.internalUrl,
+                            ha.externalUrl,
+                            ha.locationName,
+                            trusted = false,
+                        )
                     }
                 }
         }
+    }
+
+    fun acceptAddresses() {
+        viewModelScope.launch { settings.update(AddressPolicy::accept) }
+    }
+
+    fun declineAddresses() {
+        viewModelScope.launch { settings.update(AddressPolicy::decline) }
     }
 
     /** A change in the settings stops this address from following HA, until reverted. */

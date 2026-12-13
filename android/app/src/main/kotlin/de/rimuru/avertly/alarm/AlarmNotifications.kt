@@ -355,6 +355,28 @@ constructor(@param:ApplicationContext private val context: Context) {
      * While self-test checks fail: what is wrong, opening the app, whose home screen fixes it.
      * Cleared once all pass; unchanged problems do not alert again.
      */
+    /** HA reports new addresses; they wait for the user's OK in the app. */
+    fun addressProposal(pending: Boolean) {
+        if (!pending) {
+            manager.cancel(ADDRESS_PROPOSAL_ID)
+            return
+        }
+        post(
+            ADDRESS_PROPOSAL_ID,
+            NotificationCompat.Builder(context, CHANNEL_SELF_TEST)
+                .setSmallIcon(R.drawable.ic_error)
+                .setContentTitle(context.getString(R.string.address_proposal_title))
+                .setContentText(context.getString(R.string.address_proposal_notification))
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(context.getString(R.string.address_proposal_notification))
+                )
+                .setContentIntent(app())
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    }
+
     fun selfTest(failed: List<String>) {
         if (failed.isEmpty()) {
             manager.cancel(SELF_TEST_ID)
@@ -413,6 +435,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         private const val GROUP = "de.rimuru.avertly.ALARMS"
         private const val SUMMARY_ID = 2
         private const val SELF_TEST_ID = 3
+        private const val ADDRESS_PROPOSAL_ID = 4
         private const val ENDED_NOTE_MILLIS = 10 * 60_000L
         private const val INTENT_FLAGS =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

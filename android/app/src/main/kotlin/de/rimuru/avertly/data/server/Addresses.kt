@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.api.blockingInInterceptor
 import de.rimuru.avertly.di.ServerStore
 import java.io.IOException
@@ -39,15 +40,24 @@ import okhttp3.Response
 @Singleton
 class ServerSettings
 @Inject
-constructor(@param:ServerStore private val store: DataStore<Preferences>) {
+constructor(
+    @param:ServerStore private val store: DataStore<Preferences>,
+    private val notifications: AlarmNotifications,
+) {
     private val json = Json { ignoreUnknownKeys = true }
 
     val config: Flow<ServerConfig> = store.data.map(::decode)
 
+    /** A new address proposal from HA is announced, also while the app is closed. */
     suspend fun update(change: (ServerConfig) -> ServerConfig) {
+        lateinit var before: ServerConfig
+        lateinit var after: ServerConfig
         store.edit { prefs ->
-            prefs[CONFIG] = json.encodeToString(ServerConfig.serializer(), change(decode(prefs)))
+            before = decode(prefs)
+            after = change(before)
+            prefs[CONFIG] = json.encodeToString(ServerConfig.serializer(), after)
         }
+        if (after.proposed != before.proposed) notifications.addressProposal(after.proposed != null)
     }
 
     private fun decode(prefs: Preferences): ServerConfig =
