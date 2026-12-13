@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: terminus
     defaults:
       run:
         working-directory: android
