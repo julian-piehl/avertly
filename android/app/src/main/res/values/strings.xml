@@ -4,6 +4,7 @@
 
     <string name="channel_alarm">Emergencies</string>
     <string name="channel_fallback">Alarms (fallback)</string>
+    <string name="channel_alert_fallback">Alerts (fallback)</string>
     <string name="channel_info">Information</string>
 
     <string name="alarm_acknowledge">Acknowledge</string>

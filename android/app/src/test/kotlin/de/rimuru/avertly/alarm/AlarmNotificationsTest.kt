@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
 import android.graphics.drawable.Icon
+import android.media.AudioAttributes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
@@ -16,7 +17,9 @@ import de.rimuru.avertly.domain.alarm.AlarmSound
 import de.rimuru.avertly.domain.alarm.BuiltInSound
 import de.rimuru.avertly.ui.common.alarmPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,13 +99,34 @@ class AlarmNotificationsTest {
             AlarmNotifications.rawSound(context, AlarmNotifications.SOUND_FALLBACK),
             manager.getNotificationChannel(AlarmNotifications.CHANNEL_FALLBACK).sound,
         )
+        assertEquals(
+            AlarmNotifications.rawSound(context, AlarmNotifications.SOUND_ALERT_FALLBACK),
+            manager.getNotificationChannel(AlarmNotifications.CHANNEL_ALERT_FALLBACK).sound,
+        )
+    }
+
+    @Test
+    fun `an emergency's fallback rings through everything, an alert's follows the phone profile`() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val emergency = manager.getNotificationChannel(AlarmNotifications.CHANNEL_FALLBACK)
+        assertEquals(AudioAttributes.USAGE_ALARM, emergency.audioAttributes.usage)
+        assertTrue(emergency.canBypassDnd())
+        // The ring stream is muted on vibrate and silent; Android then only vibrates
+        val alert = manager.getNotificationChannel(AlarmNotifications.CHANNEL_ALERT_FALLBACK)
+        assertEquals(AudioAttributes.USAGE_NOTIFICATION_RINGTONE, alert.audioAttributes.usage)
+        assertFalse(alert.canBypassDnd())
+        assertTrue(alert.shouldVibrate())
     }
 
     @Test
     fun `every sound named by a channel or the alarms exists`() {
         // Channels keep a name for good, so a missing file would make them silent
         val names =
-            listOf(AlarmNotifications.SOUND_INFO, AlarmNotifications.SOUND_FALLBACK) +
+            listOf(
+                AlarmNotifications.SOUND_INFO,
+                AlarmNotifications.SOUND_FALLBACK,
+                AlarmNotifications.SOUND_ALERT_FALLBACK,
+            ) +
                 BuiltInSound.entries.mapNotNull {
                     (AlarmSound.of(
                             AlarmContent("a", "t", Level.ALERT, "x", started = 0, sound = it.key)

@@ -53,16 +53,18 @@ data class Permissions(
                 val channel = manager.getNotificationChannel(id) ?: return@firstOrNull false
                 // High importance carries the full-screen alarm; the fallback rings itself
                 channel.importance < NotificationManager.IMPORTANCE_HIGH ||
-                    id == AlarmNotifications.CHANNEL_FALLBACK && channel.sound == null
+                    id in FALLBACK_CHANNELS && channel.sound == null
             }
         }
+
+        private val FALLBACK_CHANNELS =
+            listOf(AlarmNotifications.CHANNEL_FALLBACK, AlarmNotifications.CHANNEL_ALERT_FALLBACK)
 
         private val ALARM_CHANNELS =
             listOf(
                 AlarmNotifications.CHANNEL_ALARM,
                 AlarmNotifications.CHANNEL_ALERT,
-                AlarmNotifications.CHANNEL_FALLBACK,
-            )
+            ) + FALLBACK_CHANNELS
     }
 }
 

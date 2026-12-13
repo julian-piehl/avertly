@@ -131,14 +131,16 @@ def sounds() -> dict[str, list[float]]:
     """Raw resource name: samples. The app plays sound_* in a loop; channel_* are notification channel
     sounds, named for their channel, so their content may change while the name a channel holds stays."""
     falling = loop(falling_tone(), 1.0, room=False)
+    glass = loop(pattern(glass_note, GLASS, 2.5), 2.5, room=True)
     return {
         "sound_falling_tone": falling,
-        "sound_glass": loop(pattern(glass_note, GLASS, 2.5), 2.5, room=True),
+        "sound_glass": glass,
         "sound_marimba": loop(pattern(marimba_note, MARIMBA, 2.0), 2.0, room=True),
         # Info rings once: the figure from silence, with its decay
         "channel_info": reverb(render(once(marimba_note, MARIMBA), 1.8)),
         # Looped by Android (FLAG_INSISTENT) if the service cannot start
         "channel_fallback": falling,
+        "channel_alert_fallback": glass,
     }
 
 

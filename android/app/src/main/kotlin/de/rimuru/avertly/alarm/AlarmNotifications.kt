@@ -50,6 +50,11 @@ constructor(@param:ApplicationContext private val context: Context) {
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
+        val ringAudio =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
         val notificationAudio =
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
@@ -78,6 +83,17 @@ constructor(@param:ApplicationContext private val context: Context) {
                         setSound(rawSound(context, SOUND_FALLBACK), alarmAudio)
                         enableVibration(true)
                         setBypassDnd(true)
+                    },
+                // Follows the phone profile like a ringing alert: the ring stream is muted on
+                // vibrate and silent, and Do Not Disturb holds it back
+                NotificationChannel(
+                        CHANNEL_ALERT_FALLBACK,
+                        context.getString(R.string.channel_alert_fallback),
+                        IMPORTANCE_HIGH,
+                    )
+                    .apply {
+                        setSound(rawSound(context, SOUND_ALERT_FALLBACK), ringAudio)
+                        enableVibration(true)
                     },
                 // Rings once with the app's notification sound; changeable in Android's settings
                 NotificationChannel(
@@ -234,7 +250,11 @@ constructor(@param:ApplicationContext private val context: Context) {
     /** Looping alarm sound on a notification channel, used when the service cannot start. */
     fun showFallback(entry: AlarmEntry) {
         val notification =
-            alarm(CHANNEL_FALLBACK, entry)
+            alarm(
+                    if (entry.level == Level.EMERGENCY) CHANNEL_FALLBACK
+                    else CHANNEL_ALERT_FALLBACK,
+                    entry,
+                )
                 .setFullScreenIntent(alarmScreen(entry.alarmId), true)
                 .build()
                 .apply { flags = flags or Notification.FLAG_INSISTENT }
@@ -386,6 +406,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         const val CHANNEL_ALERT = "alert"
         const val CHANNEL_ACTIVE = "active"
         const val CHANNEL_FALLBACK = "alarm_fallback"
+        const val CHANNEL_ALERT_FALLBACK = "alert_fallback"
         const val CHANNEL_INFO = "info"
         const val CHANNEL_SELF_TEST = "self_test"
         private const val IMPORTANCE_HIGH = NotificationManager.IMPORTANCE_HIGH
@@ -403,6 +424,7 @@ constructor(@param:ApplicationContext private val context: Context) {
          */
         const val SOUND_INFO = "channel_info"
         const val SOUND_FALLBACK = "channel_fallback"
+        const val SOUND_ALERT_FALLBACK = "channel_alert_fallback"
 
         /** A raw resource by name, since resource IDs change between builds. */
         fun rawSound(context: Context, name: String): Uri =
