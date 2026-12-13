@@ -466,8 +466,10 @@ def cmd_end(args: argparse.Namespace) -> None:
 
 def stored_key(installation_id: str) -> tuple[str, str]:
     """Key ID and key of the installation from the dev HA's storage, read inside the container: the file is root's."""
+    from custom_components.avertly.const import STORAGE_FOLDER
+
     reply = subprocess.run(
-        [*COMPOSE, "exec", "-T", "homeassistant", "cat", "/config/.storage/avertly.installations"],
+        [*COMPOSE, "exec", "-T", "homeassistant", "cat", f"/config/.storage/{STORAGE_FOLDER}/installations"],
         capture_output=True,
         text=True,
         check=False,
