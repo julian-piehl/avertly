@@ -79,6 +79,11 @@ fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
                         onToggle = null,
                     )
             }
+            Text(
+                stringResource(R.string.sounds_own_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

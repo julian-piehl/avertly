@@ -142,4 +142,19 @@ class SoundsPageTest : AppTest() {
             .assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.sounds_not_loaded)).assertExists()
     }
+
+    @Test
+    fun `without own sounds, the page says where to add them`() = test {
+        open()
+        compose.onNodeWithText(text(R.string.sounds_own_none)).assertExists()
+        compose.onNodeWithText(text(R.string.sounds_own_hint)).assertExists()
+    }
+
+    @Test
+    fun `with own sounds, the page still says where to manage them`() = test {
+        ha.addSound("Doorbell", context.resources.openRawResource(R.raw.sound_glass).readBytes())
+        open()
+        compose.onNodeWithText(text(R.string.sounds_own_none)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.sounds_own_hint)).assertExists()
+    }
 }
