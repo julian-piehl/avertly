@@ -155,11 +155,17 @@ def api[**P](handler: Callable[P, Awaitable[web.Response]]) -> Callable[P, Await
 
     @functools.wraps(handler)
     async def wrapper(*args: P.args, **kwargs: P.kwargs) -> web.Response:
+        request: web.Request = args[1]  # type: ignore[assignment]
         try:
-            _require_app_login(args[1])  # type: ignore[arg-type]
-            return await handler(*args, **kwargs)
+            _require_app_login(request)
+            response = await handler(*args, **kwargs)
         except ApiError as err:
             return _error(err)
+        if installation_id := request.match_info.get("installation_id") or request.query.get("installation_id"):
+            _manager(request).async_note_login(
+                request[KEY_HASS_USER].id, installation_id, request[KEY_HASS_REFRESH_TOKEN_ID]
+            )
+        return response
 
     return wrapper
 
@@ -228,7 +234,9 @@ class InstallationsView(HomeAssistantView):
     async def post(self, request: web.Request) -> web.Response:
         manager = _manager(request)
         body = await _body(request, REGISTRATION_SCHEMA)
-        installation = manager.async_register(request[KEY_HASS_USER].id, **body)
+        installation = manager.async_register(
+            request[KEY_HASS_USER].id, **body, refresh_token_id=request[KEY_HASS_REFRESH_TOKEN_ID]
+        )
         return self.json(_as_api(request, installation), HTTPStatus.CREATED)
 
 

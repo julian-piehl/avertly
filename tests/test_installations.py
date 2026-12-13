@@ -6,6 +6,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -152,3 +153,23 @@ async def test_device_follows_the_companion_device(
     device_registry.async_update_device(companion_device.id, name_by_user="Renamed again")
     await hass.async_block_till_done()
     assert (device().name, device().name_by_user, title()) == ("Renamed again", "Alarm phone", "Alarm phone")
+
+
+async def test_a_removed_user_s_phones_go(
+    hass: HomeAssistant, installation: Installation, manager: InstallationManager, hass_admin_user: User
+) -> None:
+    device_id = manager.device_id(installation)
+    await hass.auth.async_remove_user(hass_admin_user)
+    await hass.async_block_till_done()
+    assert manager.installations == []
+    assert dr.async_get(hass).async_get(device_id) is None
+
+
+async def test_deactivated_users_get_no_alarms(
+    hass: HomeAssistant, installation: Installation, hass_admin_user: User, notify_calls: list[ServiceCall]
+) -> None:
+    await hass.auth.async_update_user(hass_admin_user, is_active=False)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
+    assert err.value.translation_key == "no_recipients"
+    assert notify_calls == []

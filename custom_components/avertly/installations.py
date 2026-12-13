@@ -8,6 +8,7 @@ from http import HTTPStatus
 from types import MappingProxyType
 from typing import Any
 
+from homeassistant.auth import EVENT_USER_REMOVED
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -97,6 +98,8 @@ class Installation:
     renew_key: bool = False
     # Unix seconds of the keys handed out within the last day, for the rate limit and the hint
     key_handouts: list[int] = field(default_factory=list)
+    # The HA login the app last used, revoked when the phone is removed in HA
+    refresh_token_id: str | None = None
 
     @property
     def paired(self) -> bool:
@@ -127,6 +130,7 @@ class Installation:
             "key_created": self.key_created,
             "renew_key": self.renew_key,
             "key_handouts": self.key_handouts,
+            "refresh_token_id": self.refresh_token_id,
         }
 
     @classmethod
@@ -185,6 +189,14 @@ class InstallationManager:
         self.entry.async_on_unload(
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._async_device_updated)
         )
+        self.entry.async_on_unload(self.hass.bus.async_listen(EVENT_USER_REMOVED, self._async_user_removed))
+
+    @callback
+    def _async_user_removed(self, event: Event) -> None:
+        """A removed user's phones go with them; HA revokes their logins itself."""
+        for installation in self.installations:
+            if installation.user_id == event.data["user_id"]:
+                self.async_remove(installation.installation_id)
 
     def _data(self) -> dict[str, Any]:
         return {"installations": [i.to_store() for i in self._installations.values()]}
@@ -243,7 +255,15 @@ class InstallationManager:
 
     @callback
     def async_register(
-        self, user_id: str, name: str, app_version: str, device_model: str, android_version: str, sdk_int: int
+        self,
+        user_id: str,
+        name: str,
+        app_version: str,
+        device_model: str,
+        android_version: str,
+        sdk_int: int,
+        *,
+        refresh_token_id: str | None = None,
     ) -> Installation:
         self.async_remove_expired()
         unpaired = sorted(
@@ -261,6 +281,7 @@ class InstallationManager:
             device_model=device_model,
             android_version=android_version,
             sdk_int=sdk_int,
+            refresh_token_id=refresh_token_id,
         )
         self._async_add(installation)
         return installation
@@ -271,10 +292,27 @@ class InstallationManager:
         self._async_save()
 
     @callback
-    def async_remove(self, installation_id: str, *, remove_device: bool = True) -> None:
-        """Remove an installation and with it its key; its device too unless HA removes it already."""
+    def async_note_login(self, user_id: str, installation_id: str, refresh_token_id: str) -> None:
+        """The app used this login; a new sign-in brings a new one."""
+        installation = self._installations.get(installation_id)
+        if (
+            installation is not None
+            and installation.user_id == user_id
+            and installation.refresh_token_id != refresh_token_id
+        ):
+            installation.refresh_token_id = refresh_token_id
+            self._async_save()
+
+    @callback
+    def async_remove(self, installation_id: str, *, remove_device: bool = True, revoke_login: bool = False) -> None:
+        """Remove an installation and with it its key; its device too unless HA removes it already.
+
+        [revoke_login] for removals in HA: without it, a stolen phone would sign in and pair again by itself.
+        """
         if (installation := self._installations.pop(installation_id, None)) is None:
             return
+        if revoke_login:
+            self._async_revoke_login(installation)
         self._pairings.pop(installation_id, None)
         self._limits.last_request.pop(installation_id, None)
         async_delete_issues(self.hass, installation_id)
@@ -285,6 +323,14 @@ class InstallationManager:
             elif device := self._device(installation_id):
                 dr.async_get(self.hass).async_remove_device(device.id)
         self._async_save()
+
+    @callback
+    def _async_revoke_login(self, installation: Installation) -> None:
+        token_id = installation.refresh_token_id
+        if token_id is None or any(i.refresh_token_id == token_id for i in self._installations.values()):
+            return
+        if (token := self.hass.auth.async_get_refresh_token(token_id)) is not None:
+            self.hass.auth.async_remove_refresh_token(token)
 
     @callback
     def async_remove_for_user(self, user_id: str, installation_id: str) -> None:
@@ -299,7 +345,7 @@ class InstallationManager:
         """A phone's subentry was deleted in HA, which removed its device: the installation goes too."""
         for installation in self.installations:
             if installation.subentry_id is not None and installation.subentry_id not in self.entry.subentries:
-                self.async_remove(installation.installation_id, remove_device=False)
+                self.async_remove(installation.installation_id, remove_device=False, revoke_login=True)
 
     @callback
     def _async_ensure_subentry(self, installation: Installation) -> None:
@@ -379,7 +425,7 @@ class InstallationManager:
         previous = self.by_companion_device(companion_device_id)
         if previous is not None and previous.installation_id != installation.installation_id:
             _LOGGER.info("Installation %s replaces %s", installation.name, previous.name)
-            self.async_remove(previous.installation_id)
+            self.async_remove(previous.installation_id, revoke_login=True)
         installation.companion_device_id = companion_device_id
 
     @callback

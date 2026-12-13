@@ -68,12 +68,7 @@ async def api(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_adm
 
     The access token lasts a day, so frozen time can pass an hour.
     """
-    client = await app_client(hass, hass_client, hass_admin_user)
-
-    async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
-        return await client.request(method, f"{BASE}{path}", json=json)
-
-    return request
+    return as_client(await app_client(hass, hass_client, hass_admin_user))
 
 
 async def register(api: Api, **changes) -> dict:
@@ -306,20 +301,70 @@ async def test_unpaired_installations_are_limited(
     assert manager.installations == []
 
 
-async def test_reinstall_replaces_the_installation(
-    hass: HomeAssistant, api: Api, companion_device: dr.DeviceEntry, notify_calls: list[ServiceCall], manager
-) -> None:
-    async def paired_installation() -> str:
-        installation_id = (await register(api))["installation_id"]
-        key = await fetch_key(api, installation_id)
-        await api("post", f"/installations/{installation_id}/pairing")
-        await pair(api, installation_id, received(notify_calls[-1], key)["data"]["code"])
-        return installation_id
+async def paired_installation(api: Api, notify_calls: list[ServiceCall]) -> str:
+    installation_id = (await register(api))["installation_id"]
+    key = await fetch_key(api, installation_id)
+    await api("post", f"/installations/{installation_id}/pairing")
+    await pair(api, installation_id, received(notify_calls[-1], key)["data"]["code"])
+    return installation_id
 
-    old = await paired_installation()
-    new = await paired_installation()
+
+def as_client(client: TestClient) -> Api:
+    async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
+        return await client.request(method, f"{BASE}{path}", json=json)
+
+    return request
+
+
+@pytest.mark.usefixtures("companion_device")
+async def test_reinstall_replaces_the_installation(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_admin_user: User,
+    api: Api,
+    notify_calls: list[ServiceCall],
+    manager,
+) -> None:
+    """The old installation's login is revoked; a reinstall signs in anew."""
+    old = await paired_installation(api, notify_calls)
+    reinstalled = as_client(await app_client(hass, hass_client, hass_admin_user))
+    new = await paired_installation(reinstalled, notify_calls)
     assert [i.installation_id for i in manager.installations] == [new]
-    assert (await api("get", f"/installations/{old}/key")).status == HTTPStatus.NOT_FOUND
+    assert (await reinstalled("get", f"/installations/{old}/key")).status == HTTPStatus.NOT_FOUND
+    assert (await api("get", f"/installations/{new}")).status == HTTPStatus.UNAUTHORIZED
+    assert (await reinstalled("get", f"/installations/{new}")).status == HTTPStatus.OK
+
+
+@pytest.mark.usefixtures("companion_device")
+async def test_registering_again_keeps_the_login(api: Api, notify_calls: list[ServiceCall], manager) -> None:
+    """An app that lost its installation pairs again with the same login, which must survive the replacement."""
+    await paired_installation(api, notify_calls)
+    new = await paired_installation(api, notify_calls)
+    assert (await api("get", f"/installations/{new}")).status == HTTPStatus.OK
+
+
+@pytest.mark.usefixtures("companion_device")
+async def test_removing_the_phone_in_ha_signs_the_app_out(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_admin_user: User,
+    api: Api,
+    notify_calls: list[ServiceCall],
+    manager: InstallationManager,
+    avertly_entry,
+) -> None:
+    """Else a stolen phone would sign in and pair again by itself. The login it uses last is the one revoked."""
+    installation_id = await paired_installation(api, notify_calls)
+    signed_in_again = as_client(await app_client(hass, hass_client, hass_admin_user))
+    assert (await signed_in_again("get", f"/installations/{installation_id}")).status == HTTPStatus.OK
+    other_phone = as_client(await app_client(hass, hass_client, hass_admin_user))
+    await register(other_phone)
+
+    hass.config_entries.async_remove_subentry(avertly_entry, manager.get(installation_id).subentry_id)
+    await hass.async_block_till_done()
+
+    assert (await signed_in_again("post", "/installations", REGISTRATION)).status == HTTPStatus.UNAUTHORIZED
+    assert (await other_phone("post", "/installations", REGISTRATION)).status == HTTPStatus.CREATED
 
 
 class FakeCloud(types.ModuleType):

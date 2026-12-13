@@ -118,7 +118,9 @@ paths:
       tags: [Installations]
       operationId: getInstallation
       summary: Fetch the installation
-      description: Lets the app notice that its installation was removed in Home Assistant (404).
+      description: >-
+        Lets the app notice that its installation was removed (404). A removal in Home Assistant also revokes
+        the login the app used last, so the app usually notices it as a failed refresh (`invalid_grant`).
       responses:
         "200":
           description: The installation.

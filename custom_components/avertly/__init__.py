@@ -86,7 +86,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: AvertlyConfigEntry, device: dr.DeviceEntry
 ) -> bool:
-    """Deleting an installation's device removes the installation and its key.
+    """Deleting an installation's device removes the installation, its key and the app's login.
 
     An alarm type's device goes with its subentry and the integration's own device with the entry, so
     neither can be deleted on its own.
@@ -95,5 +95,5 @@ async def async_remove_config_entry_device(
         return False
     for domain, installation_id in device.identifiers:
         if domain == DOMAIN:
-            entry.runtime_data.installations.async_remove(installation_id, remove_device=False)
+            entry.runtime_data.installations.async_remove(installation_id, remove_device=False, revoke_login=True)
     return True

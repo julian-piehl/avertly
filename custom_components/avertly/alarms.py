@@ -336,7 +336,7 @@ class AlarmManager:
         """Send the alarm to every target; fails only if it reached none. [context] is the cause."""
         await self.trigger_limit.async_count(context)
         context = context or Context()
-        targets = list(targets)
+        targets = [t for t in targets if await self._async_user_active(t.user_id)]
         if not targets:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_recipients")
         try:
@@ -434,6 +434,11 @@ class AlarmManager:
                     for installation_id, progress in alarm.progress.items()
                 )
         return False
+
+    async def _async_user_active(self, user_id: str) -> bool:
+        """Deactivated users get no alarms; removed ones lose their phones already."""
+        user = await self.hass.auth.async_get_user(user_id)
+        return user is not None and user.is_active
 
     async def async_send_test(
         self,

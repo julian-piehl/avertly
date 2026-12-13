@@ -100,7 +100,7 @@ API (app → integration), base path `/api/avertly`:
 | `GET /client`                              | Client ID page for the OAuth login, unauthenticated         |
 | `GET /auth-callback`                       | OAuth redirect target, forwards to the app; unauthenticated |
 | `POST /installations`                      | Register the app installation                               |
-| `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed in HA       |
+| `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed             |
 | `POST /installations/{id}/pairing`         | Send a new pairing code to the user's Companion devices     |
 | `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device        |
 | `GET /installations/{id}/key`              | Current key, and the pending one during a rotation          |
