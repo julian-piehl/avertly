@@ -36,9 +36,16 @@ constructor(
     private val listFile = File(dir, "sounds.json")
     private val mutex = Mutex()
     private val state = MutableStateFlow(readList())
+    private val loadedState = MutableStateFlow(loadedIds())
 
     /** The own sounds as HA listed them at the last sync. */
     val sounds: StateFlow<List<Sound>> = state
+
+    /**
+     * IDs of the own sounds whose file is here, updated by every sync: a download may finish while
+     * the list stays the same, e.g. after a retry.
+     */
+    val loaded: StateFlow<Set<String>> = loadedState
 
     /** The loaded file of an own sound, also one HA removed while an alarm still names it. */
     fun file(id: String): File? =
@@ -74,6 +81,7 @@ constructor(
         val files = keep.map { "$it.ogg" }.toSet() + listFile.name
         dir.listFiles()?.forEach { if (it.name !in files) it.delete() }
         writeList(listed)
+        loadedState.value = loadedIds()
         if (retry) AlarmCall.Retry else AlarmCall.Done(Unit)
     }
 
@@ -100,6 +108,12 @@ constructor(
             part.delete()
         }
     }
+
+    private fun loadedIds(): Set<String> =
+        dir.listFiles()
+            ?.filter { it.extension == "ogg" && loaded(it.nameWithoutExtension) }
+            ?.map { it.nameWithoutExtension }
+            ?.toSet() ?: emptySet()
 
     private fun readList(): List<Sound> =
         try {

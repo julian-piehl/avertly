@@ -31,6 +31,9 @@ constructor(
 
     val ownSounds: StateFlow<List<Sound>> = store.sounds
 
+    /** IDs of the own sounds that are loaded and can be played. */
+    val loaded: StateFlow<Set<String>> = store.loaded
+
     /** The sound playing right now, if any. */
     val playing: StateFlow<AlarmSound?> = _playing.asStateFlow()
 
@@ -38,8 +41,6 @@ constructor(
         // What the page shows should be current, e.g. a sound added in HA a moment ago
         soundWork.sync()
     }
-
-    fun loaded(sound: Sound) = store.loaded(sound.id)
 
     /**
      * Plays [sound] in a loop, as an alarm rings, until stopped; stops whatever played before.

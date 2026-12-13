@@ -157,4 +157,24 @@ class SoundsPageTest : AppTest() {
         compose.onNodeWithText(text(R.string.sounds_own_none)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.sounds_own_hint)).assertExists()
     }
+
+    @Test
+    fun `a sound loaded while the page is open becomes playable`() = test {
+        val doorbell = context.resources.openRawResource(R.raw.sound_glass).readBytes()
+        // Listed, but its first download is refused: the list stays the same afterwards
+        val id =
+            ha.addSound("Doorbell", doorbell, announced = doorbell.copyOf(10)).removePrefix("own:")
+        open()
+        compose.onNodeWithText(text(R.string.sounds_not_loaded)).assertExists()
+
+        // Now HA announces it right, under the same ID
+        val fixed = ha.sounds.remove(ha.addSound("Doorbell", doorbell).removePrefix("own:"))!!
+        ha.sounds[id] = fixed.first.copy(id = id) to fixed.second
+        store.sync()
+        settle()
+        compose.waitForIdle()
+        compose
+            .onNodeWithContentDescription(text(R.string.sounds_play, "Doorbell"))
+            .assertIsEnabled()
+    }
 }

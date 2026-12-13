@@ -39,6 +39,7 @@ import de.rimuru.avertly.ui.common.SectionTitle
 @Composable
 fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
     val own by viewModel.ownSounds.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val playing by viewModel.playing.collectAsStateWithLifecycle()
     // Leaving the page or the app ends the preview
     DisposableEffect(viewModel) { onDispose(viewModel::stop) }
@@ -70,7 +71,7 @@ fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
                 )
             }
             own.forEach { sound ->
-                if (viewModel.loaded(sound)) row(AlarmSound.Own(sound.id), sound.name, null)
+                if (sound.id in loaded) row(AlarmSound.Own(sound.id), sound.name, null)
                 else
                     SoundRow(
                         sound.name,
