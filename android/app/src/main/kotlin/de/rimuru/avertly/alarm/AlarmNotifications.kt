@@ -357,7 +357,7 @@ constructor(@param:ApplicationContext private val context: Context) {
      */
     fun cancelAll() = manager.cancelAll()
 
-    /** HA reports new addresses; they wait for the user's OK in the app. */
+    /** Shows or removes the notification that new addresses from HA wait for the user's OK. */
     fun addressProposal(pending: Boolean) {
         if (!pending) {
             manager.cancel(ADDRESS_PROPOSAL_ID)

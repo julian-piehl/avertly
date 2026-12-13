@@ -37,8 +37,7 @@ class ConnectionTest @Inject constructor(@PlainHttp plain: OkHttpClient) {
                     .newCall(Request.Builder().url("$base/api/avertly/client").build())
                     .execute()
                     .use {
-                        // The page is tiny; whatever answers at an address the user typed may not
-                        // be
+                        // Anything may answer at a typed address; the client page is tiny
                         if (
                             it.code == 200 &&
                                 "redirect_uri" in

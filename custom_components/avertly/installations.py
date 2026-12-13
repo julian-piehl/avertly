@@ -294,7 +294,7 @@ class InstallationManager:
 
     @callback
     def async_note_login(self, user_id: str, installation_id: str, refresh_token_id: str) -> None:
-        """The app used this login; a new sign-in brings a new one."""
+        """Remembers the HA login the installation's app used last."""
         installation = self._installations.get(installation_id)
         if (
             installation is not None
@@ -308,7 +308,7 @@ class InstallationManager:
     def async_remove(self, installation_id: str, *, remove_device: bool = True, revoke_login: bool = False) -> None:
         """Remove an installation and with it its key; its device too unless HA removes it already.
 
-        [revoke_login] for removals in HA: without it, a stolen phone would sign in and pair again by itself.
+        [revoke_login] also revokes the HA login the app used last, unless another installation uses it.
         """
         if (installation := self._installations.pop(installation_id, None)) is None:
             return
@@ -520,7 +520,7 @@ class InstallationManager:
         if pairing is None or pairing.expires < time.time():
             self._pairings.pop(installation_id, None)
             raise _invalid_code()
-        # Compared in constant time, like secrets should be, although a code's 128 bits leave nothing to time
+        # Constant time, like every comparison of a secret
         device_id = next(
             (device for known, device in pairing.codes.items() if hmac.compare_digest(known.encode(), code.encode())),
             None,

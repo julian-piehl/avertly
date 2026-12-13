@@ -10,11 +10,7 @@ import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.data.state.PushStateStore
 import javax.inject.Inject
 
-/**
- * Everything Avertly keeps on the phone, for "Reset and log out": afterwards the app is as freshly
- * installed, so a phone passed on shows nothing of the previous user
- * (docs/technical/security.md#android).
- */
+/** Everything Avertly keeps on the phone (docs/technical/security.md#android). */
 class LocalData
 @Inject
 constructor(
@@ -27,7 +23,10 @@ constructor(
     private val pushState: PushStateStore,
     private val pushLog: PushLog,
 ) {
-    /** Revokes the login on the way, if HA can be reached. */
+    /**
+     * Deletes all of it, so the app is as freshly installed; the login is revoked first if HA can
+     * be reached.
+     */
     suspend fun forget() {
         session.signOut()
         keys.clear()

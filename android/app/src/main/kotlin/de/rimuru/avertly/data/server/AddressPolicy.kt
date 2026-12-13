@@ -52,7 +52,7 @@ data class ServerConfig(
     @SerialName("ha_name") val haName: String? = null,
     /** Set by the user only if the server is named differently in the Companion app. */
     @SerialName("companion_server_name") val companionServerName: String? = null,
-    /** Reported by HA after setup and changing an address in use: waits for the user's OK. */
+    /** Reported by HA, changing an address in use, and waiting for the user's OK. */
     @SerialName("proposed") val proposed: HaAddresses? = null,
     /** A proposal the user turned down; the same one is not asked again. */
     @SerialName("declined") val declined: HaAddresses? = null,
@@ -171,9 +171,9 @@ object AddressPolicy {
      * Takes over HA's "Local network" and "Internet" URL and its name. Addresses changed in the
      * settings keep their own value; HA's is still remembered, so the user can go back to it.
      *
-     * Only [trusted] (during setup, which shows them) a change to an address in use applies at
-     * once; otherwise it becomes [ServerConfig.proposed]. An answer over http, or from a stranger's
-     * device on a network named like home, could else send the login elsewhere for good
+     * With [trusted] every change applies at once; otherwise a change to an address in use becomes
+     * [ServerConfig.proposed]. An answer over http, or from a stranger's device on a network named
+     * like home, could else send the login elsewhere for good
      * (docs/technical/security.md#transport).
      */
     fun synced(

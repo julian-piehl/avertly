@@ -56,7 +56,7 @@ constructor(
     /** Whether every own sound HA listed is loaded, for the self-test. */
     fun allLoaded(): Boolean = sounds.value.all { loaded(it.id) }
 
-    /** Signing out: no own sound stays on the phone. */
+    /** Deletes every own sound file and the list. */
     suspend fun clear() = mutex.withLock {
         dir.deleteRecursively()
         state.value = emptyList()

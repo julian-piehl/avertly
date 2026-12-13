@@ -386,16 +386,16 @@ private const val UNREACHABLE_WARN_AFTER = 48 * 3600L
 private const val NETWORK_SETTLE_MS = 1_000L
 
 /**
- * Another network with internet, or internet back: the old answer from HA may no longer hold. The
- * network the app starts on is no change; the screen checks when it opens anyway.
- */
-/**
  * The addresses to try changed: HA's last answer came through others. None left is no reason to
  * ask, the status says so by itself.
  */
 internal fun Flow<List<String>>.addressChanges(): Flow<List<String>> =
     distinctUntilChanged().drop(1).filter { it.isNotEmpty() }
 
+/**
+ * Another network with internet, or internet back: the old answer from HA may no longer hold. The
+ * network the app starts on is no change; the screen checks when it opens anyway.
+ */
 @OptIn(FlowPreview::class)
 internal fun Flow<DefaultNetwork?>.changesWorthARefresh(): Flow<String> = map {
     it?.takeIf { network -> network.internet }?.id

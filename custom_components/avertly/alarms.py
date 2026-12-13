@@ -437,7 +437,7 @@ class AlarmManager:
         return False
 
     async def _async_user_active(self, user_id: str) -> bool:
-        """Deactivated users get no alarms; removed ones lose their phones already."""
+        """Whether the user exists and is active."""
         user = await self.hass.auth.async_get_user(user_id)
         return user is not None and user.is_active
 

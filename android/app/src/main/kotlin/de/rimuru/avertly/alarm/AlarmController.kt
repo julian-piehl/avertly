@@ -262,8 +262,7 @@ constructor(
         }
     }
 
-    /** Called when the app starts: restores notifications and ringing after the process died. */
-    /** Signing out: no alarm stays, rings or shows, and the history goes too. */
+    /** Deletes all active alarms and the history; ringing stops and every notification goes. */
     suspend fun forgetAll() {
         alarms.update { emptyList() }
         history.update { emptyList() }
@@ -271,6 +270,7 @@ constructor(
         notifications.cancelAll()
     }
 
+    /** Called when the app starts: restores notifications and ringing after the process died. */
     suspend fun restore() {
         alarms.load()
         changed()
