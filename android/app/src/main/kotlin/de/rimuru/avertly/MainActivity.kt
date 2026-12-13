@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         val uri = intent.data ?: return
         if (intent.action != Intent.ACTION_VIEW) return
         // Anything not matching the pending login is dropped inside
-        login.handleCallback(uri.scheme, uri.host, uri::getQueryParameter)
+        login.handleCallback(uri.scheme, uri.path, uri::getQueryParameter)
     }
 
     @Composable

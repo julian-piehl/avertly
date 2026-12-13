@@ -8,7 +8,8 @@ STORAGE_FOLDER = DOMAIN
 
 
 API_BASE = f"/api/{DOMAIN}"
-APP_CALLBACK = f"{DOMAIN}://auth-callback"
+# Reverse domain name, as RFC 8252 section 7.1 requires for private-use URI schemes
+APP_CALLBACK = "de.rimuru.avertly:/auth-callback"
 
 APP_PACKAGE = "de.rimuru.avertly"
 APP_RECEIVER = f"{APP_PACKAGE}.push.PushReceiver"

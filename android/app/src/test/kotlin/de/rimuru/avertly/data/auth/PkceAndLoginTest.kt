@@ -33,8 +33,10 @@ class PkceAndLoginTest {
         return url.queryParameterNames.associateWith(url::queryParameter)
     }
 
-    private fun callback(vararg parameters: Pair<String, String>, scheme: String = "avertly") =
-        coordinator.check(scheme, "auth-callback", parameters.toMap()::get)
+    private fun callback(
+        vararg parameters: Pair<String, String>,
+        scheme: String = "de.rimuru.avertly",
+    ) = coordinator.check(scheme, "/auth-callback", parameters.toMap()::get)
 
     @Test
     fun `authorization request uses S256, state and the same host for client and callback`() {
@@ -63,6 +65,8 @@ class PkceAndLoginTest {
         assertNull(callback("state" to state + "x", "code" to "abc"))
         assertNull(callback("code" to "abc"))
         assertNull(callback("state" to state, "code" to "abc", scheme = "https"))
+        // The old scheme, which any app could register
+        assertNull(callback("state" to state, "code" to "abc", scheme = "avertly"))
         // Still pending after the rejected attempts
         assertTrue(callback("state" to state, "code" to "abc") is LoginResult.Code)
     }

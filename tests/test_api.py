@@ -105,7 +105,7 @@ async def test_auth_callback_forwards_to_app(hass_client_no_auth: ClientSessionG
     client = await hass_client_no_auth()
     response = await client.get(f"{BASE}/auth-callback?code=abc&state=xyz", allow_redirects=False)
     assert response.status == HTTPStatus.FOUND
-    assert response.headers["Location"] == "avertly://auth-callback?code=abc&state=xyz"
+    assert response.headers["Location"] == "de.rimuru.avertly:/auth-callback?code=abc&state=xyz"
 
 
 @pytest.mark.parametrize(

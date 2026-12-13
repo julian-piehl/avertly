@@ -69,7 +69,7 @@ paths:
       summary: OAuth redirect target
       description: |
         Forwards the authorization response unchanged to the app as
-        `avertly://auth-callback?<query>`. Holds no state; the code is useless without the app's PKCE
+        `de.rimuru.avertly:/auth-callback?<query>` (reverse domain name, RFC 8252 section 7.1). Holds no state; the code is useless without the app's PKCE
         verifier.
       security: []
       responses:
@@ -79,7 +79,7 @@ paths:
             Location:
               schema:
                 type: string
-                examples: ["avertly://auth-callback?code=abc&state=xyz"]
+                examples: ["de.rimuru.avertly:/auth-callback?code=abc&state=xyz"]
 
   /installations:
     post:

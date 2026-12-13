@@ -18,7 +18,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 - **System browser only:** the HA login runs in a Custom Tab, never in a WebView, so the app never sees the password ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) §8.12).
 - **PKCE with S256** ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)): a new verifier of 32 random bytes (`SecureRandom`, base64url) per login; `plain` is never used. Tested against the RFC's appendix B vector.
 - **`state`:** 16 random bytes per login, single-use, compared in constant time. A callback without a pending, matching `state` is ignored.
-- **Callback:** only `avertly://auth-callback` with the expected parameters is accepted; anything else is dropped without side effects. A stolen code is useless without the verifier.
+- **Callback:** only `de.rimuru.avertly:/auth-callback` (a reverse domain name, as RFC 8252 section 7.1 requires for private-use schemes) with the expected parameters is accepted; anything else is dropped without side effects. A stolen code is useless without the verifier. What PKCE cannot stop: another app may start its own login with Avertly's `client_id`, which anyone can claim (RFC 8252 §8.6); the user would still have to sign in on HA's page for it, and would see the HA login in a browser opened by that app.
 - **Code exchange** goes to the same address and with the same `client_id` as the login.
 - **Integration callback** (`/api/avertly/auth-callback`) forwards the query unchanged to the fixed app scheme, stores nothing and logs nothing of it.
 

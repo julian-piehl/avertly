@@ -66,8 +66,8 @@ class LoginCoordinator @Inject constructor() {
     }
 
     /** @return false if the callback does not belong to the pending login and was ignored. */
-    fun handleCallback(scheme: String?, host: String?, parameter: (String) -> String?): Boolean {
-        val result = check(scheme, host, parameter) ?: return false
+    fun handleCallback(scheme: String?, path: String?, parameter: (String) -> String?): Boolean {
+        val result = check(scheme, path, parameter) ?: return false
         results.trySend(result)
         return true
     }
@@ -75,11 +75,11 @@ class LoginCoordinator @Inject constructor() {
     @Synchronized
     internal fun check(
         scheme: String?,
-        host: String?,
+        path: String?,
         parameter: (String) -> String?,
     ): LoginResult? {
         val login = pending ?: return null
-        if (scheme != CALLBACK_SCHEME || host != CALLBACK_HOST) return null
+        if (scheme != CALLBACK_SCHEME || path != CALLBACK_PATH) return null
         val state = parameter("state") ?: return null
         if (!MessageDigest.isEqual(state.toByteArray(), login.state.toByteArray())) return null
         pending = null
@@ -92,8 +92,9 @@ class LoginCoordinator @Inject constructor() {
     }
 
     companion object {
-        const val CALLBACK_SCHEME = "avertly"
-        const val CALLBACK_HOST = "auth-callback"
+        /** Reverse domain name, as RFC 8252 section 7.1 requires for private-use schemes. */
+        const val CALLBACK_SCHEME = "de.rimuru.avertly"
+        const val CALLBACK_PATH = "/auth-callback"
         private const val STATE_BYTES = 16
     }
 }
