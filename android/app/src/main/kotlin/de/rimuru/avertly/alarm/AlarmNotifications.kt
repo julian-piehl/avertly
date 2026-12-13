@@ -355,6 +355,8 @@ constructor(@param:ApplicationContext private val context: Context) {
      * While self-test checks fail: what is wrong, opening the app, whose home screen fixes it.
      * Cleared once all pass; unchanged problems do not alert again.
      */
+    fun cancelAll() = manager.cancelAll()
+
     /** HA reports new addresses; they wait for the user's OK in the app. */
     fun addressProposal(pending: Boolean) {
         if (!pending) {

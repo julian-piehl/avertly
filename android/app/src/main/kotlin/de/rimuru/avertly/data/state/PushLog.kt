@@ -18,6 +18,10 @@ class PushLog @Inject constructor() {
 
     val recent: StateFlow<List<PushLogEntry>> = entries
 
+    fun clear() {
+        entries.value = emptyList()
+    }
+
     fun add(time: Long, decision: PushDecision) {
         entries.update { (listOf(PushLogEntry(time, decision.logLine())) + it).take(MAX) }
     }

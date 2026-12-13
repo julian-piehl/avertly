@@ -56,6 +56,13 @@ constructor(
     /** Whether every own sound HA listed is loaded, for the self-test. */
     fun allLoaded(): Boolean = sounds.value.all { loaded(it.id) }
 
+    /** Signing out: no own sound stays on the phone. */
+    suspend fun clear() = mutex.withLock {
+        dir.deleteRecursively()
+        state.value = emptyList()
+        loadedState.value = emptySet()
+    }
+
     /** Loads what is missing and deletes what HA removed, unless an active alarm still names it. */
     suspend fun sync(): AlarmCall<Unit> = mutex.withLock {
         val listed =

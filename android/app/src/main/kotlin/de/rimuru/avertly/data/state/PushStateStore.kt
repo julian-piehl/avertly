@@ -36,6 +36,10 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
         store.edit { prefs -> prefs[ENDED] = prune(prefs[ENDED].orEmpty(), now) + "$alarmId@$now" }
     }
 
+    suspend fun clear() {
+        store.edit { it.clear() }
+    }
+
     private fun prune(entries: Set<String>, now: Long) =
         entries.filterTo(mutableSetOf()) {
             now - (it.substringAfter('@').toLongOrNull() ?: 0) < RETENTION

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.data.LocalData
 import de.rimuru.avertly.data.alarms.AlarmTester
 import de.rimuru.avertly.data.alarms.TestState
 import de.rimuru.avertly.data.api.HaConfig
@@ -133,6 +134,7 @@ constructor(
     private val connectionTest: ConnectionTest,
     answering: AnsweringAddress,
     val pushLog: PushLog,
+    private val localData: LocalData,
 ) : ViewModel() {
     private val started = SharingStarted.WhileSubscribed(5_000)
 
@@ -334,15 +336,13 @@ constructor(
         viewModelScope.launch { settings.update { it.copy(homeVpn = on) } }
     }
 
-    /**
-     * Revokes the login in HA and forgets everything; the device in HA stays until removed there.
-     */
     private val _signOut = MutableStateFlow(SignOutState.IDLE)
     val signOutState: StateFlow<SignOutState> = _signOut
 
     /**
      * Removes the phone in HA first, so HA stops sending it alarms; if HA cannot be reached, asks
-     * again, and [anyway] then signs out without it.
+     * again, and [anyway] then signs out without it. Then revokes the login and forgets everything
+     * Avertly keeps on the phone.
      */
     fun signOut(anyway: Boolean = false) {
         if (_signOut.value == SignOutState.WORKING) return
@@ -352,10 +352,7 @@ constructor(
                 _signOut.value = SignOutState.NOT_REMOVED
                 return@launch
             }
-            session.signOut()
-            keys.clear()
-            settings.clear()
-            installation.clear()
+            localData.forget()
             _signOut.value = SignOutState.IDLE
         }
     }
