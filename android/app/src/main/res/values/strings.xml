@@ -195,9 +195,13 @@
     <string name="http_always">Unencrypted connection (http)</string>
     <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your alarms and your login, which stays valid until you sign out, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
     <string name="sign_out">Sign out and reset</string>
-    <string name="sign_out_text">Avertly removes this phone from Home Assistant, so alarms are no longer sent to it, then signs out and forgets its key and settings.</string>
+    <string name="sign_out_text">Avertly removes this phone from Home Assistant, so alarms are no longer sent to it, and signs out.</string>
     <string name="sign_out_not_removed">Home Assistant can\'t be reached, so this phone stays there and alarms are still sent to it, which it then can\'t show. Try again once Home Assistant is reachable, or sign out anyway and delete the phone in Home Assistant under Settings › Devices &amp; services › Avertly.</string>
     <string name="sign_out_anyway">Sign out anyway</string>
+    <string name="sign_out_deletes">All Avertly data on this phone is deleted.</string>
+    <string name="account_signed_out_detail">The login was ended in Home Assistant or has expired. Alarms still arrive, but acknowledgements don\'t reach Home Assistant.</string>
+    <string name="reset_only">Reset</string>
+    <string name="reset_only_text">Without a login, Avertly can\'t remove this phone from Home Assistant, so alarms are still sent to it, which it then can\'t show. Sign in first to have it removed, or reset anyway and delete the phone in Home Assistant under Settings › Devices &amp; services › Avertly.</string>
     <string name="debug_title">Debug information</string>
     <string name="debug_text">Identifiers and state only, never keys or tokens.</string>
     <string name="debug_copy">Copy</string>

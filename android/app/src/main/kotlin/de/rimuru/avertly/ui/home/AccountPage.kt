@@ -47,6 +47,8 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
     var confirmSignOut by remember { mutableStateOf(false) }
     val signOut by viewModel.signOutState.collectAsStateWithLifecycle()
     val installation = remote.installation
+    // Without a login, the phone cannot be removed in HA: only the data here is reset
+    val resetOnly = signedIn == false
     Page(stringResource(R.string.section_account), onBack) {
         InfoCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -66,12 +68,13 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    // HA's last answer still tells whose account it is after the login was lost
                     Text(
-                        when {
-                            signedIn != true -> stringResource(R.string.account_not_signed_in)
-                            else ->
-                                installation?.userName ?: stringResource(R.string.check_signed_in)
-                        },
+                        installation?.userName
+                            ?: stringResource(
+                                if (signedIn == true) R.string.check_signed_in
+                                else R.string.account_not_signed_in
+                            ),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     config.haName?.let {
@@ -95,11 +98,14 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                     OpensElsewhere(stringResource(R.string.account_profile))
                 }
             }
-            if (signedIn == false) {
+        }
+        // Like the problem on the status card
+        if (signedIn == false) {
+            InfoCard(color = MaterialTheme.colorScheme.errorContainer) {
                 CheckRow(
                     CheckState.FAILED,
-                    stringResource(R.string.check_signed_in),
-                    null,
+                    stringResource(R.string.error_signed_out),
+                    stringResource(R.string.account_signed_out_detail),
                     stringResource(R.string.setup_login_button),
                 ) {
                     fixStep(Step.LOGIN)
@@ -120,11 +126,6 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                 ValueRow(stringResource(R.string.account_this_phone), installation?.name ?: "-")
             }
         }
-        Text(
-            stringResource(R.string.sign_out_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(
                 painterResource(R.drawable.ic_logout),
@@ -133,18 +134,26 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                 tint = MaterialTheme.colorScheme.error,
             )
             Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out),
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
     if (confirmSignOut) {
         // Stays open while HA is asked; the app returns to setup once signed out
         val notRemoved = signOut == SignOutState.NOT_REMOVED
+        val title = stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out)
         ConfirmSheet(
-            stringResource(R.string.sign_out),
+            title,
             stringResource(
-                if (notRemoved) R.string.sign_out_not_removed else R.string.sign_out_text
+                when {
+                    resetOnly -> R.string.reset_only_text
+                    notRemoved -> R.string.sign_out_not_removed
+                    else -> R.string.sign_out_text
+                }
             ),
-            stringResource(if (notRemoved) R.string.sign_out_anyway else R.string.sign_out),
+            if (notRemoved && !resetOnly) stringResource(R.string.sign_out_anyway) else title,
             {
                 viewModel.cancelSignOut()
                 confirmSignOut = false
@@ -152,8 +161,9 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
             destructive = true,
             busy = signOut == SignOutState.WORKING,
             closeOnConfirm = false,
+            warning = stringResource(R.string.sign_out_deletes),
         ) {
-            viewModel.signOut(anyway = notRemoved)
+            viewModel.signOut(anyway = notRemoved || resetOnly)
         }
     }
 }

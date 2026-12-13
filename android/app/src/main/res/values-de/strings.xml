@@ -193,9 +193,13 @@
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
     <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Alarme mitlesen und deine Anmeldung, die bis zum Abmelden gültig bleibt, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
     <string name="sign_out">Abmelden und zurücksetzen</string>
-    <string name="sign_out_text">Avertly entfernt dieses Handy aus Home Assistant, damit keine Alarme mehr dorthin gehen, meldet sich dann ab und vergisst Schlüssel und Einstellungen.</string>
+    <string name="sign_out_text">Avertly entfernt dieses Handy aus Home Assistant, damit keine Alarme mehr dorthin gehen, und meldet sich ab.</string>
     <string name="sign_out_not_removed">Home Assistant ist nicht erreichbar, daher bleibt dieses Handy dort und bekommt weiter Alarme, die es dann nicht anzeigen kann. Versuche es erneut, sobald Home Assistant erreichbar ist, oder melde dich trotzdem ab und lösche das Handy in Home Assistant unter Einstellungen › Geräte &amp; Dienste › Avertly.</string>
     <string name="sign_out_anyway">Trotzdem abmelden</string>
+    <string name="sign_out_deletes">Alle Avertly-Daten auf diesem Handy werden gelöscht.</string>
+    <string name="account_signed_out_detail">Die Anmeldung wurde in Home Assistant beendet oder ist abgelaufen. Alarme kommen weiter an, aber Bestätigungen erreichen Home Assistant nicht.</string>
+    <string name="reset_only">Zurücksetzen</string>
+    <string name="reset_only_text">Ohne Anmeldung kann Avertly dieses Handy nicht aus Home Assistant entfernen. Es bekommt dann weiter Alarme, die es nicht anzeigen kann. Melde dich zuerst an, damit es entfernt wird, oder setze trotzdem zurück und lösche das Handy in Home Assistant unter Einstellungen › Geräte &amp; Dienste › Avertly.</string>
     <string name="debug_title">Debug-Informationen</string>
     <string name="debug_text">Nur Kennungen und Zustand, niemals Schlüssel oder Tokens.</string>
     <string name="debug_copy">Kopieren</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.R
 import kotlinx.coroutines.launch
@@ -202,10 +203,20 @@ fun ConfirmSheet(
     closeOnConfirm: Boolean = true,
     // Whether waiting may be given up; not while something runs that must not stop halfway
     cancelWhileBusy: Boolean = false,
+    // What is lost for good, emphasized above the confirm button
+    warning: String? = null,
     onConfirm: () -> Unit,
 ) {
     Sheet(title, text, stringResource(R.string.cancel), onDismiss, busy && !cancelWhileBusy) { close
         ->
+        warning?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Button(
             onClick = { if (closeOnConfirm) close(onConfirm) else onConfirm() },
             enabled = !busy,
