@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":enablePreCommit"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "major": { "dependencyDashboardApproval": true },
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    { "matchManagers": ["gradle", "gradle-wrapper"], "groupName": "Android" },
+    { "matchManagers": ["pep621"], "groupName": "integration" },
+    {
+      "matchManagers": ["github-actions", "pre-commit", "custom.regex"],
+      "groupName": "CI and tools"
+    },
+    { "matchManagers": ["docker-compose"], "groupName": "dev stack" }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.gitea/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["uvx pre-commit@(?<currentValue>[\\w.]+)"],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "pre-commit"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
+      "matchStrings": ["--ktfmt-version=(?<currentValue>[\\w.]+)"],
+      "datasourceTemplate": "maven",
+      "depNameTemplate": "com.facebook:ktfmt"
+    }
+  ]
+}
