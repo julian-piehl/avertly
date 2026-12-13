@@ -12,6 +12,7 @@ import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.data.state.PushLog
+import de.rimuru.avertly.data.state.PushStateStore
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
@@ -41,6 +42,8 @@ class PushReceiver : BroadcastReceiver() {
 
         fun clock(): Clock
 
+        fun pushState(): PushStateStore
+
         @ApplicationScope fun scope(): CoroutineScope
     }
 
@@ -56,9 +59,10 @@ class PushReceiver : BroadcastReceiver() {
                 deps.pushLog().add(deps.clock().now(), decision)
                 Log.i(TAG, "Push: ${decision.logLine()}")
                 if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
+                val unknownKey = decision is PushDecision.Ignore && decision.unknownKey
                 if (
                     decision is PushDecision.KeyRotation ||
-                        (decision is PushDecision.Ignore && decision.unknownKey)
+                        (unknownKey && deps.pushState().allowKeyCheck(deps.clock().now()))
                 )
                     deps.selfTestWork().checkKey()
                 if (decision is PushDecision.SoundsChanged) deps.soundWork().sync()

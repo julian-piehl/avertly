@@ -142,7 +142,7 @@ Getting and renewing keys:
 3. The app then asks for a new key, stores it and confirms it. If the push was lost, the app sees the request at its next key check (app start, daily self-test). A response that got lost costs only another request; HA replaces the unconfirmed key and never sends it again.
 4. Until confirmed, pushes use the current key. On confirmation the integration switches to the new key, deletes the old one and clears the renewal request.
 5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway.
-6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the phone missed still rings, while envelopes with made-up key IDs from other apps cost at most one check.
+6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the phone missed still rings, while envelopes with made-up key IDs from other apps cost at most one check per 15 minutes.
 7. **A stolen login** can get a key too, but the phone notices: HA's current `kid` is no longer its own, so at the next push or check it asks for a new key itself and the stolen one stops working. The login alone already reads alarms through the API; the key adds no access, and revoking the login in HA ends both.
 
 ## Shared fixtures

@@ -3,6 +3,7 @@ package de.rimuru.avertly.data.state
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import de.rimuru.avertly.di.PushStore
 import de.rimuru.avertly.domain.push.PushHandler
@@ -36,6 +37,22 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
         store.edit { prefs -> prefs[ENDED] = prune(prefs[ENDED].orEmpty(), now) + "$alarmId@$now" }
     }
 
+    /**
+     * Whether an envelope with an unknown key may start a key check: at most one per
+     * [KEY_CHECK_COOLDOWN], since any app on the phone can send such envelopes. Real key rotations
+     * are announced by a push that decrypts and are not limited.
+     */
+    suspend fun allowKeyCheck(now: Long): Boolean {
+        var allowed = false
+        store.edit { prefs ->
+            val last = prefs[LAST_KEY_CHECK]
+            // A clock set back counts as time passed, else checks would stop until it caught up
+            allowed = last == null || now - last !in 0 until KEY_CHECK_COOLDOWN
+            if (allowed) prefs[LAST_KEY_CHECK] = now
+        }
+        return allowed
+    }
+
     suspend fun clear() {
         store.edit { it.clear() }
     }
@@ -48,7 +65,9 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
     private companion object {
         /** Every message young enough to be accepted is remembered, whatever the clocks say. */
         const val RETENTION = PushHandler.MAX_MESSAGE_AGE + 2 * PushHandler.MAX_CLOCK_SKEW
+        const val KEY_CHECK_COOLDOWN = 15 * 60L
         val SEEN = stringSetPreferencesKey("seen_message_ids")
+        val LAST_KEY_CHECK = longPreferencesKey("last_unknown_key_check")
         val ENDED = stringSetPreferencesKey("ended_alarm_ids")
     }
 }

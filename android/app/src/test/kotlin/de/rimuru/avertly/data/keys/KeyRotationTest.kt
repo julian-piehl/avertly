@@ -98,4 +98,23 @@ class KeyRotationTest : AppTest() {
         assertEquals(syncs, ha.activeAlarmRequests)
         assertFalse(startedRinging())
     }
+
+    @Test
+    fun `made-up keys arriving one after another cost one key check per quarter hour`() = test {
+        val keyChecks = ha.keyRequests
+        suspend fun stray(n: Int) =
+            receive(
+                ha.alarm(),
+                push = { ha.push(it, ha.alarm(), with = FakeHa.keyNamed("stray$n")) },
+            )
+
+        stray(1)
+        passTime(60)
+        stray(2)
+        assertEquals(keyChecks + 1, ha.keyRequests)
+
+        passTime(15 * 60)
+        stray(3)
+        assertEquals(keyChecks + 2, ha.keyRequests)
+    }
 }
