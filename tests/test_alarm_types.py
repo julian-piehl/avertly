@@ -77,6 +77,34 @@ async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) 
     assert hass.states.get(SIREN).attributes["friendly_name"] == "Fire alarm"
 
 
+async def test_reconfigure_clears_emptied_fields(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """The form leaves an emptied field out; the old value must not come back as its default."""
+    optional = {
+        "title": "Fire",
+        "text": "Leave the house",
+        "icon": "mdi:fire",
+        "color": "red",
+        "sound": "glass",
+        "ring_for": 30,
+        "auto_end_after": 600,
+    }
+    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire", **optional)
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": alarm_type_id},
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], alarm_type_form({"name": "Fire", "level": "emergency", "all_people": True, "can_end": True})
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert avertly_entry.subentries[alarm_type_id].data == {
+        "level": "emergency",
+        "all_people": True,
+        "end_when_acknowledged": "never",
+        "can_end": True,
+    }
+
+
 @pytest.mark.usefixtures("installation")
 async def test_siren(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key

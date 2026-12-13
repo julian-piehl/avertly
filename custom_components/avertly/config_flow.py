@@ -127,6 +127,10 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
     def default(key: str) -> dict[str, Any]:
         return {"default": defaults[key]} if key in defaults else {}
 
+    def suggested(key: str) -> dict[str, Any]:
+        """Only fills the field: the form leaves out an emptied one, which a default would refill."""
+        return {"description": {"suggested_value": defaults[key]}} if key in defaults else {}
+
     def collapsed(name: str) -> bool:
         """Open where something differs from a new type, so a changed setting is not hidden."""
         return all(defaults.get(key) == NEW_TYPE_DEFAULTS.get(key) for key in SECTIONS[name])
@@ -135,15 +139,15 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
         {
             probatio.Required(CONF_NAME, **default(CONF_NAME)): TextSelector(),
             probatio.Required(ATTR_LEVEL, **default(ATTR_LEVEL)): LEVEL_SELECTOR,
-            probatio.Optional(ATTR_TITLE, **default(ATTR_TITLE)): TextSelector(),
-            probatio.Optional(ATTR_TEXT, **default(ATTR_TEXT)): TextSelector(TextSelectorConfig(multiline=True)),
+            probatio.Optional(ATTR_TITLE, **suggested(ATTR_TITLE)): TextSelector(),
+            probatio.Optional(ATTR_TEXT, **suggested(ATTR_TEXT)): TextSelector(TextSelectorConfig(multiline=True)),
             # Always open: who gets the alarm is part of every alarm type
             probatio.Required(SECTION_RECIPIENTS): section(
                 probatio.Schema(
                     {
                         probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
-                        probatio.Optional(ATTR_PEOPLE, **default(ATTR_PEOPLE)): PEOPLE_SELECTOR,
-                        probatio.Optional(ATTR_PHONES, **default(ATTR_PHONES)): PHONE_SELECTOR,
+                        probatio.Optional(ATTR_PEOPLE, **suggested(ATTR_PEOPLE)): PEOPLE_SELECTOR,
+                        probatio.Optional(ATTR_PHONES, **suggested(ATTR_PHONES)): PHONE_SELECTOR,
                     }
                 ),
                 {"collapsed": False},
@@ -151,8 +155,8 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
             probatio.Required(SECTION_LOOK): section(
                 probatio.Schema(
                     {
-                        probatio.Optional(ATTR_ICON, **default(ATTR_ICON)): IconSelector(),
-                        probatio.Optional(ATTR_COLOR, **default(ATTR_COLOR)): COLOR_SELECTOR,
+                        probatio.Optional(ATTR_ICON, **suggested(ATTR_ICON)): IconSelector(),
+                        probatio.Optional(ATTR_COLOR, **suggested(ATTR_COLOR)): COLOR_SELECTOR,
                     }
                 ),
                 {"collapsed": collapsed(SECTION_LOOK)},
@@ -160,8 +164,8 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
             probatio.Required(SECTION_SOUND): section(
                 probatio.Schema(
                     {
-                        probatio.Optional(ATTR_SOUND, **default(ATTR_SOUND)): _sound_selector(own),
-                        probatio.Optional(ATTR_RING_FOR, **default(ATTR_RING_FOR)): RING_FOR_SELECTOR,
+                        probatio.Optional(ATTR_SOUND, **suggested(ATTR_SOUND)): _sound_selector(own),
+                        probatio.Optional(ATTR_RING_FOR, **suggested(ATTR_RING_FOR)): RING_FOR_SELECTOR,
                     }
                 ),
                 {"collapsed": collapsed(SECTION_SOUND)},
@@ -169,7 +173,7 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
             probatio.Required(SECTION_ENDING): section(
                 probatio.Schema(
                     {
-                        probatio.Optional(ATTR_AUTO_END_AFTER, **default(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
+                        probatio.Optional(ATTR_AUTO_END_AFTER, **suggested(ATTR_AUTO_END_AFTER)): AUTO_END_SELECTOR,
                         probatio.Required(
                             ATTR_END_WHEN_ACKNOWLEDGED,
                             default=defaults.get(ATTR_END_WHEN_ACKNOWLEDGED, EndWhen.NEVER),
