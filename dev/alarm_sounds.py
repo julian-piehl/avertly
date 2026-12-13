@@ -27,9 +27,6 @@ TAU = 2 * math.pi
 type Signal = Callable[[float], float]
 
 
-# Building blocks
-
-
 def falling_tone() -> Signal:
     """DIN 33404-3 unified emergency signal: a tone falling from 1200 to 500 Hz, once per second.
 
@@ -119,8 +116,6 @@ def normalized(samples: list[float]) -> list[float]:
     gain = 0.89 / (max(abs(s) for s in samples) or 1.0)  # -1 dBFS
     return [s * gain for s in samples]
 
-
-# The sounds
 
 C6, E6, G5 = 1046.5, 1318.5, 783.99
 GLASS = [(0.0, E6), (0.3, C6), (0.6, E6), (0.9, C6)]
