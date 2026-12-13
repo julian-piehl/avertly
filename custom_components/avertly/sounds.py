@@ -7,7 +7,6 @@ never the upload, so whatever a file hides never reaches a phone.
 import asyncio
 import hashlib
 import logging
-import shutil
 import struct
 import tempfile
 from dataclasses import asdict, dataclass
@@ -21,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, OWN_SOUND_PREFIX, BuiltInSound
+from .const import DOMAIN, OWN_SOUND_PREFIX, STORAGE_FOLDER, BuiltInSound
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -101,7 +100,7 @@ def sound_options(own: list[Sound]) -> list[dict[str, str]]:
 
 
 def sound_dir(hass: HomeAssistant) -> Path:
-    return Path(hass.config.path(STORAGE_DIR, f"{DOMAIN}_sounds"))
+    return Path(hass.config.path(STORAGE_DIR, STORAGE_FOLDER, "sounds"))
 
 
 def sound_path(hass: HomeAssistant, sound_id: str) -> Path:
@@ -266,11 +265,6 @@ def remove_unused(hass: HomeAssistant, keep: set[str]) -> None:
         # A leftover <id>.tmp has the stem of a kept sound
         if path.suffix != ".ogg" or path.stem not in keep:
             path.unlink(missing_ok=True)
-
-
-def remove_all(hass: HomeAssistant) -> None:
-    """Run in the executor."""
-    shutil.rmtree(sound_dir(hass), ignore_errors=True)
 
 
 def new_sound(sound_id: str, name: str, encoded: bytes) -> Sound:

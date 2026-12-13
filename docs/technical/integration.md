@@ -37,7 +37,7 @@ Optional templates for recurring situations; alarms without alarm type through `
 
 - **Configure → Sounds** (the options flow opens on an "Options" menu, so later options join it as entries): a menu with "Add sound" (name and file upload), every sound by name, and "Back"; picking a sound opens a form to rename it or, with a switch, remove it. At most 20. HA's flow dialogs have no back button, so menus carry a "Back" entry; forms cannot. Menu entries the frontend shows translated must be known by key, so the sounds fill fixed entries `sound_0` … `sound_19` whose label is a placeholder for the name; one step edits them all (`__getattr__` maps `async_step_sound_<n>` to it). Not subentries: those would list every sound among the alarm types and phones, hide "Add" in the entry's menu, and could not refuse removing a sound in use. Names are unique, ignoring case. Each sound gets a random ID; alarm types and automations name it `own:<id>`, so a rename changes nothing for them.
 - **Upload:** HA's file selector uploads the file; the integration encodes it at once ([alarm sounds](architecture.md#alarm-sounds), [security.md](security.md#api-integration)) and errors show in the form: not audio, larger than 5 MB, longer than 60 seconds, no ffmpeg with Opus. ffmpeg comes from HA's `ffmpeg` integration, so a custom binary in `configuration.yaml` is used too.
-- **Storage:** the list lives in the entry's options, the files in `.storage/avertly_sounds/<id>.ogg`, like HA's own image uploads under `.storage/image`. Files without a sound are deleted when the entry is set up, so a removal cannot leave one behind; removing the integration deletes the folder.
+- **Storage:** the list lives in the entry's options, the files in `.storage/avertly/sounds/<id>.ogg` ([storage](#storage)). Files without a sound are deleted when the entry is set up, so a removal cannot leave one behind.
 - **Phones hear of changes:** every add, rename or removal pushes `sounds_changed` to all paired phones, which then sync; one that misses it catches up at its next regular sync.
 - **Removing** is refused while an alarm type uses the sound (the form names them); the phones delete it at their next sync. An action naming an unknown own sound fails with `unknown_sound`.
 - **Offered by name:** the alarm type form and the siren's tones list built-in sounds and own ones. `services.yaml` can only list the built-in ones, so the integration replaces the action's description at setup (`async_set_service_schema`) with own sounds added by name.
@@ -63,7 +63,7 @@ Both actions take alarm types as target (their sirens, or devices, areas and lab
 
 ## Alarms
 
-- **Storage:** `.storage/avertly.alarms` keeps every alarm with its content, recipients, per installation the times it was delivered, displayed and acknowledged, and when and by whom it ended. Active alarms and auto-end timers survive restarts.
+- **Storage:** `.storage/avertly/alarms` keeps every alarm with its content, recipients, per installation the times it was delivered, displayed and acknowledged, and when and by whom it ended. Active alarms and auto-end timers survive restarts.
 - **Cleanup:** ended alarms are removed after 7 days, at most 100 are kept; it runs at startup and daily. Long-term numbers come from the counter sensors with statistics, not from stored alarms.
 - **Sending:** every push goes to all its phones at once, so a slow or failing phone holds up none of the others. A phone that cannot be reached is left out and logged; the alarm fails only if it reaches none. Ending is sent to every phone that received the alarm, also on a best-effort basis: a phone that misses it stops at its maximum ring time.
 - **Ending:** by the app ("end for everyone"), `avertly.end`, the siren or auto-end; every phone that received the alarm gets `ended`.
@@ -135,7 +135,7 @@ Data lives where it belongs, as entities rather than attributes, following HA's 
 
 ## Installations
 
-- **Storage:** installations and their keys live in `.storage/avertly.installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
+- **Storage:** installations and their keys live in `.storage/avertly/installations`, written as a private file. Pairing codes and rate limits are kept in memory only; a restart drops pending codes.
 - **Device:** a paired installation is a device in its own subentry, with the entities listed under [Devices and entities](#devices-and-entities). _Sync acknowledgements_ is short, since HA builds the entity ID from the name in the configured language. _Person_ shows whom the phone belongs to: the person's name, or the HA user's if no person is linked, with the person entity as attribute; HA shows the user nowhere else, not even on the Companion device.
 - **Test alarm:** the button sends a normal `alarm` of type `test` through the Companion app, with texts in HA's language, which ends when acknowledged. The app sends the same test through `POST /installations/{id}/test`, with texts in its own language and optionally 5 seconds later.
 - **Own phones:** when a user acknowledges on one phone, HA sends an `acknowledged` push to the user's other phones that still ring, so a person with two phones does not acknowledge twice. The switch is on by default; turned off, e.g. for a tablet several people share or a child's phone, that phone rings until acknowledged there. "All acknowledged" counts a phone stopped this way as acknowledged. The API lists the asking phone's own user in `acknowledged_on` (the other phones by name) instead of `acknowledged_by`, so the app says "acknowledged by you on Pixel 9" rather than naming the user as someone else.
@@ -162,3 +162,7 @@ HA's _Download diagnostics_ on the integration and on each device, for bug repor
 - **Never included:** keys and pairing codes; they are not read at all.
 - **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
 - **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).
+
+## Storage
+
+Everything Avertly keeps lives in one folder, `.storage/avertly/`, like KNX's `.storage/knx/`, so removing the integration deletes it as a whole (`async_remove_entry`, after unloading saved the last state): `alarms` and `installations` (HA `Store` files, keys `avertly/alarms` and `avertly/installations`, both private) and `sounds/<id>.ogg`. HA's usual flat `.storage/<domain>.<name>` files would scatter three kinds of data, one of them a folder of binary files. Configuration (alarm types, phones, the list of own sounds) stays in the config entry, its subentries and options, where HA keeps it.

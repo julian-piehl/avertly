@@ -3,6 +3,8 @@
 from enum import StrEnum
 
 DOMAIN = "avertly"
+# Everything Avertly keeps, in one folder under .storage (like KNX), so removing it removes all
+STORAGE_FOLDER = DOMAIN
 
 
 API_BASE = f"/api/{DOMAIN}"

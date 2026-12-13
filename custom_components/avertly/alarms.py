@@ -33,6 +33,7 @@ from .const import (
     MAX_STORED_ALARMS,
     PERSON_DOMAIN,
     PERSON_USER_ID,
+    STORAGE_FOLDER,
     TEST_ALARM_COOLDOWN,
     TEST_ALARM_TYPE,
     AlarmColor,
@@ -51,7 +52,7 @@ WAIT_ENDED = "ended"
 WAIT_TIMEOUT = "timeout"
 
 STORAGE_VERSION = 1
-STORAGE_KEY = f"{DOMAIN}.alarms"
+STORAGE_KEY = f"{STORAGE_FOLDER}/alarms"
 SAVE_DELAY = 1
 
 # Fired whenever an alarm starts, changes or ends; sirens follow it

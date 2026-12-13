@@ -1,24 +1,27 @@
 """Avertly: full-screen alarms for Home Assistant on Android."""
 
+import shutil
 from datetime import datetime, timedelta
+from functools import partial
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.helpers.translation import async_load_integrations
 from homeassistant.helpers.typing import ConfigType
 
 from .alarm_types import alarm_types
 from .alarms import AlarmManager
 from .api import async_register_views
-from .const import DOMAIN
+from .const import DOMAIN, STORAGE_FOLDER
 from .devices import is_service_device
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
 from .services import async_setup_services, async_update_trigger_description
-from .sounds import remove_all, remove_unused, sounds
+from .sounds import remove_unused, sounds
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SIREN, Platform.SWITCH]
@@ -74,8 +77,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
-    """Own sounds go with the integration."""
-    await hass.async_add_executor_job(remove_all, hass)
+    """Alarms, phones with their keys and own sounds go with the integration; unloading saved them last."""
+    await hass.async_add_executor_job(
+        partial(shutil.rmtree, hass.config.path(STORAGE_DIR, STORAGE_FOLDER), ignore_errors=True)
+    )
 
 
 async def async_remove_config_entry_device(

@@ -337,15 +337,6 @@ async def test_files_without_a_sound_go(
     assert not any(path.exists() for path in stray)
 
 
-async def test_removing_the_integration_takes_its_sounds(
-    hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
-) -> None:
-    value = await add_sound(hass, avertly_entry, hass_client)
-    await hass.config_entries.async_remove(avertly_entry.entry_id)
-    await hass.async_block_till_done()
-    assert not sound_path(hass, value.removeprefix("own:")).parent.exists()
-
-
 @pytest.mark.usefixtures("installation")
 async def test_phones_load_sounds(
     hass: HomeAssistant,

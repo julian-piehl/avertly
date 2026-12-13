@@ -1,6 +1,9 @@
 """Shared fixtures."""
 
 import json
+import shutil
+from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from homeassistant.auth.models import User
@@ -8,6 +11,7 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.storage import STORAGE_DIR
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.avertly.config_flow import SECTIONS
@@ -19,6 +23,7 @@ from custom_components.avertly.const import (
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
     DOMAIN,
+    STORAGE_FOLDER,
     SUBENTRY_ALARM_TYPE,
 )
 from custom_components.avertly.crypto import Key, decrypt
@@ -26,6 +31,13 @@ from custom_components.avertly.installations import Installation, InstallationMa
 
 DEVICE_NAME = "Pixel 9"
 NOTIFY_ACTION = "mobile_app_pixel_9"
+
+
+@pytest.fixture(autouse=True)
+def clean_storage_folder(hass: HomeAssistant) -> Iterator[None]:
+    """Own sounds are real files in HA's shared test config; each test starts without the last one's."""
+    yield
+    shutil.rmtree(Path(hass.config.path(STORAGE_DIR, STORAGE_FOLDER)), ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)

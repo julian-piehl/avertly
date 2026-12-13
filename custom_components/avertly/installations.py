@@ -27,6 +27,7 @@ from .const import (
     PAIRING_COOLDOWN,
     PAIRING_MAX_ATTEMPTS,
     PAIRING_PUSHES_PER_HOUR,
+    STORAGE_FOLDER,
     SUBENTRY_PHONE,
     UNPAIRED_TTL,
 )
@@ -39,7 +40,7 @@ from .push import async_send
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
-STORAGE_KEY = f"{DOMAIN}.installations"
+STORAGE_KEY = f"{STORAGE_FOLDER}/installations"
 SAVE_DELAY = 1
 HOUR = 60 * 60
 DAY = 24 * HOUR

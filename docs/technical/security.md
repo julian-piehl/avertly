@@ -34,7 +34,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 - Exchanged only through the authenticated API, and each key only once: a lost key is replaced, never fetched again ([protocol.md](protocol.md#keys)). Never sent through push.
 - **Rotation** ([protocol.md](protocol.md#keys)): by the _Renew key_ button, e.g. if a key may have leaked, and by itself every 90 days. A lost or stolen phone would take the new key too: it is deleted in HA instead, which removes its key. The push asking for it carries nothing; the new key comes from the API, which answers only the installation's own user through the app's login. The old key stays in use until the app confirms the new one, so a lost push never cuts a phone off; the app keeps the old key until HA confirmed the switch, and one more hour for late pushes.
 - **App:** stored encrypted like the refresh token. A key from the API is taken only with the protocol's sizes (8-byte ID, 32-byte key), so a shorter one can never select AES-128 or AES-192; an answer with another one counts as unreadable.
-- **Integration:** stored in `.storage/avertly.installations`, written as a private file.
+- **Integration:** stored in `.storage/avertly/installations`, written as a private file; removing the integration deletes it.
 - Never logged and never shown. Diagnostics leave them out; debug mode shows only the key ID; the dev tools redact them too.
 
 ## Push
