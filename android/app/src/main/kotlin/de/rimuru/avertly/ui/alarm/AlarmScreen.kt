@@ -127,7 +127,15 @@ fun AlarmScreen(
                     contentColor = colors.onAccent,
                 )
             } else {
-                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                Button(
+                    onClick = onClose,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.accent,
+                            contentColor = colors.onAccent,
+                        ),
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) {
                     Text(stringResource(R.string.alarm_close))
                 }
             }
