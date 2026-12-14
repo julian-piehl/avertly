@@ -33,6 +33,20 @@ async def test_no_recipients(hass: HomeAssistant, avertly_entry: MockConfigEntry
     assert result["errors"] == {"base": "no_recipients"}
 
 
+async def test_all_people_or_a_selection(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """All people together with chosen people would leave unclear who gets the alarm."""
+    result = await hass.config_entries.subentries.async_init(
+        (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        alarm_type_form(
+            {"name": "Fire", "level": "emergency", "all_people": True, "people": ["person.anna"], "can_end": True}
+        ),
+    )
+    assert result["errors"] == {"recipients": "all_people_or_selection"}
+
+
 async def test_service_device_apart_from_phones(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, device_registry: dr.DeviceRegistry
 ) -> None:

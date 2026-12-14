@@ -43,8 +43,8 @@
                 "phones": "Phones"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later.",
-                "people": "Every phone of these people with Avertly.",
+                "all_people": "Every phone with Avertly, also those added later; not together with people or phones.",
+                "people": "Every phone of these people with Avertly, together with the phones.",
                 "phones": "Individual phones, in addition to the people."
               }
             },
@@ -112,8 +112,8 @@
                 "phones": "Phones"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later.",
-                "people": "Every phone of these people with Avertly.",
+                "all_people": "Every phone with Avertly, also those added later; not together with people or phones.",
+                "people": "Every phone of these people with Avertly, together with the phones.",
                 "phones": "Individual phones, in addition to the people."
               }
             },
@@ -159,6 +159,7 @@
         }
       },
       "error": {
+        "all_people_or_selection": "Choose either all people, or people and phones.",
         "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone.",
         "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app.",
         "sound_not_for_info": "Info alarms ring once with the phone's notification sound; choose emergency or alert for a sound or ring time.",
@@ -470,31 +471,31 @@
       "fields": {
         "alarm_type": {
           "name": "Alarm type",
-          "description": "Its configuration is used; the fields below change it for this alarm. Empty for an alarm without alarm type."
+          "description": "Its settings apply; the fields below change them for this alarm. Not set: an alarm without alarm type."
         },
         "title": {
           "name": "Title",
-          "description": "Shown large on the alarm screen; required for alarms without alarm type."
+          "description": "Shown large on the alarm screen; required for alarms without alarm type. Not set: the alarm type's."
         },
         "text": {
           "name": "Text",
-          "description": "Details below the title; shortened if too long."
+          "description": "Details below the title; shortened if too long. Not set: the alarm type's."
         },
         "level": {
           "name": "Level",
-          "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Overrides the alarm type's level."
+          "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Not set: the alarm type's, without alarm type emergency."
         },
         "all_people": {
           "name": "All people",
-          "description": "Every phone with Avertly."
+          "description": "Every phone with Avertly; not together with people or phones."
         },
         "people": {
           "name": "People",
-          "description": "Every phone of these people with Avertly."
+          "description": "Every phone of these people with Avertly, together with the phones."
         },
         "phones": {
           "name": "Phones",
-          "description": "Individual phones."
+          "description": "Individual phones, in addition to the people."
         },
         "icon": {
           "name": "Icon",
@@ -514,19 +515,19 @@
         },
         "auto_end_after": {
           "name": "Auto end after",
-          "description": "Ends the alarm for everyone if nobody ends it before."
+          "description": "Ends the alarm for everyone if nobody ends it before. Not set: as the alarm type, without alarm type never."
         },
         "end_when_acknowledged": {
           "name": "Ends when acknowledged",
-          "description": "E.g. a doorbell: done as soon as someone acknowledged. Overrides the alarm type's setting; without alarm type never."
+          "description": "E.g. a doorbell: done as soon as someone acknowledged. Not set: as the alarm type, without alarm type never."
         },
         "can_end": {
           "name": "Anyone may end it for everyone",
-          "description": "Recipients in the app and every Home Assistant user may end it for everyone; otherwise only administrators and automations. Overrides the alarm type's setting; without alarm type yes."
+          "description": "Recipients in the app and every Home Assistant user may end it for everyone; otherwise only administrators and automations. Not set: as the alarm type, without alarm type yes."
         },
         "wait_for": {
           "name": "Wait for",
-          "description": "Return only when someone acknowledges or the alarm ends, with the outcome as response. Needs \"Wait at most\"."
+          "description": "Return only when someone acknowledges or the alarm ends, with the outcome as response. Needs \"Wait at most\". Not set: returns at once with the alarm ID."
         },
         "timeout": {
           "name": "Wait at most",
@@ -535,7 +536,8 @@
       },
       "sections": {
         "recipients": {
-          "name": "Recipients"
+          "name": "Recipients",
+          "description": "Not set: the alarm type's recipients, without alarm type all people."
         },
         "look": {
           "name": "Look"
@@ -571,6 +573,9 @@
     }
   },
   "exceptions": {
+    "all_people_or_selection": {
+      "message": "Choose either all people, or people and phones."
+    },
     "no_recipients": {
       "message": "The alarm reaches no phone with Avertly."
     },
@@ -618,7 +623,7 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         }
       }
     },
@@ -628,11 +633,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         },
         "people": {
           "name": "People",
-          "description": "Only for these people; empty means everyone."
+          "description": "Only for these people. Not set: everyone."
         }
       }
     },
@@ -642,15 +647,15 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         },
         "people": {
           "name": "People",
-          "description": "Only for these people; empty means everyone."
+          "description": "Only for these people. Not set: everyone."
         },
         "status": {
           "name": "Status",
-          "description": "The reports to trigger on."
+          "description": "The reports to trigger on. Not set: delivered and displayed."
         }
       }
     },
@@ -660,11 +665,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         },
         "reason": {
           "name": "Reason",
-          "description": "How the alarm ended."
+          "description": "How the alarm ended. Not set: any way, also ones added later."
         }
       }
     }
@@ -676,7 +681,7 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         }
       }
     },
@@ -686,11 +691,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
-          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
         },
         "people": {
           "name": "People",
-          "description": "Only acknowledgements of these people; empty means anyone."
+          "description": "Only acknowledgements of these people. Not set: anyone's."
         }
       }
     }

@@ -43,8 +43,8 @@
                 "phones": "Handys"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
-                "people": "Jedes Handy dieser Personen mit Avertly.",
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte; nicht zusammen mit Personen oder Handys.",
+                "people": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys.",
                 "phones": "Einzelne Handys, zusätzlich zu den Personen."
               }
             },
@@ -112,8 +112,8 @@
                 "phones": "Handys"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte.",
-                "people": "Jedes Handy dieser Personen mit Avertly.",
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte; nicht zusammen mit Personen oder Handys.",
+                "people": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys.",
                 "phones": "Einzelne Handys, zusätzlich zu den Personen."
               }
             },
@@ -159,6 +159,7 @@
         }
       },
       "error": {
+        "all_people_or_selection": "Wähle entweder alle Personen oder Personen und Handys.",
         "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy.",
         "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…).",
         "sound_not_for_info": "Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer.",
@@ -470,31 +471,31 @@
       "fields": {
         "alarm_type": {
           "name": "Alarmtyp",
-          "description": "Seine Einstellungen werden verwendet; die Felder darunter ändern sie für diesen Alarm. Leer für einen Alarm ohne Alarmtyp."
+          "description": "Seine Einstellungen gelten; die Felder darunter ändern sie für diesen Alarm. Ohne: ein Alarm ohne Alarmtyp."
         },
         "title": {
           "name": "Titel",
-          "description": "Groß auf dem Alarmbildschirm angezeigt; für Alarme ohne Alarmtyp erforderlich."
+          "description": "Groß auf dem Alarmbildschirm angezeigt; für Alarme ohne Alarmtyp erforderlich. Ohne: der des Alarmtyps."
         },
         "text": {
           "name": "Text",
-          "description": "Details unter dem Titel; wird bei Bedarf gekürzt."
+          "description": "Details unter dem Titel; wird bei Bedarf gekürzt. Ohne: der des Alarmtyps."
         },
         "level": {
           "name": "Stufe",
-          "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ersetzt die Stufe des Alarmtyps."
+          "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ohne: die des Alarmtyps, ohne Alarmtyp Notfall."
         },
         "all_people": {
           "name": "Alle Personen",
-          "description": "Jedes Handy mit Avertly."
+          "description": "Jedes Handy mit Avertly; nicht zusammen mit Personen oder Handys."
         },
         "people": {
           "name": "Personen",
-          "description": "Jedes Handy dieser Personen mit Avertly."
+          "description": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys."
         },
         "phones": {
           "name": "Handys",
-          "description": "Einzelne Handys."
+          "description": "Einzelne Handys, zusätzlich zu den Personen."
         },
         "icon": {
           "name": "Symbol",
@@ -514,19 +515,19 @@
         },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
-          "description": "Beendet den Alarm für alle, wenn ihn vorher niemand beendet."
+          "description": "Beendet den Alarm für alle, wenn ihn vorher niemand beendet. Ohne: wie beim Alarmtyp, ohne Alarmtyp nie."
         },
         "end_when_acknowledged": {
           "name": "Endet bei Bestätigung",
-          "description": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp nie."
+          "description": "Z. B. eine Türklingel: erledigt, sobald jemand bestätigt hat. Ohne: wie beim Alarmtyp, ohne Alarmtyp nie."
         },
         "can_end": {
           "name": "Jeder darf ihn für alle beenden",
-          "description": "Empfänger in der App und alle Home-Assistant-Benutzer dürfen ihn für alle beenden; sonst nur Administratoren und Automatisierungen. Ersetzt die Einstellung des Alarmtyps; ohne Alarmtyp ja."
+          "description": "Empfänger in der App und alle Home-Assistant-Benutzer dürfen ihn für alle beenden; sonst nur Administratoren und Automatisierungen. Ohne: wie beim Alarmtyp, ohne Alarmtyp ja."
         },
         "wait_for": {
           "name": "Warten auf",
-          "description": "Kehrt erst zurück, wenn jemand bestätigt oder der Alarm endet, mit dem Ergebnis als Antwort. Braucht „Höchstens warten“."
+          "description": "Kehrt erst zurück, wenn jemand bestätigt oder der Alarm endet, mit dem Ergebnis als Antwort. Braucht „Höchstens warten“. Ohne: kehrt sofort mit der Alarm-ID zurück."
         },
         "timeout": {
           "name": "Höchstens warten",
@@ -535,7 +536,8 @@
       },
       "sections": {
         "recipients": {
-          "name": "Empfänger"
+          "name": "Empfänger",
+          "description": "Ohne: die Empfänger des Alarmtyps, ohne Alarmtyp alle Personen."
         },
         "look": {
           "name": "Aussehen"
@@ -571,6 +573,9 @@
     }
   },
   "exceptions": {
+    "all_people_or_selection": {
+      "message": "Wähle entweder alle Personen oder Personen und Handys."
+    },
     "no_recipients": {
       "message": "Der Alarm erreicht kein Handy mit Avertly."
     },
@@ -618,7 +623,7 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         }
       }
     },
@@ -628,11 +633,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         },
         "people": {
           "name": "Personen",
-          "description": "Nur für diese Personen; leer bedeutet alle."
+          "description": "Nur für diese Personen. Ohne: alle."
         }
       }
     },
@@ -642,15 +647,15 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         },
         "people": {
           "name": "Personen",
-          "description": "Nur für diese Personen; leer bedeutet alle."
+          "description": "Nur für diese Personen. Ohne: alle."
         },
         "status": {
           "name": "Status",
-          "description": "Die Meldungen, bei denen ausgelöst wird."
+          "description": "Die Meldungen, bei denen ausgelöst wird. Ohne: zugestellt und angezeigt."
         }
       }
     },
@@ -660,11 +665,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         },
         "reason": {
           "name": "Grund",
-          "description": "Wie der Alarm beendet wurde."
+          "description": "Wie der Alarm beendet wurde. Ohne: jede Art, auch künftige."
         }
       }
     }
@@ -676,7 +681,7 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         }
       }
     },
@@ -686,11 +691,11 @@
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
-          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
         },
         "people": {
           "name": "Personen",
-          "description": "Nur Bestätigungen dieser Personen; leer bedeutet irgendwer."
+          "description": "Nur Bestätigungen dieser Personen. Ohne: von irgendwem."
         }
       }
     }

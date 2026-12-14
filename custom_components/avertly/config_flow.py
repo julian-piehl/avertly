@@ -37,6 +37,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .alarm_types import alarm_types
+from .alarms import Recipients
 from .const import (
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
@@ -220,7 +221,9 @@ def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str
     for key, limit in ((ATTR_TITLE, MAX_TITLE_LENGTH), (ATTR_TEXT, MAX_TEXT_LENGTH)):
         if len(data.get(key, "")) > limit:
             errors[key] = f"{key}_too_long"
-    if not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
+    if Recipients.from_data(data).ambiguous:
+        errors[SECTION_RECIPIENTS] = "all_people_or_selection"
+    elif not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors
 

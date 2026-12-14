@@ -250,6 +250,13 @@ async def test_title_and_text_are_limited(
     assert not avertly_entry.runtime_data.alarms.all
 
 
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_all_people_or_a_selection(hass: HomeAssistant) -> None:
+    with pytest.raises(ServiceValidationError) as err:
+        await trigger(hass, title="Fire", all_people=True, people=["person.anna"])
+    assert err.value.translation_key == "all_people_or_selection"
+
+
 @pytest.mark.usefixtures("avertly_entry")
 async def test_no_phone(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError) as err:

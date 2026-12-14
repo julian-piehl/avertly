@@ -16,6 +16,7 @@ trigger:
         text:
           multiline: true
     level:
+      default: emergency
       selector:
         select:
           translation_key: level
@@ -27,6 +28,7 @@ trigger:
       collapsed: true
       fields:
         all_people:
+          default: true
           selector:
             boolean:
         people:
@@ -107,6 +109,7 @@ trigger:
               unit_of_measurement: s
               mode: box
         end_when_acknowledged:
+          default: never
           selector:
             select:
               translation_key: end_when_acknowledged
@@ -121,6 +124,7 @@ trigger:
       collapsed: true
       fields:
         wait_for:
+          default: acknowledged
           selector:
             select:
               translation_key: wait_for

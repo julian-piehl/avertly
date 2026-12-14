@@ -136,7 +136,9 @@ def _recipients(data: dict) -> Recipients | None:
     """Recipients given in the call, or None to use the default."""
     if not any(key in data for key in (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES)):
         return None
-    return Recipients.from_data(data)
+    if (recipients := Recipients.from_data(data)).ambiguous:
+        raise _error("all_people_or_selection")
+    return recipients
 
 
 async def _async_trigger(call: ServiceCall) -> ServiceResponse:

@@ -86,6 +86,11 @@ class Recipients:
     people: tuple[str, ...] = ()
     phones: tuple[str, ...] = ()
 
+    @property
+    def ambiguous(self) -> bool:
+        """All people together with chosen people or phones: whether the choice should narrow it is unclear."""
+        return self.all_people and bool(self.people or self.phones)
+
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> Recipients:
         """From an alarm type's data or an action call."""
