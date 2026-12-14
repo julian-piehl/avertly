@@ -36,16 +36,16 @@
           "sections": {
             "recipients": {
               "name": "Recipients",
-              "description": "Who receives the alarm.",
+              "description": "Either all people, or the phones of the chosen people plus the individually chosen phones.",
               "data": {
                 "all_people": "All people",
                 "people": "People",
                 "phones": "Phones"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later; not together with people or phones.",
-                "people": "Every phone of these people with Avertly, together with the phones.",
-                "phones": "Individual phones, in addition to the people."
+                "all_people": "Every phone with Avertly, also those added later. Not together with people or phones.",
+                "people": "All phones of these people.",
+                "phones": "These phones in addition, e.g. a tablet without its own person."
               }
             },
             "look": {
@@ -105,16 +105,16 @@
           "sections": {
             "recipients": {
               "name": "Recipients",
-              "description": "Who receives the alarm.",
+              "description": "Either all people, or the phones of the chosen people plus the individually chosen phones.",
               "data": {
                 "all_people": "All people",
                 "people": "People",
                 "phones": "Phones"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later; not together with people or phones.",
-                "people": "Every phone of these people with Avertly, together with the phones.",
-                "phones": "Individual phones, in addition to the people."
+                "all_people": "Every phone with Avertly, also those added later. Not together with people or phones.",
+                "people": "All phones of these people.",
+                "phones": "These phones in addition, e.g. a tablet without its own person."
               }
             },
             "look": {
@@ -487,15 +487,15 @@
         },
         "all_people": {
           "name": "All people",
-          "description": "Every phone with Avertly; not together with people or phones."
+          "description": "Every phone with Avertly. Not together with people or phones."
         },
         "people": {
           "name": "People",
-          "description": "Every phone of these people with Avertly, together with the phones."
+          "description": "All phones of these people."
         },
         "phones": {
           "name": "Phones",
-          "description": "Individual phones, in addition to the people."
+          "description": "These phones in addition, e.g. a tablet without its own person."
         },
         "icon": {
           "name": "Icon",
@@ -537,7 +537,7 @@
       "sections": {
         "recipients": {
           "name": "Recipients",
-          "description": "Not set: the alarm type's recipients, without alarm type all people."
+          "description": "Either all people, or the phones of the chosen people plus the individually chosen phones. Not set: the alarm type's recipients, without alarm type all people."
         },
         "look": {
           "name": "Look"

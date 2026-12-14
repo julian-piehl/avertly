@@ -22,7 +22,7 @@ The minimum Home Assistant version is 2026.11 (`hacs.json`): the Marketplace is 
 - **Configuration per alarm type:** level, texts, actions and behavior are set when creating the alarm type. Some of it can be overridden when triggering, but not everything. The configuration decides which actions the alarm screen may trigger.
 - **Alarm screen in the long run:** details such as the triggering sensor, quick actions, a link to a detail page or dashboard, later a camera image.
 - **Translations:** English and German.
-- **Field texts:** HA's editor shows no default of an optional field, so the description of every optional field of the actions, triggers and conditions ends with what applies when it is not set ("Ohne: …", "Not set: …"); a default that depends on the alarm type is named there. A field with a fixed set of choices declares a `default:`, so ticking it pre-selects one instead of an empty radio list.
+- **Field texts** follow [development.md](development.md#ui-texts).
 - **HTTP API:** served by the integration, authenticated with HA tokens (see [protocol.md](protocol.md)).
 
 ## Alarm types

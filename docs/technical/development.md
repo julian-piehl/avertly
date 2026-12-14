@@ -79,6 +79,16 @@ Short and to the point. Never explain what the code already shows.
 - A doc comment says what its function or class does, not who calls it or when ("Called when the app starts", "for the debug screen", "on sign-out"): callers change, and the code may be used elsewhere. Rules for callers ("call before requesting a new one") are fine.
 - A doc comment sits directly on what it describes. New code goes above a doc comment or below its declaration, never in between; two doc comments in a row mean one has lost its place.
 
+## UI texts
+
+Field names and descriptions in the integration's translations (actions, triggers, conditions, config and subentry forms) and in the app follow the same rules, in English and German alike:
+
+- **Say what happens, not what the field is.** "All phones of these people." rather than "The people to alarm." A description that needs knowledge of the code to understand is wrong.
+- **Defaults are named.** HA's editor shows no default of an optional field, so its description ends with what applies when it is not set: "Not set: …" / "Ohne: …". A default that depends on the alarm type is spelled out ("Not set: the alarm type's, without alarm type emergency.").
+- **Fixed choices pre-select one.** A field with a fixed set of choices (select, boolean) declares a `default:` in `services.yaml`, `triggers.yaml` or `conditions.yaml`, so ticking it never shows an empty radio list. A filter whose "all" must include values added later (statuses, reasons) stays unset by default instead, so saving does not freeze today's list.
+- **Combinations are explained where they meet.** When fields act together (all people, people, phones), the section's description says how, and combinations that would be ambiguous are refused with an error naming the choice, never silently resolved.
+- **Same wording for the same thing** across forms, actions, triggers and the app; change one, change all.
+
 ## Distribution and CI
 
 - Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). Three workflows in `.gitea/workflows/`, on pull requests only (merged by fast-forward, so `main` gets the commits already checked), each only when its part changed, and by hand on any branch regardless of paths; a new commit cancels the run of the one before: `lint.yaml` runs pre-commit on every pull request; `integration.yaml` the Python tests and hassfest (HA's own validation of manifest, translations, services and icons, through `dev/dev.py hassfest`, which needs Docker on the runner) when the integration, its tests, the spec or the Python setup changed; `android.yaml` is a check, not a build, to spare the runner: Android lint and unit tests when `android/` or `spec/` changed, with one worker and tight JVM limits (about 3.3 GB at most). APKs are built by the release pipeline, the release build with R8 included; `dev/dev.py check` builds both locally. JDK and SDK are installed per job. Android lint fails on warnings too; intentional ones are suppressed in place with the reason. Branch protection on `main` allows changes only through pull requests that are up to date with `main` and requires the jobs `lint`, `pytest`, `hassfest` and `android`; a workflow that did not run because of its paths reports them as skipped (Gitea 1.27+), which does not block the merge.

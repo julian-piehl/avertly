@@ -39,6 +39,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 ## Code style
 
 - Formatting is enforced by pre-commit (Ruff, Prettier, Tombi, shfmt) and `.editorconfig`. Run `pre-commit run --all-files` before committing.
+- UI texts say what happens, name the default of every optional field and explain how fields combine ([development.md](docs/technical/development.md#ui-texts)).
 - Comments are short and only say what the code does not show. Doc comments say what the code does, not who calls it, and sit directly on what they describe ([development.md](docs/technical/development.md#code-comments)).
 - Python targets the newest version officially supported by Home Assistant (`requires-python` in HA Core).
 

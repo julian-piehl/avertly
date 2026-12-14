@@ -36,16 +36,16 @@
           "sections": {
             "recipients": {
               "name": "Empfänger",
-              "description": "Wer den Alarm bekommt.",
+              "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys.",
               "data": {
                 "all_people": "Alle Personen",
                 "people": "Personen",
                 "phones": "Handys"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte; nicht zusammen mit Personen oder Handys.",
-                "people": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys.",
-                "phones": "Einzelne Handys, zusätzlich zu den Personen."
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte. Nicht zusammen mit Personen oder Handys.",
+                "people": "Alle Handys dieser Personen.",
+                "phones": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
               }
             },
             "look": {
@@ -105,16 +105,16 @@
           "sections": {
             "recipients": {
               "name": "Empfänger",
-              "description": "Wer den Alarm bekommt.",
+              "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys.",
               "data": {
                 "all_people": "Alle Personen",
                 "people": "Personen",
                 "phones": "Handys"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte; nicht zusammen mit Personen oder Handys.",
-                "people": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys.",
-                "phones": "Einzelne Handys, zusätzlich zu den Personen."
+                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte. Nicht zusammen mit Personen oder Handys.",
+                "people": "Alle Handys dieser Personen.",
+                "phones": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
               }
             },
             "look": {
@@ -487,15 +487,15 @@
         },
         "all_people": {
           "name": "Alle Personen",
-          "description": "Jedes Handy mit Avertly; nicht zusammen mit Personen oder Handys."
+          "description": "Jedes Handy mit Avertly. Nicht zusammen mit Personen oder Handys."
         },
         "people": {
           "name": "Personen",
-          "description": "Jedes Handy dieser Personen mit Avertly, zusammen mit den Handys."
+          "description": "Alle Handys dieser Personen."
         },
         "phones": {
           "name": "Handys",
-          "description": "Einzelne Handys, zusätzlich zu den Personen."
+          "description": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
         },
         "icon": {
           "name": "Symbol",
@@ -537,7 +537,7 @@
       "sections": {
         "recipients": {
           "name": "Empfänger",
-          "description": "Ohne: die Empfänger des Alarmtyps, ohne Alarmtyp alle Personen."
+          "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys. Ohne: die Empfänger des Alarmtyps, ohne Alarmtyp alle Personen."
         },
         "look": {
           "name": "Aussehen"
