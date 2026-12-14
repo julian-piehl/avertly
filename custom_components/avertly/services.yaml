@@ -29,7 +29,8 @@ trigger:
       fields:
         all_people:
           selector:
-            boolean:
+            constant:
+              value: true
         people:
           selector:
             entity:
@@ -152,4 +153,5 @@ end:
         text:
     all_alarms:
       selector:
-        boolean:
+        constant:
+          value: true
