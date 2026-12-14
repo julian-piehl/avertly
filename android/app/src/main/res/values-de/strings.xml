@@ -229,6 +229,9 @@
     <string name="companion_install">Im Play Store installieren</string>
     <string name="issue_companion_missing">Companion App fehlt</string>
     <string name="issue_companion_missing_detail">Alarme erreichen dieses Handy über die Home Assistant Companion App.</string>
+    <string name="issue_companion_stopped">Companion App beendet</string>
+    <string name="issue_companion_stopped_detail">Sie wurde beendet, etwa mit „Beenden erzwingen“ oder von einer Aufräum-App. Bis sie wieder läuft, erreicht kein Alarm dieses Handy, auch nicht später. Einmal öffnen genügt.</string>
+    <string name="companion_open">Companion App öffnen</string>
     <string name="issue_sounds_missing">Eigene Alarmtöne noch nicht geladen</string>
     <string name="issue_keystore">Androids sicherer Schlüsselspeicher ist nicht verfügbar, Anmeldung und Schlüssel liegen ohne ihn gespeichert</string>
     <string name="issue_no_address">Keine nutzbare Adresse</string>

@@ -35,6 +35,7 @@ import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.PermissionFix
 import de.rimuru.avertly.ui.common.Sheet
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
+import de.rimuru.avertly.ui.common.rememberCompanionStopped
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberPermissionFix
 import de.rimuru.avertly.ui.common.rememberPermissions
@@ -72,6 +73,7 @@ internal fun status(
         HomeStatus.of(
             StatusFacts(
                 companionInstalled = rememberCompanionPackage() != null,
+                companionStopped = rememberCompanionStopped(),
                 signedIn = signedIn,
                 config = config,
                 choice = choice,
@@ -106,6 +108,14 @@ internal fun status(
                         stringResource(R.string.companion_install),
                     ) {
                         context.startActivity(CompanionApp.storeIntent(context))
+                    }
+                Problem.COMPANION_STOPPED ->
+                    Issue(
+                        stringResource(R.string.issue_companion_stopped),
+                        stringResource(R.string.issue_companion_stopped_detail),
+                        stringResource(R.string.companion_open),
+                    ) {
+                        CompanionApp.launchIntent(context)?.let(context::startActivity)
                     }
                 Problem.SIGNED_OUT ->
                     Issue(

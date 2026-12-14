@@ -2,6 +2,8 @@ package de.rimuru.avertly.data.server
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
 
@@ -17,6 +19,24 @@ object CompanionApp {
     fun installedPackage(context: Context): String? = PACKAGES.firstOrNull {
         context.packageManager.getLaunchIntentForPackage(it) != null
     }
+
+    /**
+     * Whether the installed Companion app is in Android's stopped state, e.g. after "Force stop":
+     * Google Play services then drops every push to it, alarms included, until it is opened again.
+     */
+    fun stopped(context: Context): Boolean {
+        val packageName = installedPackage(context) ?: return false
+        return try {
+            context.packageManager.getApplicationInfo(packageName, 0).flags and
+                ApplicationInfo.FLAG_STOPPED != 0
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    /** Opens the Companion app, which takes it out of the stopped state. */
+    fun launchIntent(context: Context): Intent? =
+        installedPackage(context)?.let { context.packageManager.getLaunchIntentForPackage(it) }
 
     /** Its Play Store page, in the Play Store app if there is one, else in the browser. */
     fun storeIntent(context: Context): Intent {

@@ -410,6 +410,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             SelfTest.BATTERY_OPTIMIZATION -> R.string.permission_battery_off
             SelfTest.SOUNDS -> R.string.issue_sounds_missing
             SelfTest.KEYSTORE -> R.string.issue_keystore
+            SelfTest.COMPANION_RUNNING -> R.string.issue_companion_stopped
             else -> R.string.issue_companion_missing
         }
 

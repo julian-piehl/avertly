@@ -16,6 +16,21 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.data.server.CompanionApp
 
 /**
+ * Whether the Companion app is force-stopped; checked again whenever this app returns to the
+ * foreground, e.g. after opening the Companion app.
+ */
+@Composable
+fun rememberCompanionStopped(): Boolean {
+    val context = LocalContext.current
+    var stopped by remember { mutableStateOf(CompanionApp.stopped(context)) }
+    LifecycleResumeEffect(Unit) {
+        stopped = CompanionApp.stopped(context)
+        onPauseOrDispose {}
+    }
+    return stopped
+}
+
+/**
  * The installed Companion app's package, or null; follows installs and removals right away, also
  * while the app is in the foreground.
  */

@@ -811,6 +811,7 @@ components:
             What the alarm path needs: `notifications` allowed, `alarm_channels` (the alarm notification
             channels neither off nor muted), `alarm_sound` (Do Not Disturb does not mute alarms),
             `full_screen_intent` allowed, `battery_optimization` (exempt), `companion_app` installed,
+            `companion_running` (the Companion app is not force-stopped, which drops every push to it),
             `sounds` (every own sound loaded), `keystore` (the Android Keystore protects what the app stores).
             Unknown names are shown as they are.
           examples:
@@ -821,6 +822,7 @@ components:
               full_screen_intent,
               battery_optimization,
               companion_app,
+              companion_running,
               sounds,
               keystore,
             ]

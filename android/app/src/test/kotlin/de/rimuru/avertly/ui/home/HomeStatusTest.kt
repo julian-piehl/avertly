@@ -134,6 +134,18 @@ class HomeStatusTest {
     }
 
     @Test
+    fun `a force-stopped Companion app is a problem, a missing one only as missing`() {
+        assertEquals(
+            listOf(Problem.COMPANION_STOPPED),
+            status(ready.copy(companionStopped = true)).problems,
+        )
+        assertEquals(
+            listOf(Problem.COMPANION_MISSING),
+            status(ready.copy(companionInstalled = false, companionStopped = true)).problems,
+        )
+    }
+
+    @Test
     fun `every missing permission is listed, the Companion app first`() {
         val facts =
             ready.copy(

@@ -9,6 +9,7 @@ import de.rimuru.avertly.ui.common.Permissions
 /** What keeps alarms from working, in the order the status card lists it. */
 enum class Problem {
     COMPANION_MISSING,
+    COMPANION_STOPPED,
     SIGNED_OUT,
     NO_ADDRESS,
     UNREACHABLE,
@@ -42,6 +43,8 @@ enum class StatusNote {
 /** Everything the home screen's status depends on. */
 data class StatusFacts(
     val companionInstalled: Boolean,
+    /** Force-stopped: it drops every push until opened again. */
+    val companionStopped: Boolean = false,
     val signedIn: Boolean?,
     val config: ServerConfig,
     val choice: AddressChoice?,
@@ -73,6 +76,7 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                 buildList {
                     // Alarms come through the Companion app: without it nothing else matters
                     if (!companionInstalled) add(Problem.COMPANION_MISSING)
+                    else if (companionStopped) add(Problem.COMPANION_STOPPED)
                     if (signedIn == false) add(Problem.SIGNED_OUT)
                     // Only causes, not their consequences: without the home network, the http
                     // address is blocked and HA unreachable, but recognizing it is the one fix

@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -76,6 +77,16 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertEquals(emptyList<String>(), failed())
         assertNull(warning)
+    }
+
+    @Test
+    fun `a force-stopped Companion app is reported, since it drops every push`() = test {
+        shadowOf(context.packageManager)
+            .getInternalMutablePackageInfo("io.homeassistant.companion.android")
+            .applicationInfo!!
+            .apply { flags = flags or ApplicationInfo.FLAG_STOPPED }
+        selfTest()
+        assertEquals(listOf(SelfTest.COMPANION_RUNNING), failed())
     }
 
     @Test

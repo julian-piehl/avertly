@@ -231,6 +231,9 @@
     <string name="companion_install">Install from Play Store</string>
     <string name="issue_companion_missing">Companion app missing</string>
     <string name="issue_companion_missing_detail">Alarms reach this phone through the Home Assistant Companion app.</string>
+    <string name="issue_companion_stopped">Companion app stopped</string>
+    <string name="issue_companion_stopped_detail">It was force-stopped, e.g. with \"Force stop\" or by a cleaner app. Until it runs again, no alarm reaches this phone, not even later. Opening it once is enough.</string>
+    <string name="companion_open">Open Companion app</string>
     <string name="issue_sounds_missing">Own alarm sounds not loaded yet</string>
     <string name="issue_keystore">Android\'s secure key storage isn\'t available, so login and keys are stored without it</string>
     <string name="issue_no_address">No usable address</string>

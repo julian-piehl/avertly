@@ -43,6 +43,7 @@ constructor(
             SelfTestCheck(FULL_SCREEN_INTENT, permissions.fullScreen),
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
+            SelfTestCheck(COMPANION_RUNNING, !CompanionApp.stopped(context)),
             SelfTestCheck(SOUNDS, sounds.allLoaded()),
             SelfTestCheck(KEYSTORE, encryption.keystore),
         )
@@ -90,6 +91,7 @@ constructor(
         const val FULL_SCREEN_INTENT = "full_screen_intent"
         const val BATTERY_OPTIMIZATION = "battery_optimization"
         const val COMPANION_APP = "companion_app"
+        const val COMPANION_RUNNING = "companion_running"
         const val SOUNDS = "sounds"
         const val KEYSTORE = "keystore"
     }
