@@ -1,6 +1,8 @@
 package de.rimuru.avertly.data.health
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -56,15 +58,21 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
         )
 
     /**
-     * Runs the self-test and reports it as the answer to HA's silent test [checkId]. A newer check
-     * replaces a waiting one; only the latest counts.
+     * Runs the self-test and reports it as the answer to HA's silent test [checkId], received just
+     * now. A newer check replaces a waiting one; only the latest counts.
      */
     fun answer(checkId: String) =
         workManager.enqueueUniqueWork(
             CHECK,
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<SelfTestWorker>()
-                .setInputData(workDataOf(KEY_CHECK to checkId))
+                .setInputData(
+                    workDataOf(
+                        KEY_CHECK to checkId,
+                        KEY_RECEIVED to SystemClock.elapsedRealtime(),
+                        KEY_BOOT to bootCount(context),
+                    )
+                )
                 .setConstraints(online)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
                 .build(),
@@ -83,6 +91,8 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
 
     companion object {
         const val KEY_CHECK = "check_id"
+        const val KEY_RECEIVED = "check_received"
+        const val KEY_BOOT = "check_boot"
         private const val DAILY = "self-test"
         private const val NOW = "self-test-now"
         private const val KEY = "key-check"
@@ -100,11 +110,33 @@ constructor(
     private val selfTest: SelfTest,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
-        when (selfTest.run(inputData.getString(SelfTestWork.KEY_CHECK))) {
+        when (
+            selfTest.run(
+                inputData.getString(SelfTestWork.KEY_CHECK),
+                checkAge(
+                    receivedAt = inputData.getLong(SelfTestWork.KEY_RECEIVED, -1),
+                    receivedBoot = inputData.getInt(SelfTestWork.KEY_BOOT, -1),
+                    now = SystemClock.elapsedRealtime(),
+                    boot = bootCount(applicationContext),
+                ),
+            )
+        ) {
             AlarmCall.Retry -> Result.retry()
             else -> Result.success()
         }
 }
+
+/** Android's count of boots; -1 where unknown, which then cannot tell restarts apart. */
+private fun bootCount(context: Context) =
+    Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+/**
+ * Whole seconds since the check was received, by the clock since boot; null if unknown or the phone
+ * restarted in between, which resets that clock.
+ */
+internal fun checkAge(receivedAt: Long, receivedBoot: Int, now: Long, boot: Int): Long? =
+    if (receivedAt < 0 || boot != receivedBoot || now < receivedAt) null
+    else (now - receivedAt) / 1000
 
 @HiltWorker
 class KeySyncWorker

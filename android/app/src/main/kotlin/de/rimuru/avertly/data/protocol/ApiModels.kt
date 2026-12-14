@@ -49,6 +49,8 @@ data class SelfTestReport(
     val checks: List<SelfTestCheck>,
     /** The silent end-to-end test this report answers; left out otherwise. */
     @SerialName("check_id") val checkId: String? = null,
+    /** Seconds from receiving that test to this report; left out if unknown. */
+    @SerialName("check_age") val checkAge: Long? = null,
 )
 
 @Serializable data class SelfTestCheck(val name: String, val ok: Boolean)

@@ -790,6 +790,14 @@ components:
           description: Set when the report answers a `check` push; its `check_id`.
           allOf:
             - $ref: "#/components/schemas/RandomId"
+        check_age:
+          type: integer
+          minimum: 0
+          maximum: 2592000
+          description: |
+            With `check_id`: seconds from receiving the check to sending this report, by the phone's
+            clock since boot, so a wrong wall clock does not matter. HA subtracts it from the time since
+            it sent the check to get the delivery delay. Missing if the phone restarted in between.
     SelfTestCheck:
       type: object
       required: [name, ok]
@@ -1165,10 +1173,11 @@ components:
                   $ref: "#/components/schemas/RandomId"
     CheckMessage:
       description: |
-        Silent end-to-end test, about once a week, sent like an alarm (same priority and path). The app
-        shows and plays nothing, runs its self-test and reports it with this `check_id`
-        (`POST /installations/{installation_id}/self-test`), retrying until it gets through. Only the
-        latest check counts; an older `check_id` is answered like any report.
+        Silent end-to-end test, about once a week, sent like an alarm (same priority and path) but kept
+        24 hours for a phone that is offline. The app shows and plays nothing, runs its self-test and
+        reports it with this `check_id` and its `check_age` (`POST /installations/{installation_id}/self-test`),
+        retrying until it gets through. Only the latest check counts; an older `check_id` is answered
+        like any report.
       allOf:
         - $ref: "#/components/schemas/PushHeader"
         - type: object

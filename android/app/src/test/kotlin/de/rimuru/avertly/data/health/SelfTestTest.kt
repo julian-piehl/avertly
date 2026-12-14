@@ -97,6 +97,7 @@ class SelfTestTest : AppTest() {
         val check = ha.check()
         receive(check)
         assertEquals(check.data.checkId, ha.selfTests.last().checkId)
+        assertEquals(0L, ha.selfTests.last().checkAge)
         assertEquals(
             emptyList<Any>(),
             shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications,
