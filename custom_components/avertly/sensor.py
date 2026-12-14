@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.auth import EVENT_USER_UPDATED
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import EVENT_STATE_CHANGED, EntityCategory
+from homeassistant.const import EVENT_STATE_CHANGED, EntityCategory, UnitOfTime
 from homeassistant.core import Context, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -63,6 +63,7 @@ async def async_setup_entry(
             LastKeyRenewalSensor(manager, i),
             NextKeyRenewalSensor(manager, i),
             LastCheckSensor(manager, i),
+            CheckDelaySensor(manager, i),
             NextCheckSensor(manager, i),
         ],
     )
@@ -209,6 +210,20 @@ class LastCheckSensor(PhoneEntity, SensorEntity):
         if installation is None or installation.last_check is None:
             return None
         return dt_util.utc_from_timestamp(installation.last_check)
+
+
+class CheckDelaySensor(PhoneEntity, SensorEntity):
+    """How long the last answered silent test took to reach the phone; unknown if the app could not tell."""
+
+    _key = "check_delay"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> int | None:
+        installation = self._installation
+        return None if installation is None else installation.check_delay
 
 
 class NextCheckSensor(PhoneEntity, SensorEntity):

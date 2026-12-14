@@ -6,8 +6,7 @@ import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from datetime import time as day_time
+from datetime import timedelta
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import Any
@@ -22,9 +21,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CHECK_AGAIN_DAYS,
     CHECK_ANSWER_WITHIN,
     CHECK_EVERY_DAYS,
-    CHECK_HOURS,
+    CHECK_SLOW_AFTER,
+    CHECK_SLOW_TIMES,
+    CHECK_TTL,
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
     DOMAIN,
@@ -120,14 +122,24 @@ class Installation:
     # The silent test sent last and when, until the app answers it
     check_id: str | None = None
     check_sent: int | None = None
+    # Unix seconds of the app's first contact after that test was sent
+    check_contact: int | None = None
     # Unix seconds of the last answered silent test
     last_check: int | None = None
+    # Seconds the last answered silent test took to reach the app; None if the app could not tell
+    check_delay: int | None = None
+    # Slow silent tests in a row
+    slow_checks: int = 0
     # The last silent test was not sent, or the app contacted HA without answering it
     check_failed: bool = False
 
     @property
     def paired(self) -> bool:
         return self.companion_device_id is not None
+
+    @property
+    def check_slow(self) -> bool:
+        return self.slow_checks >= CHECK_SLOW_TIMES
 
     def as_api(self) -> dict[str, Any]:
         return {"installation_id": self.installation_id, "name": self.name, "paired": self.paired}
@@ -158,7 +170,10 @@ class Installation:
             "next_check": self.next_check,
             "check_id": self.check_id,
             "check_sent": self.check_sent,
+            "check_contact": self.check_contact,
             "last_check": self.last_check,
+            "check_delay": self.check_delay,
+            "slow_checks": self.slow_checks,
             "check_failed": self.check_failed,
         }
 
@@ -262,6 +277,9 @@ class InstallationManager:
             async_dispatcher_send(self.hass, SIGNAL_SEEN.format(installation_id))
             if was_silent:
                 self._async_health_changed(installation)
+        if installation.check_sent is not None and installation.check_contact is None:
+            installation.check_contact = now
+            self._async_save()
         return installation
 
     def _device(self, installation_id: str) -> dr.DeviceEntry | None:
@@ -402,8 +420,10 @@ class InstallationManager:
         sdk_int: int,
         checks: list,
         check_id: str | None = None,
+        check_age: int | None = None,
     ) -> None:
-        """Stores the report; with the `check_id` of the silent test sent last, that test passed."""
+        """Stores the report; with the `check_id` of the silent test sent last, that test passed, and
+        `check_age`, the seconds the app held it, gives its delay."""
         installation = self.get_for_user(user_id, installation_id)
         installation.app_version = app_version
         installation.android_version = android_version
@@ -414,9 +434,18 @@ class InstallationManager:
             and installation.check_id is not None
             and hmac.compare_digest(check_id.encode(), installation.check_id.encode())
         ):
-            installation.check_id = installation.check_sent = None
+            now = int(time.time())
+            installation.check_delay = None if check_age is None else max(0, now - installation.check_sent - check_age)
+            if installation.check_delay is not None:
+                installation.slow_checks = (
+                    installation.slow_checks + 1 if installation.check_delay > CHECK_SLOW_AFTER else 0
+                )
+            installation.next_check = self._check_time(
+                CHECK_AGAIN_DAYS if installation.slow_checks else CHECK_EVERY_DAYS
+            )
+            installation.check_id = installation.check_sent = installation.check_contact = None
             installation.check_failed = False
-            installation.last_check = int(time.time())
+            installation.last_check = now
         if installation.paired:
             self._async_update_device(installation)
         self._async_save()
@@ -437,6 +466,7 @@ class InstallationManager:
             installation.failed_checks,
             installation.last_seen,
             installation.check_failed,
+            installation.check_slow,
             len(installation.recent_key_handouts(time.time())),
         )
 
@@ -670,11 +700,17 @@ class InstallationManager:
 
     @staticmethod
     def _check_time(in_days: int) -> int:
-        """A random moment within CHECK_HOURS, [in_days] days from today in HA's time zone."""
+        """A random moment of the day [in_days] days from today in HA's time zone."""
         day = dt_util.now().date() + timedelta(days=in_days)
-        start = datetime.combine(day, day_time(CHECK_HOURS[0]), tzinfo=dt_util.get_default_time_zone())
-        window = (CHECK_HOURS[1] - CHECK_HOURS[0]) * 60 * 60
-        return int((start + timedelta(seconds=random.uniform(0, window))).timestamp())
+        start = dt_util.start_of_local_day(day)
+        end = dt_util.start_of_local_day(day + timedelta(days=1))
+        return int(random.uniform(start.timestamp(), end.timestamp()))
+
+    def _check_again_soon(self, installation: Installation) -> None:
+        """Tests daily instead of weekly while a test fails or is slow."""
+        soon = self._check_time(CHECK_AGAIN_DAYS)
+        if installation.next_check is None or soon < installation.next_check:
+            installation.next_check = soon
 
     @classmethod
     def _first_check_time(cls) -> int:
@@ -683,17 +719,22 @@ class InstallationManager:
 
     @callback
     def async_evaluate_checks(self) -> None:
-        """Hourly: a phone that contacted HA well after the silent test without answering it failed."""
+        """Hourly: a phone that has not answered the silent test well after contacting HA since failed it;
+        one that made no contact while Firebase kept the test gets it again."""
+        now = time.time()
         for installation in self.installations:
-            if (
-                installation.check_sent is not None
-                and not installation.check_failed
-                and installation.last_seen is not None
-                and installation.last_seen > installation.check_sent + CHECK_ANSWER_WITHIN
-            ):
-                installation.check_failed = True
+            if installation.check_sent is None or installation.check_failed:
+                continue
+            if installation.check_contact is not None:
+                if now > installation.check_contact + CHECK_ANSWER_WITHIN:
+                    installation.check_failed = True
+                    self._check_again_soon(installation)
+                    self._async_save()
+                    self._async_health_changed(installation)
+            elif now > installation.check_sent + CHECK_TTL:
+                installation.check_id = installation.check_sent = None
+                installation.next_check = int(now)
                 self._async_save()
-                self._async_health_changed(installation)
 
     @callback
     def async_send_due_checks(self) -> None:
@@ -721,7 +762,7 @@ class InstallationManager:
         and stays due."""
         check_id = new_id()
         try:
-            await self.async_send(installation, check_message(check_id))
+            await self.async_send(installation, check_message(check_id), ttl=CHECK_TTL)
         except HomeAssistantError:
             if not installation.check_failed:
                 installation.check_failed = True
@@ -730,7 +771,10 @@ class InstallationManager:
             raise
         installation.check_id = check_id
         installation.check_sent = int(time.time())
-        installation.next_check = self._check_time(CHECK_EVERY_DAYS)
+        installation.check_contact = None
+        # Daily while in trouble; the answer sets the next by its own result
+        trouble = installation.check_failed or installation.slow_checks
+        installation.next_check = self._check_time(CHECK_AGAIN_DAYS if trouble else CHECK_EVERY_DAYS)
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
@@ -746,10 +790,10 @@ class InstallationManager:
 
     # Sending
 
-    async def async_send(self, installation: Installation, message: PushMessage) -> None:
+    async def async_send(self, installation: Installation, message: PushMessage, ttl: int = 0) -> None:
         if installation.companion_device_id is None or installation.key is None:
             raise HomeAssistantError(f"{installation.name} is not paired")
-        await async_send(self.hass, installation.companion_device_id, installation.key, message)
+        await async_send(self.hass, installation.companion_device_id, installation.key, message, ttl)
 
 
 def _rate_limited(wait: float) -> ApiError:

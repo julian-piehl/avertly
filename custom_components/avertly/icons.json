@@ -81,6 +81,9 @@
       "last_check": {
         "default": "mdi:cellphone-message"
       },
+      "check_delay": {
+        "default": "mdi:timer-sand"
+      },
       "next_check": {
         "default": "mdi:calendar-clock"
       },

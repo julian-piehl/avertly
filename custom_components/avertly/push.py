@@ -36,8 +36,9 @@ def notify_action(hass: HomeAssistant, device_id: str) -> str:
     )
 
 
-async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: PushMessage) -> None:
-    """Encrypt and send a message to the Avertly app on a Companion device."""
+async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: PushMessage, ttl: int = 0) -> None:
+    """Encrypt and send a message to the Avertly app on a Companion device; Firebase keeps it `ttl` seconds
+    for a phone that is offline."""
     envelope = encrypt(key, message.encode())
     await hass.services.async_call(
         NOTIFY_DOMAIN,
@@ -50,7 +51,7 @@ async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: Pus
                 "intent_action": APP_PUSH_ACTION,
                 "intent_extras": envelope.intent_extras,
                 "priority": "high",
-                "ttl": 0,
+                "ttl": ttl,
             },
         },
         blocking=True,

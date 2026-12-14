@@ -20,6 +20,7 @@ from .alarms import Alarm, person_of_user
 from .const import (
     API_BASE,
     APP_CALLBACK,
+    CHECK_AGE_MAX,
     DOMAIN,
     MAX_TEXT_LENGTH,
     MAX_TITLE_LENGTH,
@@ -88,6 +89,7 @@ SELF_TEST_SCHEMA = _schema(
             probatio.Length(max=20),
         ),
         probatio.Optional("check_id"): probatio.All(str, probatio.Match(r"^[A-Za-z0-9_-]{22}\Z")),
+        probatio.Optional("check_age"): probatio.All(int, probatio.Range(min=0, max=CHECK_AGE_MAX)),
     }
 )
 TEST_ALARM_SCHEMA = _schema(
@@ -329,6 +331,7 @@ class SelfTestView(HomeAssistantView):
             body["sdk_int"],
             body["checks"],
             body.get("check_id"),
+            body.get("check_age"),
         )
         return web.Response(status=HTTPStatus.NO_CONTENT)
 

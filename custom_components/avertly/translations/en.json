@@ -360,6 +360,9 @@
       "last_check": {
         "name": "Last silent test"
       },
+      "check_delay": {
+        "name": "Silent test delay"
+      },
       "next_check": {
         "name": "Next silent test"
       },
@@ -760,6 +763,10 @@
     "check_failed": {
       "title": "{phone} failed the silent test",
       "description": "Avertly tests each phone once a week without it showing anything. {phone} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the phone that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the phone's device page shows whether it rings. Once fixed, \"Send silent test\" on the phone's device page checks it at once; this message goes away when the phone passes."
+    },
+    "check_slow": {
+      "title": "{phone} receives the silent test late",
+      "description": "The last silent tests took more than {seconds} seconds to reach {phone}, so alarms may arrive late there too. Usually the phone was offline for a while or battery saving held the message back. A test alarm from the phone's device page shows whether alarms arrive in time. Until a test arrives in time again, {phone} is tested daily; this message goes away then."
     }
   },
   "common": {

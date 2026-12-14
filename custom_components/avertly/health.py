@@ -5,12 +5,14 @@ import time
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from .const import DOMAIN, KEY_HANDOUTS_HINT, NOT_REPORTING_AFTER, SELF_TEST_CHECKS
+from .const import CHECK_SLOW_AFTER, DOMAIN, KEY_HANDOUTS_HINT, NOT_REPORTING_AFTER, SELF_TEST_CHECKS
 
 # The problem of a phone that stopped talking to HA, next to the failed self-test checks
 NOT_REPORTING = "not_reporting"
 # The weekly silent test did not reach the app, or the app did not answer it
 CHECK_FAILED = "check_failed"
+# Silent tests reached the app late several times in a row
+CHECK_SLOW = "check_slow"
 # More new keys within a day than a reinstall or a lost answer explains: someone else may use the login
 KEY_RENEWALS = "key_renewals"
 
@@ -24,14 +26,19 @@ def not_reporting(last_seen: int | None) -> bool:
 
 
 def problems(
-    failed_checks: list[str] | None, last_seen: int | None, check_failed: bool, key_handouts: int = 0
+    failed_checks: list[str] | None,
+    last_seen: int | None,
+    check_failed: bool,
+    check_slow: bool,
+    key_handouts: int = 0,
 ) -> list[str]:
     """Failed checks, `not_reporting` when the phone dropped out, `check_failed` after a failed silent test,
-    `key_renewals` after unusually many new keys a day."""
+    `check_slow` after slow ones, `key_renewals` after unusually many new keys a day."""
     return [
         *(failed_checks or []),
         *([NOT_REPORTING] if not_reporting(last_seen) else []),
         *([CHECK_FAILED] if check_failed else []),
+        *([CHECK_SLOW] if check_slow else []),
         *([KEY_RENEWALS] if key_handouts > KEY_HANDOUTS_HINT else []),
     ]
 
@@ -51,20 +58,21 @@ def async_sync_issues(hass: HomeAssistant, installation_id: str, phone: str, cur
     for solved in issued_problems(hass, installation_id) - set(current):
         ir.async_delete_issue(hass, DOMAIN, issue_id(installation_id, solved))
     for problem in current:
-        known = problem in SELF_TEST_CHECKS or problem in (NOT_REPORTING, CHECK_FAILED, KEY_RENEWALS)
+        known = problem in SELF_TEST_CHECKS or problem in (NOT_REPORTING, CHECK_FAILED, CHECK_SLOW, KEY_RENEWALS)
         ir.async_create_issue(
             hass,
             DOMAIN,
             issue_id(installation_id, problem),
             is_fixable=False,
-            # Alarms still work with many new keys; the others can keep a phone from ringing
-            severity=ir.IssueSeverity.WARNING if problem == KEY_RENEWALS else ir.IssueSeverity.ERROR,
+            # Alarms still ring with many new keys or late; the others can keep a phone from ringing
+            severity=ir.IssueSeverity.WARNING if problem in (KEY_RENEWALS, CHECK_SLOW) else ir.IssueSeverity.ERROR,
             translation_key=problem if known else "unknown_check",
             translation_placeholders={
                 "phone": phone,
                 "check": problem,
                 "hours": str(NOT_REPORTING_AFTER // 3600),
                 "count": str(KEY_HANDOUTS_HINT),
+                "seconds": str(CHECK_SLOW_AFTER),
             },
         )
 

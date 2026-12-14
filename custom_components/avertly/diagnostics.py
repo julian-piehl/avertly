@@ -99,6 +99,8 @@ def _phone(manager: InstallationManager, installation: Installation) -> dict[str
         "key_handouts": installation.key_handouts,
         "next_check": installation.next_check,
         "last_check": installation.last_check,
+        "check_delay": installation.check_delay,
+        "slow_checks": installation.slow_checks,
         "check_failed": installation.check_failed,
     }
 
