@@ -197,6 +197,7 @@ SELF_TEST_CHECKS = (
     "full_screen_intent",
     "battery_optimization",
     "companion_app",
+    "companion_running",
     "sounds",
     "keystore",
 )
