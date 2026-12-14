@@ -22,6 +22,7 @@ from custom_components.avertly.const import (
     CUSTOM_ALARM_TYPE,
     DOMAIN,
     EVENT_ENDED,
+    EVENT_STATUS,
     MAX_STORED_ALARMS,
     EndReason,
     EndWhen,
@@ -190,6 +191,32 @@ async def test_acknowledged_by_names_each_person_once(
     for phone in (installation, tablet):
         alarms.async_report(hass_admin_user.id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
     assert alarms.acknowledged_by(alarm) == ["Julian"]
+
+
+@pytest.mark.usefixtures("notify_calls")
+async def test_events_say_who_acknowledged_and_how_long_it_lasted(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+    hass_read_only_user: User,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Acknowledged people as person entities, each once; a phone without person is left out."""
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id})
+    tablet = await pair(hass, manager, hass_admin_user, "Tablet")
+    guest = await pair(hass, manager, hass_read_only_user, "Guest")
+    statuses = async_capture_events(hass, EVENT_STATUS)
+    ended = async_capture_events(hass, EVENT_ENDED)
+    alarm = await alarms.async_trigger(content(), [installation, tablet, guest], alarm_type_name=None, can_end=True)
+    for phone in (installation, tablet, guest):
+        alarms.async_report(phone.user_id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    assert statuses[-1].data["acknowledged_people"] == ["person.julian"]
+
+    freezer.tick(timedelta(seconds=75))
+    await alarms.async_end(alarm, EndReason.ACTION)
+    assert (ended[0].data["acknowledged_people"], ended[0].data["duration"]) == (["person.julian"], 75)
 
 
 @pytest.mark.parametrize(("end_when", "ended_after"), [(EndWhen.NEVER, None), (EndWhen.FIRST, 1), (EndWhen.ALL, 2)])

@@ -96,16 +96,17 @@ Avertly ships its own triggers and conditions for the automation editor, like th
 
 ## Events
 
-The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type), `level` and `title`:
+The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type), `level`, `title`, `text` and `started` (ISO 8601, UTC):
 
-| Event                                   | When                                                  | Extra data                                                                                            |
-| --------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `avertly_alarm_triggered`               | An alarm was sent                                     | `recipients` (installation IDs)                                                                       |
-| `avertly_alarm_status`                  | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`            |
-| `avertly_alarm_not_delivered` (planned) | A phone did not report delivered within 60 s          | the phone's `installation_id`, `device_id`, `user_id`, `person`                                       |
-| `avertly_alarm_ended`                   | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person |
+| Event                                   | When                                                  | Extra data                                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `avertly_alarm_triggered`               | An alarm was sent                                     | `phones` (device IDs), `people` (person entities), `recipients` (installation IDs)                                                                 |
+| `avertly_alarm_status`                  | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`, `acknowledged_people`                                  |
+| `avertly_alarm_not_delivered` (planned) | A phone did not report delivered within 60 s          | the phone's `installation_id`, `device_id`, `user_id`, `person`                                                                                    |
+| `avertly_alarm_ended`                   | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person; `acknowledged_people`, `duration` (seconds) |
 
-Planned additions (phase 6, with escalation): every event also carries `text` and `started`; `avertly_alarm_triggered` adds the recipients as `phones` (device IDs) and `people` (person entities), since installation IDs mean nothing to automations; `_status` and `_ended` add `acknowledged_people` (who acknowledged so far); `_ended` adds `duration` in seconds; "Alarm not acknowledged" adds `phones_not_delivered`. `recipients` stays.
+- **For automations, not installations:** recipients are named as `phones` and `people`, since installation IDs mean nothing in automations; `recipients` stays for existing ones. `people` and `acknowledged_people` list person entities, each once, oldest acknowledgement first; a phone whose user has no person is left out of them.
+- Planned with "Alarm not acknowledged": `phones_not_delivered`.
 
 ## Devices and entities
 

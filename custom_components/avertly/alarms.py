@@ -20,6 +20,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_cached_translations
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ALARM_RETENTION,
@@ -370,7 +371,14 @@ class AlarmManager:
                 raise error
             raise HomeAssistantError(str(error)) from error
         self._async_schedule_auto_end(alarm)
-        self._async_fire(EVENT_TRIGGERED, alarm, context, recipients=[i.installation_id for i in reached])
+        self._async_fire(
+            EVENT_TRIGGERED,
+            alarm,
+            context,
+            recipients=[i.installation_id for i in reached],
+            phones=[d for i in reached if (d := self.installations.device_id(i))],
+            people=self._people([i.installation_id for i in reached]),
+        )
         self._async_log(alarm, "triggered", context)
         if not alarm.is_test:
             self.counts.alarms += 1
@@ -399,7 +407,14 @@ class AlarmManager:
             self._async_announce(ALARM_EVENT_ACKNOWLEDGED, alarm, acknowledged_by=self.name_of(installation_id))
         for reported in new:
             progress[reported] = ts
-            self._async_fire(EVENT_STATUS, alarm, context, status=reported, **self._who(installation_id))
+            self._async_fire(
+                EVENT_STATUS,
+                alarm,
+                context,
+                status=reported,
+                **self._who(installation_id),
+                acknowledged_people=self._people(self._acknowledged(alarm)),
+            )
         self._async_changed(context)
         self._async_wake(alarm)
         if Status.ACKNOWLEDGED not in new:
@@ -537,7 +552,15 @@ class AlarmManager:
         if alarm.timer:
             alarm.timer()
             alarm.timer = None
-        self._async_fire(EVENT_ENDED, alarm, context, reason=reason, **who)
+        self._async_fire(
+            EVENT_ENDED,
+            alarm,
+            context,
+            reason=reason,
+            **who,
+            acknowledged_people=self._people(self._acknowledged(alarm)),
+            duration=alarm.ended - alarm.content.started,
+        )
         self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
         # Nobody reacted: no acknowledgement, and no person ended it (in the app or in HA, which
         # records the user; automations and the auto end have none)
@@ -642,6 +665,14 @@ class AlarmManager:
             "person": person.entity_id if person else None,
         }
 
+    def _people(self, installation_ids: Iterable[str]) -> list[str]:
+        """Person entities behind the installations, each once, in order; installations without person are left out."""
+        people: dict[str, None] = {}
+        for installation_id in installation_ids:
+            if person := self._who(installation_id).get("person"):
+                people[person] = None
+        return list(people)
+
     @callback
     def _acknowledged_by_person_of(self, alarm: Alarm, installation_id: str) -> bool:
         """Whether the person behind the installation already acknowledged on another phone."""
@@ -704,6 +735,8 @@ class AlarmManager:
                 "entity_id": self.siren_of(alarm),
                 "level": alarm.content.level,
                 "title": alarm.content.title,
+                "text": alarm.content.text,
+                "started": dt_util.utc_from_timestamp(alarm.content.started).isoformat(),
                 **data,
             },
             context=context,

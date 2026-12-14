@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
 from custom_components.avertly.const import (
@@ -33,9 +34,14 @@ async def trigger(hass: HomeAssistant, **data) -> str:
 
 
 async def test_ad_hoc_alarm(
-    hass: HomeAssistant, installation: Installation, notify_calls: list[ServiceCall], key: Key
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    notify_calls: list[ServiceCall],
+    key: Key,
 ) -> None:
-    """Without an alarm type: own title and level, to all people."""
+    """Without an alarm type: own title and level, to all people; the event names phones and people for automations."""
+    hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     triggered = async_capture_events(hass, EVENT_TRIGGERED)
     alarm_id = await trigger(hass, title="Doorbell", text="Front door", level="alert", auto_end_after=600)
 
@@ -58,7 +64,11 @@ async def test_ad_hoc_alarm(
         "entity_id": None,
         "level": "alert",
         "title": "Doorbell",
+        "text": "Front door",
+        "started": dt_util.utc_from_timestamp(message["data"]["started"]).isoformat(),
         "recipients": [installation.installation_id],
+        "phones": [avertly_entry.runtime_data.installations.device_id(installation)],
+        "people": ["person.julian"],
     }
 
 
