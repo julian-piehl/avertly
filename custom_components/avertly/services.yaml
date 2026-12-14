@@ -28,7 +28,6 @@ trigger:
       collapsed: true
       fields:
         all_people:
-          default: true
           selector:
             boolean:
         people:
