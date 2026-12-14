@@ -83,6 +83,9 @@
       },
       "next_check": {
         "default": "mdi:calendar-clock"
+      },
+      "last_key_renewal": {
+        "default": "mdi:key-chain"
       }
     },
     "switch": {
@@ -93,6 +96,9 @@
     "button": {
       "renew_key": {
         "default": "mdi:key-change"
+      },
+      "silent_test": {
+        "default": "mdi:cellphone-message"
       }
     }
   }

@@ -273,6 +273,9 @@
       },
       "renew_key": {
         "name": "Schlüssel erneuern"
+      },
+      "silent_test": {
+        "name": "Stillen Test senden"
       }
     },
     "event": {
@@ -359,6 +362,9 @@
       },
       "next_check": {
         "name": "Nächster stiller Test"
+      },
+      "last_key_renewal": {
+        "name": "Letzte Schlüsselerneuerung"
       }
     },
     "siren": {
@@ -753,7 +759,7 @@
     },
     "check_failed": {
       "title": "{phone} hat den stillen Test nicht bestanden",
-      "description": "Avertly testet jedes Handy einmal pro Woche, ohne dass es etwas anzeigt. {phone} hat den letzten Test nicht bekommen, oder die Avertly-App hat ihn nicht beantwortet, obwohl sie sich danach bei Home Assistant gemeldet hat: Alarme kommen dort womöglich nicht an. Prüfe auf dem Handy, ob die Home Assistant Companion App angemeldet ist und Benachrichtigungen bekommt, und öffne dann die Avertly-App; ein Testalarm von der Geräteseite des Handys zeigt, ob es klingelt. Diese Meldung verschwindet, sobald das Handy den nächsten Test besteht."
+      "description": "Avertly testet jedes Handy einmal pro Woche, ohne dass es etwas anzeigt. {phone} hat den letzten Test nicht bekommen, oder die Avertly-App hat ihn nicht beantwortet, obwohl sie sich danach bei Home Assistant gemeldet hat: Alarme kommen dort womöglich nicht an. Prüfe auf dem Handy, ob die Home Assistant Companion App angemeldet ist und Benachrichtigungen bekommt, und öffne dann die Avertly-App; ein Testalarm von der Geräteseite des Handys zeigt, ob es klingelt. Ist es behoben, prüft „Stillen Test senden“ auf der Geräteseite des Handys es sofort; diese Meldung verschwindet, sobald das Handy den Test besteht."
     }
   },
   "common": {

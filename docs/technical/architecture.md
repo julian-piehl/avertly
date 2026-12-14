@@ -99,7 +99,7 @@ In addition, every device has a test-alarm button that uses the normal path.
 
 - **What:** once a week per phone, at a random time between 10:00 and 20:00 in HA's time zone (the first on a random day of the week after pairing, so phones paired together do not test together), stored so a restart does not skip or repeat it and sent by the hourly upkeep, the integration sends a new encrypted message type `check` through the normal path. The app shows and plays nothing, runs its self-test and reports receipt and result to HA.
 - **Covers** delivery through Firebase and the Companion app, waking the app, decryption and the way back to HA. **Not covered:** sound, the foreground service and the full-screen display; the test-alarm button checks those.
-- **Failed** if the check could not be sent (tried again every hour), or if the app contacted HA more than an hour after it without confirming it: the check was lost or not handled. A late answer still counts. Then a repair issue and the _Alarm readiness_ problem `check_failed`, cleared by the answer. _Last silent test_ shows the last answered one. A phone that is offline is no failure here; the 48-hour rule (`not_reporting`) already covers it.
+- **Failed** if the check could not be sent (tried again every hour), or if the app contacted HA more than an hour after it without confirming it: the check was lost or not handled. A late answer still counts. Then a repair issue and the _Alarm readiness_ problem `check_failed`, cleared by the answer. _Last silent test_ shows the last answered one; the phone's _Send silent test_ button sends one at once. A phone that is offline is no failure here; the 48-hour rule (`not_reporting`) already covers it.
 
 ## Login
 

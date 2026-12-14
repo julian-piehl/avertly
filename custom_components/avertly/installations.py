@@ -707,28 +707,32 @@ class InstallationManager:
                 self._async_save()
             elif installation.next_check <= now:
                 self.entry.async_create_background_task(
-                    self.hass, self.async_send_check(installation.installation_id), f"{DOMAIN} silent test"
+                    self.hass, self._async_send_due_check(installation), f"{DOMAIN} silent test"
                 )
 
-    async def async_send_check(self, installation_id: str) -> None:
-        """Sends the silent test now; a phone it cannot be sent to failed it and is tried again next hour."""
-        if (installation := self.get(installation_id)) is None:
-            return
+    async def _async_send_due_check(self, installation: Installation) -> None:
+        try:
+            await self.async_send_check(installation)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Silent test to %s not sent, trying again in an hour: %s", installation.name, err)
+
+    async def async_send_check(self, installation: Installation) -> None:
+        """Sends the silent test now and moves the next a week ahead; one that cannot be sent fails the test
+        and stays due."""
         check_id = new_id()
         try:
             await self.async_send(installation, check_message(check_id))
-        except HomeAssistantError as err:
-            _LOGGER.warning("Silent test to %s not sent, trying again in an hour: %s", installation.name, err)
+        except HomeAssistantError:
             if not installation.check_failed:
                 installation.check_failed = True
                 self._async_save()
                 self._async_health_changed(installation)
-            return
+            raise
         installation.check_id = check_id
         installation.check_sent = int(time.time())
         installation.next_check = self._check_time(CHECK_EVERY_DAYS)
         self._async_save()
-        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
     async def async_sounds_changed(self) -> None:
         """Tells every paired phone to sync own sounds; one that misses it catches up at its next sync."""

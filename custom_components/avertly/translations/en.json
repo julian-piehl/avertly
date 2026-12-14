@@ -273,6 +273,9 @@
       },
       "renew_key": {
         "name": "Renew key"
+      },
+      "silent_test": {
+        "name": "Send silent test"
       }
     },
     "event": {
@@ -359,6 +362,9 @@
       },
       "next_check": {
         "name": "Next silent test"
+      },
+      "last_key_renewal": {
+        "name": "Last key renewal"
       }
     },
     "siren": {
@@ -753,7 +759,7 @@
     },
     "check_failed": {
       "title": "{phone} failed the silent test",
-      "description": "Avertly tests each phone once a week without it showing anything. {phone} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the phone that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the phone's device page shows whether it rings. This message goes away once the phone passes the next test."
+      "description": "Avertly tests each phone once a week without it showing anything. {phone} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the phone that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the phone's device page shows whether it rings. Once fixed, \"Send silent test\" on the phone's device page checks it at once; this message goes away when the phone passes."
     }
   },
   "common": {

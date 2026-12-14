@@ -2,10 +2,12 @@
 
 from datetime import timedelta
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
@@ -17,6 +19,7 @@ from .conftest import NOTIFY_ACTION, received
 
 READINESS = "binary_sensor.pixel_9_alarm_readiness"
 LAST_CHECK = "sensor.pixel_9_last_silent_test"
+SILENT_TEST = "button.pixel_9_send_silent_test"
 DAY = 24 * 60 * 60
 # Random IDs are 16 bytes as base64url without padding
 INSTALLATION_ID_LENGTH = 22
@@ -174,3 +177,25 @@ async def test_silent_test_not_sent(
     report(manager, hass_admin_user, installation, check_id=check_id, notifications=True)
     await hass.async_block_till_done()
     assert issues(hass) == {}
+
+
+async def test_silent_test_on_demand(
+    hass: HomeAssistant,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+    notify_calls: list[ServiceCall],
+) -> None:
+    """The button sends one right away, e.g. to check a fix; the weekly one moves a week ahead."""
+    await hass.services.async_call("button", "press", {"entity_id": SILENT_TEST}, blocking=True)
+    (check_id,) = sent_checks(notify_calls, installation)
+    days = (installation.next_check - dt_util.utcnow().timestamp()) / DAY
+    assert CHECK_EVERY_DAYS - 1 < days < CHECK_EVERY_DAYS + 1
+    report(manager, hass_admin_user, installation, check_id=check_id, notifications=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(LAST_CHECK).state == dt_util.utcnow().isoformat(timespec="seconds")
+
+    hass.services.async_remove("notify", NOTIFY_ACTION)
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("button", "press", {"entity_id": SILENT_TEST}, blocking=True)
+    assert issues(hass) == {"check_failed": "check_failed"}

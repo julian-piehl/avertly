@@ -1,4 +1,4 @@
-"""Test alarm and key renewal buttons per installation."""
+"""Test alarm, silent test and key renewal buttons per installation."""
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
@@ -19,7 +19,11 @@ async def async_setup_entry(
         hass,
         entry,
         async_add_entities,
-        lambda i: [TestAlarmButton(alarms, i), RenewKeyButton(alarms.installations, i)],
+        lambda i: [
+            TestAlarmButton(alarms, i),
+            SilentTestButton(alarms.installations, i),
+            RenewKeyButton(alarms.installations, i),
+        ],
     )
 
 
@@ -41,6 +45,18 @@ class TestAlarmButton(PhoneEntity, ButtonEntity):
             self._alarms.text("test_alarm_text"),
             context=self._context,
         )
+
+
+class SilentTestButton(PhoneEntity, ButtonEntity):
+    """Sends the weekly silent test now, e.g. to check a fix; the phone shows nothing."""
+
+    _key = "silent_test"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    async def async_press(self) -> None:
+        installation = self._installation
+        assert installation is not None
+        await self._manager.async_send_check(installation)
 
 
 class RenewKeyButton(PhoneEntity, ButtonEntity):

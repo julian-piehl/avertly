@@ -60,6 +60,7 @@ async def async_setup_entry(
         lambda i: [
             PersonSensor(manager, i),
             LastContactSensor(manager, i),
+            LastKeyRenewalSensor(manager, i),
             NextKeyRenewalSensor(manager, i),
             LastCheckSensor(manager, i),
             NextCheckSensor(manager, i),
@@ -159,6 +160,23 @@ class LastContactSensor(PhoneEntity, SensorEntity):
         if installation is None or installation.last_seen is None:
             return None
         return dt_util.utc_from_timestamp(installation.last_seen)
+
+
+class LastKeyRenewalSensor(PhoneEntity, SensorEntity):
+    """When the phone's current key became current; disabled by default."""
+
+    _key = "last_key_renewal"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Hardly needed day to day; the diagnostics have it too
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def native_value(self) -> datetime | None:
+        installation = self._installation
+        if installation is None or installation.key_created is None:
+            return None
+        return dt_util.utc_from_timestamp(installation.key_created)
 
 
 class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
