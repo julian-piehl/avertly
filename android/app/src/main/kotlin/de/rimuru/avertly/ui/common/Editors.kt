@@ -204,7 +204,7 @@ fun LocationRows(location: LocationRequest) {
             else R.string.location_precise_detail
         ),
         fixLabel.takeUnless { precise },
-        location.next,
+        onFix = location.next,
     )
     CheckRow(
         if (location.locationOn) CheckState.OK
@@ -212,7 +212,7 @@ fun LocationRows(location: LocationRequest) {
         stringResource(R.string.location_on),
         null,
         stringResource(R.string.turn_on).takeIf { precise && !location.locationOn },
-        location.next,
+        onFix = location.next,
     )
     val always = location.access == LocationAccess.ALWAYS
     CheckRow(
@@ -224,6 +224,6 @@ fun LocationRows(location: LocationRequest) {
         stringResource(R.string.location_always),
         stringResource(R.string.location_always_detail),
         fixLabel.takeIf { precise && location.locationOn && !always },
-        location.next,
+        onFix = location.next,
     )
 }

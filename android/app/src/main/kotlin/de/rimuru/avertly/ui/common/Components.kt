@@ -140,6 +140,8 @@ fun CheckRow(
     label: String,
     detail: String? = null,
     fix: String? = null,
+    /** The fix opens another app or a web page, which the button's arrow says. */
+    fixOpensElsewhere: Boolean = false,
     onFix: () -> Unit = {},
 ) {
     Layout(
@@ -160,7 +162,11 @@ fun CheckRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            fix?.let { FilledTonalButton(onClick = onFix, Modifier.layoutId(FIX)) { Text(it) } }
+            fix?.let {
+                FilledTonalButton(onClick = onFix, Modifier.layoutId(FIX)) {
+                    if (fixOpensElsewhere) OpensElsewhere(it) else Text(it)
+                }
+            }
         },
         modifier = Modifier.fillMaxWidth(),
     ) { measurables, constraints ->

@@ -47,6 +47,8 @@ internal data class Issue(
     val title: String,
     val detail: String?,
     val fix: String?,
+    /** The fix opens another app or a web page. */
+    val opensElsewhere: Boolean = false,
     val onFix: () -> Unit,
 )
 
@@ -106,6 +108,7 @@ internal fun status(
                         stringResource(R.string.issue_companion_missing),
                         stringResource(R.string.issue_companion_missing_detail),
                         stringResource(R.string.companion_install),
+                        opensElsewhere = true,
                     ) {
                         context.startActivity(CompanionApp.storeIntent(context))
                     }
@@ -114,6 +117,7 @@ internal fun status(
                         stringResource(R.string.issue_companion_stopped),
                         stringResource(R.string.issue_companion_stopped_detail),
                         stringResource(R.string.companion_open),
+                        opensElsewhere = true,
                     ) {
                         CompanionApp.launchIntent(context)?.let(context::startActivity)
                     }
@@ -146,7 +150,7 @@ internal fun status(
                         stringResource(R.string.issue_unreachable),
                         remote.error?.let { errorText(it) },
                         stringResource(R.string.retry),
-                        viewModel::refresh,
+                        onFix = viewModel::refresh,
                     )
                 Problem.NOT_PAIRED ->
                     Issue(
@@ -218,7 +222,7 @@ internal fun status(
                     stringResource(R.string.address_proposal_title),
                     stringResource(R.string.address_proposal_notification),
                     stringResource(R.string.address_proposal_check),
-                    viewModel::openAddressProposal,
+                    onFix = viewModel::openAddressProposal,
                 )
             StatusNote.NO_INTERNET ->
                 Issue(
@@ -231,7 +235,7 @@ internal fun status(
                     stringResource(R.string.issue_unreachable),
                     stringResource(R.string.status_offline_note),
                     stringResource(R.string.retry),
-                    viewModel::refresh,
+                    onFix = viewModel::refresh,
                 )
             null -> null
         }
@@ -240,7 +244,7 @@ internal fun status(
 
 @Composable
 private fun IssueRow(issue: Issue, state: CheckState) =
-    CheckRow(state, issue.title, issue.detail, issue.fix, issue.onFix)
+    CheckRow(state, issue.title, issue.detail, issue.fix, issue.opensElsewhere, issue.onFix)
 
 @Composable
 private fun locationText(access: LocationAccess, locationOn: Boolean) =
