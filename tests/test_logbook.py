@@ -32,15 +32,15 @@ async def test_the_siren_carries_the_cause(
     """An automation or action, or the person in the app, shows as the cause in the logbook."""
     started = Context()
     response = await hass.services.async_call(
-        DOMAIN, "trigger", {"entity_id": fire}, blocking=True, return_response=True, context=started
+        DOMAIN, "trigger", {"alarm_type": fire}, blocking=True, return_response=True, context=started
     )
     assert hass.states.get(fire).context.id == started.id
 
     ended = Context()
-    await hass.services.async_call(DOMAIN, "end", {"entity_id": fire}, blocking=True, context=ended)
+    await hass.services.async_call(DOMAIN, "end", {"alarm_types": [fire]}, blocking=True, context=ended)
     assert hass.states.get(fire).context.id == ended.id
 
-    await hass.services.async_call(DOMAIN, "trigger", {"entity_id": fire}, blocking=True, return_response=True)
+    await hass.services.async_call(DOMAIN, "trigger", {"alarm_type": fire}, blocking=True, return_response=True)
     alarm_id = avertly_entry.runtime_data.alarms.active[0].alarm_id
     await avertly_entry.runtime_data.alarms.async_end_from_app(
         hass_admin_user.id, installation.installation_id, alarm_id
@@ -65,7 +65,7 @@ async def test_logbook_entries(
     entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
     alarms = avertly_entry.runtime_data.alarms
     await hass.services.async_call(
-        DOMAIN, "trigger", {"entity_id": fire, "title": "Smoke"}, blocking=True, return_response=True
+        DOMAIN, "trigger", {"alarm_type": fire, "title": "Smoke"}, blocking=True, return_response=True
     )
     alarm_id = alarms.active[0].alarm_id
     for phone in (installation, tablet):

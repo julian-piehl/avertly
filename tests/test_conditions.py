@@ -25,15 +25,17 @@ async def trigger(hass: HomeAssistant, **data) -> str:
 async def test_alarm_active(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
     await add_alarm_type(hass, avertly_entry, name="Fire")
     await add_alarm_type(hass, avertly_entry, name="Doorbell")
-    fire = {"condition": "avertly.alarm_active", "target": {"entity_id": "siren.fire"}}
-    both = {"condition": "avertly.alarm_active", "target": {"entity_id": ["siren.fire", "siren.doorbell"]}}
+    fire = {"condition": "avertly.alarm_active", "options": {"alarm_types": ["siren.fire"]}}
+    both = {"condition": "avertly.alarm_active", "options": {"alarm_types": ["siren.fire", "siren.doorbell"]}}
+    every = {"condition": "avertly.alarm_active"}
 
-    # Alarms without type never count
+    assert not await check(hass, every)
+    # Alarms without type count only without alarm types
     await trigger(hass, title="Without type")
-    assert (await check(hass, fire), await check(hass, both)) == (False, False)
-    await trigger(hass, entity_id="siren.doorbell")
-    assert (await check(hass, fire), await check(hass, both)) == (False, True)
-    await trigger(hass, entity_id="siren.fire")
+    assert [await check(hass, c) for c in (fire, both, every)] == [False, False, True]
+    await trigger(hass, alarm_type="siren.doorbell")
+    assert [await check(hass, c) for c in (fire, both, every)] == [False, True, True]
+    await trigger(hass, alarm_type="siren.fire")
     assert await check(hass, fire)
 
 
@@ -42,11 +44,11 @@ async def test_alarm_acknowledged(
 ) -> None:
     await add_alarm_type(hass, avertly_entry, name="Fire")
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
-    anyone = {"condition": "avertly.alarm_acknowledged", "target": {"entity_id": "siren.fire"}}
-    julian = anyone | {"options": {"people": ["person.julian"]}}
-    anna = anyone | {"options": {"people": ["person.anna"]}}
+    anyone = {"condition": "avertly.alarm_acknowledged", "options": {"alarm_types": ["siren.fire"]}}
+    julian = {"condition": "avertly.alarm_acknowledged", "options": {"people": ["person.julian"]}}
+    anna = {"condition": "avertly.alarm_acknowledged", "options": {"people": ["person.anna"]}}
 
-    alarm_id = await trigger(hass, entity_id="siren.fire")
+    alarm_id = await trigger(hass, alarm_type="siren.fire")
     assert not await check(hass, anyone)
     avertly_entry.runtime_data.alarms.async_report(
         installation.user_id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0

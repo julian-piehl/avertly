@@ -1,14 +1,18 @@
 .alarm_types: &alarm_types
-  entity:
-    integration: avertly
-    domain: siren
+  selector:
+    entity:
+      filter:
+        integration: avertly
+        domain: siren
+      multiple: true
 
 alarm_active:
-  target: *alarm_types
+  fields:
+    alarm_types: *alarm_types
 
 alarm_acknowledged:
-  target: *alarm_types
   fields:
+    alarm_types: *alarm_types
     people:
       selector:
         entity:

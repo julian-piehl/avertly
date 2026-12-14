@@ -10,14 +10,15 @@ from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceRespo
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_set_service_schema, verify_domain_control
-from homeassistant.helpers.target import TargetSelection
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
-from .alarm_types import AlarmType, alarm_types_of_target, async_trigger_type
+from .alarm_types import AlarmType, alarm_types_of_sirens, async_trigger_type
 from .alarms import WAIT_ACKNOWLEDGED, WAIT_ENDED, Alarm, Recipients
 from .const import (
     ATTR_ALARM_ID,
+    ATTR_ALARM_TYPE,
+    ATTR_ALARM_TYPES,
     ATTR_ALL_PEOPLE,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
@@ -57,10 +58,10 @@ from .sounds import Sound, sound, sound_options
 MAX_TIMEOUT = 24 * 60 * 60
 ATTR_ALL_ALARMS = "all_alarms"
 
-# The target (entity, device, area, floor, label) selects alarm types through their sirens
+# Alarm types are chosen through their sirens
 TRIGGER_SCHEMA = probatio.Schema(
     {
-        **cv.ENTITY_SERVICE_FIELDS,
+        probatio.Optional(ATTR_ALARM_TYPE): cv.entity_id,
         probatio.Optional(ATTR_TITLE): probatio.All(cv.string, probatio.Length(min=1, max=MAX_TITLE_LENGTH)),
         probatio.Optional(ATTR_TEXT): probatio.All(cv.string, probatio.Length(max=MAX_TEXT_LENGTH)),
         probatio.Optional(ATTR_LEVEL): probatio.Coerce(Level),
@@ -80,7 +81,7 @@ TRIGGER_SCHEMA = probatio.Schema(
 )
 END_SCHEMA = probatio.Schema(
     {
-        **cv.ENTITY_SERVICE_FIELDS,
+        probatio.Optional(ATTR_ALARM_TYPES, default=list): cv.entity_ids,
         probatio.Optional(ATTR_ALARM_ID): cv.string,
         probatio.Optional(ATTR_ALL_ALARMS, default=False): cv.boolean,
     }
@@ -124,11 +125,9 @@ def _entry(hass: HomeAssistant) -> AvertlyConfigEntry:
     return entry
 
 
-def _targeted_types(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict[str, Any]) -> list[AlarmType] | None:
-    """The alarm types the call targets, or None without a target."""
-    if not TargetSelection(data).has_any_target:
-        return None
-    if not (types := alarm_types_of_target(hass, entry, data)):
+def _alarm_types(hass: HomeAssistant, entry: AvertlyConfigEntry, entity_ids: list[str]) -> list[AlarmType]:
+    """The alarm types behind the sirens the call names."""
+    if (types := alarm_types_of_sirens(hass, entry, entity_ids)) is None:
         raise _error("no_alarm_type")
     return types
 
@@ -168,12 +167,10 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
     """Trigger an alarm type with overrides, or an alarm without alarm type; returns the alarm ID."""
     alarms = entry.runtime_data.alarms
     recipients = _recipients(data)
-    if (types := _targeted_types(hass, entry, data)) is not None:
-        if len(types) > 1:
-            raise _error("one_alarm_type")
+    if ATTR_ALARM_TYPE in data:
         return await async_trigger_type(
             alarms,
-            types[0],
+            _alarm_types(hass, entry, [data[ATTR_ALARM_TYPE]])[0],
             level=data.get(ATTR_LEVEL),
             title=data.get(ATTR_TITLE),
             text=data.get(ATTR_TEXT),
@@ -226,10 +223,9 @@ async def _async_end(call: ServiceCall) -> None:
         if (alarm := alarms.get(data[ATTR_ALARM_ID])) is None:
             raise _error("unknown_alarm")
         selected[alarm.alarm_id] = alarm
-    if (types := _targeted_types(call.hass, entry, data)) is not None:
-        for alarm_type in types:
-            selected |= {a.alarm_id: a for a in alarms.active_of_type(alarm_type.alarm_type_id)}
-    elif not data[ATTR_ALL_ALARMS] and ATTR_ALARM_ID not in data:
+    for alarm_type in _alarm_types(call.hass, entry, data[ATTR_ALARM_TYPES]):
+        selected |= {a.alarm_id: a for a in alarms.active_of_type(alarm_type.alarm_type_id)}
+    if not (data[ATTR_ALARM_TYPES] or data[ATTR_ALL_ALARMS] or ATTR_ALARM_ID in data):
         raise _error("nothing_to_end")
     await async_check_may_end(call.hass, [(a.content.title, a.can_end) for a in selected.values()], call.context)
     for alarm in selected.values():

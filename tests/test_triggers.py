@@ -1,17 +1,13 @@
-"""Avertly triggers in automations: alarm types as target, people and reasons."""
+"""Avertly triggers in automations: alarm types, people, statuses and reasons."""
 
-import probatio
 import pytest
 from homeassistant.components import automation
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import label_registry as lr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.avertly.const import DOMAIN, Status
 from custom_components.avertly.installations import Installation
-from custom_components.avertly.trigger import AlarmTriggered
 
 from .conftest import add_alarm_type, received
 
@@ -47,41 +43,24 @@ async def trigger(hass: HomeAssistant, **data) -> str:
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
-async def test_alarm_types_as_target(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """Only the targeted types; alarms without type never."""
+async def test_alarm_types(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Only the chosen types; without alarm types every alarm, also those without type."""
     await add_alarm_type(hass, avertly_entry, name="Fire")
     await add_alarm_type(hass, avertly_entry, name="Doorbell")
-    calls = await automation_with(hass, {"trigger": "avertly.alarm_triggered", "target": {"entity_id": "siren.fire"}})
-    fire = await trigger(hass, entity_id="siren.fire")
-    await trigger(hass, entity_id="siren.doorbell")
-    await trigger(hass, title="Without type")
-    assert [(c.data["alarm_id"], c.data["entity_id"]) for c in calls] == [(fire, "siren.fire")]
-
-
-@pytest.mark.usefixtures("installation", "notify_calls")
-async def test_labels_and_devices(
-    hass: HomeAssistant, avertly_entry: MockConfigEntry, entity_registry: er.EntityRegistry
-) -> None:
-    """A label picks the types carrying it; a device stands for its siren."""
-    await add_alarm_type(hass, avertly_entry, name="Fire")
-    await add_alarm_type(hass, avertly_entry, name="Doorbell")
-    label = lr.async_get(hass).async_create("Critical")
-    entity_registry.async_update_entity("siren.fire", labels={label.label_id})
-    doorbell = entity_registry.async_get("siren.doorbell").device_id
     calls = await automation_with(
         hass,
-        {"trigger": "avertly.alarm_triggered", "target": {"label_id": label.label_id}},
-        {"trigger": "avertly.alarm_triggered", "target": {"device_id": doorbell}},
+        {"trigger": "avertly.alarm_triggered", "options": {"alarm_types": ["siren.fire"]}},
+        {"trigger": "avertly.alarm_triggered"},
     )
-    await trigger(hass, entity_id="siren.fire")
-    await trigger(hass, entity_id="siren.doorbell")
-    assert [(c.data["id"], c.data["entity_id"]) for c in calls] == [(0, "siren.fire"), (1, "siren.doorbell")]
-
-
-async def test_target_is_required(hass: HomeAssistant) -> None:
-    """Like HA's own triggers, so the editor never shows a missing target as valid."""
-    with pytest.raises(probatio.Invalid):
-        await AlarmTriggered.async_validate_config(hass, {"options": {}})
+    fire = await trigger(hass, alarm_type="siren.fire")
+    doorbell = await trigger(hass, alarm_type="siren.doorbell")
+    without = await trigger(hass, title="Without type")
+    assert [(c.data["id"], c.data["alarm_id"]) for c in calls] == [
+        (0, fire),
+        (1, fire),
+        (1, doorbell),
+        (1, without),
+    ]
 
 
 async def test_acknowledged_by_person(
@@ -89,11 +68,12 @@ async def test_acknowledged_by_person(
 ) -> None:
     await add_alarm_type(hass, avertly_entry, name="Fire")
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
-    fire = {"trigger": "avertly.alarm_acknowledged", "target": {"entity_id": "siren.fire"}}
     calls = await automation_with(
-        hass, fire | {"options": {"people": ["person.julian"]}}, fire | {"options": {"people": ["person.anna"]}}
+        hass,
+        {"trigger": "avertly.alarm_acknowledged", "options": {"people": ["person.julian"]}},
+        {"trigger": "avertly.alarm_acknowledged", "options": {"people": ["person.anna"]}},
     )
-    alarm_id = await trigger(hass, entity_id="siren.fire")
+    alarm_id = await trigger(hass, alarm_type="siren.fire")
     assert received(notify_calls[0], installation.key)["data"]["alarm_id"] == alarm_id
     alarms = avertly_entry.runtime_data.alarms
     alarms.async_report(installation.user_id, installation.installation_id, alarm_id, Status.DISPLAYED, 0)
@@ -109,11 +89,30 @@ async def test_ended_by_reason(hass: HomeAssistant, avertly_entry: MockConfigEnt
     await add_alarm_type(hass, avertly_entry, name="Fire")
     calls = await automation_with(
         hass,
-        {"trigger": "avertly.alarm_ended", "target": {"entity_id": "siren.fire"}, "options": {"reason": ["siren"]}},
+        {"trigger": "avertly.alarm_ended", "options": {"reason": ["siren"]}},
+        {"trigger": "avertly.alarm_ended"},
     )
-    await trigger(hass, entity_id="siren.fire")
+    await trigger(hass, alarm_type="siren.fire")
     await hass.services.async_call(DOMAIN, "end", {"all_alarms": True}, blocking=True)
-    await trigger(hass, entity_id="siren.fire")
+    await trigger(hass, alarm_type="siren.fire")
     await hass.services.async_call("siren", "turn_off", {"entity_id": "siren.fire"}, blocking=True)
     await hass.async_block_till_done()
-    assert len(calls) == 1
+    # Without reasons every end counts
+    assert [c.data["id"] for c in calls] == [1, 0, 1]
+
+
+async def test_status(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation, notify_calls: list[ServiceCall]
+) -> None:
+    """Without statuses both delivered and displayed count; acknowledgements have their own trigger."""
+    calls = await automation_with(
+        hass,
+        {"trigger": "avertly.alarm_status", "options": {"status": ["displayed"]}},
+        {"trigger": "avertly.alarm_status"},
+    )
+    alarm_id = await trigger(hass, title="Fire")
+    alarms = avertly_entry.runtime_data.alarms
+    for status in (Status.DELIVERED, Status.DISPLAYED, Status.ACKNOWLEDGED):
+        alarms.async_report(installation.user_id, installation.installation_id, alarm_id, status, 0)
+    await hass.async_block_till_done()
+    assert [c.data["id"] for c in calls] == [1, 0, 1]

@@ -458,7 +458,7 @@ def cmd_trigger(args: argparse.Namespace) -> None:
 
 
 def cmd_end(args: argparse.Namespace) -> None:
-    call_action("end", {"alarm_id": args.alarm_id} if args.alarm_id else {})
+    call_action("end", {"alarm_id": args.alarm_id} if args.alarm_id else {"all_alarms": True})
 
 
 # Direct pushes, bypassing Home Assistant and the Companion app

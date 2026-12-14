@@ -1,7 +1,10 @@
 .alarm_types: &alarm_types
-  entity:
-    integration: avertly
-    domain: siren
+  selector:
+    entity:
+      filter:
+        integration: avertly
+        domain: siren
+      multiple: true
 
 .people: &people
   selector:
@@ -11,16 +14,17 @@
       multiple: true
 
 alarm_triggered:
-  target: *alarm_types
+  fields:
+    alarm_types: *alarm_types
 
 alarm_acknowledged:
-  target: *alarm_types
   fields:
+    alarm_types: *alarm_types
     people: *people
 
 alarm_status:
-  target: *alarm_types
   fields:
+    alarm_types: *alarm_types
     people: *people
     status:
       required: true
@@ -36,8 +40,8 @@ alarm_status:
             - displayed
 
 alarm_ended:
-  target: *alarm_types
   fields:
+    alarm_types: *alarm_types
     reason:
       required: true
       default:

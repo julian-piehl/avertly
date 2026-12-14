@@ -665,7 +665,7 @@ class AlarmManager:
         async_dispatcher_send(self.hass, SIGNAL_ALARM_EVENT, event_type, alarm, attributes)
 
     def siren_of(self, alarm: Alarm) -> str | None:
-        """The alarm type's siren, which automations pick as target; none without alarm type."""
+        """The alarm type's siren, which stands for it in automations; none without alarm type."""
         return er.async_get(self.hass).async_get_entity_id(
             SIREN_DOMAIN, DOMAIN, siren_unique_id(alarm.content.alarm_type)
         )

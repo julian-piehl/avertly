@@ -5,24 +5,26 @@ from typing import Any, ClassVar, override
 import probatio
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerConfig, TriggerNotTriggeredReporter
 from homeassistant.helpers.typing import ConfigType
 
-from .alarm_types import target_options_schema
-from .const import ATTR_PEOPLE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
+from .alarm_types import alarm_types_options_schema
+from .const import ATTR_ALARM_TYPES, ATTR_PEOPLE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
 
 ATTR_STATUS = "status"
 ATTR_REASON = "reason"
+
+# Acknowledgements have their own trigger
+STATUSES = [Status.DELIVERED, Status.DISPLAYED]
 
 PEOPLE = {probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids}
 
 
 class AlarmTrigger(Trigger):
-    """Fires on one of Avertly's events for the targeted alarm types; the event's data become trigger variables."""
+    """Fires on one of Avertly's events for the chosen alarm types; the event's data become trigger variables."""
 
     _event: ClassVar[str]
-    _schema: ClassVar[probatio.Schema] = target_options_schema({})
+    _schema: ClassVar[probatio.Schema] = alarm_types_options_schema({})
     _description: ClassVar[str]
 
     @override
@@ -32,17 +34,11 @@ class AlarmTrigger(Trigger):
 
     def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
         super().__init__(hass, config)
-        assert config.target is not None
-        self._target = TargetSelection(config.target)
         self._options: dict[str, Any] = config.options or {}
 
     def _matches_type(self, data: dict[str, Any]) -> bool:
-        # Alarms without type and test alarms have no siren and are left to YAML and the bus events
-        if (entity_id := data.get("entity_id")) is None:
-            return False
-        # Resolved on every event, so changed areas and labels count at once
-        selected = async_extract_referenced_entity_ids(self._hass, self._target)
-        return entity_id in selected.referenced | selected.indirectly_referenced
+        types = self._options[ATTR_ALARM_TYPES]
+        return not types or data.get("entity_id") in types
 
     def _matches(self, data: dict[str, Any]) -> bool:
         return True
@@ -73,7 +69,7 @@ class _PersonTrigger(AlarmTrigger):
 
 class AlarmAcknowledged(_PersonTrigger):
     _event = EVENT_STATUS
-    _schema = target_options_schema(PEOPLE)
+    _schema = alarm_types_options_schema(PEOPLE)
     _description = "Avertly alarm {title} acknowledged"
 
     def _matches(self, data: dict[str, Any]) -> bool:
@@ -82,29 +78,23 @@ class AlarmAcknowledged(_PersonTrigger):
 
 class AlarmStatus(_PersonTrigger):
     _event = EVENT_STATUS
-    _schema = target_options_schema(
-        {
-            **PEOPLE,
-            probatio.Required(ATTR_STATUS, default=[Status.DELIVERED, Status.DISPLAYED]): [
-                probatio.In([Status.DELIVERED, Status.DISPLAYED])
-            ],
-        }
+    _schema = alarm_types_options_schema(
+        {**PEOPLE, probatio.Optional(ATTR_STATUS, default=list): [probatio.In(STATUSES)]}
     )
     _description = "Avertly alarm {title} {status}"
 
     def _matches(self, data: dict[str, Any]) -> bool:
-        return data["status"] in self._options[ATTR_STATUS] and super()._matches(data)
+        return data["status"] in (self._options[ATTR_STATUS] or STATUSES) and super()._matches(data)
 
 
 class AlarmEnded(AlarmTrigger):
     _event = EVENT_ENDED
-    _schema = target_options_schema(
-        {probatio.Required(ATTR_REASON, default=list(EndReason)): [probatio.Coerce(EndReason)]}
-    )
+    _schema = alarm_types_options_schema({probatio.Optional(ATTR_REASON, default=list): [probatio.Coerce(EndReason)]})
     _description = "Avertly alarm {title} ended"
 
     def _matches(self, data: dict[str, Any]) -> bool:
-        return data["reason"] in self._options[ATTR_REASON]
+        reasons = self._options[ATTR_REASON]
+        return not reasons or data["reason"] in reasons
 
 
 TRIGGERS: dict[str, type[Trigger]] = {

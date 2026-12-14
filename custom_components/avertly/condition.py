@@ -10,16 +10,16 @@ from homeassistant.helpers.condition import Condition, ConditionCheckParams, Con
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 
-from .alarm_types import alarm_types_of_target, target_options_schema
+from .alarm_types import alarm_types_options_schema
 from .alarms import SIGNAL_ALARMS_CHANGED, Alarm, person_of_user
-from .const import ATTR_PEOPLE, Status
+from .const import ATTR_ALARM_TYPES, ATTR_PEOPLE, Status
 from .runtime import loaded_entry
 
 
 class AlarmCondition(Condition):
-    """True while an active alarm of the targeted alarm types matches."""
+    """True while an active alarm of the chosen alarm types matches; without alarm types any alarm."""
 
-    _schema: ClassVar[probatio.Schema] = target_options_schema({})
+    _schema: ClassVar[probatio.Schema] = alarm_types_options_schema({})
 
     @override
     @classmethod
@@ -28,8 +28,6 @@ class AlarmCondition(Condition):
 
     def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
         super().__init__(hass, config)
-        assert config.target is not None
-        self._target: dict[str, Any] = config.target
         self._options: dict[str, Any] = config.options or {}
 
     def _matches(self, alarm: Alarm) -> bool:
@@ -39,9 +37,9 @@ class AlarmCondition(Condition):
     def _async_check(self, **kwargs: Unpack[ConditionCheckParams]) -> bool:
         if (entry := loaded_entry(self._hass)) is None:
             return False
-        # Resolved on every check, so changed areas and labels count at once
-        type_ids = {t.alarm_type_id for t in alarm_types_of_target(self._hass, entry, self._target)}
-        return any(a.content.alarm_type in type_ids and self._matches(a) for a in entry.runtime_data.alarms.active)
+        alarms = entry.runtime_data.alarms
+        types = self._options[ATTR_ALARM_TYPES]
+        return any((not types or alarms.siren_of(a) in types) and self._matches(a) for a in alarms.active)
 
     @property
     @override
@@ -56,7 +54,7 @@ class AlarmCondition(Condition):
 class AlarmAcknowledged(AlarmCondition):
     """An active alarm was acknowledged, by anyone or by one of the chosen people."""
 
-    _schema = target_options_schema({probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids})
+    _schema = alarm_types_options_schema({probatio.Optional(ATTR_PEOPLE, default=list): cv.entity_ids})
 
     def _matches(self, alarm: Alarm) -> bool:
         entry = loaded_entry(self._hass)

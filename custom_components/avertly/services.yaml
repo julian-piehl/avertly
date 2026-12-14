@@ -1,9 +1,11 @@
 trigger:
-  target:
-    entity:
-      integration: avertly
-      domain: siren
   fields:
+    alarm_type:
+      selector:
+        entity:
+          filter:
+            integration: avertly
+            domain: siren
     title:
       example: Fire alarm
       selector:
@@ -134,11 +136,14 @@ trigger:
               mode: box
 
 end:
-  target:
-    entity:
-      integration: avertly
-      domain: siren
   fields:
+    alarm_types:
+      selector:
+        entity:
+          filter:
+            integration: avertly
+            domain: siren
+          multiple: true
     alarm_id:
       selector:
         text:

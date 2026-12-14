@@ -7,14 +7,14 @@ from typing import Any
 import probatio
 from homeassistant.components.siren import DOMAIN as SIREN_DOMAIN
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import CONF_OPTIONS, CONF_TARGET
+from homeassistant.const import CONF_OPTIONS
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
 from .alarms import AlarmManager, Recipients
 from .const import (
+    ATTR_ALARM_TYPES,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
     ATTR_COLOR,
@@ -81,32 +81,37 @@ def alarm_type(entry: ConfigEntry, alarm_type_id: str) -> AlarmType | None:
     return AlarmType.from_subentry(subentry)
 
 
-def target_options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
-    """Triggers and conditions: alarm types as target, required like the targets of HA's own; a label
-    or area selects several."""
+def alarm_types_options_schema(options: dict[probatio.Marker, Any]) -> probatio.Schema:
+    """Options of triggers and conditions, with the alarm types (their sirens) to filter by; none means every alarm.
+
+    A field, not a target, like KNX's triggers: HA's editor flags an empty target as an error, and
+    "every alarm" also covers alarms without type.
+    """
     return probatio.Schema(
         {
-            probatio.Required(CONF_TARGET): cv.TARGET_FIELDS,
-            probatio.Required(CONF_OPTIONS, default=dict): options,
+            probatio.Required(CONF_OPTIONS, default=dict): {
+                probatio.Optional(ATTR_ALARM_TYPES, default=list): cv.entity_ids,
+                **options,
+            }
         }
     )
 
 
-def alarm_types_of_target(hass: HomeAssistant, entry: ConfigEntry, target: dict[str, Any]) -> list[AlarmType]:
-    """The alarm types behind the sirens a target selects, directly or through devices, areas and labels."""
-    selected = async_extract_referenced_entity_ids(hass, TargetSelection(target))
+def alarm_types_of_sirens(hass: HomeAssistant, entry: ConfigEntry, entity_ids: list[str]) -> list[AlarmType] | None:
+    """The alarm types behind these sirens, or None if one of them is no Avertly alarm type."""
     registry = er.async_get(hass)
     found: dict[str, AlarmType] = {}
-    for entity_id in selected.referenced | selected.indirectly_referenced:
+    for entity_id in entity_ids:
         entity = registry.async_get(entity_id)
         if (
-            entity is not None
-            and entity.platform == DOMAIN
-            and entity.domain == SIREN_DOMAIN
-            and entity.config_subentry_id
-            and (found_type := alarm_type(entry, entity.config_subentry_id))
+            entity is None
+            or entity.platform != DOMAIN
+            or entity.domain != SIREN_DOMAIN
+            or not entity.config_subentry_id
+            or (found_type := alarm_type(entry, entity.config_subentry_id)) is None
         ):
-            found[found_type.alarm_type_id] = found_type
+            return None
+        found[found_type.alarm_type_id] = found_type
     return list(found.values())
 
 

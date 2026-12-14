@@ -466,8 +466,12 @@
   "services": {
     "trigger": {
       "name": "Trigger alarm",
-      "description": "Sends an alarm: an alarm type as target with optional changes, or without target an alarm without alarm type, with its own title and level.",
+      "description": "Sends an alarm: of an alarm type, with optional changes, or without alarm type with its own title and level.",
       "fields": {
+        "alarm_type": {
+          "name": "Alarm type",
+          "description": "Its configuration is used; the fields below change it for this alarm. Empty for an alarm without alarm type."
+        },
         "title": {
           "name": "Title",
           "description": "Shown large on the alarm screen; required for alarms without alarm type."
@@ -549,8 +553,12 @@
     },
     "end": {
       "name": "End alarm",
-      "description": "Ends alarms for everyone: those of the alarm types chosen as target, one alarm by ID, or all active alarms.",
+      "description": "Ends alarms for everyone: those of the chosen alarm types, one alarm by ID, or all active alarms.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Ends the active alarms of these alarm types."
+        },
         "alarm_id": {
           "name": "Alarm ID",
           "description": "One alarm, e.g. from the trigger action's response or a trigger variable."
@@ -585,10 +593,7 @@
       "message": "Waiting needs a timeout."
     },
     "no_alarm_type": {
-      "message": "The target contains no Avertly alarm type."
-    },
-    "one_alarm_type": {
-      "message": "Choose exactly one alarm type to trigger."
+      "message": "Only Avertly alarm types can be chosen."
     },
     "nothing_to_end": {
       "message": "Choose alarm types, an alarm ID or all active alarms."
@@ -609,12 +614,22 @@
   "triggers": {
     "alarm_triggered": {
       "name": "Alarm triggered",
-      "description": "Triggers when an alarm of the chosen alarm types is sent."
+      "description": "Triggers when an alarm of the chosen alarm types is sent.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        }
+      }
     },
     "alarm_acknowledged": {
       "name": "Alarm acknowledged",
       "description": "Triggers when someone acknowledges an alarm of the chosen alarm types on their phone.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        },
         "people": {
           "name": "People",
           "description": "Only for these people; empty means everyone."
@@ -625,6 +640,10 @@
       "name": "Alarm status changed",
       "description": "Triggers when a phone reports that an alarm of the chosen alarm types was delivered or displayed.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        },
         "people": {
           "name": "People",
           "description": "Only for these people; empty means everyone."
@@ -639,6 +658,10 @@
       "name": "Alarm ended",
       "description": "Triggers when an alarm of the chosen alarm types ends.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        },
         "reason": {
           "name": "Reason",
           "description": "How the alarm ended."
@@ -649,12 +672,22 @@
   "conditions": {
     "alarm_active": {
       "name": "Alarm active",
-      "description": "True while an alarm of the chosen alarm types is active."
+      "description": "True while an alarm of the chosen alarm types is active.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        }
+      }
     },
     "alarm_acknowledged": {
       "name": "Alarm acknowledged",
       "description": "True while an active alarm of the chosen alarm types has been acknowledged, by anyone or by the chosen people.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types; empty means every alarm, also those without type."
+        },
         "people": {
           "name": "People",
           "description": "Only acknowledgements of these people; empty means anyone."

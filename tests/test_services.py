@@ -75,7 +75,7 @@ async def test_alarm_type_with_overrides(
 ) -> None:
     """The type's settings, with title and text changed in the call."""
     alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire", text="Leave the house", auto_end_after=300)
-    await trigger(hass, entity_id=SIREN, title="Fire in the kitchen")
+    await trigger(hass, alarm_type=SIREN, title="Fire in the kitchen")
 
     data = received(notify_calls[0], key)["data"]
     assert (data["alarm_type"], data["level"], data["title"], data["text"], data["auto_end_after"]) == (
@@ -93,7 +93,7 @@ async def test_alarm_type_level_can_change(
 ) -> None:
     """E.g. the doorbell only as a notification at night; it stays an alarm of its type."""
     alarm_type_id = await add_alarm_type(hass, avertly_entry)
-    await trigger(hass, entity_id=SIREN, level="info")
+    await trigger(hass, alarm_type=SIREN, level="info")
     data = received(notify_calls[0], key)["data"]
     assert (data["alarm_type"], data["level"]) == (alarm_type_id, "info")
 
@@ -104,7 +104,7 @@ async def test_look_can_change(
 ) -> None:
     """Icon and color of the call replace the type's for this alarm."""
     await add_alarm_type(hass, avertly_entry, icon="mdi:fire", color="red")
-    await trigger(hass, entity_id=SIREN, icon="mdi:fire-alert", color="black")
+    await trigger(hass, alarm_type=SIREN, icon="mdi:fire-alert", color="black")
     data = received(notify_calls[0], key)["data"]
     assert (data["icon"], data["color"]) == ("mdi:fire-alert", "black")
 
@@ -132,7 +132,7 @@ async def test_sound_can_change(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
 ) -> None:
     await add_alarm_type(hass, avertly_entry, sound="glass", ring_for=30)
-    await trigger(hass, entity_id=SIREN, sound="falling_tone", ring_for=0)
+    await trigger(hass, alarm_type=SIREN, sound="falling_tone", ring_for=0)
     data = received(notify_calls[0], key)["data"]
     assert (data["sound"], data["ring_for"]) == ("falling_tone", 0)
 
@@ -163,7 +163,7 @@ async def test_ending_can_change(hass: HomeAssistant, avertly_entry: MockConfigE
     """Ending on acknowledgement and from the app are behavior of this one alarm, not of the type."""
     await add_alarm_type(hass, avertly_entry, end_when_acknowledged="never", can_end=True)
     alarm = avertly_entry.runtime_data.alarms.get(
-        await trigger(hass, entity_id=SIREN, end_when_acknowledged="first", can_end=False)
+        await trigger(hass, alarm_type=SIREN, end_when_acknowledged="first", can_end=False)
     )
     assert (alarm.end_when_acknowledged, alarm.can_end) == (EndWhen.FIRST, False)
 
@@ -179,16 +179,15 @@ async def test_ad_hoc_alarm_ending(hass: HomeAssistant, avertly_entry: MockConfi
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
-async def test_target_must_be_one_alarm_type(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """A target without alarm type is an error, not an ad-hoc alarm; triggering takes exactly one type."""
+async def test_alarm_type_must_be_one_of_avertly(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """Another siren is an error, not an alarm without type; triggering takes exactly one type."""
     with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, entity_id="siren.kitchen", title="Fire")
+        await trigger(hass, alarm_type="siren.kitchen", title="Fire")
     assert err.value.translation_key == "no_alarm_type"
     await add_alarm_type(hass, avertly_entry, name="Fire")
     await add_alarm_type(hass, avertly_entry, name="Doorbell")
-    with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, entity_id=[SIREN, "siren.doorbell"])
-    assert err.value.translation_key == "one_alarm_type"
+    with pytest.raises(probatio.Invalid):
+        await trigger(hass, alarm_type=[SIREN, "siren.doorbell"])
 
 
 @pytest.mark.usefixtures("installation")
@@ -212,12 +211,11 @@ async def test_end(hass: HomeAssistant, notify_calls: list[ServiceCall], key: Ke
 
 @pytest.mark.usefixtures("installation", "notify_calls")
 async def test_end_by_alarm_type(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """The device stands for its alarm type; other alarms keep ringing."""
-    alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
-    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, alarm_type_id), avertly_entry.entry_id)
-    fire = await trigger(hass, entity_id=SIREN)
+    """Only the chosen alarm types end; other alarms keep ringing."""
+    await add_alarm_type(hass, avertly_entry, name="Fire")
+    fire = await trigger(hass, alarm_type=SIREN)
     other = await trigger(hass, title="Doorbell")
-    await hass.services.async_call(DOMAIN, "end", {"device_id": device.id}, blocking=True)
+    await hass.services.async_call(DOMAIN, "end", {"alarm_types": [SIREN]}, blocking=True)
     alarms = avertly_entry.runtime_data.alarms
     assert (alarms.get(fire).active, alarms.get(other).active) == (False, True)
 

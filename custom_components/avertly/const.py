@@ -24,6 +24,8 @@ SERVICE_TRIGGER = "trigger"
 SERVICE_END = "end"
 
 ATTR_ALARM_ID = "alarm_id"
+ATTR_ALARM_TYPE = "alarm_type"
+ATTR_ALARM_TYPES = "alarm_types"
 ATTR_AUTO_END_AFTER = "auto_end_after"
 ATTR_LEVEL = "level"
 ATTR_TEXT = "text"

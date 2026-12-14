@@ -56,7 +56,7 @@ async def test_alarm_entities(
     alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
     alarms = avertly_entry.runtime_data.alarms
 
-    fire = await trigger(hass, entity_id="siren.fire")
+    fire = await trigger(hass, alarm_type="siren.fire")
     await hass.async_block_till_done()
     assert (value(hass, ACTIVE), value(hass, ALARMS), value(hass, FIRE_ALARMS)) == ("1", "1", "1")
     [listed] = hass.states.get(ACTIVE).attributes["alarms"]

@@ -466,8 +466,12 @@
   "services": {
     "trigger": {
       "name": "Alarm auslösen",
-      "description": "Sendet einen Alarm: einen Alarmtyp als Ziel mit optionalen Änderungen oder ohne Ziel einen Alarm ohne Alarmtyp mit eigenem Titel und eigener Stufe.",
+      "description": "Sendet einen Alarm: eines Alarmtyps, mit optionalen Änderungen, oder ohne Alarmtyp mit eigenem Titel und eigener Stufe.",
       "fields": {
+        "alarm_type": {
+          "name": "Alarmtyp",
+          "description": "Seine Einstellungen werden verwendet; die Felder darunter ändern sie für diesen Alarm. Leer für einen Alarm ohne Alarmtyp."
+        },
         "title": {
           "name": "Titel",
           "description": "Groß auf dem Alarmbildschirm angezeigt; für Alarme ohne Alarmtyp erforderlich."
@@ -549,8 +553,12 @@
     },
     "end": {
       "name": "Alarm beenden",
-      "description": "Beendet Alarme für alle: die der als Ziel gewählten Alarmtypen, einen Alarm per ID oder alle aktiven Alarme.",
+      "description": "Beendet Alarme für alle: die der gewählten Alarmtypen, einen Alarm per ID oder alle aktiven Alarme.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Beendet die aktiven Alarme dieser Alarmtypen."
+        },
         "alarm_id": {
           "name": "Alarm-ID",
           "description": "Ein Alarm, z. B. aus der Antwort der Auslöse-Aktion oder einer Auslöser-Variable."
@@ -585,10 +593,7 @@
       "message": "Warten braucht ein Zeitlimit."
     },
     "no_alarm_type": {
-      "message": "Das Ziel enthält keinen Avertly-Alarmtyp."
-    },
-    "one_alarm_type": {
-      "message": "Wähle genau einen Alarmtyp zum Auslösen."
+      "message": "Es können nur Avertly-Alarmtypen gewählt werden."
     },
     "nothing_to_end": {
       "message": "Wähle Alarmtypen, eine Alarm-ID oder alle aktiven Alarme."
@@ -609,12 +614,22 @@
   "triggers": {
     "alarm_triggered": {
       "name": "Alarm ausgelöst",
-      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen gesendet wird."
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen gesendet wird.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        }
+      }
     },
     "alarm_acknowledged": {
       "name": "Alarm bestätigt",
       "description": "Löst aus, wenn jemand einen Alarm der gewählten Alarmtypen auf dem Handy bestätigt.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        },
         "people": {
           "name": "Personen",
           "description": "Nur für diese Personen; leer bedeutet alle."
@@ -625,6 +640,10 @@
       "name": "Alarmstatus geändert",
       "description": "Löst aus, wenn ein Handy meldet, dass ein Alarm der gewählten Alarmtypen zugestellt oder angezeigt wurde.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        },
         "people": {
           "name": "Personen",
           "description": "Nur für diese Personen; leer bedeutet alle."
@@ -639,6 +658,10 @@
       "name": "Alarm beendet",
       "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen endet.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        },
         "reason": {
           "name": "Grund",
           "description": "Wie der Alarm beendet wurde."
@@ -649,12 +672,22 @@
   "conditions": {
     "alarm_active": {
       "name": "Alarm aktiv",
-      "description": "Erfüllt, solange ein Alarm der gewählten Alarmtypen aktiv ist."
+      "description": "Erfüllt, solange ein Alarm der gewählten Alarmtypen aktiv ist.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        }
+      }
     },
     "alarm_acknowledged": {
       "name": "Alarm bestätigt",
       "description": "Erfüllt, solange ein aktiver Alarm der gewählten Alarmtypen bestätigt wurde, von irgendwem oder von den gewählten Personen.",
       "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen; leer bedeutet jeder Alarm, auch ohne Alarmtyp."
+        },
         "people": {
           "name": "Personen",
           "description": "Nur Bestätigungen dieser Personen; leer bedeutet irgendwer."
