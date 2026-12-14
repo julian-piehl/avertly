@@ -30,7 +30,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 
 ## Removing a phone or user
 
-- **Deleting a phone in HA** removes its key and revokes the HA login the app used last (the integration notes it on every request that names the installation, so a new sign-in is followed). Otherwise a stolen phone would sign in and pair again by itself, since its Companion app is still registered. The Companion app's own device and login are HA's; for a stolen phone they are removed too, under Settings → Devices and Profile → Security.
+- **Deleting a phone in HA** removes its key and revokes the HA login the app used last (the integration notes it on every request that names the installation, so a new sign-in is followed). Otherwise a stolen phone would sign in and pair again by itself, since its Companion app is still registered. The Companion app's own device and login are HA's; for a stolen phone they are removed too, under Settings › Devices and Profile › Security.
 - **Replacing an installation** (the app set up again on the same Companion device) revokes the old one's login too, unless the new installation uses the same login.
 - **Removing an HA user** removes their phones with them; HA revokes their logins. **Deactivated users** get no alarms, and HA refuses their logins.
 

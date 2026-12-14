@@ -88,6 +88,7 @@ Field names and descriptions in the integration's translations (actions, trigger
 - **Fixed choices pre-select one.** A select field declares a `default:` in `services.yaml`, `triggers.yaml` or `conditions.yaml`, so ticking it never shows an empty radio list. Booleans get none: HA's editor then drops the field's checkbox and shows the default as if set, without saving it. A boolean that only makes sense as "yes" (all people, all alarms) uses the `constant` selector with an empty label instead (without one the editor writes out "true"), so ticking it is the whole choice; one with two meaningful values (may anyone end it) stays a toggle without default. A filter whose "all" must include values added later (statuses, reasons) stays unset by default instead, so saving does not freeze today's list.
 - **Combinations are explained where they meet.** When fields act together (all people, people, phones), the section's description says how, and combinations that would be ambiguous are refused with an error naming the choice, never silently resolved.
 - **Same wording for the same thing** across forms, actions, triggers and the app; change one, change all.
+- **Menu paths use `›`:** "Settings › Devices & services", "Avertly › Configure › Sounds", in texts and docs alike. `→` is for flow and mapping ("integration → app", "wait → call"), never for where to find something.
 
 ## Distribution and CI
 

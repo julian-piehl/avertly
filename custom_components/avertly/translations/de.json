@@ -619,7 +619,7 @@
       "message": "Wähle Alarmtypen, eine Alarm-ID oder alle aktiven Alarme."
     },
     "unknown_sound": {
-      "message": "Unbekannter Ton. Er wurde vielleicht unter Avertly → Konfigurieren entfernt."
+      "message": "Unbekannter Ton. Er wurde vielleicht unter Avertly › Konfigurieren entfernt."
     },
     "may_not_end": {
       "message": "Nur ein Administrator oder eine Automatisierung darf diese Alarme für alle beenden: {alarms}. Ihr Alarmtyp erlaubt es anderen nicht."
@@ -754,7 +754,7 @@
     },
     "key_renewals": {
       "title": "{phone} hat ungewöhnlich viele neue Schlüssel angefordert",
-      "description": "Die Avertly-App auf {phone} hat innerhalb eines Tages mehr als {count} neue Schlüssel bekommen. Die App fordert einen an, wenn sie ihren Schlüssel verloren hat, z. B. nach einer Neuinstallation. Ist das nicht der Grund, nutzt womöglich jemand anderes deine Home-Assistant-Anmeldung für die Avertly-App. Lösche unter [Profil → Sicherheit](/profile/security) die Avertly-Anmeldungen, die du nicht kennst. Alarme funktionieren weiter: Das Handy ersetzt einen Schlüssel, den jemand anderes genommen hat. Dieser Hinweis verschwindet spätestens einen Tag nach dem letzten neuen Schlüssel."
+      "description": "Die Avertly-App auf {phone} hat innerhalb eines Tages mehr als {count} neue Schlüssel bekommen. Die App fordert einen an, wenn sie ihren Schlüssel verloren hat, z. B. nach einer Neuinstallation. Ist das nicht der Grund, nutzt womöglich jemand anderes deine Home-Assistant-Anmeldung für die Avertly-App. Lösche unter [Profil › Sicherheit](/profile/security) die Avertly-Anmeldungen, die du nicht kennst. Alarme funktionieren weiter: Das Handy ersetzt einen Schlüssel, den jemand anderes genommen hat. Dieser Hinweis verschwindet spätestens einen Tag nach dem letzten neuen Schlüssel."
     },
     "unknown_check": {
       "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",

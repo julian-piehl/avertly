@@ -619,7 +619,7 @@
       "message": "Choose alarm types, an alarm ID or all active alarms."
     },
     "unknown_sound": {
-      "message": "Unknown sound. It may have been removed under Avertly → Configure."
+      "message": "Unknown sound. It may have been removed under Avertly › Configure."
     },
     "may_not_end": {
       "message": "Only an administrator or an automation may end these alarms for everyone: {alarms}. Their alarm type does not allow it for others."
@@ -754,7 +754,7 @@
     },
     "key_renewals": {
       "title": "{phone} asked for unusually many new keys",
-      "description": "The Avertly app on {phone} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile → Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the phone replaces a key someone else took. This hint disappears within a day after the last new key."
+      "description": "The Avertly app on {phone} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile › Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the phone replaces a key someone else took. This hint disappears within a day after the last new key."
     },
     "unknown_check": {
       "title": "{phone}: check \"{check}\" failed",
