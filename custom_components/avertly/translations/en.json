@@ -687,6 +687,20 @@
           "description": "How the alarm ended. Not set: any way, also ones added later."
         }
       }
+    },
+    "alarm_not_delivered": {
+      "name": "Alarm not delivered",
+      "description": "Triggers when an alarm of the chosen alarm types with level emergency or alert has not reached a phone within a minute. The phone then gets a notification through the Companion app that opens Avertly.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
+        },
+        "people": {
+          "name": "People",
+          "description": "Only phones of these people. Not set: every phone."
+        }
+      }
     }
   },
   "conditions": {
@@ -781,7 +795,10 @@
     "logbook_ended_siren": "ended by turning off the siren",
     "logbook_ended_auto_end": "ended automatically",
     "logbook_ended_acknowledged": "ended on acknowledgement",
+    "logbook_not_delivered": "not delivered to {phone} within a minute",
     "test_alarm_title": "Test alarm",
-    "test_alarm_text": "Sent from Home Assistant. If you hear and see this, alarms work."
+    "test_alarm_text": "Sent from Home Assistant. If you hear and see this, alarms work.",
+    "fallback_title": "Avertly: possibly an alarm",
+    "fallback_text": "Tap to open Avertly."
   }
 }

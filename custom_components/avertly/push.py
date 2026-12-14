@@ -13,6 +13,7 @@ from .const import (
     COMPANION_DEVICE_NAME,
     COMPANION_DOMAIN,
     DOMAIN,
+    FALLBACK_TTL,
 )
 from .crypto import Key, encrypt
 from .devices import display_name
@@ -36,6 +37,38 @@ def notify_action(hass: HomeAssistant, device_id: str) -> str:
     )
 
 
+async def async_send_fallback(hass: HomeAssistant, device_id: str, title: str, text: str, tag: str) -> None:
+    """A plain Companion notification on the alarm stream that opens Avertly; it passes Firebase unencrypted,
+    so it must not carry alarm content."""
+    await hass.services.async_call(
+        NOTIFY_DOMAIN,
+        notify_action(hass, device_id),
+        {
+            "title": title,
+            "message": text,
+            "data": {
+                "tag": tag,
+                "channel": "alarm_stream",
+                "priority": "high",
+                # The Companion push relay hands it to the Firebase Admin SDK, which counts milliseconds, and
+                # skips 0
+                "ttl": FALLBACK_TTL * 1000,
+                "clickAction": f"app://{APP_PACKAGE}",
+            },
+        },
+        blocking=True,
+    )
+
+
+async def async_clear_notification(hass: HomeAssistant, device_id: str, tag: str) -> None:
+    await hass.services.async_call(
+        NOTIFY_DOMAIN,
+        notify_action(hass, device_id),
+        {"message": "clear_notification", "data": {"tag": tag}},
+        blocking=True,
+    )
+
+
 async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: PushMessage, ttl: int = 0) -> None:
     """Encrypt and send a message to the Avertly app on a Companion device; Firebase keeps it `ttl` seconds
     for a phone that is offline, 0 meaning its default of four weeks."""
@@ -51,8 +84,7 @@ async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: Pus
                 "intent_action": APP_PUSH_ACTION,
                 "intent_extras": envelope.intent_extras,
                 "priority": "high",
-                # The Companion push relay hands it to the Firebase Admin SDK, which counts milliseconds, and
-                # skips 0
+                # Milliseconds, see FALLBACK_TTL's note in async_send_fallback
                 "ttl": ttl * 1000,
             },
         },

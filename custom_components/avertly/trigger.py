@@ -9,7 +9,16 @@ from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerC
 from homeassistant.helpers.typing import ConfigType
 
 from .alarm_types import alarm_types_options_schema
-from .const import ATTR_ALARM_TYPES, ATTR_PEOPLE, EVENT_ENDED, EVENT_STATUS, EVENT_TRIGGERED, EndReason, Status
+from .const import (
+    ATTR_ALARM_TYPES,
+    ATTR_PEOPLE,
+    EVENT_ENDED,
+    EVENT_NOT_DELIVERED,
+    EVENT_STATUS,
+    EVENT_TRIGGERED,
+    EndReason,
+    Status,
+)
 
 ATTR_STATUS = "status"
 ATTR_REASON = "reason"
@@ -87,6 +96,12 @@ class AlarmStatus(_PersonTrigger):
         return data["status"] in (self._options[ATTR_STATUS] or STATUSES) and super()._matches(data)
 
 
+class AlarmNotDelivered(_PersonTrigger):
+    _event = EVENT_NOT_DELIVERED
+    _schema = alarm_types_options_schema(PEOPLE)
+    _description = "Avertly alarm {title} not delivered"
+
+
 class AlarmEnded(AlarmTrigger):
     _event = EVENT_ENDED
     _schema = alarm_types_options_schema({probatio.Optional(ATTR_REASON, default=list): [probatio.Coerce(EndReason)]})
@@ -102,6 +117,7 @@ TRIGGERS: dict[str, type[Trigger]] = {
     "alarm_acknowledged": AlarmAcknowledged,
     "alarm_status": AlarmStatus,
     "alarm_ended": AlarmEnded,
+    "alarm_not_delivered": AlarmNotDelivered,
 }
 
 

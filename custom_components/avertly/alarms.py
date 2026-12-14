@@ -29,8 +29,10 @@ from .const import (
     ATTR_PHONES,
     DOMAIN,
     EVENT_ENDED,
+    EVENT_NOT_DELIVERED,
     EVENT_STATUS,
     EVENT_TRIGGERED,
+    FALLBACK_AFTER,
     MAX_STORED_ALARMS,
     PERSON_DOMAIN,
     PERSON_USER_ID,
@@ -48,6 +50,7 @@ from .const import (
 from .installations import ApiError, Installation, InstallationManager
 from .messages import AlarmContent, PushMessage, acknowledged_message, alarm_message, ended_message, new_id
 from .permissions import TriggerLimit
+from .push import async_clear_notification, async_send_fallback
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -115,8 +118,13 @@ class Alarm:
     ended: int | None = None
     end_reason: EndReason | None = None
     ended_by: str | None = None
-    # Auto-end timer while active; not stored
+    # Whether the phones that did not report delivered got the fallback notification; done once
+    delivery_checked: bool = False
+    # Installations that got the fallback notification and have not cleared it yet
+    fallback: list[str] = field(default_factory=list)
+    # Auto-end and delivery check timers while active; not stored
     timer: CALLBACK_TYPE | None = field(default=None, repr=False)
+    delivery_timer: CALLBACK_TYPE | None = field(default=None, repr=False)
 
     @property
     def alarm_id(self) -> str:
@@ -141,6 +149,8 @@ class Alarm:
             "ended": self.ended,
             "end_reason": self.end_reason,
             "ended_by": self.ended_by,
+            "delivery_checked": self.delivery_checked,
+            "fallback": self.fallback,
         }
 
     @classmethod
@@ -158,6 +168,9 @@ class Alarm:
             ended=data["ended"],
             end_reason=EndReason(data["end_reason"]) if data["end_reason"] else None,
             ended_by=data["ended_by"],
+            # Alarms stored before the check existed are past it
+            delivery_checked=data.get("delivery_checked", True),
+            fallback=data.get("fallback", []),
         )
 
 
@@ -193,6 +206,7 @@ class AlarmManager:
         self.async_cleanup()
         for alarm in self.active:
             self._async_schedule_auto_end(alarm)
+            self._async_schedule_delivery_check(alarm)
 
     def _data(self) -> dict[str, Any]:
         return {"alarms": [a.to_store() for a in self._alarms.values()], "counts": asdict(self.counts)}
@@ -209,8 +223,9 @@ class AlarmManager:
                 if not waiter.done():
                     waiter.set_exception(HomeAssistantError(translation_domain=DOMAIN, translation_key="not_loaded"))
         for alarm in self._alarms.values():
-            if alarm.timer:
-                alarm.timer()
+            for timer in (alarm.timer, alarm.delivery_timer):
+                if timer:
+                    timer()
         await self._store.async_save(self._data())
 
     # Queries
@@ -371,6 +386,7 @@ class AlarmManager:
                 raise error
             raise HomeAssistantError(str(error)) from error
         self._async_schedule_auto_end(alarm)
+        self._async_schedule_delivery_check(alarm)
         self._async_fire(
             EVENT_TRIGGERED,
             alarm,
@@ -417,6 +433,10 @@ class AlarmManager:
             )
         self._async_changed(context)
         self._async_wake(alarm)
+        if Status.DELIVERED in new and installation_id in alarm.fallback:
+            self.entry.async_create_background_task(
+                self.hass, self._async_clear_fallback(alarm, [installation_id]), f"{DOMAIN} clear fallback"
+            )
         if Status.ACKNOWLEDGED not in new:
             return
         if self._ends_on_acknowledgement(alarm):
@@ -549,9 +569,10 @@ class AlarmManager:
         alarm.end_reason = reason
         who = self._who(installation_id) if installation_id else {}
         alarm.ended_by = self.name_of(installation_id) if installation_id else None
-        if alarm.timer:
-            alarm.timer()
-            alarm.timer = None
+        for timer in (alarm.timer, alarm.delivery_timer):
+            if timer:
+                timer()
+        alarm.timer = alarm.delivery_timer = None
         self._async_fire(
             EVENT_ENDED,
             alarm,
@@ -570,7 +591,10 @@ class AlarmManager:
         self._async_changed(context)
         self._async_wake(alarm)
         recipients = [i for i in map(self.installations.get, alarm.progress) if i is not None]
-        await self._async_send_all(recipients, ended_message(alarm.alarm_id), "End of alarm")
+        await asyncio.gather(
+            self._async_send_all(recipients, ended_message(alarm.alarm_id), "End of alarm"),
+            self._async_clear_fallback(alarm, list(alarm.fallback)),
+        )
 
     async def _async_send_all(
         self, targets: list[Installation], message: PushMessage, what: str
@@ -651,6 +675,79 @@ class AlarmManager:
             )
 
         alarm.timer = async_call_later(self.hass, delay, auto_end)
+
+    @callback
+    def _async_schedule_delivery_check(self, alarm: Alarm) -> None:
+        """Emergency and alert alarms only: the others do not ring, and a test alarm must show a broken path."""
+        if (
+            not alarm.active
+            or alarm.delivery_checked
+            or alarm.is_test
+            or alarm.content.level not in (Level.EMERGENCY, Level.ALERT)
+        ):
+            return
+        delay = max(0, alarm.content.started + FALLBACK_AFTER - time.time())
+
+        @callback
+        def check(_: Any) -> None:
+            alarm.delivery_timer = None
+            self._async_check_delivery(alarm)
+
+        alarm.delivery_timer = async_call_later(self.hass, delay, check)
+
+    @callback
+    def _async_check_delivery(self, alarm: Alarm) -> None:
+        """Once: every phone without "delivered" gets the fallback notification, and automations hear of it."""
+        alarm.delivery_checked = True
+        missing = [i for i, progress in alarm.progress.items() if Status.DELIVERED not in progress]
+        alarm.fallback = [i for i in missing if self.installations.get(i) is not None]
+        context = Context()
+        for installation_id in missing:
+            self._async_fire(EVENT_NOT_DELIVERED, alarm, context, **self._who(installation_id))
+            self._async_log(alarm, "not_delivered", context, phone=self._phone_name(installation_id))
+        self._async_changed(context)
+        if alarm.fallback:
+            self.entry.async_create_background_task(self.hass, self._async_send_fallback(alarm), f"{DOMAIN} fallback")
+
+    def _phone_name(self, installation_id: str) -> str:
+        installation = self.installations.get(installation_id)
+        return self.installations.device_name(installation) if installation else installation_id
+
+    @staticmethod
+    def _fallback_tag(alarm: Alarm) -> str:
+        return f"{DOMAIN}_{alarm.alarm_id}"
+
+    async def _async_send_fallback(self, alarm: Alarm) -> None:
+        title, text = self.text("fallback_title"), self.text("fallback_text")
+
+        async def send(installation_id: str) -> None:
+            installation = self.installations.get(installation_id)
+            if installation is None or installation.companion_device_id is None:
+                return
+            try:
+                await async_send_fallback(
+                    self.hass, installation.companion_device_id, title, text, self._fallback_tag(alarm)
+                )
+            except HomeAssistantError as err:
+                _LOGGER.warning("Fallback notification not sent to %s: %s", installation.name, err)
+
+        await asyncio.gather(*(send(i) for i in alarm.fallback))
+
+    async def _async_clear_fallback(self, alarm: Alarm, installation_ids: list[str]) -> None:
+        """Removes the fallback notification from these phones; one that misses it keeps it until opened."""
+        alarm.fallback = [i for i in alarm.fallback if i not in installation_ids]
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+
+        async def clear(installation_id: str) -> None:
+            installation = self.installations.get(installation_id)
+            if installation is None or installation.companion_device_id is None:
+                return
+            try:
+                await async_clear_notification(self.hass, installation.companion_device_id, self._fallback_tag(alarm))
+            except HomeAssistantError as err:
+                _LOGGER.warning("Fallback notification not cleared on %s: %s", installation.name, err)
+
+        await asyncio.gather(*(clear(i) for i in installation_ids))
 
     def _who(self, installation_id: str) -> dict[str, Any]:
         """Event data about the phone and person behind an installation."""

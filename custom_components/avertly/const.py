@@ -57,6 +57,7 @@ MAX_STORED_ALARMS = 100
 EVENT_TRIGGERED = f"{DOMAIN}_alarm_triggered"
 EVENT_STATUS = f"{DOMAIN}_alarm_status"
 EVENT_ENDED = f"{DOMAIN}_alarm_ended"
+EVENT_NOT_DELIVERED = f"{DOMAIN}_alarm_not_delivered"
 
 # Limits against flooding phones, see docs/technical/protocol.md
 MAX_UNPAIRED = 3
@@ -70,6 +71,11 @@ TEST_ALARM_COOLDOWN = 10
 TEST_ALARM_MAX_DELAY = 60
 # Seconds after which an unacknowledged test alarm ends, so it never stays active
 TEST_ALARM_AUTO_END = 10 * 60
+# An emergency or alert alarm a phone has not reported delivered this many seconds after sending gets the
+# fallback notification through the Companion app, which Firebase keeps FALLBACK_TTL seconds: as long as the
+# app still rings a missed alarm
+FALLBACK_AFTER = 60
+FALLBACK_TTL = 60 * 60
 # Characters; they also bound what is stored per alarm
 MAX_TITLE_LENGTH = 100
 MAX_TEXT_LENGTH = 500

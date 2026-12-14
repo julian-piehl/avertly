@@ -8,7 +8,6 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
-from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
@@ -33,20 +32,7 @@ from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.messages import AlarmContent, new_id
 
-from .conftest import add_companion_device, received, register
-
-
-async def pair(hass: HomeAssistant, manager: InstallationManager, user: User, name: str) -> Installation:
-    """Another user's phone, registered and paired like the app does it."""
-    add_companion_device(hass, user, name, f"{name}-id")
-    calls = async_mock_service(hass, "notify", slugify(f"mobile_app_{name}"))
-    installation = register(manager, user.id, name, name)
-    await manager.async_request_pairing(user.id, installation.installation_id)
-    manager.async_confirm_pairing(
-        user.id, installation.installation_id, received(calls[0], installation.key)["data"]["code"]
-    )
-    await hass.async_block_till_done()
-    return installation
+from .conftest import pair, received
 
 
 @pytest.fixture

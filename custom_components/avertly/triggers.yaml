@@ -38,6 +38,11 @@ alarm_status:
             - delivered
             - displayed
 
+alarm_not_delivered:
+  fields:
+    alarm_types: *alarm_types
+    people: *people
+
 alarm_ended:
   fields:
     alarm_types: *alarm_types

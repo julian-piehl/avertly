@@ -687,6 +687,20 @@
           "description": "Wie der Alarm beendet wurde. Ohne: jede Art, auch künftige."
         }
       }
+    },
+    "alarm_not_delivered": {
+      "name": "Alarm nicht zugestellt",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen mit Stufe Notfall oder Warnung ein Handy nicht innerhalb einer Minute erreicht hat. Das Handy bekommt dann über die Companion-App eine Benachrichtigung, die Avertly öffnet.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Nur Handys dieser Personen. Ohne: jedes Handy."
+        }
+      }
     }
   },
   "conditions": {
@@ -781,7 +795,10 @@
     "logbook_ended_siren": "über die Sirene beendet",
     "logbook_ended_auto_end": "automatisch beendet",
     "logbook_ended_acknowledged": "durch Bestätigung beendet",
+    "logbook_not_delivered": "nicht innerhalb einer Minute an {phone} zugestellt",
     "test_alarm_title": "Testalarm",
-    "test_alarm_text": "Von Home Assistant gesendet. Wenn du das hörst und siehst, funktionieren Alarme."
+    "test_alarm_text": "Von Home Assistant gesendet. Wenn du das hörst und siehst, funktionieren Alarme.",
+    "fallback_title": "Avertly: Möglicherweise ein Alarm",
+    "fallback_text": "Tippe, um Avertly zu öffnen."
   }
 }
