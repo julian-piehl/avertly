@@ -49,6 +49,11 @@ sealed interface PushMessage {
     ) : PushMessage
 
     @Serializable
+    @SerialName("check")
+    data class Check(override val id: String, override val ts: Long, val data: CheckData) :
+        PushMessage
+
+    @Serializable
     @SerialName("pairing")
     data class Pairing(override val id: String, override val ts: Long, val data: PairingData) :
         PushMessage
@@ -88,6 +93,8 @@ data class AcknowledgedData(@SerialName("alarm_id") val alarmId: String, val dev
 
 /** Carries nothing: the app gets the list of own sounds through the API. */
 @Serializable data object SoundsChangedData
+
+@Serializable data class CheckData(@SerialName("check_id") val checkId: String)
 
 @Serializable
 data class PairingData(val code: String) {

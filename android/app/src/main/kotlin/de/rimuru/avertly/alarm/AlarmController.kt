@@ -58,6 +58,7 @@ constructor(
             is PushDecision.Ignore,
             is PushDecision.KeyRotation,
             is PushDecision.SoundsChanged,
+            is PushDecision.Check,
             is PushDecision.PairingCode -> Unit
         }
     }

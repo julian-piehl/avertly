@@ -101,6 +101,23 @@
       }
     },
     {
+      "name": "self_test_report_check",
+      "schema": "SelfTestReport",
+      "value": {
+        "ts": 1765000000,
+        "app_version": "1.0.0",
+        "android_version": "16",
+        "sdk_int": 36,
+        "checks": [
+          {
+            "name": "notifications",
+            "ok": true
+          }
+        ],
+        "check_id": "YGFiY2RlZmdoaWprbG1ubw"
+      }
+    },
+    {
       "name": "alarm_active",
       "schema": "Alarm",
       "value": {
@@ -291,6 +308,18 @@
         "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
         "ts": 1765000000,
         "data": {}
+      }
+    },
+    {
+      "name": "push_check",
+      "schema": "CheckMessage",
+      "value": {
+        "type": "check",
+        "id": "cHFyc3R1dnd4eXp7fH1-fw",
+        "ts": 1765000000,
+        "data": {
+          "check_id": "YGFiY2RlZmdoaWprbG1ubw"
+        }
       }
     },
     {

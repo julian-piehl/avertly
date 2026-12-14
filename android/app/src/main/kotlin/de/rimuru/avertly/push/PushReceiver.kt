@@ -66,6 +66,7 @@ class PushReceiver : BroadcastReceiver() {
                 )
                     deps.selfTestWork().checkKey()
                 if (decision is PushDecision.SoundsChanged) deps.soundWork().sync()
+                if (decision is PushDecision.Check) deps.selfTestWork().answer(decision.checkId)
                 deps.controller().apply(decision)
             } finally {
                 pending.finish()

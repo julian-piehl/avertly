@@ -93,6 +93,18 @@ class SelfTestTest : AppTest() {
     }
 
     @Test
+    fun `HA's silent check is answered with a self-test report and shows nothing`() = test {
+        val check = ha.check()
+        receive(check)
+        assertEquals(check.data.checkId, ha.selfTests.last().checkId)
+        assertEquals(
+            emptyList<Any>(),
+            shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications,
+        )
+        assertNull(started)
+    }
+
+    @Test
     fun `a key renewal whose push got lost is picked up`() = test {
         ha.renewKey()
         selfTest()

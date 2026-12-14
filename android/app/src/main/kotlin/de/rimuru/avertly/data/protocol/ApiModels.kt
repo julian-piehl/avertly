@@ -47,6 +47,8 @@ data class SelfTestReport(
     @SerialName("android_version") val androidVersion: String,
     @SerialName("sdk_int") val sdkInt: Int,
     val checks: List<SelfTestCheck>,
+    /** The silent end-to-end test this report answers; left out otherwise. */
+    @SerialName("check_id") val checkId: String? = null,
 )
 
 @Serializable data class SelfTestCheck(val name: String, val ok: Boolean)

@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,6 +55,21 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
                 .build(),
         )
 
+    /**
+     * Runs the self-test and reports it as the answer to HA's silent test [checkId]. A newer check
+     * replaces a waiting one; only the latest counts.
+     */
+    fun answer(checkId: String) =
+        workManager.enqueueUniqueWork(
+            CHECK,
+            ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<SelfTestWorker>()
+                .setInputData(workDataOf(KEY_CHECK to checkId))
+                .setConstraints(online)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
+                .build(),
+        )
+
     /** A newer request replaces a waiting one. */
     fun now() =
         workManager.enqueueUniqueWork(
@@ -65,11 +81,13 @@ class SelfTestWork @Inject constructor(@param:ApplicationContext private val con
                 .build(),
         )
 
-    private companion object {
-        const val DAILY = "self-test"
-        const val NOW = "self-test-now"
-        const val KEY = "key-check"
-        const val BACKOFF_MINUTES = 1L
+    companion object {
+        const val KEY_CHECK = "check_id"
+        private const val DAILY = "self-test"
+        private const val NOW = "self-test-now"
+        private const val KEY = "key-check"
+        private const val CHECK = "check"
+        private const val BACKOFF_MINUTES = 1L
     }
 }
 
@@ -82,7 +100,7 @@ constructor(
     private val selfTest: SelfTest,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
-        when (selfTest.run()) {
+        when (selfTest.run(inputData.getString(SelfTestWork.KEY_CHECK))) {
             AlarmCall.Retry -> Result.retry()
             else -> Result.success()
         }

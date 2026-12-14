@@ -56,8 +56,11 @@ constructor(
         return checks
     }
 
-    /** Checks and reports to HA; only a paired installation has a phone there. */
-    suspend fun run(): AlarmCall<Unit> {
+    /**
+     * Checks and reports to HA, as the answer to HA's silent test [checkId] if given; only a paired
+     * installation has a phone there.
+     */
+    suspend fun run(checkId: String? = null): AlarmCall<Unit> {
         if (!installation.local.first().paired) {
             check()
             return AlarmCall.Done(Unit)
@@ -74,6 +77,7 @@ constructor(
                 androidVersion = ThisPhone.androidVersion,
                 sdkInt = ThisPhone.sdkInt,
                 checks = checks,
+                checkId = checkId,
             )
         )
     }

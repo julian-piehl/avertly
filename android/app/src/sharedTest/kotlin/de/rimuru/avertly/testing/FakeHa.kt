@@ -10,6 +10,7 @@ import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmList
 import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.CheckData
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
@@ -270,6 +271,9 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     }
 
     fun soundsChanged() = PushMessage.SoundsChanged(id("message"), clock.now(), SoundsChangedData)
+
+    /** The weekly silent end-to-end test. */
+    fun check() = PushMessage.Check(id("message"), clock.now(), CheckData(id("check")))
 
     override suspend fun sounds(installationId: String): SoundList {
         online()

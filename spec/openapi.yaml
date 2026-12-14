@@ -303,7 +303,8 @@ paths:
         The app reports on start, once a day and when Android announces a relevant change. Failed checks
         of a paired installation show up as a repair issue and on its "Ready" sensor; app and Android
         version update its device. A phone without report or other request for 48 hours gets a repair
-        issue too.
+        issue too. The answer to a `check` push carries its `check_id`: that confirms the silent
+        end-to-end test (see `CheckMessage`).
       requestBody:
         required: true
         content:
@@ -785,6 +786,10 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/SelfTestCheck"
+        check_id:
+          description: Set when the report answers a `check` push; its `check_id`.
+          allOf:
+            - $ref: "#/components/schemas/RandomId"
     SelfTestCheck:
       type: object
       required: [name, ok]
@@ -1049,6 +1054,7 @@ components:
         - $ref: "#/components/schemas/PairingMessage"
         - $ref: "#/components/schemas/AcknowledgedMessage"
         - $ref: "#/components/schemas/SoundsChangedMessage"
+        - $ref: "#/components/schemas/CheckMessage"
       discriminator:
         propertyName: type
         mapping:
@@ -1058,6 +1064,7 @@ components:
           pairing: "#/components/schemas/PairingMessage"
           acknowledged: "#/components/schemas/AcknowledgedMessage"
           sounds_changed: "#/components/schemas/SoundsChangedMessage"
+          check: "#/components/schemas/CheckMessage"
     PushHeader:
       type: object
       required: [type, id, ts]
@@ -1155,4 +1162,23 @@ components:
               required: [code]
               properties:
                 code:
+                  $ref: "#/components/schemas/RandomId"
+    CheckMessage:
+      description: |
+        Silent end-to-end test, about once a week, sent like an alarm (same priority and path). The app
+        shows and plays nothing, runs its self-test and reports it with this `check_id`
+        (`POST /installations/{installation_id}/self-test`), retrying until it gets through. Only the
+        latest check counts; an older `check_id` is answered like any report.
+      allOf:
+        - $ref: "#/components/schemas/PushHeader"
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: check
+            data:
+              type: object
+              required: [check_id]
+              properties:
+                check_id:
                   $ref: "#/components/schemas/RandomId"

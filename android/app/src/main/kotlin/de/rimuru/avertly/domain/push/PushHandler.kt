@@ -34,6 +34,9 @@ sealed interface PushDecision {
     /** Own sounds changed in HA: load them before an alarm needs one. */
     data object SoundsChanged : PushDecision
 
+    /** HA's silent end-to-end test: answer with a self-test report, show nothing. */
+    data class Check(val checkId: String) : PushDecision
+
     data class Ignore(val reason: String) : PushDecision {
         /** Maybe a key this phone missed: worth checking with HA. */
         val unknownKey: Boolean
@@ -51,6 +54,7 @@ fun PushDecision.logLine(): String =
         is PushDecision.PairingCode -> "pairing code"
         is PushDecision.KeyRotation -> "key rotation"
         is PushDecision.SoundsChanged -> "sounds changed"
+        is PushDecision.Check -> "check"
         is PushDecision.Ignore -> "ignored: $reason"
     }
 
@@ -89,6 +93,7 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
             is PushMessage.Pairing -> PushDecision.PairingCode(message.data.code)
             is PushMessage.KeyRotation -> PushDecision.KeyRotation
             is PushMessage.SoundsChanged -> PushDecision.SoundsChanged
+            is PushMessage.Check -> PushDecision.Check(message.data.checkId)
         }
     }
 
