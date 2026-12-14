@@ -27,7 +27,6 @@ alarm_status:
     alarm_types: *alarm_types
     people: *people
     status:
-      required: true
       default:
         - delivered
         - displayed
@@ -43,7 +42,6 @@ alarm_ended:
   fields:
     alarm_types: *alarm_types
     reason:
-      required: true
       default:
         - app
         - action
