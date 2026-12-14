@@ -31,6 +31,8 @@ class TestAlarmButton(PhoneEntity, ButtonEntity):
     """Rings the phone through the normal path."""
 
     _key = "test_alarm"
+    # A test tool, like the silent test: kept off generated dashboards, where it would ring someone's phone
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, alarms: AlarmManager, installation_id: str) -> None:
         super().__init__(alarms.installations, installation_id)
