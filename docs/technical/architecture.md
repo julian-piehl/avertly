@@ -82,10 +82,24 @@ Four safeguards work together:
 
 1. **In-app fallback:** if the sound/vibration service fails, the looping notification channel takes over.
 2. **App self-test:** checks permissions and the battery exemption, reports its status to HA (repair issues and an _Alarm readiness_ sensor per phone) and shows a notification on the phone with a guided repair, like the initial setup.
-3. **Escalation from HA** (planned, phase 6): if no "delivered" status arrives, the integration escalates, among others with a regular critical Companion notification.
-4. **Weekly silent end-to-end test** through the real path (planned, phase 6).
+3. **Escalation from HA** (planned, phase 6), see below.
+4. **Weekly silent end-to-end test** through the real path (planned, phase 6), see below.
 
 In addition, every device has a test-alarm button that uses the normal path.
+
+### Escalation (planned)
+
+- **Fallback notification:** 60 s after an `emergency` or `alert` alarm was sent, every phone that has not reported "delivered" gets one critical notification through its Companion app (Android: `ttl: 0`, `priority: high`, `channel: alarm_stream`, a fixed `tag`, `clickAction: app://de.rimuru.avertly`). Its text is generic ("Avertly: Möglicherweise ein Alarm", "Tippe, um Avertly zu öffnen."), like a messenger's "You may have new messages": Companion notifications pass Firebase unencrypted, so no alarm content. Tapping it opens Avertly, which syncs on every start, from closed and from the background alike, and rings a missed alarm younger than an hour. It is cleared (`clear_notification`, same `tag`) once the phone reports delivered or acknowledged, or the alarm ends.
+- **Once, never repeated:** a repeat travels the same path as the first and would only use up the Companion's daily notification quota.
+- **Limit:** the fallback shares the alarm's path (Firebase, Companion). It helps when Avertly on the phone fails (stopped, killed, key lost), not when the phone is offline; escalating to other people is up to automations.
+- **For automations:** at the same moment as the fallback the integration fires `avertly_alarm_not_delivered` per phone and writes it to the logbook; the triggers "Alarm not delivered" and "Alarm not acknowledged" and a blueprint "escalate when nobody acknowledges" build on it ([integration.md](integration.md#automations)).
+- Test alarms get no fallback: they check exactly this path and must show its failure.
+
+### Weekly silent test (planned)
+
+- **What:** once a week per phone, at a random time between 10:00 and 20:00 in HA's time zone, stored so a restart does not skip or repeat it, the integration sends a new encrypted message type `check` through the normal path. The app shows and plays nothing, runs its self-test and reports receipt and result to HA.
+- **Covers** delivery through Firebase and the Companion app, waking the app, decryption and the way back to HA. **Not covered:** sound, the foreground service and the full-screen display; the test-alarm button checks those.
+- **Failed** only if the app contacted HA after the check without confirming it: the check was lost or not handled. Then a repair issue and the _Alarm readiness_ problem `check_failed`, cleared by the next successful check. A phone that is offline is no failure here; the 48-hour rule (`not_reporting`) already covers it.
 
 ## Login
 

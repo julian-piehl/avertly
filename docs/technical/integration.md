@@ -74,12 +74,17 @@ Actions, triggers and conditions choose alarm types through their sirens in a fi
 
 Avertly ships its own triggers and conditions for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml`, `trigger.py`, `conditions.yaml`, `condition.py`), so automations need neither IDs nor YAML.
 
-| Trigger                      | Options                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| `avertly.alarm_triggered`    | `alarm_types`                                                                  |
-| `avertly.alarm_acknowledged` | `alarm_types`, `people`                                                        |
-| `avertly.alarm_status`       | `alarm_types`, `people`, `status` (`delivered`, `displayed`)                   |
-| `avertly.alarm_ended`        | `alarm_types`, `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`) |
+| Trigger                                    | Options                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `avertly.alarm_triggered`                  | `alarm_types`                                                                  |
+| `avertly.alarm_acknowledged`               | `alarm_types`, `people`                                                        |
+| `avertly.alarm_status`                     | `alarm_types`, `people`, `status` (`delivered`, `displayed`)                   |
+| `avertly.alarm_ended`                      | `alarm_types`, `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`) |
+| `avertly.alarm_not_acknowledged` (planned) | `alarm_types`, `for` (required, default 2 min), `people`                       |
+| `avertly.alarm_not_delivered` (planned)    | `alarm_types`, `people`                                                        |
+
+- **Alarm not acknowledged** (planned) fires once per alarm that is still active after `for` and acknowledged by none of `people` (not set: by nobody), e.g. _Anna has not acknowledged after 2 minutes → alarm Bob_. Like HA's own `for`, the wait does not survive a restart of HA; the condition "Alarm acknowledged" can check afterwards.
+- **Alarm not delivered** (planned) fires per phone when an `emergency` or `alert` alarm has no "delivered" 60 s after sending, together with the [fallback notification](architecture.md#escalation-planned).
 
 - **Every option is optional; empty or missing means all:** no `alarm_types` is every alarm, alarms without type included; no `people` is everyone; no `status` or `reason` is every status or reason. In the editor these fields are off unless ticked, so an automation saved without them also catches statuses and reasons added later; ticked, they start with every value checked.
 - **Alarm types are a field, not a target**, like the filters of KNX's and MQTT's triggers: HA's editor flags a trigger without target as an error even when the integration accepts it, and "every alarm" could not be expressed otherwise. The field picks sirens only, not devices, areas or labels; the actions use the same field so all blocks read alike. Rejected: a required target with a label on all sirens as "all alarms" (new types need the label, alarms without type never match), an optional target (the editor's warning) and a switch "all alarms" next to the target (still flagged).
@@ -93,11 +98,14 @@ Avertly ships its own triggers and conditions for the automation editor, like th
 
 The triggers are built on these events. They stay for YAML users and carry `alarm_id`, `alarm_type`, `alarm_type_name`, `entity_id` (the alarm type's siren, `null` for alarms without type), `level` and `title`:
 
-| Event                     | When                                                  | Extra data                                                                                            |
-| ------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `avertly_alarm_triggered` | An alarm was sent                                     | `recipients` (installation IDs)                                                                       |
-| `avertly_alarm_status`    | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`            |
-| `avertly_alarm_ended`     | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person |
+| Event                                   | When                                                  | Extra data                                                                                            |
+| --------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `avertly_alarm_triggered`               | An alarm was sent                                     | `recipients` (installation IDs)                                                                       |
+| `avertly_alarm_status`                  | A phone reported delivered, displayed or acknowledged | `status`, `installation_id`, `device_id` (the phone's Avertly device), `user_id`, `person`            |
+| `avertly_alarm_not_delivered` (planned) | A phone did not report delivered within 60 s          | the phone's `installation_id`, `device_id`, `user_id`, `person`                                       |
+| `avertly_alarm_ended`                   | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person |
+
+Planned additions (phase 6, with escalation): every event also carries `text` and `started`; `avertly_alarm_triggered` adds the recipients as `phones` (device IDs) and `people` (person entities), since installation IDs mean nothing to automations; `_status` and `_ended` add `acknowledged_people` (who acknowledged so far); `_ended` adds `duration` in seconds; "Alarm not acknowledged" adds `phones_not_delivered`. `recipients` stays.
 
 ## Devices and entities
 
