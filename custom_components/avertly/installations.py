@@ -2,9 +2,12 @@
 
 import hmac
 import logging
+import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from datetime import time as day_time
 from http import HTTPStatus
 from types import MappingProxyType
 from typing import Any
@@ -16,8 +19,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
+    CHECK_ANSWER_WITHIN,
+    CHECK_EVERY_DAYS,
+    CHECK_HOURS,
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
     DOMAIN,
@@ -36,7 +43,14 @@ from .const import (
 from .crypto import Key, b64decode, b64encode
 from .devices import display_name
 from .health import async_delete_issues, async_sync_issues, issued_problems, not_reporting, problems
-from .messages import PushMessage, key_rotation_message, new_id, pairing_message, sounds_changed_message
+from .messages import (
+    PushMessage,
+    check_message,
+    key_rotation_message,
+    new_id,
+    pairing_message,
+    sounds_changed_message,
+)
 from .push import async_send
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,6 +115,15 @@ class Installation:
     key_handouts: list[int] = field(default_factory=list)
     # The HA login the app last used, revoked when the phone is removed in HA
     refresh_token_id: str | None = None
+    # Unix seconds the next silent test is due
+    next_check: int | None = None
+    # The silent test sent last and when, until the app answers it
+    check_id: str | None = None
+    check_sent: int | None = None
+    # Unix seconds of the last answered silent test
+    last_check: int | None = None
+    # The last silent test was not sent, or the app contacted HA without answering it
+    check_failed: bool = False
 
     @property
     def paired(self) -> bool:
@@ -132,6 +155,11 @@ class Installation:
             "renew_key": self.renew_key,
             "key_handouts": self.key_handouts,
             "refresh_token_id": self.refresh_token_id,
+            "next_check": self.next_check,
+            "check_id": self.check_id,
+            "check_sent": self.check_sent,
+            "last_check": self.last_check,
+            "check_failed": self.check_failed,
         }
 
     @classmethod
@@ -366,13 +394,29 @@ class InstallationManager:
 
     @callback
     def async_report_self_test(
-        self, user_id: str, installation_id: str, app_version: str, android_version: str, sdk_int: int, checks: list
+        self,
+        user_id: str,
+        installation_id: str,
+        app_version: str,
+        android_version: str,
+        sdk_int: int,
+        checks: list,
+        check_id: str | None = None,
     ) -> None:
+        """Stores the report; with the `check_id` of the silent test sent last, that test passed."""
         installation = self.get_for_user(user_id, installation_id)
         installation.app_version = app_version
         installation.android_version = android_version
         installation.sdk_int = sdk_int
         installation.failed_checks = sorted({c["name"] for c in checks if not c["ok"]})
+        if (
+            check_id is not None
+            and installation.check_id is not None
+            and hmac.compare_digest(check_id.encode(), installation.check_id.encode())
+        ):
+            installation.check_id = installation.check_sent = None
+            installation.check_failed = False
+            installation.last_check = int(time.time())
         if installation.paired:
             self._async_update_device(installation)
         self._async_save()
@@ -392,6 +436,7 @@ class InstallationManager:
         return problems(
             installation.failed_checks,
             installation.last_seen,
+            installation.check_failed,
             len(installation.recent_key_handouts(time.time())),
         )
 
@@ -410,8 +455,10 @@ class InstallationManager:
     def async_hourly(self) -> None:
         """Upkeep at load and every hour."""
         self.async_remove_expired()
+        self.async_evaluate_checks()
         self.async_check_health()
         self.async_renew_old_keys()
+        self.async_send_due_checks()
 
     @callback
     def async_remove_expired(self) -> None:
@@ -428,6 +475,8 @@ class InstallationManager:
             _LOGGER.info("Installation %s replaces %s", installation.name, previous.name)
             self.async_remove(previous.installation_id, revoke_login=True)
         installation.companion_device_id = companion_device_id
+        if installation.next_check is None:
+            installation.next_check = self._first_check_time()
 
     @callback
     def _async_update_device(self, installation: Installation) -> None:
@@ -616,6 +665,70 @@ class InstallationManager:
                     self.async_renew_key(installation.installation_id),
                     f"{DOMAIN} renew key",
                 )
+
+    # Silent test
+
+    @staticmethod
+    def _check_time(in_days: int) -> int:
+        """A random moment within CHECK_HOURS, [in_days] days from today in HA's time zone."""
+        day = dt_util.now().date() + timedelta(days=in_days)
+        start = datetime.combine(day, day_time(CHECK_HOURS[0]), tzinfo=dt_util.get_default_time_zone())
+        window = (CHECK_HOURS[1] - CHECK_HOURS[0]) * 60 * 60
+        return int((start + timedelta(seconds=random.uniform(0, window))).timestamp())
+
+    @classmethod
+    def _first_check_time(cls) -> int:
+        """On a random day of the coming week, so phones paired together do not test together."""
+        return cls._check_time(random.randint(1, CHECK_EVERY_DAYS))
+
+    @callback
+    def async_evaluate_checks(self) -> None:
+        """Hourly: a phone that contacted HA well after the silent test without answering it failed."""
+        for installation in self.installations:
+            if (
+                installation.check_sent is not None
+                and not installation.check_failed
+                and installation.last_seen is not None
+                and installation.last_seen > installation.check_sent + CHECK_ANSWER_WITHIN
+            ):
+                installation.check_failed = True
+                self._async_save()
+                self._async_health_changed(installation)
+
+    @callback
+    def async_send_due_checks(self) -> None:
+        """Hourly: sends the due silent tests; a phone paired before they existed gets its first date."""
+        now = time.time()
+        for installation in self.installations:
+            if not installation.paired:
+                continue
+            if installation.next_check is None:
+                installation.next_check = self._first_check_time()
+                self._async_save()
+            elif installation.next_check <= now:
+                self.entry.async_create_background_task(
+                    self.hass, self.async_send_check(installation.installation_id), f"{DOMAIN} silent test"
+                )
+
+    async def async_send_check(self, installation_id: str) -> None:
+        """Sends the silent test now; a phone it cannot be sent to failed it and is tried again next hour."""
+        if (installation := self.get(installation_id)) is None:
+            return
+        check_id = new_id()
+        try:
+            await self.async_send(installation, check_message(check_id))
+        except HomeAssistantError as err:
+            _LOGGER.warning("Silent test to %s not sent, trying again in an hour: %s", installation.name, err)
+            if not installation.check_failed:
+                installation.check_failed = True
+                self._async_save()
+                self._async_health_changed(installation)
+            return
+        installation.check_id = check_id
+        installation.check_sent = int(time.time())
+        installation.next_check = self._check_time(CHECK_EVERY_DAYS)
+        self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
 
     async def async_sounds_changed(self) -> None:
         """Tells every paired phone to sync own sounds; one that misses it catches up at its next sync."""

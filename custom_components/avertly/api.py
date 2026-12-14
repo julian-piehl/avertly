@@ -87,6 +87,7 @@ SELF_TEST_SCHEMA = _schema(
             ],
             probatio.Length(max=20),
         ),
+        probatio.Optional("check_id"): probatio.All(str, probatio.Match(r"^[A-Za-z0-9_-]{22}\Z")),
     }
 )
 TEST_ALARM_SCHEMA = _schema(
@@ -327,6 +328,7 @@ class SelfTestView(HomeAssistantView):
             body["android_version"],
             body["sdk_int"],
             body["checks"],
+            body.get("check_id"),
         )
         return web.Response(status=HTTPStatus.NO_CONTENT)
 

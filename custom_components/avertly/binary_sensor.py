@@ -19,7 +19,7 @@ async def async_setup_entry(
 
 
 class ReadinessSensor(PhoneEntity, BinarySensorEntity):
-    """On (problem) while a check fails or the phone stopped reporting; the problems as attribute."""
+    """On (problem) while a check or the silent test fails or the phone stopped reporting; the problems as attribute."""
 
     _key = "readiness"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
@@ -28,7 +28,7 @@ class ReadinessSensor(PhoneEntity, BinarySensorEntity):
         installation = self._installation
         if installation is None or installation.failed_checks is None:
             return None
-        return problems(installation.failed_checks, installation.last_seen)
+        return problems(installation.failed_checks, installation.last_seen, installation.check_failed)
 
     @property
     def is_on(self) -> bool | None:

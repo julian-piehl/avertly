@@ -176,6 +176,11 @@ KEY_MAX_AGE = 90 * 24 * 60 * 60
 KEY_HANDOUTS_PER_HOUR = 5
 # More new keys than this within a day raise a repair hint: someone else may use the login
 KEY_HANDOUTS_HINT = 3
+# The silent end-to-end test: once a week per phone, at a random time of day in this window (hours,
+# HA's time zone); failed if the app contacted HA later than CHECK_ANSWER_WITHIN without answering
+CHECK_EVERY_DAYS = 7
+CHECK_HOURS = (10, 20)
+CHECK_ANSWER_WITHIN = 60 * 60
 # Self-test checks with their own repair issue text; others are shown by name
 SELF_TEST_CHECKS = (
     "notifications",

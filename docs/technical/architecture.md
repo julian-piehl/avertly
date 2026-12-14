@@ -83,7 +83,7 @@ Four safeguards work together:
 1. **In-app fallback:** if the sound/vibration service fails, the looping notification channel takes over.
 2. **App self-test:** checks permissions and the battery exemption, reports its status to HA (repair issues and an _Alarm readiness_ sensor per phone) and shows a notification on the phone with a guided repair, like the initial setup.
 3. **Escalation from HA** (planned, phase 6), see below.
-4. **Weekly silent end-to-end test** through the real path (planned, phase 6), see below.
+4. **Weekly silent end-to-end test** through the real path, see below.
 
 In addition, every device has a test-alarm button that uses the normal path.
 
@@ -95,11 +95,11 @@ In addition, every device has a test-alarm button that uses the normal path.
 - **For automations:** at the same moment as the fallback the integration fires `avertly_alarm_not_delivered` per phone and writes it to the logbook; the triggers "Alarm not delivered" and "Alarm not acknowledged" and a blueprint "escalate when nobody acknowledges" build on it ([integration.md](integration.md#automations)).
 - Test alarms get no fallback: they check exactly this path and must show its failure.
 
-### Weekly silent test (planned)
+### Weekly silent test
 
-- **What:** once a week per phone, at a random time between 10:00 and 20:00 in HA's time zone, stored so a restart does not skip or repeat it, the integration sends a new encrypted message type `check` through the normal path. The app shows and plays nothing, runs its self-test and reports receipt and result to HA.
+- **What:** once a week per phone, at a random time between 10:00 and 20:00 in HA's time zone (the first on a random day of the week after pairing, so phones paired together do not test together), stored so a restart does not skip or repeat it and sent by the hourly upkeep, the integration sends a new encrypted message type `check` through the normal path. The app shows and plays nothing, runs its self-test and reports receipt and result to HA.
 - **Covers** delivery through Firebase and the Companion app, waking the app, decryption and the way back to HA. **Not covered:** sound, the foreground service and the full-screen display; the test-alarm button checks those.
-- **Failed** only if the app contacted HA after the check without confirming it: the check was lost or not handled. Then a repair issue and the _Alarm readiness_ problem `check_failed`, cleared by the next successful check. A phone that is offline is no failure here; the 48-hour rule (`not_reporting`) already covers it.
+- **Failed** if the check could not be sent (tried again every hour), or if the app contacted HA more than an hour after it without confirming it: the check was lost or not handled. A late answer still counts. Then a repair issue and the _Alarm readiness_ problem `check_failed`, cleared by the answer. _Last silent test_ shows the last answered one. A phone that is offline is no failure here; the 48-hour rule (`not_reporting`) already covers it.
 
 ## Login
 

@@ -353,6 +353,12 @@
       },
       "next_key_renewal": {
         "name": "Next key renewal"
+      },
+      "last_check": {
+        "name": "Last silent test"
+      },
+      "next_check": {
+        "name": "Next silent test"
       }
     },
     "siren": {
@@ -744,6 +750,10 @@
     "keystore": {
       "title": "{phone}: secure key storage unavailable",
       "description": "Android's secure key storage (Keystore) does not work on {phone}, so Avertly stores its Home Assistant login and its key without that protection. This is a problem of the phone; an Android update or reinstalling Avertly may help."
+    },
+    "check_failed": {
+      "title": "{phone} failed the silent test",
+      "description": "Avertly tests each phone once a week without it showing anything. {phone} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the phone that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the phone's device page shows whether it rings. This message goes away once the phone passes the next test."
     }
   },
   "common": {

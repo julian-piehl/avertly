@@ -612,6 +612,19 @@ async def test_self_test_report(
     assert response.status == HTTPStatus.BAD_REQUEST
 
 
+async def test_self_test_report_answers_the_silent_test(api: Api, installation: Installation) -> None:
+    """The check ID must look like one; a wrong one is no error, it just passes nothing."""
+    installation.check_id = "QEFCQ0RFRkdISUpLTE1OTw"
+    installation.check_sent = 1765000000
+    report = {"ts": 1765000000, "app_version": "1.0.0", "android_version": "16", "sdk_int": 36, "checks": []}
+    path = f"/installations/{installation.installation_id}/self-test"
+    assert (await api("post", path, report | {"check_id": "äöü"})).status == HTTPStatus.BAD_REQUEST
+    assert (await api("post", path, report | {"check_id": "AAECAwQFBgcICQoLDA0ODw"})).status == HTTPStatus.NO_CONTENT
+    assert installation.last_check is None
+    assert (await api("post", path, report | {"check_id": "QEFCQ0RFRkdISUpLTE1OTw"})).status == HTTPStatus.NO_CONTENT
+    assert (installation.check_id, installation.last_check is not None) == (None, True)
+
+
 async def test_delayed_test_alarm(
     hass: HomeAssistant,
     api: Api,

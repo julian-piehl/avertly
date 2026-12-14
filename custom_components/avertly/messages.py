@@ -108,5 +108,10 @@ def sounds_changed_message(**header: Any) -> PushMessage:
     return PushMessage(type="sounds_changed", data={}, **header)
 
 
+def check_message(check_id: str, **header: Any) -> PushMessage:
+    """The silent end-to-end test; the app answers with its self-test report carrying `check_id`."""
+    return PushMessage(type="check", data={"check_id": check_id}, **header)
+
+
 def pairing_message(code: str, **header: Any) -> PushMessage:
     return PushMessage(type="pairing", data={"code": code}, **header)

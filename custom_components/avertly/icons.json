@@ -77,6 +77,12 @@
       },
       "next_key_renewal": {
         "default": "mdi:key-chain-variant"
+      },
+      "last_check": {
+        "default": "mdi:cellphone-message"
+      },
+      "next_check": {
+        "default": "mdi:calendar-clock"
       }
     },
     "switch": {

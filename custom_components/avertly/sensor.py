@@ -57,7 +57,13 @@ async def async_setup_entry(
         hass,
         entry,
         async_add_entities,
-        lambda i: [PersonSensor(manager, i), LastContactSensor(manager, i), NextKeyRenewalSensor(manager, i)],
+        lambda i: [
+            PersonSensor(manager, i),
+            LastContactSensor(manager, i),
+            NextKeyRenewalSensor(manager, i),
+            LastCheckSensor(manager, i),
+            NextCheckSensor(manager, i),
+        ],
     )
 
 
@@ -170,6 +176,38 @@ class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
         if installation is None or installation.key_created is None:
             return None
         return dt_util.utc_from_timestamp(installation.key_created + KEY_MAX_AGE)
+
+
+class LastCheckSensor(PhoneEntity, SensorEntity):
+    """When the phone last answered the weekly silent test."""
+
+    _key = "last_check"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> datetime | None:
+        installation = self._installation
+        if installation is None or installation.last_check is None:
+            return None
+        return dt_util.utc_from_timestamp(installation.last_check)
+
+
+class NextCheckSensor(PhoneEntity, SensorEntity):
+    """When the phone's next silent test is due; disabled by default."""
+
+    _key = "next_check"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Hardly needed day to day; the diagnostics have it too
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def native_value(self) -> datetime | None:
+        installation = self._installation
+        if installation is None or installation.next_check is None:
+            return None
+        return dt_util.utc_from_timestamp(installation.next_check)
 
 
 class PersonSensor(PhoneEntity, SensorEntity):

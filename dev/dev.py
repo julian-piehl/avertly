@@ -66,6 +66,7 @@ PUSH_KINDS = {
     "future": "timestamp 10 minutes ahead: ignored",
     "tampered": "modified ciphertext: ignored (auth_failed)",
     "wrong-key": "right key ID, wrong key: ignored (auth_failed)",
+    "check": "silent test: shows nothing, the app reports its self-test (HA ignores the unknown check ID)",
 }
 LAST_ALARM_FILE = ROOT / "dev/.last-alarm-id"
 
@@ -490,6 +491,7 @@ def cmd_push(args: argparse.Namespace) -> None:
         AlarmContent,
         PushMessage,
         alarm_message,
+        check_message,
         ended_message,
         new_id,
     )
@@ -552,6 +554,8 @@ def cmd_push(args: argparse.Namespace) -> None:
         case "wrong-key":
             # Same kid, different secret: the app finds the key but the tag check fails
             send(alarm(), with_key=Key(key.kid, Key.generate().secret))
+        case "check":
+            send(check_message(new_id()))
     print("Check the result with `dev/dev.py logs`", file=sys.stderr)
 
 
