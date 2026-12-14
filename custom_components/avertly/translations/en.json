@@ -361,7 +361,7 @@
         "name": "Last silent test"
       },
       "check_delay": {
-        "name": "Silent test delay"
+        "name": "Silent test delivery time"
       },
       "next_check": {
         "name": "Next silent test"

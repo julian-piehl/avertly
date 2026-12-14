@@ -105,7 +105,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 Test in the prototype:
 
 - [x] Does `priority: high` take effect for `command_broadcast_intent`? Yes: on the Samsung, alarms arrive immediately in forced deep Doze (`dev/dev.py doze on`).
-- [x] Does `ttl: 0` take effect, i.e. does an alarm sent while the phone is offline stay undelivered instead of arriving later? No: it arrives once the phone is back online. The Companion docs promise only immediate delivery for `ttl: 0`, so the app's stale-alarm rules are the only protection against late alarms.
+- [x] Does `ttl: 0` take effect, i.e. does an alarm sent while the phone is offline stay undelivered instead of arriving later? No: it arrives once the phone is back online. The Companion push relay skips a `ttl` of 0 (`if (req.body.data.ttl)` in `functions/android.js`), so Firebase's default of four weeks applies, and passes any other value to the Firebase Admin SDK, which counts milliseconds. The app's stale-alarm rules are the protection against late alarms.
 - [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi in phase 6.
 - [ ] How does the sound behave during a phone call? Tested in phase 6.
 - [x] Is ffmpeg available to the integration on Home Assistant OS, Container, Core and Supervised? Decides how often own sounds work. Yes on OS and Container, the two installation types HA offers ([integration.md](integration.md#own-sounds)).

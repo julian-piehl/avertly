@@ -361,7 +361,7 @@
         "name": "Letzter stiller Test"
       },
       "check_delay": {
-        "name": "Verzögerung stiller Test"
+        "name": "Zustelldauer stiller Test"
       },
       "next_check": {
         "name": "Nächster stiller Test"

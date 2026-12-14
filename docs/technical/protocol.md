@@ -18,11 +18,14 @@ data:
     intent_class_name: de.rimuru.avertly.push.PushReceiver
     intent_action: de.rimuru.avertly.action.PUSH
     intent_extras: "v:1:String,kid:<kid>:String,p:<payload>:String"
+    priority: high
+    ttl: 0
 ```
 
 - `intent_extras` is a comma-separated list of `name:value:type`. Every extra is typed `String` explicitly; untyped numbers would arrive as integers.
 - All values are base64url, which contains none of the delimiters `,`, `:` and `;`, so no URL encoding is needed.
-- The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts.
+- The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts, and of the stopped state ([android-app.md](android-app.md#receiving-and-alarming)).
+- **Delivery:** `priority: high` wakes the phone from Doze. `ttl` is how long Firebase keeps a message for a phone that is offline. The Companion push relay skips a `ttl` of 0, so alarms get Firebase's default of four weeks and still arrive after a phone was offline; the [rules for late alarms](#late-and-stale-alarms) decide whether they ring. Any other value goes to the Firebase Admin SDK in milliseconds; the `check` sets 24 hours. Over the Companion app's persistent connection (local push) HA bypasses Firebase and `ttl` plays no part.
 
 ## Envelope
 

@@ -26,7 +26,7 @@ from .conftest import NOTIFY_ACTION, received
 
 READINESS = "binary_sensor.pixel_9_alarm_readiness"
 LAST_CHECK = "sensor.pixel_9_last_silent_test"
-CHECK_DELAY = "sensor.pixel_9_silent_test_delay"
+CHECK_DELAY = "sensor.pixel_9_silent_test_delivery_time"
 SILENT_TEST = "button.pixel_9_send_silent_test"
 DAY = 24 * 60 * 60
 # Random IDs are 16 bytes as base64url without padding
@@ -140,7 +140,7 @@ async def test_silent_test_once_a_week(
 
     await next_hour(hass, freezer, after=first)
     (check_id,) = sent_checks(notify_calls, installation)
-    assert notify_calls[-1].data["data"]["ttl"] == CHECK_TTL
+    assert notify_calls[-1].data["data"]["ttl"] == CHECK_TTL * 1000
     freezer.tick(timedelta(seconds=10))
     report(manager, hass_admin_user, installation, check_id=check_id, check_age=7, notifications=True)
     await hass.async_block_till_done()
