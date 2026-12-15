@@ -688,6 +688,24 @@
         }
       }
     },
+    "alarm_not_acknowledged": {
+      "name": "Alarm not acknowledged",
+      "description": "Triggers when an alarm of the chosen alarm types is still active some time after it was triggered and none of the chosen people has acknowledged it. The trigger data list who acknowledged and the phones it did not reach.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarm types",
+          "description": "Only alarms of these alarm types. Not set: every alarm, also those without type."
+        },
+        "for": {
+          "name": "Duration",
+          "description": "How long after the alarm was triggered."
+        },
+        "people": {
+          "name": "People",
+          "description": "Only if none of these people acknowledged. Not set: if nobody acknowledged."
+        }
+      }
+    },
     "alarm_not_delivered": {
       "name": "Alarm not delivered",
       "description": "Triggers when an alarm of the chosen alarm types with level emergency or alert has not reached a phone within a minute. The phone then gets a notification through the Companion app that opens Avertly.",

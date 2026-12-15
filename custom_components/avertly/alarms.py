@@ -429,7 +429,7 @@ class AlarmManager:
                 context,
                 status=reported,
                 **self._who(installation_id),
-                acknowledged_people=self._people(self._acknowledged(alarm)),
+                acknowledged_people=self.acknowledged_people(alarm),
             )
         self._async_changed(context)
         self._async_wake(alarm)
@@ -579,7 +579,7 @@ class AlarmManager:
             context,
             reason=reason,
             **who,
-            acknowledged_people=self._people(self._acknowledged(alarm)),
+            acknowledged_people=self.acknowledged_people(alarm),
             duration=alarm.ended - alarm.content.started,
         )
         self._async_log(alarm, f"ended_{reason}", context, who=alarm.ended_by or "")
@@ -761,6 +761,20 @@ class AlarmManager:
             "user_id": installation.user_id,
             "person": person.entity_id if person else None,
         }
+
+    def acknowledged_people(self, alarm: Alarm) -> list[str]:
+        """Person entities who acknowledged, oldest first."""
+        return self._people(self._acknowledged(alarm))
+
+    def phones_not_delivered(self, alarm: Alarm) -> list[str]:
+        """Device IDs of the phones that have not reported delivered."""
+        return [
+            device_id
+            for installation_id, progress in alarm.progress.items()
+            if Status.DELIVERED not in progress
+            and (installation := self.installations.get(installation_id)) is not None
+            and (device_id := self.installations.device_id(installation))
+        ]
 
     def _people(self, installation_ids: Iterable[str]) -> list[str]:
         """Person entities behind the installations, each once, in order; installations without person are left out."""

@@ -688,6 +688,24 @@
         }
       }
     },
+    "alarm_not_acknowledged": {
+      "name": "Alarm nicht bestätigt",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen eine Weile nach dem Auslösen noch aktiv ist und keine der gewählten Personen ihn bestätigt hat. Die Auslöserdaten nennen, wer bestätigt hat und welche Handys er nicht erreicht hat.",
+      "fields": {
+        "alarm_types": {
+          "name": "Alarmtypen",
+          "description": "Nur Alarme dieser Alarmtypen. Ohne: jeder Alarm, auch ohne Alarmtyp."
+        },
+        "for": {
+          "name": "Dauer",
+          "description": "Wie lange nach dem Auslösen des Alarms."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Nur wenn keine dieser Personen bestätigt hat. Ohne: wenn niemand bestätigt hat."
+        }
+      }
+    },
     "alarm_not_delivered": {
       "name": "Alarm nicht zugestellt",
       "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen mit Stufe Notfall oder Warnung ein Handy nicht innerhalb einer Minute erreicht hat. Das Handy bekommt dann über die Companion-App eine Benachrichtigung, die Avertly öffnet.",

@@ -27,6 +27,9 @@
     "alarm_ended": {
       "trigger": "mdi:alarm-light-off"
     },
+    "alarm_not_acknowledged": {
+      "trigger": "mdi:account-clock"
+    },
     "alarm_not_delivered": {
       "trigger": "mdi:message-alert"
     }

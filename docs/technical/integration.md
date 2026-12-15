@@ -74,16 +74,16 @@ Actions, triggers and conditions choose alarm types through their sirens in a fi
 
 Avertly ships its own triggers and conditions for the automation editor, like the purpose-specific triggers of HA's own integrations (`triggers.yaml`, `trigger.py`, `conditions.yaml`, `condition.py`), so automations need neither IDs nor YAML.
 
-| Trigger                                    | Options                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------ |
-| `avertly.alarm_triggered`                  | `alarm_types`                                                                  |
-| `avertly.alarm_acknowledged`               | `alarm_types`, `people`                                                        |
-| `avertly.alarm_status`                     | `alarm_types`, `people`, `status` (`delivered`, `displayed`)                   |
-| `avertly.alarm_ended`                      | `alarm_types`, `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`) |
-| `avertly.alarm_not_acknowledged` (planned) | `alarm_types`, `for` (required, default 2 min), `people`                       |
-| `avertly.alarm_not_delivered`              | `alarm_types`, `people`                                                        |
+| Trigger                          | Options                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `avertly.alarm_triggered`        | `alarm_types`                                                                  |
+| `avertly.alarm_acknowledged`     | `alarm_types`, `people`                                                        |
+| `avertly.alarm_status`           | `alarm_types`, `people`, `status` (`delivered`, `displayed`)                   |
+| `avertly.alarm_ended`            | `alarm_types`, `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`) |
+| `avertly.alarm_not_acknowledged` | `alarm_types`, `for` (required, default 2 min), `people`                       |
+| `avertly.alarm_not_delivered`    | `alarm_types`, `people`                                                        |
 
-- **Alarm not acknowledged** (planned) fires once per alarm that is still active after `for` and acknowledged by none of `people` (not set: by nobody), e.g. _Anna has not acknowledged after 2 minutes → alarm Bob_. Like HA's own `for`, the wait does not survive a restart of HA; the condition "Alarm acknowledged" can check afterwards.
+- **Alarm not acknowledged** fires once per alarm that is still active `for` after it was triggered and acknowledged by none of `people` (not set: by nobody), e.g. _Anna has not acknowledged after 2 minutes → alarm Bob_. Its data are the triggered event's plus `acknowledged_people` and `phones_not_delivered` (device IDs) at that moment. Like HA's own `for`, the wait does not survive a restart of HA; the condition "Alarm acknowledged" can check afterwards.
 - **Alarm not delivered** fires per phone when an `emergency` or `alert` alarm has no "delivered" 60 s after sending, together with the [fallback notification](architecture.md#escalation). `people` are the phones' owners.
 
 - **Every option is optional; empty or missing means all:** no `alarm_types` is every alarm, alarms without type included; no `people` is everyone; no `status` or `reason` is every status or reason. In the editor these fields are off unless ticked, so an automation saved without them also catches statuses and reasons added later; ticked, they start with every value checked.
@@ -106,7 +106,6 @@ The triggers are built on these events. They stay for YAML users and carry `alar
 | `avertly_alarm_ended`         | The alarm ended                                       | `reason` (`app`, `action`, `siren`, `auto_end`, `acknowledged`), with `app` also the phone and person; `acknowledged_people`, `duration` (seconds) |
 
 - **For automations, not installations:** recipients are named as `phones` and `people`, since installation IDs mean nothing in automations; `recipients` stays for existing ones. `people` and `acknowledged_people` list person entities, each once, oldest acknowledgement first; a phone whose user has no person is left out of them.
-- Planned with "Alarm not acknowledged": `phones_not_delivered`.
 
 ## Devices and entities
 

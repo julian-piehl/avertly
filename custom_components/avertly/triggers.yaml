@@ -38,6 +38,17 @@ alarm_status:
             - delivered
             - displayed
 
+alarm_not_acknowledged:
+  fields:
+    alarm_types: *alarm_types
+    for:
+      required: true
+      default:
+        minutes: 2
+      selector:
+        duration:
+    people: *people
+
 alarm_not_delivered:
   fields:
     alarm_types: *alarm_types

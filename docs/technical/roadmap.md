@@ -93,7 +93,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Escalation in HA ([plan](architecture.md#escalation)): fallback notification, event and triggers "not delivered" and "not acknowledged", more trigger data, blueprint
   - [x] More trigger data: `text`, `started`, `phones`, `people`, `acknowledged_people`, `duration`
   - [x] Fallback notification, event, logbook entry and trigger "not delivered"
-  - [ ] Trigger "not acknowledged" with `phones_not_delivered`
+  - [x] Trigger "not acknowledged" with `acknowledged_people` and `phones_not_delivered`
   - [ ] Blueprint
 - [x] Weekly silent test ([architecture](architecture.md#weekly-silent-test)): message type `check`, silent answer in the app, weekly schedule at any time of day, daily while in trouble, kept 24 hours for offline phones, delay measured by the app's clock since boot, repair issues and readiness problems `check_failed` and `check_slow`, sensors for the last test, its delay and the next
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)

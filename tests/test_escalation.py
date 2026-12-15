@@ -212,3 +212,72 @@ async def test_logbook_and_trigger(
         (0, avertly_entry.runtime_data.installations.device_id(installation))
     ]
     assert entries[-1].data["message"] == "not delivered to Pixel 9 within a minute"
+
+
+async def not_acknowledged_automation(hass: HomeAssistant, *options: dict) -> list[ServiceCall]:
+    calls = async_mock_service(hass, "test", "automation")
+    assert await async_setup_component(
+        hass,
+        automation.DOMAIN,
+        {
+            automation.DOMAIN: {
+                "triggers": [
+                    {"trigger": "avertly.alarm_not_acknowledged", "options": o, "id": str(i)}
+                    for i, o in enumerate(options)
+                ],
+                "actions": {
+                    "action": "test.automation",
+                    "data": {
+                        "id": "{{ trigger.id }}",
+                        "acknowledged_people": "{{ trigger.acknowledged_people }}",
+                        "phones_not_delivered": "{{ trigger.phones_not_delivered }}",
+                    },
+                },
+            }
+        },
+    )
+    return calls
+
+
+async def test_not_acknowledged(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_read_only_user: User,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """After two minutes by default: fires for people who did not acknowledge, and names who did and the phones
+    the alarm did not reach."""
+    hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
+    guest = await pair(hass, manager, hass_read_only_user, "Guest")
+    hass.states.async_set("person.anna", "home", {"user_id": guest.user_id})
+    calls = await not_acknowledged_automation(hass, {}, {"people": ["person.anna"]}, {"people": ["person.julian"]})
+    alarm_id = await trigger(hass)
+    alarms = avertly_entry.runtime_data.alarms
+    alarms.async_report(installation.user_id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
+    await wait(hass, freezer, 119)
+    assert calls == []
+
+    await wait(hass, freezer, 1)
+    assert [dict(c.data) for c in calls] == [
+        {
+            "id": 1,
+            "acknowledged_people": ["person.julian"],
+            "phones_not_delivered": [manager.device_id(guest)],
+        }
+    ]
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_not_acknowledged_by_nobody(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """Without people: by nobody; an alarm ended before does not count."""
+    calls = await not_acknowledged_automation(hass, {"for": {"seconds": 30}})
+    await trigger(hass)
+    ended = await trigger(hass)
+    alarms = avertly_entry.runtime_data.alarms
+    await alarms.async_end(alarms.get(ended), EndReason.ACTION)
+    await wait(hass, freezer, 30)
+    assert len(calls) == 1

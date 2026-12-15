@@ -5,10 +5,12 @@ from typing import Any, ClassVar, override
 import probatio
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerConfig, TriggerNotTriggeredReporter
 from homeassistant.helpers.typing import ConfigType
 
 from .alarm_types import alarm_types_options_schema
+from .alarms import Alarm
 from .const import (
     ATTR_ALARM_TYPES,
     ATTR_PEOPLE,
@@ -19,9 +21,11 @@ from .const import (
     EndReason,
     Status,
 )
+from .runtime import loaded_entry
 
 ATTR_STATUS = "status"
 ATTR_REASON = "reason"
+ATTR_FOR = "for"
 
 # Acknowledgements have their own trigger
 STATUSES = [Status.DELIVERED, Status.DISPLAYED]
@@ -102,6 +106,62 @@ class AlarmNotDelivered(_PersonTrigger):
     _description = "Avertly alarm {title} not delivered"
 
 
+class AlarmNotAcknowledged(AlarmTrigger):
+    """Fires once per alarm still active `for` after it was triggered and acknowledged by none of `people`
+    (without people: by nobody). Like HA's own `for`, the wait does not survive a restart."""
+
+    _event = EVENT_TRIGGERED
+    _schema = alarm_types_options_schema(
+        {probatio.Required(ATTR_FOR, default={"minutes": 2}): cv.positive_time_period, **PEOPLE}
+    )
+    _description = "Avertly alarm {title} not acknowledged"
+
+    def _still_unacknowledged(self, alarm: Alarm, acknowledged_people: list[str]) -> bool:
+        if not alarm.active:
+            return False
+        if people := self._options[ATTR_PEOPLE]:
+            return not set(people) & set(acknowledged_people)
+        return not any(Status.ACKNOWLEDGED in progress for progress in alarm.progress.values())
+
+    @override
+    async def async_attach_runner(
+        self, run_action: TriggerActionRunner, did_not_trigger: TriggerNotTriggeredReporter | None = None
+    ) -> CALLBACK_TYPE:
+        waiting: dict[str, CALLBACK_TYPE] = {}
+
+        @callback
+        def triggered(event: Event) -> None:
+            data = dict(event.data)
+            if not self._matches_type(data):
+                return
+
+            @callback
+            def check(_: Any) -> None:
+                waiting.pop(data["alarm_id"], None)
+                if (entry := loaded_entry(self._hass)) is None:
+                    return
+                alarms = entry.runtime_data.alarms
+                if (alarm := alarms.get(data["alarm_id"])) is None:
+                    return
+                acknowledged_people = alarms.acknowledged_people(alarm)
+                if self._still_unacknowledged(alarm, acknowledged_people):
+                    data["acknowledged_people"] = acknowledged_people
+                    data["phones_not_delivered"] = alarms.phones_not_delivered(alarm)
+                    run_action(data, self._description.format(**data), event.context)
+
+            waiting[data["alarm_id"]] = async_call_later(self._hass, self._options[ATTR_FOR], check)
+
+        remove = self._hass.bus.async_listen(self._event, triggered)
+
+        @callback
+        def detach() -> None:
+            remove()
+            for cancel in waiting.values():
+                cancel()
+
+        return detach
+
+
 class AlarmEnded(AlarmTrigger):
     _event = EVENT_ENDED
     _schema = alarm_types_options_schema({probatio.Optional(ATTR_REASON, default=list): [probatio.Coerce(EndReason)]})
@@ -118,6 +178,7 @@ TRIGGERS: dict[str, type[Trigger]] = {
     "alarm_status": AlarmStatus,
     "alarm_ended": AlarmEnded,
     "alarm_not_delivered": AlarmNotDelivered,
+    "alarm_not_acknowledged": AlarmNotAcknowledged,
 }
 
 
