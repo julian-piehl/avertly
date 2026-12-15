@@ -1,8 +1,16 @@
-<p align="center"><img src="docs/logo/icon.svg" width="96" alt=""></p>
+<p align="center"><img src="docs/logo/logo.svg" width="120" alt="Avertly logo"></p>
 
-# Avertly
+<h1 align="center">Avertly</h1>
 
-Real full-screen alarms for Home Assistant on Android: shown above the lock screen like an incoming call, with actions, and ringing through silent mode when it matters.
+<p align="center"><strong>Real full-screen alarms for Home Assistant on Android</strong></p>
+
+<p align="center">
+  <a href="#installation"><img src="https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2" alt="Home Assistant 2026.11 or later"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0 or later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+</p>
+
+Shown above the lock screen like an incoming call, with actions, and ringing through silent mode when it matters.
 
 > **Status:** in development, not ready for daily use yet.
 
