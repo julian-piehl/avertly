@@ -257,14 +257,25 @@ constructor(
                 try {
                     session.signIn(result.login, result.code)
                     syncAddresses()
+                    val removedInHa = repair != null && removedInHa()
                     state.update { it.copy(busy = false) }
-                    advance(Step.ADDRESSES)
+                    if (removedInHa) go(Step.PAIRING) else advance(Step.ADDRESSES)
                 } catch (_: java.io.IOException) {
                     state.update { it.copy(busy = false, loginError = "token_exchange") }
                 }
             }
         }
     }
+
+    /**
+     * Whether HA no longer knows this phone as paired, e.g. it was deleted there, which also ended
+     * the login: signing in again then goes on to pairing. Unknown while HA cannot be reached.
+     */
+    private suspend fun removedInHa() = runCatching {
+        installation.refresh()
+    }
+        .map { it?.paired != true }
+        .getOrDefault(false)
 
     /** During the first setup the addresses step shows them; later a change waits for an OK. */
     private suspend fun syncAddresses() {
