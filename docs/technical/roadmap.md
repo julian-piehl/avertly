@@ -95,7 +95,13 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with only the integration's files at its top level and `zip_release` in `hacs.json` (without it the Marketplace downloads the whole repository archive, app included), GitHub release via API, push mirror
-- [ ] User documentation: setup, alarm types, automations with UI and YAML examples, and blueprints for common cases (e.g. pass an alarm on to others when nobody acknowledges it); where it lives (GitHub Pages, wiki or `docs/`) is open, and so is how blueprints reach users: HA installs them by itself only for its own integrations, so an "Import blueprint" link (my.home-assistant.io) to the file on a public URL, or copying it by hand
+- [ ] User documentation: setup, alarm types, automations with UI and YAML examples, and blueprints for common cases (e.g. pass an alarm on to others when nobody acknowledges it); a hosted wiki with user and technical documentation and a simple landing page (which software is open); how blueprints reach users is open too: HA installs them by itself only for its own integrations, so an "Import blueprint" link (my.home-assistant.io) to the file on a public URL, or copying it by hand
+- [ ] Alarm during a phone call: discreet, as [architecture.md](architecture.md#levels) requires, instead of full volume at the ear; vibration, a short quiet tone and the alarm screen during the call, normal ringing afterwards if still unacknowledged and within its ring time
+- [ ] Ring time: the app's own caps (5 minutes emergency, 60 seconds alert) go, HA's limit alone applies and rises from 5 to 30 minutes (e.g. an emergency to find a lost phone)
+- [ ] History: clear it (with confirmation; active alarms stay) and delete single entries if that stays simple; the test alarm started in the app is not kept there, tests sent from HA are
+- [ ] CI skips draft pull requests and runs once one is ready for review
+- [ ] Update notice: the app compares its version with the newest GitHub release and links to its release page; no automatic update
+- [ ] Logo: a simple graphic instead of the alarm clock (idea: siren or megaphone under a roof), together with the trademark check
 - [ ] Trademark check of "Avertly" at TMview
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
@@ -125,6 +131,10 @@ Clarify during setup:
 - [x] Is there an official way to visibly link devices of different integrations? Yes: `via_device_id` may point to another integration's device and shows as a clickable "Connected via" (only the old `via_device` parameter is deprecated).
 
 ## Ideas for later
+
+- More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
+- Changelog in the app after an update, as HA shows it.
+- A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 
 - Links into the app (`avertly://settings/connection` and the like), to send someone straight to a page or to open the app from HA. Set aside for now: messengers do not make custom schemes clickable, clickable `https` links need a website that confirms the app, and links from HA open on whichever phone shows HA, not necessarily the affected one. Links would only navigate, never trigger an action.
 - A dedicated dashboard card, if HA's own cards turn out not to be enough. Most worth it: active alarms like the app's home screen (level color, running time, who acknowledged on which phone, ending for everyone), which HA's cards only show as an attribute. Also possible: phone readiness at a glance, buttons per alarm type. Costs a frontend part of its own (Lit, own build and tests) that follows HA's frontend changes.
