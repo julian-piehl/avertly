@@ -265,6 +265,16 @@ def cmd_offline(args: argparse.Namespace) -> None:
         adb("shell", "cmd", "connectivity", "get-package-networking-enabled", PACKAGE)
 
 
+def cmd_unreachable(args: argparse.Namespace) -> None:
+    if args.state == "on":
+        # Disabled apps get no broadcasts; their data, login and key stay
+        adb("shell", "pm", "disable-user", PACKAGE)
+    elif args.state == "off":
+        adb("shell", "pm", "enable", PACKAGE)
+    else:
+        adb("shell", "pm", "list", "packages", "-d", PACKAGE)
+
+
 # Dev stack
 
 
@@ -704,6 +714,12 @@ def parser() -> argparse.ArgumentParser:
         "offline",
         cmd_offline,
         "cut Avertly alone off the network: pushes arrive, reports to HA do not, e.g. to test the fallback",
+        uses_device=True,
+    ).add_argument("state", choices=["on", "off", "status"])
+    add(
+        "unreachable",
+        cmd_unreachable,
+        "disable Avertly, so pushes do not reach it at all, e.g. to test the fallback; data and login stay",
         uses_device=True,
     ).add_argument("state", choices=["on", "off", "status"])
 

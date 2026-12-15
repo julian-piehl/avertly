@@ -42,24 +42,25 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 `dev/dev.py` wraps the repeated steps; run it from the repository root. `dev/dev.py --help` lists everything, `dev/dev.py <command> --help` explains a command.
 
-| Task                                                                   | Command                                                                               |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Everything CI runs                                                     | `dev/dev.py check`                                                                    |
-| Plus the device tests on the emulator                                  | `dev/dev.py check --device emulator` (clears the app's data there)                    |
-| Validate the integration like HA does                                  | `dev/dev.py hassfest` (needs Docker)                                                  |
-| Start / stop the dev stack                                             | `dev/dev.py up` / `dev/dev.py down`                                                   |
-| Restart Home Assistant after changes                                   | `dev/dev.py restart`                                                                  |
-| Restart it on every integration change                                 | `dev/dev.py watch`                                                                    |
-| Home Assistant log lines about Avertly                                 | `dev/dev.py ha-logs`                                                                  |
-| Build, install and start the app                                       | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
-| Test the shrunk release build (R8)                                     | `dev/dev.py install --release`; signed with the debug key, never for publishing       |
-| Call the integration API like the app                                  | `dev/dev.py api get installations/<id>`; keys and codes in replies are redacted       |
-| App logs (pushes, failures, crashes)                                   | `dev/dev.py logs`                                                                     |
-| Trigger / end an alarm through HA                                      | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
-| Send a test push straight to the app                                   | `dev/dev.py push <kind>`                                                              |
-| Force Doze, as after hours of idle time                                | `dev/dev.py doze on` / `dev/dev.py doze off`                                          |
-| Avertly without network, pushes still arriving (fallback notification) | `dev/dev.py offline on` / `dev/dev.py offline off`                                    |
-| Regenerate the built-in alarm sounds                                   | `dev/alarm_sounds.py` (needs ffmpeg; same ffmpeg, same files)                         |
+| Task                                                                    | Command                                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Everything CI runs                                                      | `dev/dev.py check`                                                                    |
+| Plus the device tests on the emulator                                   | `dev/dev.py check --device emulator` (clears the app's data there)                    |
+| Validate the integration like HA does                                   | `dev/dev.py hassfest` (needs Docker)                                                  |
+| Start / stop the dev stack                                              | `dev/dev.py up` / `dev/dev.py down`                                                   |
+| Restart Home Assistant after changes                                    | `dev/dev.py restart`                                                                  |
+| Restart it on every integration change                                  | `dev/dev.py watch`                                                                    |
+| Home Assistant log lines about Avertly                                  | `dev/dev.py ha-logs`                                                                  |
+| Build, install and start the app                                        | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install |
+| Test the shrunk release build (R8)                                      | `dev/dev.py install --release`; signed with the debug key, never for publishing       |
+| Call the integration API like the app                                   | `dev/dev.py api get installations/<id>`; keys and codes in replies are redacted       |
+| App logs (pushes, failures, crashes)                                    | `dev/dev.py logs`                                                                     |
+| Trigger / end an alarm through HA                                       | `dev/dev.py trigger "Fire"` / `dev/dev.py end`                                        |
+| Send a test push straight to the app                                    | `dev/dev.py push <kind>`                                                              |
+| Force Doze, as after hours of idle time                                 | `dev/dev.py doze on` / `dev/dev.py doze off`                                          |
+| Avertly without network, pushes still arriving (fallback notification)  | `dev/dev.py offline on` / `dev/dev.py offline off`                                    |
+| Avertly not reached at all, data and login kept (fallback notification) | `dev/dev.py unreachable on` / `dev/dev.py unreachable off`                            |
+| Regenerate the built-in alarm sounds                                    | `dev/alarm_sounds.py` (needs ffmpeg; same ffmpeg, same files)                         |
 
 Settings in `dev/.env`:
 
