@@ -20,6 +20,7 @@ data class HistoryEntry(
     @SerialName("ended_by") val endedBy: String? = null,
     /** Ended for everyone from this phone. */
     @SerialName("ended_by_me") val endedByMe: Boolean = false,
+    /** The app's own test alarm, kept by earlier versions; dropped, see [HistoryPolicy.kept]. */
     val local: Boolean = false,
     val details: Alarm? = null,
 ) {
@@ -48,7 +49,6 @@ data class HistoryEntry(
                 endedAt = endedAt,
                 endReason = if (endedByMe) EndReason.APP else null,
                 endedByMe = endedByMe,
-                local = entry.local,
                 details = entry.details,
             )
 
@@ -67,10 +67,10 @@ object HistoryPolicy {
     const val RETENTION_SECONDS = 7 * 24 * 3600L
     const val MAX_ENTRIES = 100
 
-    /** Newest first, without expired ones. */
+    /** Newest first, without expired ones and without test alarms of the app. */
     fun kept(entries: List<HistoryEntry>, now: Long): List<HistoryEntry> =
         entries
-            .filter { it.endedAt > now - RETENTION_SECONDS }
+            .filter { it.endedAt > now - RETENTION_SECONDS && !it.local }
             .sortedByDescending { it.content.started }
             .take(MAX_ENTRIES)
 

@@ -133,14 +133,15 @@ constructor(
         pushState.markEnded(alarmId, now)
         notifications.cancel(alarmId)
         changed()
-        if (entry == null) return
+        // The app's own test alarm is not kept: HA never knew of it
+        if (entry == null || entry.local) return
         history.update { list ->
             HistoryPolicy.kept(
                 list.filterNot { it.alarmId == alarmId } + HistoryEntry.of(entry, now, byMe),
                 now,
             )
         }
-        if (byMe || entry.local) return
+        if (byMe) return
         scope.launch { completeEnded(entry, details) }
     }
 

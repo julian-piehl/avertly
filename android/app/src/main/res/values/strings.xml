@@ -52,7 +52,6 @@
     <string name="history_not_acknowledged">Not acknowledged by you</string>
     <string name="history_ended">Ended</string>
     <string name="history_ended_by_you">Ended by you</string>
-    <string name="history_test">Test alarm on this phone</string>
     <string name="hint_xiaomi">Xiaomi: enable Autostart for Avertly in the app settings, otherwise alarms cannot wake the app.</string>
     <string name="hint_samsung">Samsung: make sure Avertly is not in the sleeping or deep sleeping apps.</string>
 

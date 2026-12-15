@@ -96,12 +96,7 @@ fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Uni
             AlarmRow(
                 alarm = entry.content,
                 title = entry.content.title,
-                subtitle =
-                    listOfNotNull(
-                            stringResource(R.string.history_test).takeIf { entry.local },
-                            dateTime(entry.content.started),
-                        )
-                        .joinToString(" · "),
+                subtitle = dateTime(entry.content.started),
             ) {
                 open(entry.alarmId)
             }
@@ -179,11 +174,7 @@ private fun HistoryItem(entry: HistoryEntry, expanded: Boolean, onClick: () -> U
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(entry.content.title, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        listOfNotNull(
-                                stringResource(R.string.history_test).takeIf { entry.local },
-                                dateTime(entry.content.started),
-                            )
-                            .joinToString(" · "),
+                        dateTime(entry.content.started),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

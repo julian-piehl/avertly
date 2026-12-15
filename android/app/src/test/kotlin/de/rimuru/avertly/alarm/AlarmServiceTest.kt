@@ -10,6 +10,8 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
+import de.rimuru.avertly.data.alarms.ActiveAlarms
+import de.rimuru.avertly.data.alarms.AlarmHistory
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.testing.AppTest
@@ -36,6 +38,8 @@ import org.robolectric.shadows.util.DataSource
 @RunWith(AndroidJUnit4::class)
 class AlarmServiceTest : AppTest() {
     @Inject lateinit var controller: AlarmController
+    @Inject lateinit var alarms: ActiveAlarms
+    @Inject lateinit var history: AlarmHistory
 
     private val audio
         get() = context.getSystemService(AudioManager::class.java)
@@ -101,6 +105,19 @@ class AlarmServiceTest : AppTest() {
 
         assertEquals(AudioAttributes.USAGE_ALARM, usage)
         assertEquals(raw("sound_glass"), source)
+    }
+
+    @Test
+    fun `the local test ends on acknowledgement and stays out of the history`() = test {
+        ringTest(controller, clock, "Test", "Text")
+        settle()
+        val testId = alarms.entries.value.single().alarmId
+
+        controller.acknowledge(testId)
+        settle()
+
+        assertTrue(alarms.entries.value.isEmpty())
+        assertTrue(history.entries.value.isEmpty())
     }
 
     @Test

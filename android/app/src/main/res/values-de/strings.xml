@@ -50,7 +50,6 @@
     <string name="history_not_acknowledged">Von dir nicht bestätigt</string>
     <string name="history_ended">Beendet</string>
     <string name="history_ended_by_you">Von dir beendet</string>
-    <string name="history_test">Testalarm auf diesem Handy</string>
     <string name="hint_xiaomi">Xiaomi: Aktiviere Autostart für Avertly in den App-Einstellungen, sonst können Alarme die App nicht wecken.</string>
     <string name="hint_samsung">Samsung: Stelle sicher, dass Avertly nicht unter den inaktiven oder tief inaktiven Apps ist.</string>
 
