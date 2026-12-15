@@ -6,8 +6,11 @@ import de.rimuru.avertly.data.protocol.Level
 object AlarmPolicy {
     const val EMERGENCY_RING_SECONDS = 5 * 60L
     const val ALERT_RING_SECONDS = 60L
+    /** The longest any alarm rings, as HA allows; a longer `ring_for` is cut to it. */
+    const val MAX_RING_SECONDS = 30 * 60L
 
-    fun maxRingSeconds(level: Level): Long =
+    /** How long an alarm rings that does not say. */
+    fun defaultRingSeconds(level: Level): Long =
         when (level) {
             Level.EMERGENCY -> EMERGENCY_RING_SECONDS
             Level.ALERT -> ALERT_RING_SECONDS

@@ -118,7 +118,7 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
-    fun `ringing ends after the maximum ring time, the alarm stays`() = test {
+    fun `without a chosen ring time an emergency rings its default, the alarm stays`() = test {
         val (alarmId, service) = ring()
 
         passTime(AlarmPolicy.EMERGENCY_RING_SECONDS)
@@ -241,10 +241,23 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
-    fun `an alarm never rings beyond its level's maximum`() = test {
-        val (_, service) = ring(Level.ALERT, ringFor = 600)
+    fun `an alert rings as long as it chose, beyond the emergency default`() = test {
+        val (_, service) = ring(Level.ALERT, ringFor = 10 * 60)
 
-        passTime(AlarmPolicy.ALERT_RING_SECONDS)
+        passTime(10 * 60 - 1)
+        assertFalse(service.stopped())
+        passTime(1)
+
+        assertTrue(service.stopped())
+    }
+
+    @Test
+    fun `an alarm never rings beyond 30 minutes`() = test {
+        val (_, service) = ring(ringFor = 2 * 60 * 60)
+
+        passTime(AlarmPolicy.MAX_RING_SECONDS - 1)
+        assertFalse(service.stopped())
+        passTime(1)
 
         assertTrue(service.stopped())
     }

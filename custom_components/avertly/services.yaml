@@ -96,7 +96,7 @@ trigger:
           selector:
             number:
               min: 0
-              max: 300
+              max: 1800
               unit_of_measurement: s
               mode: box
     ending:

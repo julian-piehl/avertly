@@ -913,9 +913,10 @@ components:
         ring_for:
           type: integer
           minimum: 0
+          maximum: 1800
           description: |
-            Seconds an `emergency` or `alert` alarm rings, `0` for one pass of the sound; missing for
-            the level's maximum (5 minutes, 1 minute), which also caps it. The alarm stays shown after.
+            Seconds an `emergency` or `alert` alarm rings, at most 30 minutes, `0` for one pass of the
+            sound; missing for the level's default (5 minutes, 1 minute). The alarm stays shown after.
           examples: [10]
     Alarm:
       allOf:

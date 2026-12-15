@@ -156,8 +156,8 @@ OWN_SOUND_PATTERN = r"^own:[A-Za-z0-9_-]{22}$"
 
 # Only these levels ring with a chosen sound; `info` rings once through its notification channel
 RINGING_LEVELS = (Level.EMERGENCY, Level.ALERT)
-# The longest maximum ring time of a level (emergency), so a longer ring_for does nothing
-MAX_RING_FOR = 5 * 60
+# The longest an alarm may ring, for every level; the app cuts a longer ring_for to this
+MAX_RING_FOR = 30 * 60
 
 
 class EndWhen(StrEnum):

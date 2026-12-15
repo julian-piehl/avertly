@@ -46,7 +46,7 @@ Sound and vibration:
 - Auto-ending without reaction is configurable per alarm type.
 - Sound and ring time are chosen per alarm type, see [Alarm sounds](#alarm-sounds).
 - The alarm screen must protect against accidental touches in a pocket: the screen turns off while the proximity sensor is covered, acknowledging needs a slide, volume buttons do nothing (see [android-app.md](android-app.md#alarms)).
-- **Maximum ring time:** `emergency` rings for at most 5 minutes, `alert` for 1 minute; whoever does not hear it by then will not later. The alarm then stays on screen and in its notification, silent, until acknowledged or ended. An alarm type can ring shorter, see [Alarm sounds](#alarm-sounds).
+- **Ring time:** `emergency` rings for 5 minutes, `alert` for 1 minute; whoever does not hear it by then will not later. The alarm then stays on screen and in its notification, silent, until acknowledged or ended. An alarm type or alarm can choose another ring time up to 30 minutes for either level, e.g. an emergency to find a lost phone, see [Alarm sounds](#alarm-sounds).
 - **Several alarms:** every active alarm is kept, with its own notification. Only one sound plays, and a new alarm never restarts it. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice and "Alarm 1 of 2" in the header; a lower one only shows as "+1 more". "Acknowledge" applies to the shown alarm, "Acknowledge all" appears with more than one; the next alarm then rings only if its maximum ring time is not used up.
 - **Status reports and ending** from the phone must not get lost: they are queued with WorkManager and retried once the network is back, also after the app process was killed or the phone restarted. On app start and for a delayed alarm the app syncs the active alarms from the API.
 
@@ -61,7 +61,7 @@ Icon and color of an alarm are only its look; the level decides Do Not Disturb a
 
 ### Alarm sounds
 
-Each level has a sound of its own, so an alarm is recognizable by ear and sounds the same on every phone; an alarm type may choose another and ring shorter, overridable per alarm. The level still decides the stream (alarm or ring), Do Not Disturb and the maximum ring time.
+Each level has a sound of its own, so an alarm is recognizable by ear and sounds the same on every phone; an alarm type may choose another and another ring time (up to 30 minutes), overridable per alarm. The level still decides the stream (alarm or ring), Do Not Disturb and the default ring time.
 
 - **Defaults:** `emergency` plays the falling tone of DIN 33404-3 (the German unified emergency signal, 1200 to 500 Hz once per second), unmistakable and unlike any wake-up sound; `alert` a glass-like two-tone chime; `info` a short marimba figure. The phone's ringtone is no default: an alert would sound like a call.
 - **Test alarms** (HA's button, the app's test and its local test) are `emergency` alarms at full volume, so they prove the whole path, but play glass instead of the falling tone: the evacuation signal out of nowhere makes people panic and fear the test button, and the stream and volume, not the sound, are what a test proves. The falling tone can be heard on the Sounds page.

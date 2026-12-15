@@ -47,15 +47,16 @@ data class AlarmEntry(
         get() = receivedAt - delaySeconds
 
     /**
-     * Until when it may ring: whoever has not heard it by then will not later. The alarm type may
-     * shorten it, never lengthen it; ringing once ends earlier, see [rangOut]. Time in calls is
-     * added, since it only rang discreetly then.
+     * Until when it may ring: whoever has not heard it by then will not later. Its `ring_for`, else
+     * the level's default, at most [AlarmPolicy.MAX_RING_SECONDS]; ringing once ends earlier, see
+     * [rangOut]. Time in calls is added, since it only rang discreetly then.
      */
     val ringsUntil: Long
         get() {
-            val max = AlarmPolicy.maxRingSeconds(level)
-            val chosen = content.ringFor?.takeIf { it > 0 }?.toLong() ?: max
-            return receivedAt + minOf(chosen, max) + quietSeconds
+            val chosen =
+                content.ringFor?.takeIf { it > 0 }?.toLong()
+                    ?: AlarmPolicy.defaultRingSeconds(level)
+            return receivedAt + minOf(chosen, AlarmPolicy.MAX_RING_SECONDS) + quietSeconds
         }
 
     /** Plays its sound once through instead of looping. */

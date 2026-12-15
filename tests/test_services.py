@@ -159,10 +159,10 @@ async def test_info_rings_without_sound(hass: HomeAssistant, notify_calls: list[
 @pytest.mark.usefixtures("installation", "notify_calls")
 @pytest.mark.parametrize(
     ("ringing", "field"),
-    [({"sound": "gong"}, "sound"), ({"ring_for": -1}, "ring_for"), ({"ring_for": 301}, "ring_for")],
+    [({"sound": "gong"}, "sound"), ({"ring_for": -1}, "ring_for"), ({"ring_for": 1801}, "ring_for")],
 )
 async def test_sound_must_be_known(hass: HomeAssistant, ringing: dict, field: str) -> None:
-    """Only sounds the app has, and no ring time beyond the longest a level allows."""
+    """Only sounds the app has, and no ring time beyond 30 minutes."""
     with pytest.raises(probatio.Invalid) as err:
         await trigger(hass, title="Fire", **ringing)
     assert err.value.path == [field]
