@@ -253,6 +253,18 @@ def cmd_doze(args: argparse.Namespace) -> None:
         adb("shell", "dumpsys", "deviceidle", "get", "deep")
 
 
+def cmd_offline(args: argparse.Namespace) -> None:
+    if args.state == "on":
+        # A debugging firewall chain, off on normal phones; only Avertly loses its network, pushes still arrive
+        adb("shell", "cmd", "connectivity", "set-chain3-enabled", "true")
+        adb("shell", "cmd", "connectivity", "set-package-networking-enabled", "false", PACKAGE)
+    elif args.state == "off":
+        adb("shell", "cmd", "connectivity", "set-package-networking-enabled", "true", PACKAGE)
+        adb("shell", "cmd", "connectivity", "set-chain3-enabled", "false")
+    else:
+        adb("shell", "cmd", "connectivity", "get-package-networking-enabled", PACKAGE)
+
+
 # Dev stack
 
 
@@ -687,6 +699,12 @@ def parser() -> argparse.ArgumentParser:
     add("devices", cmd_devices, "list connected devices", uses_env=True)
     add(
         "doze", cmd_doze, "force Doze like after a long idle time, e.g. to test push priority", uses_device=True
+    ).add_argument("state", choices=["on", "off", "status"])
+    add(
+        "offline",
+        cmd_offline,
+        "cut Avertly alone off the network: pushes arrive, reports to HA do not, e.g. to test the fallback",
+        uses_device=True,
     ).add_argument("state", choices=["on", "off", "status"])
 
     add("hassfest", cmd_hassfest, "validate the integration with Home Assistant's hassfest (needs Docker)")
