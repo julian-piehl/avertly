@@ -90,16 +90,12 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] Alarm look: icon and color per alarm type and alarm ([architecture.md](architecture.md#alarm-look))
 - [x] Alarm sounds: a sound per level, sound and ring time per alarm type and alarm, own sounds uploaded in HA ([architecture.md](architecture.md#alarm-sounds))
 - [x] Security review of app and integration against [security.md](security.md); its findings are fixed and the rules they showed missing are in security.md
-- [ ] Escalation in HA ([plan](architecture.md#escalation)): fallback notification, event and triggers "not delivered" and "not acknowledged", more trigger data, blueprint
-  - [x] More trigger data: `text`, `started`, `phones`, `people`, `acknowledged_people`, `duration`
-  - [x] Fallback notification, event, logbook entry and trigger "not delivered"
-  - [x] Trigger "not acknowledged" with `acknowledged_people` and `phones_not_delivered`
-  - [ ] Blueprint
+- [x] Escalation in HA ([architecture](architecture.md#escalation)): fallback notification, event, logbook entry and trigger "not delivered", trigger "not acknowledged", more trigger data (`text`, `started`, `phones`, `people`, `acknowledged_people`, `duration`, `phones_not_delivered`)
 - [x] Weekly silent test ([architecture](architecture.md#weekly-silent-test)): message type `check`, silent answer in the app, weekly schedule at any time of day, daily while in trouble, kept 24 hours for offline phones, delay measured by the app's clock since boot, repair issues and readiness problems `check_failed` and `check_slow`, sensors for the last test, its delay and the next
 - [ ] End-to-end test on real phones before daily use: Samsung (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered) and Xiaomi (all phase 2 cases, Autostart, battery saver)
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with only the integration's files at its top level and `zip_release` in `hacs.json` (without it the Marketplace downloads the whole repository archive, app included), GitHub release via API, push mirror
-- [ ] User documentation: setup, alarm types, automations with UI and YAML examples; where it lives (GitHub Pages, wiki or `docs/`) is open
+- [ ] User documentation: setup, alarm types, automations with UI and YAML examples, and blueprints for common cases (e.g. pass an alarm on to others when nobody acknowledges it); where it lives (GitHub Pages, wiki or `docs/`) is open, and so is how blueprints reach users: HA installs them by itself only for its own integrations, so an "Import blueprint" link (my.home-assistant.io) to the file on a public URL, or copying it by hand
 - [ ] Trademark check of "Avertly" at TMview
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
