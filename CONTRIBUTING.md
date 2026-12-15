@@ -61,6 +61,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Avertly without network, pushes still arriving (fallback notification)  | `dev/dev.py offline on` / `dev/dev.py offline off`                                    |
 | Avertly not reached at all, data and login kept (fallback notification) | `dev/dev.py unreachable on` / `dev/dev.py unreachable off`                            |
 | Regenerate the built-in alarm sounds                                    | `dev/alarm_sounds.py` (needs ffmpeg; same ffmpeg, same files)                         |
+| Regenerate the logo in all variants                                     | `dev/logo.py`                                                                         |
 
 Settings in `dev/.env`:
 

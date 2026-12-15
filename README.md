@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/icon.svg" width="96" alt=""></p>
+
 # Avertly
 
 Real full-screen alarms for Home Assistant on Android: shown above the lock screen like an incoming call, with actions, and ringing through silent mode when it matters.
