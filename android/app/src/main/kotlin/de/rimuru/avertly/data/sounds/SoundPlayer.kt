@@ -2,8 +2,10 @@ package de.rimuru.avertly.data.sounds
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
@@ -22,6 +24,8 @@ private constructor(
     private val usage: Int,
     private val loop: Boolean,
     private val wakeLock: Boolean,
+    private val device: AudioDeviceInfo?,
+    private val volume: Float,
     private val onDone: () -> Unit,
     private val onError: () -> Unit,
 ) {
@@ -59,6 +63,11 @@ private constructor(
                     .build()
             )
             player.setDataSource(context, uri)
+            // Android 9+; below, the sound takes Android's own route
+            if (device != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                player.setPreferredDevice(device)
+            }
+            player.setVolume(volume, volume)
             if (wakeLock) player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
             player.setOnCompletionListener(::passEnded)
             player.setOnErrorListener { _, what, extra ->
@@ -99,6 +108,7 @@ private constructor(
         /**
          * Starts [uri] on [usage], in a loop or once, after which [onDone] runs. [onError] runs if
          * it fails while playing. Null if it cannot be played at all, e.g. a deleted ringtone.
+         * [device] routes it there instead of Android's choice; [volume] scales the stream volume.
          */
         fun start(
             context: Context,
@@ -106,10 +116,13 @@ private constructor(
             usage: Int,
             loop: Boolean,
             wakeLock: Boolean = false,
+            device: AudioDeviceInfo? = null,
+            volume: Float = 1f,
             onDone: () -> Unit = {},
             onError: () -> Unit = {},
         ): SoundPlayer? {
-            val sound = SoundPlayer(context, uri, usage, loop, wakeLock, onDone, onError)
+            val sound =
+                SoundPlayer(context, uri, usage, loop, wakeLock, device, volume, onDone, onError)
             return try {
                 val first = sound.prepared()
                 sound.current = first

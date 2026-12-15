@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
@@ -25,7 +26,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowToneGenerator
 import org.robolectric.shadows.util.DataSource
 
 /** Sound, vibration and the full-screen alarm: docs/technical/android-app.md#alarms. */
@@ -349,5 +352,88 @@ class AlarmServiceTest : AppTest() {
         settle()
 
         assertNotNull(notification(alarmId)!!.fullScreenIntent)
+    }
+
+    private fun connect(vararg types: Int) = types.forEach {
+        shadowOf(audio)
+            .addOutputDevice(AudioDeviceInfoBuilder.newBuilder().setType(it).build(), true)
+    }
+
+    @Test
+    fun `in a call an emergency stays off the speaker, with a quiet tone in the call`() = test {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+        audio.mode = AudioManager.MODE_IN_CALL
+
+        ring()
+
+        assertFalse(playing)
+        assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+        assertTrue(vibrating)
+        assertTrue(ShadowToneGenerator.getPlayedTones().isNotEmpty())
+    }
+
+    @Test
+    fun `a call starting while it rings turns it discreet, the end loud again`() = test {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+        ring()
+
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
+        settle()
+        assertFalse(playing)
+        assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+
+        audio.mode = AudioManager.MODE_NORMAL
+        settle()
+        assertTrue(playing)
+    }
+
+    @Test
+    fun `time in a call does not count toward the ring time`() = test {
+        audio.mode = AudioManager.MODE_IN_CALL
+        val (_, service) = ring()
+
+        passTime(AlarmPolicy.EMERGENCY_RING_SECONDS + 60)
+        assertFalse(service.stopped())
+
+        audio.mode = AudioManager.MODE_NORMAL
+        settle()
+        assertTrue(playing)
+        // Ringing again for its whole ring time
+        passTime(AlarmPolicy.EMERGENCY_RING_SECONDS - 1)
+        assertFalse(service.stopped())
+        passTime(1)
+        assertTrue(service.stopped())
+    }
+
+    @Test
+    fun `with headphones the alarm plays on the speaker at full volume and pauses music`() = test {
+        connect(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+
+        val (alarmId, _) = ring()
+
+        assertTrue(playing)
+        assertEquals(
+            audio.getStreamMaxVolume(AudioManager.STREAM_ALARM),
+            audio.getStreamVolume(AudioManager.STREAM_ALARM),
+        )
+        assertEquals(
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+            shadowOf(audio).lastAudioFocusRequest.durationHint,
+        )
+
+        controller.acknowledge(alarmId)
+        settle()
+        assertNotNull(shadowOf(audio).lastAbandonedAudioFocusRequest)
+    }
+
+    @Test
+    fun `with headphones and no speaker to route to, the alarm volume stays`() = test {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+        connect(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+
+        ring()
+
+        assertTrue(playing)
+        assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
     }
 }

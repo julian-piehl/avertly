@@ -97,6 +97,13 @@ constructor(
     }
 
     /** An alarm that rings once played its sound through: it stays shown, silent. */
+    /** A call started or ended; see [AlarmEntry.inCall]. */
+    suspend fun callChanged(inCall: Boolean) {
+        val now = clock.now()
+        if (alarms.entries.value.none { it.inCall(inCall, now) != it }) return
+        alarms.update { list -> list.map { it.inCall(inCall, now) } }
+    }
+
     suspend fun rangOut(alarmId: String) {
         alarms.change(alarmId) { it.copy(rangOut = true) }
         changed()

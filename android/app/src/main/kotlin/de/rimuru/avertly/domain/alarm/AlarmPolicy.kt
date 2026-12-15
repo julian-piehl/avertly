@@ -55,7 +55,11 @@ object AlarmPolicy {
     /** The next moment something changes on its own: a ring time runs out or an alarm auto-ends. */
     fun nextChange(entries: List<AlarmEntry>, now: Long): Long? =
         entries
-            .flatMap { listOfNotNull(it.ringsUntil.takeIf { _ -> it.rings(now) }, it.autoEndsAt) }
+            .flatMap {
+                // In a call the ring time stands still: only the call's end changes it
+                val ringEnd = it.ringsUntil.takeIf { _ -> it.rings(now) && it.quietSince == null }
+                listOfNotNull(ringEnd, it.autoEndsAt)
+            }
             .filter { it > now }
             .minOrNull()
 }

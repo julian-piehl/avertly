@@ -96,7 +96,8 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does
 - [ ] Release pipeline: changelog via git-cliff, signed APK (signing key as Gitea secret), integration ZIP with only the integration's files at its top level and `zip_release` in `hacs.json` (without it the Marketplace downloads the whole repository archive, app included), GitHub release via API, push mirror
 - [ ] User documentation: setup, alarm types, automations with UI and YAML examples, and blueprints for common cases (e.g. pass an alarm on to others when nobody acknowledges it); a hosted wiki with user and technical documentation and a simple landing page (which software is open); how blueprints reach users is open too: HA installs them by itself only for its own integrations, so an "Import blueprint" link (my.home-assistant.io) to the file on a public URL, or copying it by hand
-- [ ] Alarm during a phone call: discreet, as [architecture.md](architecture.md#levels) requires, instead of full volume at the ear; vibration, a short quiet tone and the alarm screen during the call, normal ringing afterwards if still unacknowledged and within its ring time
+- [x] Safe for the ears ([android-app.md](android-app.md#alarms)): during a phone or VoIP call discreet, as [architecture.md](architecture.md#levels) requires, with a quiet tone in the call audio; the time in the call does not count toward the ring time. With headphones the alarm plays on the speaker only and music pauses
+- [ ] Android Auto: no sudden full volume through the car while driving; check on the Samsung where alarm sound goes in Android Auto (car mode), then e.g. a moderate prompt through the car and short tones, the phone speaker silent. A car over plain Bluetooth counts as headphones
 - [ ] Ring time: the app's own caps (5 minutes emergency, 60 seconds alert) go, HA's limit alone applies and rises from 5 to 30 minutes (e.g. an emergency to find a lost phone)
 - [ ] History: clear it (with confirmation; active alarms stay) and delete single entries if that stays simple; the test alarm started in the app is not kept there, tests sent from HA are
 - [ ] CI skips draft pull requests and runs once one is ready for review
@@ -131,6 +132,9 @@ Clarify during setup:
 - [x] Is there an official way to visibly link devices of different integrations? Yes: `via_device_id` may point to another integration's device and shows as a clickable "Connected via" (only the old `via_device` parameter is deprecated).
 
 ## Ideas for later
+
+- A cue in the headphones during an alarm: on the Samsung (Jabra Elite 85h over A2DP) any second sound on the headphones while the speaker plays, as alarm or as media sound, made the speaker siren stutter on some passes; find out why (a full audio log, Samsung's audio processing) before trying again.
+- Full Android Auto and Wear OS support: the alarm on the car screen (Android Auto shows notifications only from apps that support it) and on the watch, with acknowledging there.
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
 - Changelog in the app after an update, as HA shows it.

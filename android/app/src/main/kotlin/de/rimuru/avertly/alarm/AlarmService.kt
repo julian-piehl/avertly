@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.VibrationAttributes
@@ -36,11 +39,13 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
  * Foreground service that rings while an alarm has ring time left: one sound for all alarms, never
- * restarted by a new one. It follows the active alarms and stops once nothing rings.
+ * restarted by a new one. It follows the active alarms and stops once nothing rings. It never rings
+ * at full volume at the ear: see [Listening].
  */
 @AndroidEntryPoint
 class AlarmService : LifecycleService() {
@@ -59,6 +64,9 @@ class AlarmService : LifecycleService() {
     private var player: SoundPlayer? = null
     private var vibrator: Vibrator? = null
     private var restoreAlarmVolume: Int? = null
+    private var focus: AudioFocusRequest? = null
+    private var callTone: Job? = null
+    private var listening: ListeningWatcher? = null
     private var watching = false
     private var ringingId: String? = null
 
@@ -87,11 +95,15 @@ class AlarmService : LifecycleService() {
                 IntentFilter(Intent.ACTION_SCREEN_OFF),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
+            val watcher = ListeningWatcher(this).also { listening = it }
+            watcher.start(lifecycleScope)
             lifecycleScope.launch {
                 alarms.load()
-                alarms.entries.collectLatest { entries ->
+                combine(alarms.entries, watcher.listening, ::Pair).collectLatest { (entries, now) ->
+                    // Changes the entries when a call starts or ends, which restarts this
+                    controller.callChanged(now.inCall)
                     while (true) {
-                        val wait = update(entries) ?: break
+                        val wait = update(entries, now) ?: break
                         delay(wait)
                     }
                 }
@@ -101,7 +113,7 @@ class AlarmService : LifecycleService() {
     }
 
     /** Rings for the current state; returns milliseconds until the next check, null when done. */
-    private fun update(entries: List<AlarmEntry>): Long? {
+    private fun update(entries: List<AlarmEntry>, listening: Listening): Long? {
         val now = clock.now()
         AlarmPolicy.autoEnded(entries, now).forEach {
             lifecycleScope.launch { controller.ended(it.alarmId) }
@@ -120,6 +132,7 @@ class AlarmService : LifecycleService() {
                 ringing.level,
                 AlarmSound.of(ringing.content),
                 ringing.alarmId.takeIf { ringing.ringsOnce },
+                listening.output,
             )
         // A new alarm with the same sound changes nothing; one with another takes the sound over
         if (ring != wanted) {
@@ -154,14 +167,23 @@ class AlarmService : LifecycleService() {
 
     private fun startRinging(ring: Ring) {
         this.ring = ring
+        val audio = getSystemService(AudioManager::class.java)
+        // With headphones only the speaker plays; a phone that cannot route keeps its volume
+        val speaker =
+            if (ring.output == Listening.Output.SPEAKER) Listening.speaker(audio) else null
         when (ring.level) {
             // Rings through silent mode and Do Not Disturb, at full alarm volume
             Level.EMERGENCY -> {
-                val audio = getSystemService(AudioManager::class.java)
-                restoreAlarmVolume =
-                    restoreAlarmVolume ?: audio.getStreamVolume(AudioManager.STREAM_ALARM)
-                setAlarmVolume(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
-                startSound(AudioAttributes.USAGE_ALARM, ring)
+                if (ring.output == Listening.Output.CALL) {
+                    startCallTone(ring.once)
+                } else {
+                    if (ring.output == Listening.Output.NORMAL || speaker != null) {
+                        restoreAlarmVolume =
+                            restoreAlarmVolume ?: audio.getStreamVolume(AudioManager.STREAM_ALARM)
+                        setAlarmVolume(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+                    }
+                    startSound(AudioAttributes.USAGE_ALARM, ring, speaker)
+                }
                 startVibration(alarm = true, once = ring.once)
             }
             // Follows the phone profile: ringer volume, vibrate, silent, Do Not Disturb
@@ -170,9 +192,15 @@ class AlarmService : LifecycleService() {
                     getSystemService(NotificationManager::class.java).currentInterruptionFilter >
                         NotificationManager.INTERRUPTION_FILTER_ALL
                 if (!dnd) {
-                    when (getSystemService(AudioManager::class.java).ringerMode) {
+                    when (audio.ringerMode) {
                         AudioManager.RINGER_MODE_NORMAL -> {
-                            startSound(AudioAttributes.USAGE_NOTIFICATION_RINGTONE, ring)
+                            if (ring.output == Listening.Output.CALL) startCallTone(ring.once)
+                            else
+                                startSound(
+                                    AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
+                                    ring,
+                                    speaker,
+                                )
                             startVibration(alarm = false, once = ring.once)
                         }
                         AudioManager.RINGER_MODE_VIBRATE ->
@@ -182,7 +210,8 @@ class AlarmService : LifecycleService() {
             }
             Level.INFO -> Unit
         }
-        // Once without a sound to play through, e.g. on vibrate: done after one vibration
+        // Once without a sound to play through, e.g. on vibrate or in a call: done after one
+        // vibration
         val onceFor = ring.onceFor
         if (onceFor != null && player == null) {
             ringOut = lifecycleScope.launch {
@@ -190,6 +219,31 @@ class AlarmService : LifecycleService() {
                 controller.rangOut(onceFor)
             }
         }
+    }
+
+    /**
+     * In a call: a short quiet tone in the call audio now and then, like a second incoming call, at
+     * the call's volume. Nothing plays on the speaker.
+     */
+    private fun startCallTone(once: Boolean) {
+        callTone = lifecycleScope.launch {
+            val tone =
+                try {
+                    ToneGenerator(AudioManager.STREAM_VOICE_CALL, CALL_TONE_VOLUME)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Call tone not available: ${e.javaClass.simpleName}")
+                    return@launch
+                }
+            try {
+                do {
+                    tone.startTone(ToneGenerator.TONE_SUP_CALL_WAITING, CALL_TONE_MILLIS)
+                    delay(CALL_TONE_EVERY_MILLIS)
+                } while (!once)
+            } finally {
+                tone.release()
+            }
+        }
+        Log.i(TAG, "In a call: discreet tone")
     }
 
     private fun uri(sound: AlarmSound): Uri? =
@@ -204,27 +258,47 @@ class AlarmService : LifecycleService() {
      * Plays the chosen sound, else the level's, else a system alarm sound, e.g. for a deleted
      * ringtone. Without any, vibration and the alarm screen remain.
      */
-    private fun startSound(usage: Int, ring: Ring) {
+    private fun startSound(usage: Int, ring: Ring, device: AudioDeviceInfo?) {
         val default = AlarmNotifications.rawSound(this, AlarmSound.default(ring.level).resource)
         player =
             listOfNotNull(uri(ring.sound), default, systemAlarmSound())
                 .distinct()
-                .firstNotNullOfOrNull { play(usage, it, ring.onceFor) }
+                .firstNotNullOfOrNull { play(usage, it, ring.onceFor, device) }
         if (player == null) {
             Log.w(TAG, "No alarm sound could be played")
             return
         }
-        Log.i(TAG, "Alarm sound started")
+        requestFocus(usage)
+        Log.i(TAG, "Alarm sound started" + if (device != null) " on the speaker" else "")
+    }
+
+    /**
+     * Music and other sounds pause while the alarm plays, also in headphones, which get nothing.
+     */
+    private fun requestFocus(usage: Int) {
+        val request =
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(usage).build())
+                .setOnAudioFocusChangeListener {}
+                .build()
+        getSystemService(AudioManager::class.java).requestAudioFocus(request)
+        focus = request
     }
 
     /** Loops, or plays once through for [onceFor], which then rang out. */
-    private fun play(usage: Int, uri: Uri, onceFor: String?): SoundPlayer? =
+    private fun play(
+        usage: Int,
+        uri: Uri,
+        onceFor: String?,
+        device: AudioDeviceInfo?,
+    ): SoundPlayer? =
         SoundPlayer.start(
             this,
             uri,
             usage,
             loop = onceFor == null,
             wakeLock = true,
+            device = device,
             onDone = { onceFor?.let { lifecycleScope.launch { controller.rangOut(it) } } },
             // A broken player stops silently; start a new one instead of falling quiet
             onError = {
@@ -291,6 +365,10 @@ class AlarmService : LifecycleService() {
         ringOut = null
         player?.release()
         player = null
+        callTone?.cancel()
+        callTone = null
+        focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
         vibrator?.cancel()
         vibrator = null
         vibratingAlarm = null
@@ -300,6 +378,7 @@ class AlarmService : LifecycleService() {
 
     override fun onDestroy() {
         if (watching) unregisterReceiver(screenOff)
+        listening?.stop()
         stopRinging()
         super.onDestroy()
     }
@@ -312,13 +391,25 @@ class AlarmService : LifecycleService() {
         private val VIBRATION_PATTERN = longArrayOf(0, 800, 400)
         /** For an alarm that rings once: short, like a notification. */
         private val VIBRATION_ONCE = longArrayOf(0, 400, 200, 400)
+        /** Of the call's volume, 0 to 100. */
+        private const val CALL_TONE_VOLUME = 60
+        private const val CALL_TONE_MILLIS = 600
+        private const val CALL_TONE_EVERY_MILLIS = 5000L
 
         fun intent(context: Context): Intent = Intent(context, AlarmService::class.java)
     }
 }
 
-/** What the service plays: a new alarm restarts nothing unless this changes. */
-private data class Ring(val level: Level, val sound: AlarmSound, val onceFor: String?) {
+/**
+ * What the service plays: a new alarm restarts nothing unless this changes, a call starting or
+ * headphones coming do.
+ */
+private data class Ring(
+    val level: Level,
+    val sound: AlarmSound,
+    val onceFor: String?,
+    val output: Listening.Output,
+) {
     val once: Boolean
         get() = onceFor != null
 }

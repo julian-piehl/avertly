@@ -41,7 +41,7 @@ Sound and vibration:
 - The app plays sound and vibration itself through a short-lived foreground service. Starting it from the background is allowed because the app holds the battery optimization exemption.
 - Fallback if the service cannot start: a notification on a channel with a looping sound, one per level, so an `alert` still follows the phone profile.
 - The sound plays at full volume from the start, like an emergency signal, and vibration always runs. There is no slow ramp up as in wake-up alarms: it would leave a sound played once or a short ring time quiet, and how loud an `alert` is already follows the ringer volume.
-- During a phone call the app alerts the user, but discreetly.
+- Never at full volume at the ear. During a phone or VoIP call the app alerts the user discreetly, and the time in the call does not count toward the ring time. With headphones the alarm plays on the phone's speaker only and their music pauses. Details in [android-app.md](android-app.md#alarms).
 - Sound and channel settings stay changeable afterwards.
 - Auto-ending without reaction is configurable per alarm type.
 - Sound and ring time are chosen per alarm type, see [Alarm sounds](#alarm-sounds).

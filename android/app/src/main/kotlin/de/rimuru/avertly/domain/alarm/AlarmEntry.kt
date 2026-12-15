@@ -23,6 +23,10 @@ data class AlarmEntry(
     val dismissed: Boolean = false,
     /** Rang its sound once through, for an alarm that rings once ([ringsOnce]). */
     @SerialName("rang_out") val rangOut: Boolean = false,
+    /** Seconds it rang discreetly in calls; they do not count toward its ring time. */
+    @SerialName("quiet_seconds") val quietSeconds: Long = 0,
+    /** Since when a call keeps it discreet, on this phone's clock; null outside a call. */
+    @SerialName("quiet_since") val quietSince: Long? = null,
     /** Only on this phone, without HA: the app's own test alarm. Nothing is reported. */
     val local: Boolean = false,
     /** From the API; null until fetched or when fetching failed. */
@@ -44,13 +48,14 @@ data class AlarmEntry(
 
     /**
      * Until when it may ring: whoever has not heard it by then will not later. The alarm type may
-     * shorten it, never lengthen it; ringing once ends earlier, see [rangOut].
+     * shorten it, never lengthen it; ringing once ends earlier, see [rangOut]. Time in calls is
+     * added, since it only rang discreetly then.
      */
     val ringsUntil: Long
         get() {
             val max = AlarmPolicy.maxRingSeconds(level)
             val chosen = content.ringFor?.takeIf { it > 0 }?.toLong() ?: max
-            return receivedAt + minOf(chosen, max)
+            return receivedAt + minOf(chosen, max) + quietSeconds
         }
 
     /** Plays its sound once through instead of looping. */
@@ -71,5 +76,23 @@ data class AlarmEntry(
             details?.acknowledgedOn?.takeIf { it.isNotEmpty() }
                 ?: listOfNotNull(acknowledgedElsewhere)
 
-    fun rings(now: Long): Boolean = !acknowledged && !rangOut && now < ringsUntil
+    /**
+     * In a call ([quietSince]) the ring time stands still, so it rings on if it did at the start.
+     */
+    fun rings(now: Long): Boolean = !acknowledged && !rangOut && (quietSince ?: now) < ringsUntil
+
+    /**
+     * After a call started or ended: the time in a call does not count toward the ring time. An
+     * alarm that rings once is not held back; it plays its one discreet round.
+     */
+    fun inCall(inCall: Boolean, now: Long): AlarmEntry =
+        when {
+            inCall && quietSince == null && !ringsOnce && rings(now) -> copy(quietSince = now)
+            !inCall && quietSince != null ->
+                copy(
+                    quietSeconds = quietSeconds + (now - quietSince).coerceAtLeast(0),
+                    quietSince = null,
+                )
+            else -> this
+        }
 }
