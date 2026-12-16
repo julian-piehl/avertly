@@ -41,6 +41,7 @@ class ProtocolExamplesTest(
             mapOf(
                     "InstallationRegistration" to InstallationRegistration.serializer(),
                     "Installation" to Installation.serializer(),
+                    "Versions" to Versions.serializer(),
                     "PairingConfirmation" to PairingConfirmation.serializer(),
                     "Key" to InstallationKey.serializer(),
                     "KeyState" to KeyState.serializer(),

@@ -8,6 +8,7 @@ import de.rimuru.avertly.data.alarms.AlarmRepository
 import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.installation.ThisPhone
+import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.server.CompanionApp
@@ -33,6 +34,7 @@ constructor(
     private val clock: Clock,
     private val sounds: SoundStore,
     private val encryption: StorageEncryption,
+    private val versions: VersionCheck,
 ) {
     fun checks(): List<SelfTestCheck> {
         val permissions = Permissions.read(context)
@@ -71,17 +73,34 @@ constructor(
         val checks = check()
         // A key rotation whose push got lost is picked up here at the latest
         if (repository.syncKey() == AlarmCall.Retry) return AlarmCall.Retry
-        return repository.reportSelfTest(
+        // Not in the notification above: incompatibility has its own, see VersionCheck
+        val compatible = !versions.current().incompatible
+        val report =
             SelfTestReport(
                 ts = clock.now(),
                 appVersion = ThisPhone.appVersion,
                 androidVersion = ThisPhone.androidVersion,
                 sdkInt = ThisPhone.sdkInt,
-                checks = checks,
+                checks = checks + SelfTestCheck(COMPATIBLE, compatible),
                 checkId = checkId,
                 checkAge = checkAge,
             )
-        )
+        return when (val answer = repository.reportSelfTest(report)) {
+            is AlarmCall.Done -> {
+                versions.learned(answer.value)
+                // HA's answer changed it: HA hears it now, not only tomorrow
+                val now = !versions.current().incompatible
+                if (now != compatible) {
+                    repository.reportSelfTest(
+                        report.copy(checks = checks + SelfTestCheck(COMPATIBLE, now))
+                    )
+                }
+                AlarmCall.Done(Unit)
+            }
+            is AlarmCall.Refused -> answer
+            AlarmCall.Retry -> AlarmCall.Retry
+            AlarmCall.SignedOut -> AlarmCall.SignedOut
+        }
     }
 
     companion object {
@@ -94,5 +113,7 @@ constructor(
         const val COMPANION_RUNNING = "companion_running"
         const val SOUNDS = "sounds"
         const val KEYSTORE = "keystore"
+        /** App and integration versions work together, see VersionCheck. */
+        const val COMPATIBLE = "compatible"
     }
 }

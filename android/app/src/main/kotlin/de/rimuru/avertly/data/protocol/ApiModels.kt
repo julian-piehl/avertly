@@ -39,6 +39,15 @@ data class Installation(
     @SerialName("user_picture") val userPicture: String? = null,
     /** Home Assistant Link, when HA may hand it out. */
     @SerialName("remote_ui_url") val remoteUiUrl: String? = null,
+    @SerialName("integration_version") val integrationVersion: String? = null,
+    @SerialName("min_app_version") val minAppVersion: String? = null,
+)
+
+/** HA's integration version and the oldest app it works with; see docs/technical/versioning.md. */
+@Serializable
+data class Versions(
+    @SerialName("integration_version") val integrationVersion: String,
+    @SerialName("min_app_version") val minAppVersion: String,
 )
 
 @Serializable data class PairingConfirmation(val code: String)

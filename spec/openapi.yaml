@@ -304,7 +304,8 @@ paths:
         of a paired installation show up as a repair issue and on its "Ready" sensor; app and Android
         version update its device. A phone without report or other request for 48 hours gets a repair
         issue too. The answer to a `check` push carries its `check_id`: that confirms the silent
-        end-to-end test (see `CheckMessage`).
+        end-to-end test (see `CheckMessage`). The answer carries the integration's version, so the app
+        learns of updates and incompatibilities without being opened (see `Versions`).
       requestBody:
         required: true
         content:
@@ -312,8 +313,12 @@ paths:
             schema:
               $ref: "#/components/schemas/SelfTestReport"
       responses:
-        "204":
+        "200":
           description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Versions"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -721,10 +726,34 @@ components:
           minimum: 26
           description: Android API level.
           examples: [36]
+    Versions:
+      type: object
+      required: [integration_version, min_app_version]
+      description: |
+        For the app to compare with its own version: a newer integration means an app update is
+        available; an app older than `min_app_version`, or an integration older than the app's own
+        minimum, is incompatible (docs/technical/versioning.md). An app treats a missing field as
+        unknown.
+      properties:
+        integration_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+          examples: [1.2.0]
+        min_app_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: The oldest app version this integration works with.
+          examples: [1.0.0]
     Installation:
       type: object
-      required: [installation_id, name, paired]
+      required: [installation_id, name, paired, integration_version, min_app_version]
       properties:
+        integration_version:
+          $ref: "#/components/schemas/Versions/properties/integration_version"
+        min_app_version:
+          $ref: "#/components/schemas/Versions/properties/min_app_version"
         installation_id:
           $ref: "#/components/schemas/InstallationIdValue"
         name:
@@ -815,7 +844,8 @@ components:
             channels neither off nor muted), `alarm_sound` (Do Not Disturb does not mute alarms),
             `full_screen_intent` allowed, `battery_optimization` (exempt), `companion_app` installed,
             `companion_running` (the Companion app is not force-stopped, which drops every push to it),
-            `sounds` (every own sound loaded), `keystore` (the Android Keystore protects what the app stores).
+            `sounds` (every own sound loaded), `keystore` (the Android Keystore protects what the app stores),
+            `compatible` (app and integration versions work together, see `Versions`).
             Unknown names are shown as they are.
           examples:
             [
@@ -828,6 +858,7 @@ components:
               companion_running,
               sounds,
               keystore,
+              compatible,
             ]
         ok:
           type: boolean

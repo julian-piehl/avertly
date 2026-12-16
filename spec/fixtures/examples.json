@@ -18,7 +18,9 @@
       "value": {
         "installation_id": "EBESExQVFhcYGRobHB0eHw",
         "name": "Pixel 9",
-        "paired": false
+        "paired": false,
+        "integration_version": "1.2.0",
+        "min_app_version": "1.0.0"
       }
     },
     {
@@ -28,6 +30,8 @@
         "installation_id": "EBESExQVFhcYGRobHB0eHw",
         "name": "Pixel 9",
         "paired": true,
+        "integration_version": "1.2.0",
+        "min_app_version": "1.0.0",
         "user_name": "Julian",
         "companion_device_name": "Pixel 9",
         "user_picture": "/api/image/serve/4ec7b0ffa1f84b6c95cd5c1e1e5e7f5a/512x512"
@@ -116,6 +120,14 @@
         ],
         "check_id": "YGFiY2RlZmdoaWprbG1ubw",
         "check_age": 3
+      }
+    },
+    {
+      "name": "versions",
+      "schema": "Versions",
+      "value": {
+        "integration_version": "1.2.0",
+        "min_app_version": "1.0.0"
       }
     },
     {

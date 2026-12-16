@@ -8,6 +8,7 @@ import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.HaAddresses
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.Permissions
 import java.io.IOException
@@ -205,5 +206,21 @@ class HomeStatusTest {
 
         assertTrue(needsHomeNetwork(blocked, local))
         assertFalse(needsHomeNetwork(blocked, local.copy(homeSsids = setOf("Home"))))
+    }
+
+    @Test
+    fun `an app or integration too old for the other is a problem, an update is not`() {
+        assertEquals(
+            listOf(Problem.APP_TOO_OLD),
+            status(ready.copy(compatibility = Compatibility.APP_TOO_OLD)).problems,
+        )
+        assertEquals(
+            listOf(Problem.INTEGRATION_TOO_OLD),
+            status(ready.copy(compatibility = Compatibility.INTEGRATION_TOO_OLD)).problems,
+        )
+        assertEquals(
+            HomeStatus(emptyList(), null),
+            status(ready.copy(compatibility = Compatibility.UPDATE_AVAILABLE)),
+        )
     }
 }

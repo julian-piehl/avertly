@@ -11,12 +11,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.crypto.StorageEncryption
+import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.protocol.SelfTestCheck
+import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.testing.AppTest
 import de.rimuru.avertly.testing.FakeHa
 import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -121,5 +124,45 @@ class SelfTestTest : AppTest() {
         ha.renewKey()
         selfTest()
         assertEquals(FakeHa.keyNamed("key2").kid, ha.currentKey.kid)
+    }
+
+    private fun posted(channel: String) =
+        shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.find {
+            it.channelId == channel
+        }
+
+    private fun clearNotifications() =
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+
+    @Test
+    fun `a newer version in HA is announced once`() = test {
+        ha.versions = Versions("99.0.0", ThisPhone.appVersion)
+        selfTest()
+        assertNotNull(posted(AlarmNotifications.CHANNEL_UPDATES))
+
+        clearNotifications()
+        selfTest()
+        assertNull(posted(AlarmNotifications.CHANNEL_UPDATES))
+        assertEquals(emptyList<String>(), failed())
+    }
+
+    @Test
+    fun `an app too old for HA is announced daily and reported to HA at once`() = test {
+        ha.versions = Versions("99.0.0", "99.0.0")
+        selfTest()
+        assertNotNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
+        assertEquals(listOf(SelfTest.COMPATIBLE), failed())
+
+        clearNotifications()
+        selfTest()
+        assertNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
+        passTime(24 * 3600L)
+        selfTest()
+        assertNotNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
+
+        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
+        selfTest()
+        assertNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
+        assertEquals(emptyList<String>(), failed())
     }
 }

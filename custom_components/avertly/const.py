@@ -156,6 +156,9 @@ OWN_SOUND_PATTERN = r"^own:[A-Za-z0-9_-]{22}$"
 
 # Only these levels ring with a chosen sound; `info` rings once through its notification channel
 RINGING_LEVELS = (Level.EMERGENCY, Level.ALERT)
+# The oldest app version this integration works with; raised only by a change that cannot stay
+# compatible (docs/technical/versioning.md)
+MIN_APP_VERSION = "0.0.0"
 # The longest an alarm may ring, for every level; the app cuts a longer ring_for to this
 MAX_RING_FOR = 30 * 60
 
@@ -206,4 +209,5 @@ SELF_TEST_CHECKS = (
     "companion_running",
     "sounds",
     "keystore",
+    "compatible",
 )

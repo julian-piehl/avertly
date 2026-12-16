@@ -6,6 +6,7 @@ import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.HaConfig
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.crypto.EnvelopeCrypto
+import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmList
@@ -30,6 +31,7 @@ import de.rimuru.avertly.data.protocol.SoundsChangedData
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
+import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.domain.push.Clock
 import java.io.IOException
 import javax.inject.Inject
@@ -171,7 +173,14 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     override suspend fun installation(id: String): Installation {
         online()
         if (id != installationId || !knowsInstallation) refuse(404)
-        return Installation(installationId, "Pixel 9", paired, remoteUiUrl = remoteUiUrl)
+        return Installation(
+            installationId,
+            "Pixel 9",
+            paired,
+            remoteUiUrl = remoteUiUrl,
+            integrationVersion = versions.integrationVersion,
+            minAppVersion = versions.minAppVersion,
+        )
     }
 
     override suspend fun deleteInstallation(id: String) {
@@ -245,10 +254,14 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         return TestAlarmSent(alarm(body.title).data.alarmId)
     }
 
-    override suspend fun reportSelfTest(id: String, body: SelfTestReport) {
+    override suspend fun reportSelfTest(id: String, body: SelfTestReport): Versions {
         online()
         selfTests += body
+        return versions
     }
+
+    /** What HA answers about its version; the app's own by default. */
+    var versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
 
     /** Own sounds as HA lists them, with the files it serves. */
     val sounds = mutableMapOf<String, Pair<Sound, ByteArray>>()

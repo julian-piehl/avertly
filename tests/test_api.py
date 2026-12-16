@@ -30,6 +30,7 @@ from custom_components.avertly.const import (
     KEY_HANDOUTS_PER_HOUR,
     KEY_MAX_AGE,
     MAX_UNPAIRED,
+    MIN_APP_VERSION,
     PAIRING_COOLDOWN,
     PAIRING_MAX_ATTEMPTS,
     PAIRING_PUSHES_PER_HOUR,
@@ -160,6 +161,8 @@ async def test_setup_and_pairing(
         "name": "Android name",
         "paired": False,
         "user_name": hass_admin_user.name,
+        "integration_version": "0.0.0",
+        "min_app_version": MIN_APP_VERSION,
     }
     # A phone shows up in HA only once paired
     assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id) is None
@@ -605,7 +608,8 @@ async def test_self_test_report(
         "checks": [{"name": "notifications", "ok": True}, {"name": "battery_optimization", "ok": False}],
     }
     response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
-    assert response.status == HTTPStatus.NO_CONTENT
+    # The answer tells the app of updates and incompatibilities
+    assert await response.json() == {"integration_version": "0.0.0", "min_app_version": MIN_APP_VERSION}
     assert installation.failed_checks == ["battery_optimization"]
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id
@@ -626,11 +630,11 @@ async def test_self_test_report_answers_the_silent_test(
     report = {"ts": 1765000000, "app_version": "1.0.0", "android_version": "16", "sdk_int": 36, "checks": []}
     path = f"/installations/{installation.installation_id}/self-test"
     assert (await api("post", path, report | {"check_id": "äöü"})).status == HTTPStatus.BAD_REQUEST
-    assert (await api("post", path, report | {"check_id": "AAECAwQFBgcICQoLDA0ODw"})).status == HTTPStatus.NO_CONTENT
+    assert (await api("post", path, report | {"check_id": "AAECAwQFBgcICQoLDA0ODw"})).status == HTTPStatus.OK
     assert installation.last_check is None
     answer = report | {"check_id": "QEFCQ0RFRkdISUpLTE1OTw"}
     assert (await api("post", path, answer | {"check_age": -1})).status == HTTPStatus.BAD_REQUEST
-    assert (await api("post", path, answer | {"check_age": 4})).status == HTTPStatus.NO_CONTENT
+    assert (await api("post", path, answer | {"check_age": 4})).status == HTTPStatus.OK
     assert (installation.check_id, installation.last_check is not None, installation.check_delay) == (None, True, 6)
 
 

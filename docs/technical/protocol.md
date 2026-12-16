@@ -101,25 +101,25 @@ An `alarm` carries everything needed to ring without the API. Details are fetche
 
 API (app → integration), base path `/api/avertly`:
 
-| Endpoint                                   | Purpose                                                     |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `GET /client`                              | Client ID page for the OAuth login, unauthenticated         |
-| `GET /auth-callback`                       | OAuth redirect target, forwards to the app; unauthenticated |
-| `POST /installations`                      | Register the app installation                               |
-| `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed             |
-| `DELETE /installations/{id}`               | Remove the installation with its key (signing out)          |
-| `POST /installations/{id}/pairing`         | Send a new pairing code to the user's Companion devices     |
-| `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device        |
-| `GET /installations/{id}/key`              | Current key, and the pending one during a rotation          |
-| `POST /installations/{id}/key/confirm`     | Confirm the new key                                         |
-| `POST /installations/{id}/self-test`       | Report the self-test result with app and Android version    |
-| `POST /installations/{id}/test`            | Test alarm to this installation through the normal path     |
-| `GET /alarms`                              | Sync alarms (`?active=true`)                                |
-| `GET /alarms/{alarm_id}`                   | Alarm details                                               |
-| `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                 |
-| `POST /alarms/{alarm_id}/end`              | End for everyone; allowed unless the alarm type forbids it  |
-| `GET /sounds`                              | Own sounds with size and SHA-256, to load them in advance   |
-| `GET /sounds/{sound_id}`                   | Download an own sound (Ogg Opus, at most 2 MiB)             |
+| Endpoint                                   | Purpose                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `GET /client`                              | Client ID page for the OAuth login, unauthenticated                                   |
+| `GET /auth-callback`                       | OAuth redirect target, forwards to the app; unauthenticated                           |
+| `POST /installations`                      | Register the app installation                                                         |
+| `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed                                       |
+| `DELETE /installations/{id}`               | Remove the installation with its key (signing out)                                    |
+| `POST /installations/{id}/pairing`         | Send a new pairing code to the user's Companion devices                               |
+| `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device                                  |
+| `GET /installations/{id}/key`              | Current key, and the pending one during a rotation                                    |
+| `POST /installations/{id}/key/confirm`     | Confirm the new key                                                                   |
+| `POST /installations/{id}/self-test`       | Report the self-test result with app and Android version; answered with HA's versions |
+| `POST /installations/{id}/test`            | Test alarm to this installation through the normal path                               |
+| `GET /alarms`                              | Sync alarms (`?active=true`)                                                          |
+| `GET /alarms/{alarm_id}`                   | Alarm details                                                                         |
+| `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                                           |
+| `POST /alarms/{alarm_id}/end`              | End for everyone; allowed unless the alarm type forbids it                            |
+| `GET /sounds`                              | Own sounds with size and SHA-256, to load them in advance                             |
+| `GET /sounds/{sound_id}`                   | Download an own sound (Ogg Opus, at most 2 MiB)                                       |
 
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
 - **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([security.md](security.md#api-integration)).

@@ -17,6 +17,7 @@ import de.rimuru.avertly.data.protocol.SoundList
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.TestAlarmSent
+import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.data.server.notReached
 import java.io.IOException
@@ -81,7 +82,7 @@ interface AvertlyApi {
     suspend fun testAlarm(@Path("id") id: String, @Body body: TestAlarmRequest): TestAlarmSent
 
     @POST("installations/{id}/self-test")
-    suspend fun reportSelfTest(@Path("id") id: String, @Body body: SelfTestReport)
+    suspend fun reportSelfTest(@Path("id") id: String, @Body body: SelfTestReport): Versions
 
     @GET("sounds") suspend fun sounds(@Query("installation_id") installationId: String): SoundList
 

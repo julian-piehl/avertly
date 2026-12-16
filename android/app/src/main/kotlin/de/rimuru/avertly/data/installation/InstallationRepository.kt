@@ -22,6 +22,7 @@ import de.rimuru.avertly.data.protocol.InstallationRegistration
 import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerSettings
@@ -71,6 +72,7 @@ constructor(
     private val clock: Clock,
     private val settings: ServerSettings,
     private val soundWork: SoundWork,
+    private val versions: VersionCheck,
 ) {
     val local: Flow<LocalInstallation> =
         store.data.map { LocalInstallation(it[ID], it[PAIRED] ?: false, it[SETUP_DONE] ?: false) }
@@ -162,6 +164,11 @@ constructor(
                     it[LAST_KNOWN] = ProtocolJson.encodeToString(installation)
                 }
                 followLink(installation)
+                val integration = installation.integrationVersion
+                val minApp = installation.minAppVersion
+                if (integration != null && minApp != null) {
+                    versions.learned(Versions(integration, minApp))
+                }
             }
         } catch (e: HttpException) {
             if (e.code() != 404) throw e

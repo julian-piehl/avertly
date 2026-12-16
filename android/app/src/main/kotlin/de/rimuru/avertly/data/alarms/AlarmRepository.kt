@@ -13,6 +13,7 @@ import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
+import de.rimuru.avertly.data.protocol.Versions
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -64,7 +65,8 @@ constructor(
         api.testAlarm(it, TestAlarmRequest(title, text, delay)).alarmId
     }
 
-    suspend fun reportSelfTest(report: SelfTestReport): AlarmCall<Unit> = call {
+    /** Answered with HA's versions, see docs/technical/versioning.md. */
+    suspend fun reportSelfTest(report: SelfTestReport): AlarmCall<Versions> = call {
         api.reportSelfTest(it, report)
     }
 

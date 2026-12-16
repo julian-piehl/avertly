@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.common.CHECK_ROW_INDENT
 import de.rimuru.avertly.ui.common.CheckRow
@@ -34,6 +35,7 @@ import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.PermissionFix
 import de.rimuru.avertly.ui.common.Sheet
+import de.rimuru.avertly.ui.common.openUrl
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.common.rememberCompanionStopped
 import de.rimuru.avertly.ui.common.rememberLocationRequest
@@ -66,6 +68,8 @@ internal fun status(
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val longUnreachable by viewModel.longUnreachable.collectAsStateWithLifecycle()
     val internet by viewModel.internet.collectAsStateWithLifecycle()
+    val compatibility by viewModel.compatibility.collectAsStateWithLifecycle()
+    val haVersion = remote.installation?.integrationVersion
     val permissions = rememberPermissions()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     val fixIt = rememberPermissionFix(permissions)
@@ -85,6 +89,7 @@ internal fun status(
                 locationAccess = location.access,
                 locationOn = location.locationOn,
                 permissions = permissions.current,
+                compatibility = compatibility,
             )
         )
     val homeUnknown = Problem.HOME_NOT_RECOGNIZED in status.problems
@@ -103,6 +108,21 @@ internal fun status(
     val issues =
         status.problems.map { problem ->
             when (problem) {
+                Problem.APP_TOO_OLD ->
+                    Issue(
+                        stringResource(R.string.issue_app_too_old),
+                        stringResource(R.string.issue_app_too_old_detail),
+                        haVersion?.let { stringResource(R.string.update_release_page) },
+                        opensElsewhere = true,
+                    ) {
+                        haVersion?.let { openUrl(context, Releases.page(it)) }
+                    }
+                Problem.INTEGRATION_TOO_OLD ->
+                    Issue(
+                        stringResource(R.string.issue_integration_too_old),
+                        stringResource(R.string.issue_integration_too_old_detail),
+                        null,
+                    ) {}
                 Problem.COMPANION_MISSING ->
                     Issue(
                         stringResource(R.string.issue_companion_missing),

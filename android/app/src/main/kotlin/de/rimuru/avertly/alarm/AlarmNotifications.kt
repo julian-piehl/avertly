@@ -20,11 +20,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.health.SelfTest
+import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
+import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import de.rimuru.avertly.ui.common.alarmIcon
 import de.rimuru.avertly.ui.common.alarmPalette
@@ -106,6 +108,18 @@ constructor(@param:ApplicationContext private val context: Context) {
                     CHANNEL_SELF_TEST,
                     context.getString(R.string.channel_self_test),
                     NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                NotificationChannel(
+                    CHANNEL_UPDATES,
+                    context.getString(R.string.channel_updates),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                // Alarms may not arrive: as urgent as the self-test's problems, but shown as a
+                // banner
+                NotificationChannel(
+                    CHANNEL_COMPATIBILITY,
+                    context.getString(R.string.channel_compatibility),
+                    IMPORTANCE_HIGH,
                 ),
             )
         context
@@ -401,6 +415,68 @@ constructor(@param:ApplicationContext private val context: Context) {
         )
     }
 
+    /** A newer version in HA ([version]), or null once there is none. Opens its release page. */
+    fun update(version: String?) {
+        if (version == null) {
+            manager.cancel(UPDATE_ID)
+            return
+        }
+        val text = context.getString(R.string.update_notification, version)
+        post(
+            UPDATE_ID,
+            NotificationCompat.Builder(context, CHANNEL_UPDATES)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.update_available, version))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(web(Releases.page(version)))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    /**
+     * App and integration do not fit together ([state]), or null once they do again. Tells which to
+     * update; an app that is too old opens the release page of HA's [version].
+     */
+    fun incompatible(state: Compatibility?, version: String?) {
+        if (state == null || !state.incompatible) {
+            manager.cancel(COMPATIBILITY_ID)
+            return
+        }
+        val appTooOld = state == Compatibility.APP_TOO_OLD
+        val text =
+            context.getString(
+                if (appTooOld) R.string.issue_app_too_old_detail
+                else R.string.issue_integration_too_old_detail
+            )
+        post(
+            COMPATIBILITY_ID,
+            NotificationCompat.Builder(context, CHANNEL_COMPATIBILITY)
+                .setSmallIcon(R.drawable.ic_error)
+                .setContentTitle(
+                    context.getString(
+                        if (appTooOld) R.string.issue_app_too_old
+                        else R.string.issue_integration_too_old
+                    )
+                )
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(
+                    if (appTooOld && version != null) web(Releases.page(version)) else app()
+                )
+                .build(),
+        )
+    }
+
+    private fun web(url: String): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            android.content.Intent(android.content.Intent.ACTION_VIEW, url.toUri()),
+            INTENT_FLAGS,
+        )
+
     private fun selfTestProblem(check: String) =
         when (check) {
             SelfTest.NOTIFICATIONS -> R.string.permission_notifications_off
@@ -438,11 +514,15 @@ constructor(@param:ApplicationContext private val context: Context) {
         const val CHANNEL_ALERT_FALLBACK = "alert_fallback"
         const val CHANNEL_INFO = "info"
         const val CHANNEL_SELF_TEST = "self_test"
+        const val CHANNEL_UPDATES = "updates"
+        const val CHANNEL_COMPATIBILITY = "compatibility"
         private const val IMPORTANCE_HIGH = NotificationManager.IMPORTANCE_HIGH
         private const val GROUP = "de.rimuru.avertly.ALARMS"
         private const val SUMMARY_ID = 2
         private const val SELF_TEST_ID = 3
         private const val ADDRESS_PROPOSAL_ID = 4
+        private const val UPDATE_ID = 5
+        private const val COMPATIBILITY_ID = 6
         private const val ENDED_NOTE_MILLIS = 10 * 60_000L
         private const val INTENT_FLAGS =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -24,11 +24,12 @@ from .const import (
     DOMAIN,
     MAX_TEXT_LENGTH,
     MAX_TITLE_LENGTH,
+    MIN_APP_VERSION,
     TEST_ALARM_MAX_DELAY,
     Status,
 )
 from .crypto import b64encode
-from .devices import display_name
+from .devices import async_version, display_name
 from .installations import ApiError, Installation, InstallationManager
 from .runtime import AvertlyData, loaded_entry
 from .sounds import read_sound
@@ -222,10 +223,19 @@ def _remote_ui_url(hass: HomeAssistant, user: User) -> str | None:
     return None
 
 
-def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
+async def _versions(hass: HomeAssistant) -> dict[str, str]:
+    """For the app to notice updates and incompatibilities, see docs/technical/versioning.md."""
+    return {"integration_version": await async_version(hass), "min_app_version": MIN_APP_VERSION}
+
+
+async def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:
     """The installation as the spec describes it; only its owner ever gets here."""
     registry = dr.async_get(request.app[KEY_HASS])
-    data = installation.as_api() | {"name": _manager(request).device_name(installation)}
+    data = (
+        installation.as_api()
+        | {"name": _manager(request).device_name(installation)}
+        | await _versions(request.app[KEY_HASS])
+    )
     user = request[KEY_HASS_USER]
     if user.name:
         data["user_name"] = user.name
@@ -249,7 +259,7 @@ class InstallationsView(HomeAssistantView):
         installation = manager.async_register(
             request[KEY_HASS_USER].id, **body, refresh_token_id=request[KEY_HASS_REFRESH_TOKEN_ID]
         )
-        return self.json(_as_api(request, installation), HTTPStatus.CREATED)
+        return self.json(await _as_api(request, installation), HTTPStatus.CREATED)
 
 
 class InstallationView(HomeAssistantView):
@@ -259,7 +269,7 @@ class InstallationView(HomeAssistantView):
     @api
     async def get(self, request: web.Request, installation_id: str) -> web.Response:
         installation = _manager(request).get_for_user(request[KEY_HASS_USER].id, installation_id)
-        return self.json(_as_api(request, installation))
+        return self.json(await _as_api(request, installation))
 
     @api
     async def delete(self, request: web.Request, installation_id: str) -> web.Response:
@@ -314,7 +324,7 @@ class PairingConfirmView(HomeAssistantView):
         manager = _manager(request)
         body = await _body(request, PAIRING_CONFIRMATION_SCHEMA)
         installation = manager.async_confirm_pairing(request[KEY_HASS_USER].id, installation_id, body["code"])
-        return self.json(_as_api(request, installation))
+        return self.json(await _as_api(request, installation))
 
 
 class SelfTestView(HomeAssistantView):
@@ -334,7 +344,7 @@ class SelfTestView(HomeAssistantView):
             body.get("check_id"),
             body.get("check_age"),
         )
-        return web.Response(status=HTTPStatus.NO_CONTENT)
+        return self.json(await _versions(request.app[KEY_HASS]))
 
 
 class TestAlarmView(HomeAssistantView):

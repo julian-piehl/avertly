@@ -304,6 +304,17 @@
 
     <!-- Self-test -->
     <string name="channel_self_test">Alarm readiness</string>
+    <string name="channel_updates">App updates</string>
+    <string name="channel_compatibility">App and Home Assistant out of step</string>
+    <string name="update_available">Avertly %1$s is available</string>
+    <string name="update_notification">Home Assistant already runs Avertly %1$s. Install the app from the release page to match.</string>
+    <string name="update_detail">Home Assistant already runs this version of the integration. The release page has the matching app to install.</string>
+    <string name="update_release_page">Release page</string>
+    <string name="update_close">Not now</string>
+    <string name="issue_app_too_old">This app is too old for Home Assistant</string>
+    <string name="issue_app_too_old_detail">Alarms may not arrive or may be incomplete. Install the app version from the release page that matches the Avertly integration in Home Assistant.</string>
+    <string name="issue_integration_too_old">Avertly in Home Assistant is too old for this app</string>
+    <string name="issue_integration_too_old_detail">Alarms may not arrive or may be incomplete. Update the Avertly integration in Home Assistant, through its Marketplace.</string>
     <string name="self_test_title">Avertly can\'t ring reliably</string>
     <string name="permission_notifications_off">Notifications are off</string>
     <string name="permission_alarm_channels">Alarm notifications are muted</string>

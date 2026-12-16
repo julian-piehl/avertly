@@ -1,9 +1,15 @@
 package de.rimuru.avertly.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,16 +17,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
 import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
 import de.rimuru.avertly.ui.alarms.TestAlarmControl
+import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
+import de.rimuru.avertly.ui.common.openUrl
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.setup.Step
 
@@ -68,6 +78,14 @@ internal fun MainPage(
                 Modifier.fillMaxWidth(),
             )
         }
+        val update by viewModel.update.collectAsStateWithLifecycle()
+        update?.let { version ->
+            UpdateCard(
+                version,
+                open = { openUrl(context, Releases.page(version)) },
+                close = viewModel::closeUpdate,
+            )
+        }
         // Leaves the app, which the arrow says; without the Companion app the status card says so
         companion?.let { installed ->
             OutlinedButton(
@@ -81,5 +99,21 @@ internal fun MainPage(
         }
         ActiveAlarmsCard(alarms)
         RecentAlarmsCard(alarms, openHistory)
+    }
+}
+
+/** A newer version in HA: its release page, or closed until the next version. */
+@Composable
+private fun UpdateCard(version: String, open: () -> Unit, close: () -> Unit) {
+    InfoCard {
+        Text(
+            stringResource(R.string.update_available, version),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(stringResource(R.string.update_detail), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = open) { OpensElsewhere(stringResource(R.string.update_release_page)) }
+            TextButton(onClick = close) { Text(stringResource(R.string.update_close)) }
+        }
     }
 }

@@ -12,6 +12,7 @@ import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.installation.LocalInstallation
 import de.rimuru.avertly.data.installation.SetupError
+import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.keys.KeyInfo
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
@@ -31,6 +32,7 @@ import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.server.WifiName
 import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.domain.push.Clock
+import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
@@ -136,6 +138,7 @@ constructor(
     answering: AnsweringAddress,
     val pushLog: PushLog,
     private val localData: LocalData,
+    private val versions: VersionCheck,
 ) : ViewModel() {
     private val started = SharingStarted.WhileSubscribed(5_000)
 
@@ -160,6 +163,16 @@ constructor(
         installation.lastContact
             .map { it != null && clock.now() - it > UNREACHABLE_WARN_AFTER }
             .stateIn(viewModelScope, started, false)
+    val compatibility: StateFlow<Compatibility> =
+        versions.compatibility.stateIn(viewModelScope, started, Compatibility.COMPATIBLE)
+
+    /** HA's newer version, for the update card; null without one or once closed. */
+    val update: StateFlow<String?> = versions.update.stateIn(viewModelScope, started, null)
+
+    fun closeUpdate() {
+        viewModelScope.launch { versions.closeUpdate() }
+    }
+
     val haAddresses = MutableStateFlow<HaConfig?>(null)
     val key: StateFlow<KeyInfo?> = keys.info.stateIn(viewModelScope, started, null)
 

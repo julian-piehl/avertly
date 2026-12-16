@@ -3,11 +3,14 @@ package de.rimuru.avertly.ui.home
 import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
+import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.Permissions
 
 /** What keeps alarms from working, in the order the status card lists it. */
 enum class Problem {
+    APP_TOO_OLD,
+    INTEGRATION_TOO_OLD,
     COMPANION_MISSING,
     COMPANION_STOPPED,
     SIGNED_OUT,
@@ -55,6 +58,7 @@ data class StatusFacts(
     val locationAccess: LocationAccess,
     val locationOn: Boolean,
     val permissions: Permissions,
+    val compatibility: Compatibility = Compatibility.COMPATIBLE,
 )
 
 /** The status card: problems with alarms and a neutral note (docs/technical/android-app.md). */
@@ -74,6 +78,10 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
         private fun problems(facts: StatusFacts) =
             with(facts) {
                 buildList {
+                    if (compatibility == Compatibility.APP_TOO_OLD) add(Problem.APP_TOO_OLD)
+                    if (compatibility == Compatibility.INTEGRATION_TOO_OLD) {
+                        add(Problem.INTEGRATION_TOO_OLD)
+                    }
                     // Alarms come through the Companion app: without it nothing else matters
                     if (!companionInstalled) add(Problem.COMPANION_MISSING)
                     else if (companionStopped) add(Problem.COMPANION_STOPPED)

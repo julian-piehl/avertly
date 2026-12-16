@@ -301,6 +301,17 @@
 
     <!-- Self-test -->
     <string name="channel_self_test">Alarmbereitschaft</string>
+    <string name="channel_updates">App-Updates</string>
+    <string name="channel_compatibility">App und Home Assistant passen nicht zusammen</string>
+    <string name="update_available">Avertly %1$s ist verfügbar</string>
+    <string name="update_notification">Home Assistant hat bereits Avertly %1$s. Installiere die passende App von der Release-Seite.</string>
+    <string name="update_detail">Home Assistant hat diese Version der Integration bereits. Die Release-Seite hat die passende App zum Installieren.</string>
+    <string name="update_release_page">Release-Seite</string>
+    <string name="update_close">Nicht jetzt</string>
+    <string name="issue_app_too_old">Diese App ist zu alt für Home Assistant</string>
+    <string name="issue_app_too_old_detail">Alarme kommen vielleicht nicht oder unvollständig an. Installiere die App-Version von der Release-Seite, die zur Avertly-Integration in Home Assistant passt.</string>
+    <string name="issue_integration_too_old">Avertly in Home Assistant ist zu alt für diese App</string>
+    <string name="issue_integration_too_old_detail">Alarme kommen vielleicht nicht oder unvollständig an. Aktualisiere die Avertly-Integration in Home Assistant über den Marketplace.</string>
     <string name="self_test_title">Avertly kann nicht zuverlässig alarmieren</string>
     <string name="permission_notifications_off">Benachrichtigungen sind aus</string>
     <string name="permission_alarm_channels">Alarmbenachrichtigungen sind stumm</string>
