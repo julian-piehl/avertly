@@ -3,6 +3,7 @@ package de.rimuru.avertly.domain.alarm
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndReason
+import de.rimuru.avertly.data.protocol.EndReasonSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,7 +17,9 @@ data class HistoryEntry(
     @SerialName("displayed_at") val displayedAt: Long? = null,
     @SerialName("acknowledged_at") val acknowledgedAt: Long? = null,
     @SerialName("ended_at") val endedAt: Long,
-    @SerialName("end_reason") val endReason: EndReason? = null,
+    @SerialName("end_reason")
+    @Serializable(with = EndReasonSerializer::class)
+    val endReason: EndReason? = null,
     @SerialName("ended_by") val endedBy: String? = null,
     /** Ended for everyone from this phone. */
     @SerialName("ended_by_me") val endedByMe: Boolean = false,

@@ -11,6 +11,7 @@ Single source of truth for how Avertly is designed and built.
 | [integration.md](integration.md)   | How Avertly maps onto Home Assistant             |
 | [android-app.md](android-app.md)   | App stack, structure and tests                   |
 | [development.md](development.md)   | Repository, tooling, commits, CI, releases, docs |
+| [versioning.md](versioning.md)     | Compatibility between versions, release flow     |
 | [roadmap.md](roadmap.md)           | Versions, implementation plan, open checks       |
 
 Change these documents in the same commit as the decision or code they describe.

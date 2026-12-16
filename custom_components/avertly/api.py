@@ -65,7 +65,8 @@ KEY_CONFIRM_SCHEMA = _schema({probatio.Required("kid"): probatio.All(str, probat
 STATUS_SCHEMA = _schema(
     {
         probatio.Required("installation_id"): str,
-        probatio.Required("status"): probatio.Coerce(Status),
+        # A newer app may report a status this version does not know; it is accepted and ignored
+        probatio.Required("status"): probatio.All(str, probatio.Length(min=1, max=32)),
         probatio.Required("ts"): int,
     }
 )
@@ -407,9 +408,10 @@ class AlarmStatusView(HomeAssistantView):
     @api
     async def post(self, request: web.Request, alarm_id: str) -> web.Response:
         body = await _body(request, STATUS_SCHEMA)
-        _data(request).alarms.async_report(
-            request[KEY_HASS_USER].id, body["installation_id"], alarm_id, body["status"], body["ts"]
-        )
+        if body["status"] in Status:
+            _data(request).alarms.async_report(
+                request[KEY_HASS_USER].id, body["installation_id"], alarm_id, Status(body["status"]), body["ts"]
+            )
         return web.Response(status=HTTPStatus.NO_CONTENT)
 
 

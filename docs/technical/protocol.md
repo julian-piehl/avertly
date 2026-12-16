@@ -168,4 +168,4 @@ Debugging must be possible without weakening security: HA's diagnostics leave ke
 
 ## Versioning
 
-App and integration share one version (see [development.md](development.md)). Protocol changes are listed in their own changelog section; optional additions must stay backward compatible.
+App and integration share one version and stay compatible in both directions: the protocol only grows, and unknown fields, message types and values are tolerated. Rules, the tolerated values and what happens when it breaks anyway: [versioning.md](versioning.md). Protocol changes are listed in their own changelog section.

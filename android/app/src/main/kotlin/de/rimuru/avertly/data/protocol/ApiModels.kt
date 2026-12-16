@@ -8,11 +8,14 @@ import kotlinx.serialization.Transient
 // HTTP API bodies, written by hand after spec/openapi.yaml and checked against
 // spec/fixtures/examples.json.
 
-@Serializable
-enum class Level {
-    @SerialName("emergency") EMERGENCY,
-    @SerialName("alert") ALERT,
-    @SerialName("info") INFO,
+/**
+ * A level from a newer HA that this app does not know rings as an emergency, see [LevelSerializer].
+ */
+@Serializable(with = LevelSerializer::class)
+enum class Level(override val wire: String) : WireValue {
+    EMERGENCY("emergency"),
+    ALERT("alert"),
+    INFO("info"),
 }
 
 @Serializable data class ApiError(val error: String, val message: String)
@@ -92,7 +95,9 @@ data class Alarm(
     @SerialName("acknowledged_on") val acknowledgedOn: List<String>,
     /** One of them acknowledged and this phone follows that: it stops as if acknowledged here. */
     @SerialName("acknowledged_elsewhere") val acknowledgedElsewhere: Boolean,
-    @SerialName("end_reason") val endReason: EndReason? = null,
+    @SerialName("end_reason")
+    @Serializable(with = EndReasonSerializer::class)
+    val endReason: EndReason? = null,
     @SerialName("ended_by") val endedBy: String? = null,
 ) {
     /** What the alarm's push carried. */
@@ -113,13 +118,13 @@ data class Alarm(
             )
 }
 
-@Serializable
-enum class EndReason {
-    @SerialName("app") APP,
-    @SerialName("action") ACTION,
-    @SerialName("siren") SIREN,
-    @SerialName("auto_end") AUTO_END,
-    @SerialName("acknowledged") ACKNOWLEDGED,
+/** How an alarm ended; one from a newer HA that this app does not know reads as unknown (null). */
+enum class EndReason(override val wire: String) : WireValue {
+    APP("app"),
+    ACTION("action"),
+    SIREN("siren"),
+    AUTO_END("auto_end"),
+    ACKNOWLEDGED("acknowledged"),
 }
 
 @Serializable data class AlarmList(val alarms: List<Alarm>)

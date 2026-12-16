@@ -527,6 +527,10 @@ async def test_status_reports(
         "user_id": hass_admin_user.id,
         "person": "person.julian",
     }
+    # A status from a newer app is accepted and ignored, so the app does not retry it forever
+    newer = report | {"status": "heard"}
+    assert (await api("post", f"/alarms/{alarm_id}/status", newer)).status == HTTPStatus.NO_CONTENT
+    assert len(events) == 3
     details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
     # The asking phone's own user is not listed among the others
     assert (details["acknowledged"], details["acknowledged_by"]) == (True, [])

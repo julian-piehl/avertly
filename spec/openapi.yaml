@@ -627,6 +627,9 @@ components:
         - `alert`: full screen, sound follows the phone profile
         - `info`: normal notification
 
+        An app that does not know a level (from a newer integration) treats it as `emergency`, so the
+        alarm still rings.
+
     AlarmColor:
       type: string
       enum:
@@ -956,7 +959,7 @@ components:
             end_reason:
               type: string
               enum: [app, action, siren, auto_end, acknowledged]
-              description: How the alarm ended; only once ended. `acknowledged` when its alarm type ends it on the first or on every recipient's acknowledgement.
+              description: How the alarm ended; only once ended; an app reads a reason it does not know as missing. `acknowledged` when its alarm type ends it on the first or on every recipient's acknowledgement.
             ended_by:
               type: string
               description: Who ended it from the app; only with `end_reason` `app`.
@@ -1027,6 +1030,8 @@ components:
         status:
           type: string
           enum: [delivered, displayed, acknowledged]
+          description: |
+            An integration accepts a status it does not know (from a newer app) and ignores it.
         ts:
           $ref: "#/components/schemas/Timestamp"
     EndRequest:
