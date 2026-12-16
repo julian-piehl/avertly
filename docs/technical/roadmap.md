@@ -135,6 +135,7 @@ Clarify during setup:
 
 - A cue in the headphones during an alarm: on the Samsung (Jabra Elite 85h over A2DP) any second sound on the headphones while the speaker plays, as alarm or as media sound, made the speaker siren stutter on some passes; find out why (a full audio log, Samsung's audio processing) before trying again.
 - Deleting alarms from the history, in HA so they are gone on every phone; who may delete (admins, or per alarm type like ending).
+- Several Home Assistant instances at once in one app (e.g. home and holiday home or parents' house): a login, key, pairing, addresses and home network per instance, alarms from all of them on one screen, marked with their instance.
 - Full Android Auto and Wear OS support: the alarm on the car screen (Android Auto shows notifications only from apps that support it) and on the watch, with acknowledging there.
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
