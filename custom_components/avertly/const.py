@@ -8,12 +8,17 @@ STORAGE_FOLDER = DOMAIN
 
 
 API_BASE = f"/api/{DOMAIN}"
-# Reverse domain name, as RFC 8252 section 7.1 requires for private-use URI schemes
-APP_CALLBACK = "de.rimuru.avertly:/auth-callback"
 
 APP_PACKAGE = "de.rimuru.avertly"
+# The development build, which installs next to the app (docs/technical/development.md#dev-app)
+APP_DEV_PACKAGE = f"{APP_PACKAGE}.dev"
+# The only packages an installation may have pushes sent to
+APP_PACKAGES = (APP_PACKAGE, APP_DEV_PACKAGE)
+# Class and action keep the app's names in either build, only the package differs
 APP_RECEIVER = f"{APP_PACKAGE}.push.PushReceiver"
 APP_PUSH_ACTION = f"{APP_PACKAGE}.action.PUSH"
+# Each build's scheme is its package, a reverse domain name as RFC 8252 section 7.1 requires
+APP_CALLBACK_PATH = ":/auth-callback"
 
 COMPANION_DOMAIN = "mobile_app"
 COMPANION_DEVICE_NAME = "device_name"

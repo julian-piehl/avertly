@@ -81,6 +81,24 @@ paths:
                 type: string
                 examples: ["de.rimuru.avertly:/auth-callback?code=abc&state=xyz"]
 
+  /auth-callback/dev:
+    get:
+      tags: [Login]
+      operationId: devAuthCallback
+      summary: OAuth redirect target of the development app
+      description: |
+        Like `/auth-callback`, for the development build `de.rimuru.avertly.dev`, which installs next
+        to the app and so needs its own scheme: forwards to `de.rimuru.avertly.dev:/auth-callback?<query>`.
+      security: []
+      responses:
+        "302":
+          description: Redirect to the development app.
+          headers:
+            Location:
+              schema:
+                type: string
+                examples: ["de.rimuru.avertly.dev:/auth-callback?code=abc&state=xyz"]
+
   /installations:
     post:
       tags: [Installations]
@@ -694,7 +712,7 @@ components:
 
     InstallationRegistration:
       type: object
-      required: [name, app_version, device_model, android_version, sdk_int]
+      required: [name, app_package, app_version, device_model, android_version, sdk_int]
       properties:
         name:
           type: string
@@ -704,6 +722,14 @@ components:
             The phone's name from the Android settings, the Companion app's default too. Once paired,
             Home Assistant shows the name of the linked Companion device instead.
           examples: [Pixel 9]
+        app_package:
+          type: string
+          enum: [de.rimuru.avertly, de.rimuru.avertly.dev]
+          description: |
+            The app's package, which pushes and the fallback notification are addressed to: the app, or
+            its development build, which installs next to it. Any other package is refused, so an
+            installation cannot direct pushes to another app.
+          examples: [de.rimuru.avertly]
         app_version:
           type: string
           minLength: 1

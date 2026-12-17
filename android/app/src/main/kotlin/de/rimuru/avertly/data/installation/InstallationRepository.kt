@@ -124,6 +124,7 @@ constructor(
             api.register(
                 InstallationRegistration(
                     name = deviceName(),
+                    appPackage = ThisPhone.appPackage,
                     appVersion = ThisPhone.appVersion,
                     deviceModel = ThisPhone.deviceModel,
                     androidVersion = ThisPhone.androidVersion,

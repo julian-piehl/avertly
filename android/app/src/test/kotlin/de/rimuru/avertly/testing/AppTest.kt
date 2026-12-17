@@ -16,6 +16,7 @@ import androidx.work.WorkQuery
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import dagger.hilt.android.testing.HiltAndroidRule
+import de.rimuru.avertly.R
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.alarm.AlarmService
 import de.rimuru.avertly.data.installation.InstallationRepository
@@ -153,6 +154,9 @@ abstract class AppTest {
 
     val Notification.title
         get() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    /** A title as the development build, which the tests run on, shows it. */
+    fun marked(title: String): String = context.getString(R.string.dev_app_title, title)
 
     val Notification.text
         get() =

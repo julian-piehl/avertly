@@ -35,8 +35,12 @@ class ServerSettingsTest {
             shadowOf(context.getSystemService(NotificationManager::class.java))
                 .allNotifications
                 .any {
-                    it.extras.getString(Notification.EXTRA_TITLE) ==
-                        context.getString(R.string.address_proposal_title)
+                    // As the development build, which the tests run on, marks it
+                    it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() ==
+                        context.getString(
+                            R.string.dev_app_title,
+                            context.getString(R.string.address_proposal_title),
+                        )
                 }
 
     @Test

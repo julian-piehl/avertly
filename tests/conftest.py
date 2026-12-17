@@ -125,12 +125,12 @@ def register(manager: InstallationManager, user_id: str, name: str, model: str) 
     return installation
 
 
-def received(call: ServiceCall, key: Key) -> dict:
-    """Decrypt what the Companion app would broadcast."""
+def received(call: ServiceCall, key: Key, package: str = APP_PACKAGE) -> dict:
+    """Decrypt what the Companion app would broadcast to the app in `package`."""
     data = call.data["data"]
     assert call.data["message"] == "command_broadcast_intent"
     assert (data["intent_package_name"], data["intent_class_name"], data["intent_action"]) == (
-        APP_PACKAGE,
+        package,
         APP_RECEIVER,
         APP_PUSH_ACTION,
     )

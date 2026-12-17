@@ -52,7 +52,7 @@ class AlarmDeliveryTest : AppTest() {
         assertFalse(startedRinging())
         val shown = notification(push.data.alarmId)!!
         assertEquals(AlarmNotifications.CHANNEL_INFO, shown.channelId)
-        assertEquals("Washing machine done", shown.title)
+        assertEquals(marked("Washing machine done"), shown.title)
         assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
     }
 
@@ -133,7 +133,7 @@ class AlarmDeliveryTest : AppTest() {
         receive(ended(push.data.alarmId))
 
         val note = notification(push.data.alarmId)!!
-        assertEquals(context.getString(R.string.alarm_ended, "Fire"), note.title)
+        assertEquals(marked(context.getString(R.string.alarm_ended, "Fire")), note.title)
         assertEquals(context.getString(R.string.alarm_ended_in_ha), note.text)
     }
 
@@ -166,7 +166,7 @@ class AlarmDeliveryTest : AppTest() {
         receive(ha.alarm("Water", late = 60))
 
         assertEquals(
-            context.getString(R.string.alarm_ended, "Fire"),
+            marked(context.getString(R.string.alarm_ended, "Fire")),
             notification(earlier.data.alarmId)!!.title,
         )
     }

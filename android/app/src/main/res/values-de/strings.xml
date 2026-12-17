@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="dev_app_band">Entwicklungsversion</string>
     <string name="channel_alarm">Notfälle</string>
     <string name="channel_fallback">Alarme (Rückfall)</string>
     <string name="channel_alert_fallback">Warnungen (Rückfall)</string>

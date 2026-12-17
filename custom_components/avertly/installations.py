@@ -21,6 +21,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    APP_DEV_PACKAGE,
+    APP_PACKAGE,
     CHECK_AGAIN_DAYS,
     CHECK_ANSWER_WITHIN,
     CHECK_EVERY_DAYS,
@@ -94,6 +96,8 @@ class Installation:
     created: int
     # The key pushes use; None until the app confirmed its first one
     key: Key | None = None
+    # The app or its development build; pushes and the fallback notification go to it
+    app_package: str = APP_PACKAGE
     app_version: str | None = None
     device_model: str | None = None
     android_version: str | None = None
@@ -152,6 +156,7 @@ class Installation:
             "created": self.created,
             "kid": self.key.kid if self.key else None,
             "key": b64encode(self.key.secret) if self.key else None,
+            "app_package": self.app_package,
             "app_version": self.app_version,
             "device_model": self.device_model,
             "android_version": self.android_version,
@@ -188,6 +193,13 @@ class Installation:
 
     def recent_key_handouts(self, now: float) -> list[int]:
         return [t for t in self.key_handouts if t > now - DAY]
+
+
+def _app_version(installation: Installation) -> str | None:
+    """The app's version as HA shows it, naming the development build so it is not taken for the app."""
+    if installation.app_version and installation.app_package == APP_DEV_PACKAGE:
+        return f"{installation.app_version} (Avertly Dev)"
+    return installation.app_version
 
 
 def _key(kid: str | None, secret: str | None) -> Key | None:
@@ -310,6 +322,7 @@ class InstallationManager:
         android_version: str,
         sdk_int: int,
         *,
+        app_package: str = APP_PACKAGE,
         refresh_token_id: str | None = None,
     ) -> Installation:
         self.async_remove_expired()
@@ -324,6 +337,7 @@ class InstallationManager:
             user_id=user_id,
             name=name,
             created=int(time.time()),
+            app_package=app_package,
             app_version=app_version,
             device_model=device_model,
             android_version=android_version,
@@ -520,7 +534,7 @@ class InstallationManager:
             name=(display_name(companion) if companion else None) or installation.name,
             manufacturer=companion.manufacturer if companion else None,
             model=companion.model if companion else installation.device_model,
-            sw_version=installation.app_version,
+            sw_version=_app_version(installation),
             hw_version=f"Android {installation.android_version}" if installation.android_version else None,
             serial_number=installation.installation_id,
             via_device_id=companion.id if companion else None,
@@ -582,7 +596,7 @@ class InstallationManager:
         for code, device_id in codes.items():
             pushes.append(now)
             try:
-                await async_send(self.hass, device_id, key, pairing_message(code))
+                await async_send(self.hass, device_id, installation.app_package, key, pairing_message(code))
             except HomeAssistantError as err:
                 _LOGGER.debug("Pairing push to %s failed: %s", device_id, err)
             else:
@@ -793,7 +807,9 @@ class InstallationManager:
     async def async_send(self, installation: Installation, message: PushMessage, ttl: int = 0) -> None:
         if installation.companion_device_id is None or installation.key is None:
             raise HomeAssistantError(f"{installation.name} is not paired")
-        await async_send(self.hass, installation.companion_device_id, installation.key, message, ttl)
+        await async_send(
+            self.hass, installation.companion_device_id, installation.app_package, installation.key, message, ttl
+        )
 
 
 def _rate_limited(wait: float) -> ApiError:

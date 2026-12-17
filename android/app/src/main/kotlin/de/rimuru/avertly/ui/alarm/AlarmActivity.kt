@@ -45,7 +45,7 @@ class AlarmActivity : ComponentActivity() {
         showAboveLockScreen()
         if (savedInstanceState == null) request = AlarmRequest.of(intent)
         setContent {
-            AvertlyTheme {
+            AvertlyTheme(alarm = true) {
                 val pages by viewModel.pages.collectAsStateWithLifecycle()
                 pages?.let {
                     AlarmScreen(

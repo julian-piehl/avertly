@@ -726,7 +726,12 @@ class AlarmManager:
                 return
             try:
                 await async_send_fallback(
-                    self.hass, installation.companion_device_id, title, text, self._fallback_tag(alarm)
+                    self.hass,
+                    installation.companion_device_id,
+                    installation.app_package,
+                    title,
+                    text,
+                    self._fallback_tag(alarm),
                 )
             except HomeAssistantError as err:
                 _LOGGER.warning("Fallback notification not sent to %s: %s", installation.name, err)

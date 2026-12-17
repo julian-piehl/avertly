@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.auth
 
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.data.crypto.Base64Url
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -15,7 +16,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
  */
 data class LoginTarget(val base: String) {
     val clientId = "$base/api/avertly/client"
-    val redirectUri = "$base/api/avertly/auth-callback"
+    // The development build has its own scheme, so the integration forwards to it on its own path
+    val redirectUri = "$base/api/avertly/auth-callback" + if (BuildConfig.DEV_APP) "/dev" else ""
 }
 
 /** A login waiting for its callback; held in memory only and used once. */
@@ -92,8 +94,11 @@ class LoginCoordinator @Inject constructor() {
     }
 
     companion object {
-        /** Reverse domain name, as RFC 8252 section 7.1 requires for private-use schemes. */
-        const val CALLBACK_SCHEME = "de.rimuru.avertly"
+        /**
+         * The package, a reverse domain name as RFC 8252 section 7.1 requires for private-use
+         * schemes; the development build's differs, so both can be installed.
+         */
+        const val CALLBACK_SCHEME = BuildConfig.APPLICATION_ID
         const val CALLBACK_PATH = "/auth-callback"
         private const val STATE_BYTES = 16
     }

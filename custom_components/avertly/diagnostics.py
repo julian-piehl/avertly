@@ -83,6 +83,7 @@ def _phone(manager: InstallationManager, installation: Installation) -> dict[str
         "installation_id": installation.installation_id,
         "user_id": installation.user_id,
         "name": display_name(device) if device else None,
+        "app_package": installation.app_package,
         "app_version": installation.app_version,
         "device_model": installation.device_model,
         "android_version": installation.android_version,

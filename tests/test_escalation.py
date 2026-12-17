@@ -91,6 +91,22 @@ async def test_not_delivered_within_a_minute(
     assert len(notifications(notify_calls)) == 1
 
 
+async def test_fallback_opens_dev_app(
+    hass: HomeAssistant,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    notify_calls: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The fallback of a phone with the development build opens that build, not the app."""
+    installation.app_package = "de.rimuru.avertly.dev"
+    await trigger(hass)
+    await wait(hass, freezer, FALLBACK_AFTER)
+
+    (fallback,) = notifications(notify_calls)
+    assert fallback["data"]["clickAction"] == "app://de.rimuru.avertly.dev"
+
+
 async def test_fallback_cleared_once_delivered(
     hass: HomeAssistant,
     avertly_entry: MockConfigEntry,

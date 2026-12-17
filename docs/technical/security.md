@@ -18,9 +18,9 @@ Binding rules for the app and the integration. Every change follows them; every 
 - **System browser only:** the HA login runs in a Custom Tab, never in a WebView, so the app never sees the password ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) §8.12).
 - **PKCE with S256** ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)): a new verifier of 32 random bytes (`SecureRandom`, base64url) per login; `plain` is never used. Tested against the RFC's appendix B vector.
 - **`state`:** 16 random bytes per login, single-use, compared in constant time. A callback without a pending, matching `state` is ignored.
-- **Callback:** only `de.rimuru.avertly:/auth-callback` (a reverse domain name, as RFC 8252 section 7.1 requires for private-use schemes) with the expected parameters is accepted; anything else is dropped without side effects. A stolen code is useless without the verifier. What PKCE cannot stop: another app may start its own login with Avertly's `client_id`, which anyone can claim (RFC 8252 §8.6); the user would still have to sign in on HA's page for it, and would see the HA login in a browser opened by that app.
+- **Callback:** only `de.rimuru.avertly:/auth-callback` (the development build: its own package, `de.rimuru.avertly.dev:/auth-callback`; a reverse domain name, as RFC 8252 section 7.1 requires for private-use schemes) with the expected parameters is accepted; anything else is dropped without side effects. A stolen code is useless without the verifier. What PKCE cannot stop: another app may start its own login with Avertly's `client_id`, which anyone can claim (RFC 8252 §8.6); the user would still have to sign in on HA's page for it, and would see the HA login in a browser opened by that app.
 - **Code exchange** goes to the same address and with the same `client_id` as the login.
-- **Integration callback** (`/api/avertly/auth-callback`) forwards the query unchanged to the fixed app scheme, stores nothing and logs nothing of it.
+- **Integration callback** (`/api/avertly/auth-callback`, and `/api/avertly/auth-callback/dev` for the development build) forwards the query unchanged to the fixed scheme of its build, stores nothing and logs nothing of it.
 
 ## Tokens (app)
 
@@ -46,6 +46,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## Push
 
 - AES-256-GCM with a random 12-byte nonce per message and the AAD `avertly:<v>:<kid>` ([protocol.md](protocol.md#envelope)).
+- **Addressed to two packages only:** an installation names its app's package when it registers, and the integration accepts only `de.rimuru.avertly` and the development build `de.rimuru.avertly.dev` ([development.md](development.md#dev-app)), so no installation can have pushes or the fallback notification sent to another app.
 - The receiver is exported because the Companion app must reach it; only envelopes that decrypt with a known key have an effect. Replays, messages from the future and stale alarms are handled as in [protocol.md](protocol.md#payload).
 - **Active alarms and the alarm history** (7 days) are kept on the phone encrypted like the refresh token (Tink AEAD, key in the Android Keystore, the list's name as associated data), so decrypted contents never reach the disk in plain text.
 - Logs name only the outcome of a push (rings, notification, ended, pairing code received, key rotation) or the reason it was ignored, never its content.

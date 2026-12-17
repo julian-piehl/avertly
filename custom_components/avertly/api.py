@@ -19,7 +19,10 @@ from homeassistant.helpers import device_registry as dr
 from .alarms import Alarm, person_of_user
 from .const import (
     API_BASE,
-    APP_CALLBACK,
+    APP_CALLBACK_PATH,
+    APP_DEV_PACKAGE,
+    APP_PACKAGE,
+    APP_PACKAGES,
     CHECK_AGE_MAX,
     DOMAIN,
     MAX_TEXT_LENGTH,
@@ -55,6 +58,7 @@ def _schema(fields: dict[probatio.Marker, Any]) -> probatio.Schema:
 REGISTRATION_SCHEMA = _schema(
     {
         probatio.Required("name"): probatio.All(str, probatio.Length(min=1, max=64)),
+        probatio.Required("app_package"): probatio.In(APP_PACKAGES),
         probatio.Required("app_version"): APP_VERSION,
         probatio.Required("device_model"): probatio.All(str, probatio.Length(min=1, max=64)),
         probatio.Required("android_version"): ANDROID_VERSION,
@@ -108,6 +112,7 @@ def async_register_views(hass: HomeAssistant) -> None:
     for view in (
         ClientView,
         AuthCallbackView,
+        DevAuthCallbackView,
         InstallationsView,
         InstallationView,
         KeyView,
@@ -196,9 +201,17 @@ class AuthCallbackView(HomeAssistantView):
     url = f"{API_BASE}/auth-callback"
     name = f"api:{DOMAIN}:auth-callback"
     requires_auth = False
+    package = APP_PACKAGE
 
     async def get(self, request: web.Request) -> web.Response:
-        return web.Response(status=HTTPStatus.FOUND, headers={"Location": f"{APP_CALLBACK}?{request.query_string}"})
+        location = f"{self.package}{APP_CALLBACK_PATH}?{request.query_string}"
+        return web.Response(status=HTTPStatus.FOUND, headers={"Location": location})
+
+
+class DevAuthCallbackView(AuthCallbackView):
+    url = f"{API_BASE}/auth-callback/dev"
+    name = f"api:{DOMAIN}:auth-callback-dev"
+    package = APP_DEV_PACKAGE
 
 
 def _user_picture(hass: HomeAssistant, user_id: str) -> str | None:

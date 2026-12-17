@@ -43,12 +43,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Login callback; the path, a pending login and a matching state are checked in the app -->
+            <!-- Login callback on the package as scheme, so the development build has its own; the path,
+                 a pending login and a matching state are checked in the app -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="de.rimuru.avertly" />
+                <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
 

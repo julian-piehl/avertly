@@ -7,7 +7,7 @@ Instructions for AI coding assistants working on Avertly.
 Avertly shows Home Assistant alarms as real full-screen alarms on Android. The repository holds:
 
 - `custom_components/avertly/`: Home Assistant integration (Python, domain `avertly`)
-- `android/`: Android app (Kotlin, Jetpack Compose, package `de.rimuru.avertly`)
+- `android/`: Android app (Kotlin, Jetpack Compose, package `de.rimuru.avertly`; every build but the release is "Avertly Dev", `de.rimuru.avertly.dev`)
 - `spec/`: OpenAPI spec, message schemas and shared test vectors
 - `docs/technical/`: architecture and decisions; read [docs/technical/README.md](docs/technical/README.md) first
 

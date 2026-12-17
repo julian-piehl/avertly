@@ -6,6 +6,7 @@
       "schema": "InstallationRegistration",
       "value": {
         "name": "Pixel 9",
+        "app_package": "de.rimuru.avertly",
         "app_version": "1.0.0",
         "device_model": "Google Pixel 9",
         "android_version": "16",

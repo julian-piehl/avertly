@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.MainActivity
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.health.SelfTest
@@ -177,7 +178,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(icon(entry.content))
             .setColor(color(entry.content))
-            .setContentTitle(entry.content.title)
+            .setContentTitle(marked(entry.content.title))
             .setContentText(lines.firstOrNull())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -221,10 +222,12 @@ constructor(@param:ApplicationContext private val context: Context) {
             .setSmallIcon(icon(first.content))
             .setColor(color(first.content))
             .setContentTitle(
-                context.resources.getQuantityString(
-                    R.plurals.alarm_summary,
-                    entries.size,
-                    entries.size,
+                marked(
+                    context.resources.getQuantityString(
+                        R.plurals.alarm_summary,
+                        entries.size,
+                        entries.size,
+                    )
                 )
             )
             .setContentText(ordered.joinToString { it.content.title })
@@ -250,7 +253,9 @@ constructor(@param:ApplicationContext private val context: Context) {
             NotificationCompat.Builder(context, CHANNEL_ACTIVE)
                 .setSmallIcon(R.drawable.ic_check_circle)
                 .setColor(color(entry.content))
-                .setContentTitle(context.getString(R.string.alarm_ended, entry.content.title))
+                .setContentTitle(
+                    marked(context.getString(R.string.alarm_ended, entry.content.title))
+                )
                 .setContentText(how)
                 .setWhen(endedAt * 1000)
                 .setShowWhen(true)
@@ -292,7 +297,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             NotificationCompat.Builder(context, CHANNEL_INFO)
                 .setSmallIcon(icon(alarm))
                 .setColor(color(alarm))
-                .setContentTitle(alarm.title)
+                .setContentTitle(marked(alarm.title))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setWhen(alarm.started * 1000)
@@ -380,7 +385,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             ADDRESS_PROPOSAL_ID,
             NotificationCompat.Builder(context, CHANNEL_SELF_TEST)
                 .setSmallIcon(R.drawable.ic_error)
-                .setContentTitle(context.getString(R.string.address_proposal_title))
+                .setContentTitle(marked(context.getString(R.string.address_proposal_title)))
                 .setContentText(context.getString(R.string.address_proposal_notification))
                 .setStyle(
                     NotificationCompat.BigTextStyle()
@@ -406,7 +411,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             SELF_TEST_ID,
             NotificationCompat.Builder(context, CHANNEL_SELF_TEST)
                 .setSmallIcon(R.drawable.ic_error)
-                .setContentTitle(context.getString(R.string.self_test_title))
+                .setContentTitle(marked(context.getString(R.string.self_test_title)))
                 .setContentText(problems.lines().first())
                 .setStyle(NotificationCompat.BigTextStyle().bigText(problems))
                 .setContentIntent(app())
@@ -426,7 +431,7 @@ constructor(@param:ApplicationContext private val context: Context) {
             UPDATE_ID,
             NotificationCompat.Builder(context, CHANNEL_UPDATES)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.update_available, version))
+                .setContentTitle(marked(context.getString(R.string.update_available, version)))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(web(Releases.page(version)))
@@ -455,9 +460,11 @@ constructor(@param:ApplicationContext private val context: Context) {
             NotificationCompat.Builder(context, CHANNEL_COMPATIBILITY)
                 .setSmallIcon(R.drawable.ic_error)
                 .setContentTitle(
-                    context.getString(
-                        if (appTooOld) R.string.issue_app_too_old
-                        else R.string.issue_integration_too_old
+                    marked(
+                        context.getString(
+                            if (appTooOld) R.string.issue_app_too_old
+                            else R.string.issue_integration_too_old
+                        )
                     )
                 )
                 .setContentText(text)
@@ -489,6 +496,12 @@ constructor(@param:ApplicationContext private val context: Context) {
             SelfTest.COMPANION_RUNNING -> R.string.issue_companion_stopped
             else -> R.string.issue_companion_missing
         }
+
+    /**
+     * The development build marks every title, so its notifications are not taken for the app's.
+     */
+    private fun marked(title: CharSequence): CharSequence =
+        if (BuildConfig.DEV_APP) context.getString(R.string.dev_app_title, title) else title
 
     private fun post(id: Int, notification: Notification) {
         if (!granted()) return

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The development build: the logo on purple with a DEV band, so it is never taken for the app -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/dev_app" />
+    <foreground android:drawable="@drawable/ic_launcher_dev" />
+    <monochrome android:drawable="@drawable/ic_launcher_dev_mono" />
+</adaptive-icon>

@@ -4,4 +4,7 @@
     <color name="level_emergency">#C62828</color>
     <color name="level_alert">#E65100</color>
     <color name="level_info">#1565C0</color>
+    <!-- The development build's mark (icon, band on every screen); not a level color -->
+    <color name="dev_app">#5E35B1</color>
+    <color name="dev_app_dark">#311B92</color>
 </resources>

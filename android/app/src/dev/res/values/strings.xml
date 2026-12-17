@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The development build installs next to the app (docs/technical/development.md#dev-app) -->
+<resources>
+    <string name="app_name" translatable="false">Avertly Dev</string>
+</resources>

@@ -23,6 +23,7 @@ enum class Level(override val wire: String) : WireValue {
 @Serializable
 data class InstallationRegistration(
     val name: String,
+    @SerialName("app_package") val appPackage: String,
     @SerialName("app_version") val appVersion: String,
     @SerialName("device_model") val deviceModel: String,
     @SerialName("android_version") val androidVersion: String,

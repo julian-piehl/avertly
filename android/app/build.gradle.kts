@@ -8,6 +8,8 @@ plugins {
 }
 
 val releaseKeystore = providers.environmentVariable("AVERTLY_KEYSTORE")
+// A release build for testing (dev/dev.py install --release, check --device), never published
+val debugSigned = providers.gradleProperty("avertly.debugSigned").isPresent
 
 // The commit of a build, e.g. +dev.a1b2c3d, with `.dirty` for uncommitted changes
 val devSuffix =
@@ -56,18 +58,25 @@ android {
         }
     }
 
+    // Every build but the published release is the development build: its own package, so it
+    // installs
+    // next to the app, and marked as such everywhere (docs/technical/development.md#dev-app)
     buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+            buildConfigField("boolean", "DEV_APP", "true")
+        }
         release {
+            if (debugSigned) applicationIdSuffix = ".dev"
+            buildConfigField("boolean", "DEV_APP", debugSigned.toString())
             // R8: drops unused code and resources; libraries ship their own keep rules
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // The debug key only for testing on a phone (dev/dev.py install --release), never for
-            // publishing
+            // The debug key only for testing on a phone, never for publishing
             signingConfig =
                 when {
-                    providers.gradleProperty("avertly.debugSigned").isPresent ->
-                        signingConfigs.getByName("debug")
+                    debugSigned -> signingConfigs.getByName("debug")
                     releaseKeystore.isPresent -> signingConfigs.getByName("release")
                     else -> null
                 }
@@ -98,6 +107,10 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // Name, icon and colors of the development build
+    sourceSets.getByName("debug").res.directories.add("src/dev/res")
+    if (debugSigned) sourceSets.getByName("release").res.directories.add("src/dev/res")
 
     // Shared test vectors
     sourceSets.getByName("test").resources.directories.add("../../spec/fixtures")

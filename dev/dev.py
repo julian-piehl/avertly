@@ -35,12 +35,15 @@ INTEGRATION = ROOT / "custom_components/avertly"
 WATCH_INTERVAL = 1
 WATCH_QUIET = 2
 
-PACKAGE = "de.rimuru.avertly"
-LAUNCH_ACTIVITY = f"{PACKAGE}/.MainActivity"
-TEST_RUNNER = f"{PACKAGE}.test/{PACKAGE}.testing.HiltTestRunner"
+# Every helper works on the development build only, which installs next to the app and never touches it
+# (docs/technical/development.md#dev-app); class names keep the app's namespace
+NAMESPACE = "de.rimuru.avertly"
+PACKAGE = f"{NAMESPACE}.dev"
+LAUNCH_ACTIVITY = f"{PACKAGE}/{NAMESPACE}.MainActivity"
+TEST_RUNNER = f"{PACKAGE}.test/{NAMESPACE}.testing.HiltTestRunner"
 ORCHESTRATOR = "androidx.test.orchestrator/androidx.test.orchestrator.AndroidTestOrchestrator"
-RECEIVER = f"{PACKAGE}/.push.PushReceiver"
-PUSH_ACTION = f"{PACKAGE}.action.PUSH"
+RECEIVER = f"{PACKAGE}/{NAMESPACE}.push.PushReceiver"
+PUSH_ACTION = f"{NAMESPACE}.action.PUSH"
 # Every tag the app logs with, plus crashes
 APP_LOG_TAGS = [
     "PushReceiver",
@@ -170,7 +173,8 @@ def select_device(wanted: str) -> None:
 
 def cmd_build(args: argparse.Namespace) -> None:
     if args.release:
-        # Shrunk with R8 like a real release, but signed with the debug key so it installs over a debug build
+        # Shrunk with R8 like a real release, but the development build signed with the debug key, so it installs
+        # over a debug build and never over the app
         run(["./gradlew", "assembleRelease", "-Pavertly.debugSigned"], cwd=ANDROID)
     else:
         run(["./gradlew", "assembleDebug"], cwd=ANDROID)

@@ -8,7 +8,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** docs/technical/security.md#login-app */
+/**
+ * docs/technical/security.md#login-app; the tests run on the development build, which has its own
+ * scheme and callback path (docs/technical/development.md#dev-app).
+ */
 class PkceAndLoginTest {
     @Test
     fun `challenge matches RFC 7636 appendix B`() {
@@ -35,7 +38,7 @@ class PkceAndLoginTest {
 
     private fun callback(
         vararg parameters: Pair<String, String>,
-        scheme: String = "de.rimuru.avertly",
+        scheme: String = "de.rimuru.avertly.dev",
     ) = coordinator.check(scheme, "/auth-callback", parameters.toMap()::get)
 
     @Test
@@ -43,7 +46,7 @@ class PkceAndLoginTest {
         val query = start()
         assertEquals("code", query["response_type"])
         assertEquals("https://ha.example:8123/api/avertly/client", query["client_id"])
-        assertEquals("https://ha.example:8123/api/avertly/auth-callback", query["redirect_uri"])
+        assertEquals("https://ha.example:8123/api/avertly/auth-callback/dev", query["redirect_uri"])
         assertEquals("S256", query["code_challenge_method"])
         assertTrue(Regex("^[A-Za-z0-9_-]{22}$").matches(query["state"]!!))
         assertTrue(Regex("^[A-Za-z0-9_-]{43}$").matches(query["code_challenge"]!!))
@@ -65,6 +68,8 @@ class PkceAndLoginTest {
         assertNull(callback("state" to state + "x", "code" to "abc"))
         assertNull(callback("code" to "abc"))
         assertNull(callback("state" to state, "code" to "abc", scheme = "https"))
+        // The app's scheme belongs to the app installed next to it
+        assertNull(callback("state" to state, "code" to "abc", scheme = "de.rimuru.avertly"))
         // The old scheme, which any app could register
         assertNull(callback("state" to state, "code" to "abc", scheme = "avertly"))
         // Still pending after the rejected attempts

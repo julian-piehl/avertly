@@ -14,7 +14,7 @@ action: notify.mobile_app_<device>
 data:
   message: command_broadcast_intent
   data:
-    intent_package_name: de.rimuru.avertly
+    intent_package_name: de.rimuru.avertly # the installation's app_package
     intent_class_name: de.rimuru.avertly.push.PushReceiver
     intent_action: de.rimuru.avertly.action.PUSH
     intent_extras: "v:1:String,kid:<kid>:String,p:<payload>:String"
@@ -105,6 +105,7 @@ API (app → integration), base path `/api/avertly`:
 | ------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `GET /client`                              | Client ID page for the OAuth login, unauthenticated                                   |
 | `GET /auth-callback`                       | OAuth redirect target, forwards to the app; unauthenticated                           |
+| `GET /auth-callback/dev`                   | The same for the development build `de.rimuru.avertly.dev`; unauthenticated           |
 | `POST /installations`                      | Register the app installation                                                         |
 | `GET /installations/{id}`                  | Fetch the installation; 404 once it was removed                                       |
 | `DELETE /installations/{id}`               | Remove the installation with its key (signing out)                                    |

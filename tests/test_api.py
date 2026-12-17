@@ -47,6 +47,7 @@ BASE = "/api/avertly"
 APP_CLIENT_ID = "http://homeassistant.local:8123/api/avertly/client"
 REGISTRATION = {
     "name": "Android name",
+    "app_package": "de.rimuru.avertly",
     "app_version": "1.0.0",
     "device_model": "Google Pixel 9",
     "android_version": "16",
@@ -108,6 +109,15 @@ async def test_auth_callback_forwards_to_app(hass_client_no_auth: ClientSessionG
     response = await client.get(f"{BASE}/auth-callback?code=abc&state=xyz", allow_redirects=False)
     assert response.status == HTTPStatus.FOUND
     assert response.headers["Location"] == "de.rimuru.avertly:/auth-callback?code=abc&state=xyz"
+
+
+async def test_dev_auth_callback_forwards_to_dev_app(
+    hass_client_no_auth: ClientSessionGenerator, avertly_entry
+) -> None:
+    client = await hass_client_no_auth()
+    response = await client.get(f"{BASE}/auth-callback/dev?code=abc&state=xyz", allow_redirects=False)
+    assert response.status == HTTPStatus.FOUND
+    assert response.headers["Location"] == "de.rimuru.avertly.dev:/auth-callback?code=abc&state=xyz"
 
 
 @pytest.mark.parametrize(
@@ -459,6 +469,26 @@ async def test_another_users_phone_cannot_be_removed(
     assert manager.get(installation.installation_id) is installation
 
 
+async def test_dev_app_gets_its_pushes(
+    hass: HomeAssistant,
+    companion_device: dr.DeviceEntry,
+    api: Api,
+    avertly_entry,
+    notify_calls: list[ServiceCall],
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """The development build installs next to the app, so pushes must reach its own package."""
+    installation_id = (await register(api, app_package="de.rimuru.avertly.dev"))["installation_id"]
+    key = await fetch_key(api, installation_id)
+    assert (await api("post", f"/installations/{installation_id}/pairing")).status == HTTPStatus.ACCEPTED
+
+    message = received(notify_calls[0], key, "de.rimuru.avertly.dev")
+
+    assert (await pair(api, installation_id, message["data"]["code"])).status == HTTPStatus.OK
+    device = device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
+    assert device.sw_version == "1.0.0 (Avertly Dev)"
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -468,6 +498,9 @@ async def test_another_users_phone_cannot_be_removed(
         REGISTRATION | {"name": "x" * 65},
         REGISTRATION | {"device_model": "x" * 65},
         REGISTRATION | {"app_version": "x" * 33},
+        # Pushes may only go to the app or its development build
+        REGISTRATION | {"app_package": "com.example.other"},
+        {k: v for k, v in REGISTRATION.items() if k != "app_package"},
     ],
 )
 async def test_invalid_registration(api: Api, body: dict) -> None:

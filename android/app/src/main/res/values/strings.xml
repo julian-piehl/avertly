@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Avertly</string>
+    <!-- The development build's mark on every screen and notification -->
+    <string name="dev_app_band">Development version</string>
+    <string name="dev_app_title" translatable="false">DEV · %1$s</string>
 
     <string name="channel_alarm">Emergencies</string>
     <string name="channel_fallback">Alarms (fallback)</string>

@@ -5,11 +5,11 @@ Avertly turns Home Assistant (HA) alarms into real full-screen alarms on Android
 It consists of two parts in this repository:
 
 - **Integration** (`custom_components/avertly/`): manages alarm types, recipients and devices in HA and sends alarms.
-- **Android app** (`android/`, package `de.rimuru.avertly`): receives alarms and shows them.
+- **Android app** (`android/`, package `de.rimuru.avertly`; the development build `de.rimuru.avertly.dev`): receives alarms and shows them.
 
 ## Transport
 
-Alarms travel through the official HA Companion app. The integration calls `notify.mobile_app_*` with a `command_broadcast_intent` addressed to the package `de.rimuru.avertly`. A dedicated relay may be added later as a second channel.
+Alarms travel through the official HA Companion app. The integration calls `notify.mobile_app_*` with a `command_broadcast_intent` addressed to the package `de.rimuru.avertly`, or `de.rimuru.avertly.dev` for a phone with the development build ([development.md](development.md#dev-app)); the app names its package when it registers. A dedicated relay may be added later as a second channel.
 
 Alarm flow (two stages):
 
@@ -110,7 +110,7 @@ In addition, every device has a test-alarm button that uses the normal path.
 The app signs in to HA with OAuth, like the Companion app. Login is part of version 1, not of the prototype.
 
 - **Flow:** OAuth authorization code with PKCE (S256), in a browser tab.
-- **Client ID and callback:** both served by the integration on the address the app signs in through: `client_id` = `<address>/api/avertly/client`, `redirect_uri` = `<address>/api/avertly/auth-callback`. The callback only forwards to `de.rimuru.avertly:/auth-callback`. Because both share one host, HA does not fetch the client page, so HA never has to reach its own address (hairpin). The client page still carries `<link rel="redirect_uri">` as a fallback. No external website is needed.
+- **Client ID and callback:** both served by the integration on the address the app signs in through: `client_id` = `<address>/api/avertly/client`, `redirect_uri` = `<address>/api/avertly/auth-callback`. The callback only forwards to `de.rimuru.avertly:/auth-callback`; the development build uses `<address>/api/avertly/auth-callback/dev`, which forwards to its own scheme `de.rimuru.avertly.dev:/auth-callback`. Because both share one host, HA does not fetch the client page, so HA never has to reach its own address (hairpin). The client page still carries `<link rel="redirect_uri">` as a fallback. No external website is needed.
 - **Only the app:** the API answers only tokens issued to this client ID, so other logins of the same user cannot use it ([security.md](security.md#api-integration)).
 - **Several addresses:** HA compares `client_id` only as a string. The app signs in through whichever address is reachable, keeps that `client_id`, and refreshes tokens and calls the API through any address.
 - **Addresses:** "Local network" and "Internet", named as in HA's own settings (Settings › System › Network › "Home Assistant URL"), chosen like the HA Companion app. One address is entered during setup (http or a local host counts as local network, anything else as Internet); discovery comes later.

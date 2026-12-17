@@ -6,7 +6,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import slugify
 
 from .const import (
-    APP_PACKAGE,
     APP_PUSH_ACTION,
     APP_RECEIVER,
     COMPANION_BROADCAST,
@@ -37,9 +36,11 @@ def notify_action(hass: HomeAssistant, device_id: str) -> str:
     )
 
 
-async def async_send_fallback(hass: HomeAssistant, device_id: str, title: str, text: str, tag: str) -> None:
-    """A plain Companion notification on the alarm stream that opens Avertly; it passes Firebase unencrypted,
-    so it must not carry alarm content."""
+async def async_send_fallback(
+    hass: HomeAssistant, device_id: str, package: str, title: str, text: str, tag: str
+) -> None:
+    """A plain Companion notification on the alarm stream that opens the app in `package`; it passes Firebase
+    unencrypted, so it must not carry alarm content."""
     await hass.services.async_call(
         NOTIFY_DOMAIN,
         notify_action(hass, device_id),
@@ -53,7 +54,7 @@ async def async_send_fallback(hass: HomeAssistant, device_id: str, title: str, t
                 # The Companion push relay hands it to the Firebase Admin SDK, which counts milliseconds, and
                 # skips 0
                 "ttl": FALLBACK_TTL * 1000,
-                "clickAction": f"app://{APP_PACKAGE}",
+                "clickAction": f"app://{package}",
             },
         },
         blocking=True,
@@ -69,9 +70,11 @@ async def async_clear_notification(hass: HomeAssistant, device_id: str, tag: str
     )
 
 
-async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: PushMessage, ttl: int = 0) -> None:
-    """Encrypt and send a message to the Avertly app on a Companion device; Firebase keeps it `ttl` seconds
-    for a phone that is offline, 0 meaning its default of four weeks."""
+async def async_send(
+    hass: HomeAssistant, device_id: str, package: str, key: Key, message: PushMessage, ttl: int = 0
+) -> None:
+    """Encrypt and send a message to the app in `package` on a Companion device; Firebase keeps it `ttl`
+    seconds for a phone that is offline, 0 meaning its default of four weeks."""
     envelope = encrypt(key, message.encode())
     await hass.services.async_call(
         NOTIFY_DOMAIN,
@@ -79,7 +82,7 @@ async def async_send(hass: HomeAssistant, device_id: str, key: Key, message: Pus
         {
             "message": COMPANION_BROADCAST,
             "data": {
-                "intent_package_name": APP_PACKAGE,
+                "intent_package_name": package,
                 "intent_class_name": APP_RECEIVER,
                 "intent_action": APP_PUSH_ACTION,
                 "intent_extras": envelope.intent_extras,

@@ -12,6 +12,8 @@ internal object ThisPhone {
     private const val MAX_DEVICE_MODEL = 64
     private const val MAX_ANDROID_VERSION = 16
 
+    // The app or its development build, which installs next to it
+    val appPackage: String = BuildConfig.APPLICATION_ID
     val appVersion: String = BuildConfig.VERSION_NAME
     val deviceModel: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(MAX_DEVICE_MODEL)
     val androidVersion: String = Build.VERSION.RELEASE.take(MAX_ANDROID_VERSION)
