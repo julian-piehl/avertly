@@ -64,9 +64,9 @@ repos:
 
   - repo: local
     hooks:
-      # feat, fix and perf name every area they change, as the changelog sorts them by scope
-      - id: commit-scopes
-        name: commit scopes
-        entry: dev/commit_scopes.py
+      # What the changelog lists names every area it changes, and its Changelog trailer is valid
+      - id: commit-changelog
+        name: commit changelog rules
+        entry: dev/commit_changelog.py
         language: python
         stages: [commit-msg]

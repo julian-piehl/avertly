@@ -12,11 +12,11 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "custom_components/avertly/manifest.json"
-PYPROJECT = ROOT / "pyproject.toml"
 GRADLE = ROOT / "android/app/build.gradle.kts"
 CHANGELOG = ROOT / "CHANGELOG.md"
 EXAMPLES = ROOT / "spec/fixtures/examples.json"
@@ -24,12 +24,15 @@ COMPAT = ROOT / "spec/fixtures/compat"
 COMPATIBILITY = ROOT / "android/app/src/main/kotlin/de/rimuru/avertly/domain/versions/Compatibility.kt"
 # Protocol examples are kept per final version from this one on
 COMPAT_SINCE = (1, 0, 0)
+STEPS = 7
 
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-beta\.([1-9]\d*))?")
 CHANGELOG_HEADER = """# Changelog
 
-What changed for users in each version of the Avertly app and integration. Versions with a suffix such as
-`-beta.1` are test versions; the final version's section covers its betas too.
+What changed for users in each version of the Avertly app and integration. Each version lists its
+breaking changes first, then per part (app, integration, protocol) what was added, changed, deprecated,
+removed, fixed and made more secure. Versions with a suffix such as `-beta.1` are test versions; the final
+version's section covers its betas too.
 """
 
 
@@ -88,21 +91,23 @@ def write_version(version: str, first: bool) -> int:
     code = int(re.search(r"versionCode = (\d+)", GRADLE.read_text()).group(1))
     code = code if first else code + 1
     replace(MANIFEST, r'("version": ")[^"]*(")', version)
-    replace(PYPROJECT, r'(\nversion = ")[^"]*(")', version)
     replace(GRADLE, r'(versionName = ")[^"]*(")', version)
     replace(GRADLE, r"(versionCode = )\d+(\n)", str(code))
     return code
 
 
 def changelog_section(version: str, versions: list[str]) -> str:
-    """Since the last release for a beta; since the last final version for a final one, its betas included."""
+    """Since the last release for a beta; since the last final version for a final one, its betas included.
+
+    The first release gets a short summary instead of the whole development history, to be worded in its pull
+    request.
+    """
     candidates = [v for v in versions if is_final(v)] if is_final(version) else versions
-    since = candidates[-1] if candidates else None
-    command = ["uv", "run", "--group", "release", "git-cliff", "--tag", f"v{version}", "--strip", "all"]
+    if not candidates:
+        return f"## {version} - {date.today().isoformat()}\n\nFirst release of the Avertly app and integration."
+    command = ["uv", "run", "--quiet", "--group", "release", "git-cliff", "--tag", f"v{version}", "--strip", "all"]
     # Commits of ignored tags go into the next tag's section, so the betas' commits into the final one
-    command.append(r"--ignore-tags=-beta\.")
-    if since:
-        command.append(f"v{since}..HEAD")
+    command += [r"--ignore-tags=-beta\.", f"v{candidates[-1]}..HEAD"]
     section = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     if section.count("\n") < 2:
         section += "\n\nMaintenance release: dependency updates and internal improvements."
@@ -157,10 +162,16 @@ def gitea_cli() -> str | None:
 
 def open_pull_request(branch: str) -> None:
     gt = gitea_cli()
+    if not gt:
+        print("      Gitea's CLI gt is not installed or signed in")
     if gt and subprocess.run([gt, "pr", "create", "--fill", "--base", "main"], cwd=ROOT, check=False).returncode == 0:
         return
     url = git("remote", "get-url", "origin").removesuffix(".git")
     print(f"Open the pull request: {url}/compare/main...{branch}")
+
+
+def step(number: int, text: str) -> None:
+    print(f"[{number}/{STEPS}] {text}", flush=True)
 
 
 def main() -> None:
@@ -172,15 +183,19 @@ def main() -> None:
     if not parse(version):
         fail("the version looks like 1.1.0 or 1.1.0-beta.1")
 
+    step(1, "Checking main and the version ...")
     versions = released()
     check_repository(version, versions)
-    if not args.skip_check:
+    if args.skip_check:
+        step(2, "Skipping the checks and device tests (--skip-check)")
+    else:
+        step(2, "Running the checks and device tests on the emulator (dev/dev.py check --device emulator) ...")
         run([sys.executable, str(ROOT / "dev/dev.py"), "check", "--device", "emulator"])
 
     branch = f"release/{version}"
     git("switch", "--create", branch)
     try:
-        code, _ = commit_release(version, versions)
+        commit_release(version, versions, branch)
     except subprocess.CalledProcessError as error:
         undo(branch)
         details = f": {error.stderr.strip()}" if error.stderr else ""
@@ -188,25 +203,30 @@ def main() -> None:
     except BaseException:
         undo(branch)
         raise
+    step(6, f"Pushing {branch} ...")
     run(["git", "push", "--quiet", "--set-upstream", "origin", branch])
-    print(f"Release {version} (version code {code}) prepared on {branch}")
+    step(7, "Opening the pull request ...")
     open_pull_request(branch)
 
 
-def commit_release(version: str, versions: list[str]) -> tuple[int, str]:
+def commit_release(version: str, versions: list[str], branch: str) -> None:
     code = write_version(version, first=not versions)
+    step(3, f"Branch {branch}: version {version}, version code {code}")
+    step(4, "Writing the changelog section (git-cliff) and the protocol examples ...")
     section = changelog_section(version, versions)
     write_changelog(version, section)
     keep_examples(version)
-    paths = [str(path.relative_to(ROOT)) for path in (MANIFEST, PYPROJECT, GRADLE, CHANGELOG)]
+    entries = section.count("\n- ")
+    print(f"      {entries} entries" if entries else "      " + section.splitlines()[-1])
+    paths = [str(path.relative_to(ROOT)) for path in (MANIFEST, GRADLE, CHANGELOG)]
     if COMPAT.exists():
         paths.append(str(COMPAT.relative_to(ROOT)))
     git("add", "--all", *paths)
     # Formats the changelog before committing, as the hooks would refuse the commit otherwise
     subprocess.run(["pre-commit", "run", "--files", *paths], cwd=ROOT, capture_output=True, check=False)
     git("add", "--all", *paths)
+    step(5, "Committing, signed: confirm in Bitwarden if it asks ...")
     run(["git", "commit", "--quiet", "--cleanup=verbatim", "-m", f"chore: release {version}", "-m", section])
-    return code, section
 
 
 def undo(branch: str) -> None:

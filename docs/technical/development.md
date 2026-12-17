@@ -70,7 +70,8 @@ Conventional Commits with a fixed list of scopes, enforced by `conventional-pre-
 | `dev`         | Local environment, tooling, formatting |
 
 - Several scopes are allowed, comma-separated: `fix(app,integration): …`.
-- `feat`, `fix` and `perf` go into the [changelog](#changelog) by scope, so they must name every area they change: `android/` needs `app`, `custom_components/` `integration`, `spec/` `protocol`. A commit-msg hook (`dev/commit_scopes.py`) checks the staged files; other types may leave the scope out.
+- `feat`, `fix`, `perf` and commits with a `Changelog:` trailer go into the [changelog](#changelog) by scope, so they must name every area they change: `android/` needs `app`, `custom_components/` `integration`, `spec/` `protocol`. A commit-msg hook (`dev/commit_changelog.py`) checks the staged files and the trailer's value; other types may leave the scope out.
+- The trailer sets the changelog type where the commit type does not tell it: a last paragraph `Changelog: security` (or `changed`, `removed`, `deprecated`).
 - Docs are a type, not a scope: `docs(app): …` or `docs: …`.
 
 ## Code comments
@@ -123,19 +124,33 @@ Field names and descriptions in the integration's translations (actions, trigger
 
 ## Changelog
 
-`CHANGELOG.md`, written by git-cliff (`cliff.toml`) when a release is prepared ([versioning.md](versioning.md#releases)); release-please only works with GitHub pull requests, ours live on Gitea. Users read it, so it lists what they notice: `feat`, `fix` and `perf` commits and breaking changes, in a section per area by scope. A commit with several scopes is listed in each; one without an area scope under Other; one with only `ci`, `deps` or `dev` is left out. Empty sections are left out.
+`CHANGELOG.md`, written by git-cliff (`cliff.toml`) when a release is prepared ([versioning.md](versioning.md#releases)); release-please only works with GitHub pull requests, ours live on Gitea. Users read it, so it lists what they notice. Other HA projects differ (HA Core lists every pull request and puts backward-incompatible changes first, HACS and the Frigate integration group by type, WebRTC by component); ours follows [Keep a Changelog](https://keepachangelog.com/) with the area as the level above:
+
+- Per version: its breaking changes first, then per area (App, Integration, Protocol, Other) the types Added, Changed, Deprecated, Removed, Fixed and Security. Empty headings are left out.
+- Listed are `feat` (Added), `fix` (Fixed) and `perf` (Changed), and any commit with a `Changelog:` trailer, whose value sets the type: `Changelog: security`, `changed`, `removed`, `deprecated`, `added` or `fixed`. Breaking changes (`!` or `BREAKING CHANGE:`) are always listed.
+- A commit with several area scopes is listed under each; one without an area scope under Other if it has no scope or a trailer (e.g. a dependency update marked `Changelog: security`). `ci`, `deps` and `dev` commits without a trailer are left out.
+- The first release gets a short summary instead of the development history; any section can be reworded in the release pull request.
 
 ```markdown
-## 1.4.0 – 2027-01-10
+## 1.4.0 - 2027-01-10
+
+**Breaking:** The integration needs Home Assistant 2027.1 or later
 
 ### App
 
+#### Added
+
 - Ascending alarm volume
-- Fixed: the test button stays below the status card
 
-### Protocol
+#### Fixed
 
-- Optional "update" message
+- The test button stays below the status card
+
+### Integration
+
+#### Security
+
+- Pairing codes are compared in constant time
 ```
 
 ## Documentation map

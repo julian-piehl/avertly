@@ -1,5 +1,6 @@
 [project]
 name = "avertly"
+# Required by uv, never released: the version is in manifest.json and build.gradle.kts, written by dev/release.py
 version = "0.0.0"
 description = "Home Assistant integration for Avertly full-screen alarms"
 requires-python = ">=3.14.2"
