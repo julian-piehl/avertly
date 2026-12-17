@@ -138,6 +138,7 @@ Clarify during setup:
 
 - A cue in the headphones during an alarm: on the Samsung (Jabra Elite 85h over A2DP) any second sound on the headphones while the speaker plays, as alarm or as media sound, made the speaker siren stutter on some passes; find out why (a full audio log, Samsung's audio processing) before trying again.
 - Deleting alarms from the history, in HA so they are gone on every phone; who may delete (admins, or per alarm type like ending).
+- Post-quantum app signing: Android 17 verifies a hybrid signature (classic key plus ML-DSA, scheme v3.2), older versions ignore it. Self-signed APKs cannot use it yet: neither `apksigner` nor the Android Gradle Plugin documents it, Google rolls it out through Play App Signing first. Once the tools support it, add the hybrid keys; the release key stays in the signing lineage, so installed apps keep updating. A check in `dev/upstream.py` could watch for the tool support.
 - Several Home Assistant instances at once in one app (e.g. home and holiday home or parents' house): a login, key, pairing, addresses and home network per instance, alarms from all of them on one screen, marked with their instance.
 - Full Android Auto and Wear OS support: the alarm on the car screen (Android Auto shows notifications only from apps that support it) and on the watch, with acknowledging there.
 
