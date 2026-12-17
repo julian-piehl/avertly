@@ -179,19 +179,43 @@ def main() -> None:
 
     branch = f"release/{version}"
     git("switch", "--create", branch)
+    try:
+        code, _ = commit_release(version, versions)
+    except subprocess.CalledProcessError as error:
+        undo(branch)
+        details = f": {error.stderr.strip()}" if error.stderr else ""
+        fail(f"`{' '.join(error.cmd[:2])}` failed{details}")
+    except BaseException:
+        undo(branch)
+        raise
+    run(["git", "push", "--quiet", "--set-upstream", "origin", branch])
+    print(f"Release {version} (version code {code}) prepared on {branch}")
+    open_pull_request(branch)
+
+
+def commit_release(version: str, versions: list[str]) -> tuple[int, str]:
     code = write_version(version, first=not versions)
     section = changelog_section(version, versions)
     write_changelog(version, section)
     keep_examples(version)
     paths = [str(path.relative_to(ROOT)) for path in (MANIFEST, PYPROJECT, GRADLE, CHANGELOG)]
-    git("add", "--all", *paths, str(COMPAT.relative_to(ROOT)))
+    if COMPAT.exists():
+        paths.append(str(COMPAT.relative_to(ROOT)))
+    git("add", "--all", *paths)
     # Formats the changelog before committing, as the hooks would refuse the commit otherwise
     subprocess.run(["pre-commit", "run", "--files", *paths], cwd=ROOT, capture_output=True, check=False)
-    git("add", *paths)
+    git("add", "--all", *paths)
     run(["git", "commit", "--quiet", "--cleanup=verbatim", "-m", f"chore: release {version}", "-m", section])
-    run(["git", "push", "--quiet", "--set-upstream", "origin", branch])
-    print(f"Release {version} (version code {code}) prepared on {branch}")
-    open_pull_request(branch)
+    return code, section
+
+
+def undo(branch: str) -> None:
+    """Back to main as before: the release branch and everything written for it are gone."""
+    print(f"Failed; back to main without {branch}", file=sys.stderr)
+    subprocess.run(["git", "reset", "--quiet", "--hard"], cwd=ROOT, check=False)
+    subprocess.run(["git", "clean", "--quiet", "--force", "--", "CHANGELOG.md", str(COMPAT)], cwd=ROOT, check=False)
+    subprocess.run(["git", "switch", "--quiet", "main"], cwd=ROOT, check=False)
+    subprocess.run(["git", "branch", "--quiet", "--delete", "--force", branch], cwd=ROOT, check=False)
 
 
 if __name__ == "__main__":
