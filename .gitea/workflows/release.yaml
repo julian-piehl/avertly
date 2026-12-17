@@ -94,7 +94,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dist"
           dist="$RUNNER_TEMP/dist"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep SHA-256
+          # Signed with the release certificate (README, versioning.md), not just any key
+          expected=d431cc70ee25287779df39903fb39f0045dba5c1bab5c03ea1424a2075b09c24
+          signers=$("$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
+          echo "$signers" | grep "certificate SHA-256"
+          if [ "$(echo "$signers" | grep -c "certificate SHA-256 digest: $expected$")" != 1 ] \
+            || [ "$(echo "$signers" | grep -c "certificate SHA-256 digest")" != 1 ]; then
+            echo "::error::The APK is not signed with the release certificate alone"
+            exit 1
+          fi
           cp android/app/build/outputs/apk/release/app-release.apk "$dist/avertly-$VERSION.apk"
           # The integration's tracked files at the top level, as the Marketplace unpacks them
           git archive --format=zip --output "$dist/avertly.zip" "$COMMIT:custom_components/avertly"
