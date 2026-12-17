@@ -26,7 +26,9 @@ jobs:
     needs: [hassfest, checks]
     if: failure()
     runs-on: ubuntu-latest
+    # Listed permissions leave all others at none; gt reads the repository from the checkout
     permissions:
+      contents: read
       issues: write
     env:
       GITEA_TOKEN: ${{ gitea.token }}
