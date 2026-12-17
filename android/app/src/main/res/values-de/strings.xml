@@ -69,7 +69,7 @@
     <string name="issue_push_service_detail">Die Companion App empfängt Alarme über die Google Play-Dienste. Unter GrapheneOS installiere Sandboxed Google Play in diesem Profil und stelle die Akkunutzung auf „Nicht eingeschränkt“, oder nutze die Minimal-Version der Companion App, die ohne Google auskommt.</string>
     <string name="push_service_settings">Einstellungen der Google Play-Dienste</string>
     <string name="issue_companion_battery">Akku-Optimierung für die Companion App an</string>
-    <string name="issue_companion_battery_detail">Alarme kommen über die Companion App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Stelle in ihren Einstellungen die Akkunutzung auf „Nicht eingeschränkt“.</string>
+    <string name="issue_companion_battery_detail">Alarme kommen über die Companion App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Öffne in ihren Einstellungen die Akkunutzung und wähle „Nicht eingeschränkt“; steht dort nur ein Schalter „Hintergrundnutzung zulassen“, tippe auf seinen Text, nicht auf den Schalter.</string>
     <string name="companion_settings">Einstellungen der Companion App</string>
     <string name="avertly_settings">Einstellungen von Avertly</string>
     <string name="hint_samsung">Samsung: Avertly und die Companion App dürfen nicht unter den inaktiven oder tief inaktiven Apps sein (Einstellungen › Akku › Grenzwerte für Hintergrundnutzung). Samsung legt Apps nach einigen Tagen ohne Nutzung selbst dorthin, füge daher beide zu den nie inaktiven Apps hinzu.</string>

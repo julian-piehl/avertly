@@ -73,7 +73,7 @@
     <string name="issue_push_service_detail">The Companion app receives alarms through Google Play services. On GrapheneOS, install Sandboxed Google Play in this profile and set its battery usage to Unrestricted, or use the Companion app\'s minimal version, which needs no Google.</string>
     <string name="push_service_settings">Google Play services settings</string>
     <string name="issue_companion_battery">Battery optimization on for the Companion app</string>
-    <string name="issue_companion_battery_detail">Alarms come through the Companion app, and Android may hold it back to save battery, so alarms come late or not at all. In its settings, set battery usage to Unrestricted.</string>
+    <string name="issue_companion_battery_detail">Alarms come through the Companion app, and Android may hold it back to save battery, so alarms come late or not at all. In its settings, open battery usage and choose Unrestricted; where only a switch “Allow background usage” is shown, tap its text, not the switch.</string>
     <string name="companion_settings">Companion app settings</string>
     <string name="avertly_settings">Avertly settings</string>
     <string name="hint_samsung">Samsung: Avertly and the Companion app must not be among the sleeping or deep sleeping apps (Settings › Battery › Background usage limits). Samsung puts apps there by itself after a few days without use, so add both to the never sleeping apps.</string>
