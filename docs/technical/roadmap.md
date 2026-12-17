@@ -144,6 +144,7 @@ Clarify during setup:
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
 - Changelog in the app after an update, as HA shows it.
+- A skill for release notes of big releases: from the generated changelog section, an intro, highlights and entries described for users, written together in the release pull request ([development.md](development.md#changelog)).
 - A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 
 - Links into the app (`avertly://settings/connection` and the like), to send someone straight to a page or to open the app from HA. Set aside for now: messengers do not make custom schemes clickable, clickable `https` links need a website that confirms the app, and links from HA open on whichever phone shows HA, not necessarily the affected one. Links would only navigate, never trigger an action.

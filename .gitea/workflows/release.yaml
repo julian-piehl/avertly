@@ -114,13 +114,13 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$dist/avertly-$VERSION.apk"
           # The integration's tracked files at the top level, as the Marketplace unpacks them
           git archive --format=zip --output "$dist/avertly.zip" "$COMMIT:custom_components/avertly"
-          # The version's section of the changelog, without its heading
+          # The version's section of the changelog, without its heading and the rule below it
           python3 - <<'EOF' > "$RUNNER_TEMP/notes.md"
           import os, re
           version = re.escape(os.environ["VERSION"])
           text = open("CHANGELOG.md").read()
           section = re.search(rf"^## {version} .*?\n(.*?)(?=^## |\Z)", text, re.DOTALL | re.MULTILINE)
-          print(section.group(1).strip())
+          print(section.group(1).strip().removesuffix("---").strip())
           EOF
 
       - name: Gitea release

@@ -124,33 +124,40 @@ Field names and descriptions in the integration's translations (actions, trigger
 
 ## Changelog
 
-`CHANGELOG.md`, written by git-cliff (`cliff.toml`) when a release is prepared ([versioning.md](versioning.md#releases)); release-please only works with GitHub pull requests, ours live on Gitea. Users read it, so it lists what they notice. Other HA projects differ (HA Core lists every pull request and puts backward-incompatible changes first, HACS and the Frigate integration group by type, WebRTC by component); ours follows [Keep a Changelog](https://keepachangelog.com/) with the area as the level above:
+`CHANGELOG.md`, written by git-cliff (`cliff.toml`) when a release is prepared ([versioning.md](versioning.md#releases)); release-please only works with GitHub pull requests, ours live on Gitea. Users read it, so it lists what they notice. Other HA projects differ (HA Core lists every pull request and puts backward-incompatible changes first, HACS and the Frigate integration group by type, WebRTC by component, Bubble Card writes its notes by hand); ours follows the types of [Keep a Changelog](https://keepachangelog.com/) with the area as the level above:
 
-- Per version: its breaking changes first, then per area (App, Integration, Protocol, Other) the types Added, Changed, Deprecated, Removed, Fixed and Security. Empty headings are left out.
-- Listed are `feat` (Added), `fix` (Fixed) and `perf` (Changed), and any commit with a `Changelog:` trailer, whose value sets the type: `Changelog: security`, `changed`, `removed`, `deprecated`, `added` or `fixed`. Breaking changes (`!` or `BREAKING CHANGE:`) are always listed.
+- Per version, apart by a rule: its breaking changes first in a warning box, then per area (📱 App, 🏠 Integration, 🔌 Protocol, 📦 Other) the types ✨ New, 🔧 Changed, ⏳ Deprecated, 🗑️ Removed, 🐛 Fixed and 🔒 Security. Empty headings are left out.
+- Listed are `feat` (New), `fix` (Fixed) and `perf` (Changed), and any commit with a `Changelog:` trailer, whose value sets the type with Keep a Changelog's names: `Changelog: security`, `changed`, `removed`, `deprecated`, `added` or `fixed`. Breaking changes (`!` or `BREAKING CHANGE:`) are always listed.
 - A commit with several area scopes is listed under each; one without an area scope under Other if it has no scope or a trailer (e.g. a dependency update marked `Changelog: security`). `ci`, `deps` and `dev` commits without a trailer are left out.
 - The first release gets a short summary instead of the development history; any section can be reworded in the release pull request.
 
 ```markdown
-## 1.4.0 - 2027-01-10
+## 1.4.0 · 2027-01-10
 
-**Breaking:** The integration needs Home Assistant 2027.1 or later
+> [!WARNING]
+> Breaking changes:
+>
+> - The integration needs Home Assistant 2027.1 or later
 
-### App
+### 📱 App
 
-#### Added
+#### ✨ New
 
 - Ascending alarm volume
 
-#### Fixed
+#### 🐛 Fixed
 
 - The test button stays below the status card
 
-### Integration
+### 🏠 Integration
 
-#### Security
+#### 🔒 Security
 
 - Pairing codes are compared in constant time
+
+---
+
+## 1.3.0 · 2026-12-20
 ```
 
 ## Documentation map

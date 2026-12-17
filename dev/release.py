@@ -30,8 +30,8 @@ VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-beta\.([1-9]\d*))?")
 CHANGELOG_HEADER = """# Changelog
 
 What changed for users in each version of the Avertly app and integration. Each version lists its
-breaking changes first, then per part (app, integration, protocol) what was added, changed, deprecated,
-removed, fixed and made more secure. Versions with a suffix such as `-beta.1` are test versions; the final
+breaking changes first, then per part (app, integration, protocol) what is new, changed, deprecated,
+removed, fixed and more secure. Versions with a suffix such as `-beta.1` are test versions; the final
 version's section covers its betas too.
 """
 
@@ -104,7 +104,7 @@ def changelog_section(version: str, versions: list[str]) -> str:
     """
     candidates = [v for v in versions if is_final(v)] if is_final(version) else versions
     if not candidates:
-        return f"## {version} - {date.today().isoformat()}\n\nFirst release of the Avertly app and integration."
+        return f"## {version} · {date.today().isoformat()}\n\nFirst release of the Avertly app and integration."
     command = ["uv", "run", "--quiet", "--group", "release", "git-cliff", "--tag", f"v{version}", "--strip", "all"]
     # Commits of ignored tags go into the next tag's section, so the betas' commits into the final one
     command += [r"--ignore-tags=-beta\.", f"v{candidates[-1]}..HEAD"]
@@ -115,14 +115,13 @@ def changelog_section(version: str, versions: list[str]) -> str:
 
 
 def write_changelog(version: str, section: str) -> None:
-    """Puts the section on top; a final version replaces the sections of its betas."""
+    """Puts the section on top, versions apart by a rule; a final version replaces the sections of its betas."""
     text = CHANGELOG.read_text() if CHANGELOG.exists() else CHANGELOG_HEADER
-    header, _, releases = text.partition("\n## ")
-    releases = f"## {releases}" if releases else ""
+    header, *releases = re.split(r"^(?=## )", text, flags=re.MULTILINE)
+    releases = [release.strip().removesuffix("---").strip() for release in releases]
     if is_final(version):
-        beta = re.compile(rf"## {re.escape(version)}-beta\.\d+ .*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
-        releases = beta.sub("", releases)
-    CHANGELOG.write_text(f"{header.rstrip()}\n\n{section}\n\n{releases}".rstrip() + "\n")
+        releases = [release for release in releases if not re.match(rf"## {re.escape(version)}-beta\.\d+ ", release)]
+    CHANGELOG.write_text(header.strip() + "\n\n" + "\n\n---\n\n".join([section, *releases]) + "\n")
 
 
 def supported_minimum() -> str:
