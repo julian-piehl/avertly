@@ -13,8 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The public repository, a repository variable so a test repository can point elsewhere
-  GITHUB_REPO: ${{ vars.GITHUB_REPO }}
+  # The public repository, a repository variable so a test repository can point elsewhere; Gitea
+  # refuses variable names starting with GITHUB_ or GITEA_
+  PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
   # GitHub's CLI for the GitHub release, updated by Renovate
   GH_VERSION: 2.108.0
 
@@ -34,7 +35,7 @@ jobs:
         run: |
           version=$(python3 -c 'import json; print(json.load(open("custom_components/avertly/manifest.json"))["version"])')
           commit=$(git log -1 --format=%H --extended-regexp --grep "^chore: release ${version//./\\.}\$")
-          status=$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$GITHUB_REPO/releases/tags/v$version")
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$PUBLIC_REPO/releases/tags/v$version")
           if [ "$version" != 0.0.0 ] && [ -n "$commit" ] && [ "$status" = 404 ]; then
             echo "version=$version" >> "$GITHUB_OUTPUT"
             echo "commit=$commit" >> "$GITHUB_OUTPUT"
@@ -120,7 +121,7 @@ jobs:
         run: |
           git fetch --quiet origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_RELEASE_TOKEN" | base64 -w0)" \
-            push "https://github.com/$GITHUB_REPO.git" "$COMMIT:refs/heads/main" "refs/tags/v$VERSION"
+            push "https://github.com/$PUBLIC_REPO.git" "$COMMIT:refs/heads/main" "refs/tags/v$VERSION"
 
       - name: gh
         run: |
@@ -136,6 +137,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         run: |
           prerelease=$(case "$VERSION" in *-*) echo --prerelease ;; esac)
-          gh release view "v$VERSION" --repo "$GITHUB_REPO" >/dev/null 2>&1 ||
-            gh release create "v$VERSION" "$RUNNER_TEMP"/dist/* --repo "$GITHUB_REPO" --verify-tag \
+          gh release view "v$VERSION" --repo "$PUBLIC_REPO" >/dev/null 2>&1 ||
+            gh release create "v$VERSION" "$RUNNER_TEMP"/dist/* --repo "$PUBLIC_REPO" --verify-tag \
               --title "Avertly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" $prerelease

@@ -26,7 +26,9 @@ You need Home Assistant 2026.11 or later with the Companion app on your Android 
 
    Or go to **Settings › Marketplace**, select **Add from link** and enter `https://github.com/julian-piehl/avertly`. The Marketplace asks for a GitHub connection for repositories outside its catalog. Select **Install**: the setup of the integration opens right away. If it does not, add **Avertly** under **Settings › Devices & services › Add integration**.
 
-2. **App:** install the Avertly app on your phone and follow its setup. It checks that the integration is there, signs in to Home Assistant and links with the Companion app. If the integration is missing, the app shows the same steps with buttons that open your Home Assistant.
+2. **App:** install the APK of the [latest release](https://github.com/julian-piehl/avertly/releases/latest) on your phone and follow the app's setup. It checks that the integration is there, signs in to Home Assistant and links with the Companion app. If the integration is missing, the app shows the same steps with buttons that open your Home Assistant.
+
+   The APK is signed with a certificate whose SHA-256 fingerprint is `D4:31:CC:70:EE:25:28:77:79:DF:39:90:3F:B3:9F:00:45:DB:A5:C1:BA:B5:C0:3E:A1:42:4A:20:75:B0:9C:24`; apps like AppVerifier compare it before you install.
 
 ## Development
 
