@@ -7,6 +7,29 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
+val releaseKeystore = providers.environmentVariable("AVERTLY_KEYSTORE")
+
+// The commit of a build, e.g. +dev.a1b2c3d, with `.dirty` for uncommitted changes
+val devSuffix =
+    providers
+        .exec {
+            commandLine("git", "status", "--porcelain")
+            isIgnoreExitValue = true
+        }
+        .standardOutput
+        .asText
+        .zip(
+            providers
+                .exec {
+                    commandLine("git", "rev-parse", "--short=7", "HEAD")
+                    isIgnoreExitValue = true
+                }
+                .standardOutput
+                .asText
+        ) { status, hash ->
+            "+dev.${hash.trim().ifEmpty { "unknown" }}" + if (status.isBlank()) "" else ".dirty"
+        }
+
 android {
     namespace = "de.rimuru.avertly"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -23,17 +46,31 @@ android {
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
+    // The release key, only in the release workflow (docs/technical/versioning.md#releases)
+    if (releaseKeystore.isPresent) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseKeystore.get())
+            storePassword = providers.environmentVariable("AVERTLY_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("AVERTLY_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("AVERTLY_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
             // R8: drops unused code and resources; libraries ship their own keep rules
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Only for testing on a phone (dev/dev.py install --release); real releases are signed
-            // with the release key in the release pipeline, never with the debug key
-            if (providers.gradleProperty("avertly.debugSigned").isPresent) {
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            // The debug key only for testing on a phone (dev/dev.py install --release), never for
+            // publishing
+            signingConfig =
+                when {
+                    providers.gradleProperty("avertly.debugSigned").isPresent ->
+                        signingConfigs.getByName("debug")
+                    releaseKeystore.isPresent -> signingConfigs.getByName("release")
+                    else -> null
+                }
         }
     }
 
@@ -149,4 +186,22 @@ dependencies {
 tasks.register<Copy>("deviceTestTools") {
     from(configurations.named("androidTestUtil"))
     into(layout.buildDirectory.dir("device-test-tools"))
+}
+
+// Every build but a release signed with the release key names its commit (1.1.0+dev.a1b2c3d);
+// `.dirty`
+// only where the version stays within the protocol's 32 characters
+androidComponents {
+    onVariants { variant ->
+        if (variant.buildType == "release" && releaseKeystore.isPresent) return@onVariants
+        val version = checkNotNull(android.defaultConfig.versionName)
+        variant.outputs.forEach { output ->
+            output.versionName.set(
+                devSuffix.map { suffix ->
+                    if ((version + suffix).length <= 32) version + suffix
+                    else version + suffix.removeSuffix(".dirty")
+                }
+            )
+        }
+    }
 }

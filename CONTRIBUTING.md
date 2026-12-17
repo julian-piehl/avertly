@@ -11,6 +11,7 @@ Development happens on Linux (WSL2 on Windows works). Install:
 - [uv](https://docs.astral.sh/uv/) and [pre-commit](https://pre-commit.com/)
 - Docker with Compose
 - [ffmpeg](https://ffmpeg.org/) with libopus, for the integration's tests of own sounds and to regenerate the built-in alarm sounds (`dev/alarm_sounds.py`)
+- Optional: Gitea's CLI [`gt`](https://gitea.com/gitea/cli), signed in to the Gitea instance, so `dev/release.py` opens the release pull request itself
 - JDK 21, e.g. [Temurin](https://adoptium.net/), unpacked to `~/.local/jdks/`
 - Android SDK [command-line tools](https://developer.android.com/studio#command-line-tools-only), unpacked to `~/Android/Sdk/cmdline-tools/latest/`
 
@@ -62,6 +63,8 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 | Avertly not reached at all, data and login kept (fallback notification) | `dev/dev.py unreachable on` / `dev/dev.py unreachable off`                            |
 | Regenerate the built-in alarm sounds                                    | `dev/alarm_sounds.py` (needs ffmpeg; same ffmpeg, same files)                         |
 | Regenerate the logo in all variants                                     | `dev/logo.py`                                                                         |
+| Prepare a release (pull request; its merge publishes)                   | `dev/release.py 1.1.0` or `dev/release.py 1.1.0-beta.1`                               |
+| Check what may change upstream (also weekly in CI)                      | `uv run dev/upstream.py`                                                              |
 
 Settings in `dev/.env`:
 
@@ -81,7 +84,7 @@ With several devices connected, `install`, `logs` and `push` take `-d phone`, `-
 
 The dev stack serves:
 
-- Home Assistant at <http://localhost:8123> with `custom_components/avertly` mounted
+- Home Assistant at <http://localhost:8123> with a copy of `custom_components/avertly` that `up` and `restart` refresh; its version names the commit (`1.1.0+dev.a1b2c3d`, `.dirty` with uncommitted changes), as the app's dev builds do
 - Scalar (API docs for `spec/openapi.yaml`) at <http://localhost:8080>
 - Prism (mock API) at <http://localhost:4010>
 

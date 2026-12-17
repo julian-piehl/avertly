@@ -1,0 +1,45 @@
+name: Upstream
+
+# Weekly, for what may change without a change here (docs/technical/development.md#distribution-and-ci):
+# hassfest from HA's newest development state and the checks in dev/upstream.py. A failure opens an
+# issue assigned to the maintainer, or comments on the open one.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  # By hand, e.g. before a release
+  workflow_dispatch:
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 dev/dev.py hassfest
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 dev/upstream.py
+
+  issue:
+    needs: [hassfest, checks]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GITEA_TOKEN: ${{ gitea.token }}
+      GITEA_INSTANCE_URL: ${{ gitea.server_url }}
+      TITLE: Upstream watch failed
+      RUN: ${{ gitea.server_url }}/${{ gitea.repository }}/actions/runs/${{ gitea.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # One issue while it lasts, assigned to the maintainer; each further failure comments on it
+      - run: |
+          issue=$(gt issue list --state open --search "$TITLE" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gt issue comment "$issue" --body "Failed again: $RUN"
+          else
+            gt issue create --title "$TITLE" --assignee peace --body "Something upstream changed; the run says what: $RUN"
+          fi

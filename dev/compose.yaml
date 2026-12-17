@@ -7,7 +7,8 @@ services:
       - 8123:8123
     volumes:
       - ./ha-config:/config
-      - ../custom_components/avertly:/config/custom_components/avertly:ro
+      # A copy by dev/dev.py up and restart, with the commit in its version
+      - ./ha-integration:/config/custom_components/avertly:ro
     environment:
       TZ: Europe/Berlin
     restart: unless-stopped

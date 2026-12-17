@@ -1,0 +1,44 @@
+# Changelog sections for dev/release.py (docs/technical/development.md#changelog)
+
+[changelog]
+# One release's section; dev/release.py places it in CHANGELOG.md
+body = """
+## {{ version | trim_start_matches(pat="v") }} – {{ timestamp | date(format="%Y-%m-%d") }}
+{% for area in ["App", "Integration", "Protocol", "Other"] %}
+  {%- set_global entries = [] -%}
+  {%- for group in ["feat", "perf", "fix"] -%}
+    {%- for commit in commits | filter(attribute="group", value=group) -%}
+      {%- set scopes = commit.scope | default(value="") | split(pat=",") -%}
+      {%- if area != "Other" -%}
+        {%- set name = area | lower -%}
+        {%- set listed = name in scopes -%}
+      {%- else -%}
+        {%- set listed = not commit.scope -%}
+      {%- endif -%}
+      {%- if listed -%}
+        {%- set_global entries = entries | concat(with=commit) -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  {%- if entries %}
+### {{ area }}
+{% for commit in entries %}
+- {% if commit.breaking %}**Breaking:** {% endif %}{% if commit.group == "fix" %}Fixed: {% endif %}{{ commit.message | upper_first }}
+{%- endfor %}
+{% endif -%}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+# Only what users notice; breaking changes always
+commit_parsers = [
+  { message = "^feat", group = "feat" },
+  { message = "^fix", group = "fix" },
+  { message = "^perf", group = "perf" },
+  { message = ".*", skip = true },
+]
+protect_breaking_commits = true
+tag_pattern = "^v[0-9]"

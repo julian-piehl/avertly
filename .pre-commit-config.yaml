@@ -61,3 +61,12 @@ repos:
       - id: conventional-pre-commit
         stages: [commit-msg]
         args: [--scopes, "app,integration,protocol,ci,deps,dev"]
+
+  - repo: local
+    hooks:
+      # feat, fix and perf name every area they change, as the changelog sorts them by scope
+      - id: commit-scopes
+        name: commit scopes
+        entry: dev/commit_scopes.py
+        language: python
+        stages: [commit-msg]

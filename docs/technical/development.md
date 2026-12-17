@@ -69,8 +69,8 @@ Conventional Commits with a fixed list of scopes, enforced by `conventional-pre-
 | `deps`        | Dependencies (Renovate)                |
 | `dev`         | Local environment, tooling, formatting |
 
-- A commit that touches everything gets no scope.
 - Several scopes are allowed, comma-separated: `fix(app,integration): …`.
+- `feat`, `fix` and `perf` go into the [changelog](#changelog) by scope, so they must name every area they change: `android/` needs `app`, `custom_components/` `integration`, `spec/` `protocol`. A commit-msg hook (`dev/commit_scopes.py`) checks the staged files; other types may leave the scope out.
 - Docs are a type, not a scope: `docs(app): …` or `docs: …`.
 
 ## Code comments
@@ -110,9 +110,10 @@ Field names and descriptions in the integration's translations (actions, trigger
 
 ## Distribution and CI
 
-- Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). Three workflows in `.gitea/workflows/`, on pull requests only (merged by fast-forward, so `main` gets the commits already checked), each only when its part changed, and by hand on any branch regardless of paths; a new commit cancels the run of the one before: `lint.yaml` runs pre-commit on every pull request; `integration.yaml` the Python tests and hassfest (HA's own validation of manifest, translations, services and icons, through `dev/dev.py hassfest`, which needs Docker on the runner) when the integration, its tests, the spec or the Python setup changed; `android.yaml` is a check, not a build, to spare the runner: Android lint and unit tests when `android/` or `spec/` changed, with one worker and tight JVM limits (about 3.3 GB at most). APKs are built by the release pipeline, the release build with R8 included; `dev/dev.py check` builds both locally. JDK and SDK are installed per job. Android lint fails on warnings too; intentional ones are suppressed in place with the reason. Branch protection on `main` allows changes only through pull requests that are up to date with `main` and requires the jobs `lint`, `pytest`, `hassfest` and `android`; a workflow that did not run because of its paths reports them as skipped (Gitea 1.27+), which does not block the merge.
-- GitHub is only a public push mirror plus the place for releases. No CI runs on GitHub.
-- The Gitea CI will create GitHub releases through the API, with the APK and the integration ZIP (phase 6).
+- Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). Three check workflows in `.gitea/workflows/`, on pull requests only (merged by fast-forward, so `main` gets the commits already checked), each only when its part changed, and by hand on any branch regardless of paths; a new commit cancels the run of the one before: `lint.yaml` runs pre-commit on every pull request; `integration.yaml` the Python tests and hassfest (HA's own validation of manifest, translations, services and icons, through `dev/dev.py hassfest`, which needs Docker on the runner) when the integration, its tests, the spec or the Python setup changed; `android.yaml` is a check, not a build, to spare the runner: Android lint and unit tests when `android/` or `spec/` changed, with one worker and tight JVM limits (about 3.3 GB at most). APKs are built by the release pipeline, the release build with R8 included; `dev/dev.py check` builds both locally. JDK and SDK are installed per job. Android lint fails on warnings too; intentional ones are suppressed in place with the reason. Branch protection on `main` allows changes only through pull requests that are up to date with `main` and requires the jobs `lint`, `pytest`, `hassfest` and `android`; a workflow that did not run because of its paths reports them as skipped (Gitea 1.27+), which does not block the merge.
+- GitHub is the public copy plus the place for releases. It only changes with a release: the release workflow pushes `main` up to the release and its tag there ([versioning.md](versioning.md#releases)); there is no push mirror, so other branches and work in progress stay on Gitea. No CI runs on GitHub.
+- `release.yaml` runs on pushes to `main` and only continues for a version without a GitHub release; it is safe to run again by hand, done steps are skipped. It needs the repository variable `GITHUB_REPO` (`julian-piehl/avertly`) and the secrets `ANDROID_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `GH_RELEASE_TOKEN` (fine-grained, "Contents: read and write" on the GitHub repository only). It uses `gt` from the runner image and installs `gh` in a pinned version, checked against the release's checksums.
+- `upstream.yaml` runs weekly and checks what may change without a change here: hassfest against HA's newest development state, and `dev/upstream.py` with one function per check. A failed run opens a Gitea issue assigned to `peace`, or comments on the open one, so every failure notifies.
 - **One shared version** for app and integration. The HA Marketplace (formerly HACS) uses the tag of the newest release as version and counts all releases of a repository.
 - Marketplace accepts only public GitHub repositories. `hacs.json` in the repository root sets name and minimum HA version; with `zip_release` the Marketplace installs a ZIP asset of the release instead of downloading the whole repository.
 - Play Store comes later; at first the app is distributed as APK in the releases.
@@ -122,26 +123,19 @@ Field names and descriptions in the integration's translations (actions, trigger
 
 ## Changelog
 
-Generated by git-cliff from commit scopes, grouped by area (release-please works through GitHub PRs, while our PRs live on Gitea):
+`CHANGELOG.md`, written by git-cliff (`cliff.toml`) when a release is prepared ([versioning.md](versioning.md#releases)); release-please only works with GitHub pull requests, ours live on Gitea. Users read it, so it lists what they notice: `feat`, `fix` and `perf` commits and breaking changes, in a section per area by scope. A commit with several scopes is listed in each; one without an area scope under Other; one with only `ci`, `deps` or `dev` is left out. Empty sections are left out.
 
 ```markdown
-## 1.4.0
+## 1.4.0 – 2027-01-10
 
 ### App
 
-- feat: ascending alarm volume
-
-### Integration
-
-No changes.
+- Ascending alarm volume
+- Fixed: the test button stays below the status card
 
 ### Protocol
 
-- feat: optional "update" message (protocol v2, backward compatible)
-
-### Other
-
-- docs: setup guide for Samsung battery settings
+- Optional "update" message
 ```
 
 ## Documentation map

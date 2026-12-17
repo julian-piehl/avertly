@@ -1,0 +1,198 @@
+#!/usr/bin/env -S uv run python
+"""Prepare a release as a pull request; merging it publishes the release (docs/technical/versioning.md#releases).
+
+Run `dev/release.py 1.1.0` or `dev/release.py 1.1.0-beta.1` on an up-to-date `main`. It runs the checks including the
+device tests, writes the version, the next version code and the changelog section, commits them signed on
+`release/<version>`, pushes the branch and opens the pull request with Gitea's CLI `gt`, or prints its link.
+"""
+
+import argparse
+import itertools
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "custom_components/avertly/manifest.json"
+PYPROJECT = ROOT / "pyproject.toml"
+GRADLE = ROOT / "android/app/build.gradle.kts"
+CHANGELOG = ROOT / "CHANGELOG.md"
+EXAMPLES = ROOT / "spec/fixtures/examples.json"
+COMPAT = ROOT / "spec/fixtures/compat"
+COMPATIBILITY = ROOT / "android/app/src/main/kotlin/de/rimuru/avertly/domain/versions/Compatibility.kt"
+# Protocol examples are kept per final version from this one on
+COMPAT_SINCE = (1, 0, 0)
+
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-beta\.([1-9]\d*))?")
+CHANGELOG_HEADER = """# Changelog
+
+What changed for users in each version of the Avertly app and integration. Versions with a suffix such as
+`-beta.1` are test versions; the final version's section covers its betas too.
+"""
+
+
+def fail(message: str) -> None:
+    sys.exit(f"error: {message}")
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def run(command: list[str]) -> None:
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def parse(version: str) -> tuple[int, int, int, float] | None:
+    """Sortable form; a final version sorts after its betas."""
+    match = VERSION.fullmatch(version)
+    if not match:
+        return None
+    major, minor, patch, beta = match.groups()
+    return int(major), int(minor), int(patch), int(beta) if beta else float("inf")
+
+
+def is_final(version: str) -> bool:
+    return VERSION.fullmatch(version).group(4) is None
+
+
+def released() -> list[str]:
+    """Released versions, oldest first."""
+    versions = [tag.removeprefix("v") for tag in git("tag", "--list", "v*").split()]
+    return sorted((v for v in versions if parse(v)), key=parse)
+
+
+def check_repository(version: str, versions: list[str]) -> None:
+    if git("branch", "--show-current") != "main":
+        fail("run it on main")
+    if git("status", "--porcelain"):
+        fail("main has uncommitted changes")
+    git("fetch", "--quiet", "--tags", "origin")
+    if git("rev-parse", "HEAD") != git("rev-parse", "origin/main"):
+        fail("main differs from origin/main; pull or push first")
+    if versions and parse(version) <= parse(versions[-1]):
+        fail(f"{version} is not higher than the last release {versions[-1]}")
+
+
+def replace(path: Path, pattern: str, value: str) -> None:
+    text, count = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), path.read_text(), count=1)
+    if count != 1:
+        fail(f"no version found in {path.relative_to(ROOT)}")
+    path.write_text(text)
+
+
+def write_version(version: str, first: bool) -> int:
+    """Writes the version everywhere and returns the new version code: one up per release."""
+    code = int(re.search(r"versionCode = (\d+)", GRADLE.read_text()).group(1))
+    code = code if first else code + 1
+    replace(MANIFEST, r'("version": ")[^"]*(")', version)
+    replace(PYPROJECT, r'(\nversion = ")[^"]*(")', version)
+    replace(GRADLE, r'(versionName = ")[^"]*(")', version)
+    replace(GRADLE, r"(versionCode = )\d+(\n)", str(code))
+    return code
+
+
+def changelog_section(version: str, versions: list[str]) -> str:
+    """Since the last release for a beta; since the last final version for a final one, its betas included."""
+    candidates = [v for v in versions if is_final(v)] if is_final(version) else versions
+    since = candidates[-1] if candidates else None
+    command = ["uv", "run", "--group", "release", "git-cliff", "--tag", f"v{version}", "--strip", "all"]
+    # Commits of ignored tags go into the next tag's section, so the betas' commits into the final one
+    command.append(r"--ignore-tags=-beta\.")
+    if since:
+        command.append(f"v{since}..HEAD")
+    section = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    if section.count("\n") < 2:
+        section += "\n\nMaintenance release: dependency updates and internal improvements."
+    return section
+
+
+def write_changelog(version: str, section: str) -> None:
+    """Puts the section on top; a final version replaces the sections of its betas."""
+    text = CHANGELOG.read_text() if CHANGELOG.exists() else CHANGELOG_HEADER
+    header, _, releases = text.partition("\n## ")
+    releases = f"## {releases}" if releases else ""
+    if is_final(version):
+        beta = re.compile(rf"## {re.escape(version)}-beta\.\d+ .*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
+        releases = beta.sub("", releases)
+    CHANGELOG.write_text(f"{header.rstrip()}\n\n{section}\n\n{releases}".rstrip() + "\n")
+
+
+def supported_minimum() -> str:
+    """The oldest version either side still works with; older protocol states need no copy."""
+    app = re.search(r'MIN_APP_VERSION = "([^"]+)"', (ROOT / "custom_components/avertly/const.py").read_text())
+    integration = re.search(r'MIN_INTEGRATION_VERSION = "([^"]+)"', COMPATIBILITY.read_text())
+    return min(app.group(1), integration.group(1), key=parse)
+
+
+def keep_examples(version: str) -> None:
+    """Keeps the protocol examples of a final version when they changed, which later versions must still read.
+
+    A copy stands for the versions from its own up to the next copy; it goes once the next copy is no newer
+    than the oldest supported version.
+    """
+    if not is_final(version) or parse(version)[:3] < COMPAT_SINCE:
+        return
+    saved = sorted((path.name for path in COMPAT.glob("*") if parse(path.name)), key=parse)
+    if not saved or (COMPAT / saved[-1] / EXAMPLES.name).read_bytes() != EXAMPLES.read_bytes():
+        (COMPAT / version).mkdir(parents=True)
+        shutil.copyfile(EXAMPLES, COMPAT / version / EXAMPLES.name)
+        saved.append(version)
+    minimum = parse(supported_minimum())
+    for old, following in itertools.pairwise(saved):
+        if parse(following) <= minimum:
+            shutil.rmtree(COMPAT / old)
+
+
+def gitea_cli() -> str | None:
+    """Gitea's `gt`; Graphite's CLI has the same name."""
+    gt = shutil.which("gt")
+    if not gt:
+        return None
+    result = subprocess.run([gt, "--version"], capture_output=True, text=True, check=False)
+    return gt if result.stdout.startswith("gt version ") else None
+
+
+def open_pull_request(branch: str) -> None:
+    gt = gitea_cli()
+    if gt and subprocess.run([gt, "pr", "create", "--fill", "--base", "main"], cwd=ROOT, check=False).returncode == 0:
+        return
+    url = git("remote", "get-url", "origin").removesuffix(".git")
+    print(f"Open the pull request: {url}/compare/main...{branch}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version", help="e.g. 1.1.0 or 1.1.0-beta.1")
+    parser.add_argument("--skip-check", action="store_true", help="skip `dev/dev.py check --device emulator`")
+    args = parser.parse_args()
+    version = args.version.removeprefix("v")
+    if not parse(version):
+        fail("the version looks like 1.1.0 or 1.1.0-beta.1")
+
+    versions = released()
+    check_repository(version, versions)
+    if not args.skip_check:
+        run([sys.executable, str(ROOT / "dev/dev.py"), "check", "--device", "emulator"])
+
+    branch = f"release/{version}"
+    git("switch", "--create", branch)
+    code = write_version(version, first=not versions)
+    section = changelog_section(version, versions)
+    write_changelog(version, section)
+    keep_examples(version)
+    paths = [str(path.relative_to(ROOT)) for path in (MANIFEST, PYPROJECT, GRADLE, CHANGELOG)]
+    git("add", "--all", *paths, str(COMPAT.relative_to(ROOT)))
+    # Formats the changelog before committing, as the hooks would refuse the commit otherwise
+    subprocess.run(["pre-commit", "run", "--files", *paths], cwd=ROOT, capture_output=True, check=False)
+    git("add", *paths)
+    run(["git", "commit", "--quiet", "--cleanup=verbatim", "-m", f"chore: release {version}", "-m", section])
+    run(["git", "push", "--quiet", "--set-upstream", "origin", branch])
+    print(f"Release {version} (version code {code}) prepared on {branch}")
+    open_pull_request(branch)
+
+
+if __name__ == "__main__":
+    main()

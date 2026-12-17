@@ -5,16 +5,30 @@
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
-  "major": { "dependencyDashboardApproval": true },
-  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
   "packageRules": [
-    { "matchManagers": ["gradle", "gradle-wrapper"], "groupName": "Android" },
-    { "matchManagers": ["pep621"], "groupName": "integration" },
+    {
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "groupName": "Android"
+    },
+    {
+      "matchManagers": ["pep621"],
+      "groupName": "integration"
+    },
     {
       "matchManagers": ["github-actions", "pre-commit", "custom.regex"],
       "groupName": "CI and tools"
     },
-    { "matchManagers": ["docker-compose"], "groupName": "dev stack" }
+    {
+      "matchManagers": ["docker-compose"],
+      "groupName": "dev stack"
+    }
   ],
   "customManagers": [
     {
@@ -30,6 +44,14 @@
       "matchStrings": ["--ktfmt-version=(?<currentValue>[\\w.]+)"],
       "datasourceTemplate": "maven",
       "depNameTemplate": "com.facebook:ktfmt"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.gitea/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["GH_VERSION: (?<currentValue>[\\d.]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "cli/cli",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ]
 }

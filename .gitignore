@@ -26,6 +26,9 @@ Thumbs.db
 dev/ha-config/*
 !dev/ha-config/configuration.yaml
 
+# Dev HA's copy of the integration (dev/dev.py up)
+dev/ha-integration/
+
 # dev/dev.py settings and state
 dev/.env
 dev/.last-alarm-id

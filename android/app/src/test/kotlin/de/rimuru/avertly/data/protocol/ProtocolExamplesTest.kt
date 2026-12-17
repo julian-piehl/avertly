@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.protocol
 
+import java.io.File
 import kotlin.reflect.KClass
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -16,18 +17,25 @@ import org.junit.runners.Parameterized
 
 /**
  * Models against spec/fixtures/examples.json, which the Python tests validate against the spec.
- * Strict parsing plus re-encoding catches missing, extra and renamed fields.
+ * Strict parsing plus re-encoding catches missing, extra and renamed fields. The examples of older
+ * versions in spec/fixtures/compat/ must still be read as the app reads
+ * (docs/technical/versioning.md).
  */
 @RunWith(Parameterized::class)
 class ProtocolExamplesTest(
     private val name: String,
     private val schema: String,
     private val value: JsonElement,
+    private val old: Boolean,
 ) {
 
     @Test
     fun roundTrip() {
         val serializer = checkNotNull(serializers[schema]) { "No model for schema $schema ($name)" }
+        if (old) {
+            ProtocolJson.decodeFromJsonElement(serializer, value)
+            return
+        }
         val decoded = strict.decodeFromJsonElement(serializer, value)
         pushTypes[schema]?.let { assertTrue("$name decodes to $it", it.isInstance(decoded)) }
         assertEquals(value, strict.encodeToJsonElement(serializer, decoded))
@@ -80,15 +88,18 @@ class ProtocolExamplesTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun examples(): List<Array<Any>> {
-            val examples =
-                fixture("examples.json").getValue("examples").jsonArray.map {
-                    val example = it.jsonObject
-                    arrayOf<Any>(
-                        example.string("name"),
-                        example.string("schema"),
-                        example.getValue("value"),
-                    )
-                }
+            val examples = examples("examples.json", "", old = false)
+            val oldExamples =
+                ProtocolExamplesTest::class
+                    .java
+                    .classLoader
+                    ?.getResource("compat")
+                    ?.let { File(it.toURI()).listFiles() }
+                    .orEmpty()
+                    .sortedBy { it.name }
+                    .flatMap {
+                        examples("compat/${it.name}/examples.json", "${it.name}_", old = true)
+                    }
             val payloads =
                 fixture("envelope.json")
                     .getValue("vectors")
@@ -100,10 +111,22 @@ class ProtocolExamplesTest(
                             "vector_${it.string("name")}",
                             "PushPayload",
                             Json.parseToJsonElement(it.string("plaintext")),
+                            false,
                         )
                     }
-            return examples + payloads
+            return examples + payloads + oldExamples
         }
+
+        private fun examples(file: String, prefix: String, old: Boolean) =
+            fixture(file).getValue("examples").jsonArray.map {
+                val example = it.jsonObject
+                arrayOf<Any>(
+                    prefix + example.string("name"),
+                    example.string("schema"),
+                    example.getValue("value"),
+                    old,
+                )
+            }
 
         private fun fixture(file: String): JsonObject {
             val text =

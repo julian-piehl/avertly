@@ -279,14 +279,40 @@ def cmd_unreachable(args: argparse.Namespace) -> None:
 
 
 HA_CONFIG = ROOT / "dev" / "ha-config"
+# Mounted read-only into the dev HA, so HA writes no bytecode into it
+DEV_INTEGRATION = ROOT / "dev" / "ha-integration"
 UI_FILES = ("automations.yaml", "scripts.yaml", "scenes.yaml")
 
 
 def prepare_ha_config() -> None:
-    """The files configuration.yaml includes; HA fails to start without them."""
+    """The files configuration.yaml includes, HA fails to start without them; and the integration."""
     for name in UI_FILES:
         if not (path := HA_CONFIG / name).exists():
             path.write_text("[]\n")
+    copy_integration()
+
+
+def dev_version(version: str) -> str:
+    """The commit of the working copy, as the app's dev builds name it: 1.1.0+dev.a1b2c3d(.dirty).
+
+    `.dirty` only where the version stays within the protocol's 32 characters.
+    """
+    commit = subprocess.run(
+        ["git", "rev-parse", "--short=7", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
+    ).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=False)
+    name = f"{version}+dev.{commit or 'unknown'}"
+    return f"{name}.dirty" if dirty.stdout.strip() and len(name) + 6 <= 32 else name
+
+
+def copy_integration() -> None:
+    """The dev HA runs a copy whose manifest names the commit, so HA and the app show a dev version."""
+    shutil.rmtree(DEV_INTEGRATION, ignore_errors=True)
+    shutil.copytree(INTEGRATION, DEV_INTEGRATION, ignore=shutil.ignore_patterns("__pycache__"))
+    manifest = DEV_INTEGRATION / "manifest.json"
+    data = json.loads(manifest.read_text())
+    data["version"] = dev_version(data["version"])
+    manifest.write_text(json.dumps(data, indent=2) + "\n")
 
 
 def cmd_up(_: argparse.Namespace) -> None:
