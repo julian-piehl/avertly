@@ -145,6 +145,10 @@ Clarify during setup:
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
 - Changelog in the app after an update, as HA shows it.
+- Dev tools in the development build only ([development.md](development.md#dev-app)), behind `BuildConfig.DEV_APP` so R8 removes them from the app:
+  - Protocol viewer: pushes (decrypted) and API calls (requests, responses, status) between app and integration, each with the times of its steps (received, decrypted, sound playing, screen shown, status sent, HA's answer). In memory only, the last 200 entries, gone on restart; never on disk, in logcat or the debug export. Key, tokens and pairing codes stay hidden even there. Needs an exception for exactly this in [security.md](security.md#logging-and-debug-mode).
+  - Fault switches: HA unreachable, a slow detail fetch, failing status reports, to test the fallbacks on purpose.
+  - Run timed things now: the weekly silent test, key rotation, an expired access token, the daily self-test, a sound sync.
 - A skill for release notes of big releases: from the generated changelog section, an intro, highlights and entries described for users, written together in the release pull request ([development.md](development.md#changelog)).
 - A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 
