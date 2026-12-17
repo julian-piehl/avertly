@@ -48,6 +48,13 @@ Tapping the band opens the dev menu, on every screen including the alarm screen;
 - **Tests** of the tools are in `src/testDebug`, which runs against the debug build.
 - **English only:** the band, the "DEV ·" mark and the tools' texts are not translated; they are for development.
 
+**Adding a dev tool:**
+
+1. Its code and screen go in `src/dev/kotlin`, its texts in `src/dev/res/values/donottranslate.xml`, and a row for it in `DevMenuActivity`.
+2. If it needs to act in the app's code, add a hook to `DevTools`: the real work in `RecordingDevTools`, an empty implementation in `NoDevTools` (`src/app`).
+3. Call hooks in `src/main` only behind `if (BuildConfig.DEV_APP)`, so R8 also removes what the call builds, e.g. a label. Never name a class from `src/dev` in `src/main`: the app is built without it; the menu is started by its class name (`DevTools.MENU_ACTIVITY`).
+4. Its tests go in `src/testDebug`. Then build the release APK and search its code, resources and manifest for the tool's names and texts: none may be there.
+
 #### Protocol
 
 What passes between app and integration, newest first, to see what the app does and how long it takes:

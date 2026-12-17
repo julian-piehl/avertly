@@ -34,6 +34,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 - **Stay consistent.** Reuse constants, prefixes and helpers instead of writing values out again.
 - **Spec first.** Change `spec/openapi.yaml` before changing API code on either side.
 - **Docs are the source of truth.** Update `docs/technical/` in the same commit as the decision or code it describes. Tick off roadmap items when done.
+- **Dev-only code** goes in `android/app/src/dev`, never in the app: see [development.md](docs/technical/development.md#dev-tools) for how a dev tool is added.
 - **Security.** Follow [docs/technical/security.md](docs/technical/security.md) for every change; it is binding. Never log or expose keys or tokens.
 
 ## Code style
