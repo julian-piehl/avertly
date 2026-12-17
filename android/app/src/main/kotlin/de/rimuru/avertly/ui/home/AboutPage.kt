@@ -31,7 +31,10 @@ internal fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Scre
     Page(stringResource(R.string.section_about), onBack) {
         InfoCard {
             // Tapping the version seven times unlocks debug mode, like Android's developer options
-            ValueRow(stringResource(R.string.about_version), BuildConfig.VERSION_NAME) {
+            ValueRow(
+                stringResource(R.string.about_version),
+                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            ) {
                 if (!debugMode && ++taps >= UNLOCK_TAPS) {
                     viewModel.setDebugMode(true)
                     Toast.makeText(context, R.string.debug_enabled, Toast.LENGTH_SHORT).show()
