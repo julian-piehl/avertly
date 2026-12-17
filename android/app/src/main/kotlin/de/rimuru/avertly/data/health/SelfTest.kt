@@ -46,6 +46,8 @@ constructor(
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
             SelfTestCheck(COMPANION_RUNNING, !CompanionApp.stopped(context)),
+            SelfTestCheck(COMPANION_BATTERY, CompanionApp.batteryExempt(context)),
+            SelfTestCheck(PLAY_SERVICES, CompanionApp.pushServiceReady(context)),
             SelfTestCheck(SOUNDS, sounds.allLoaded()),
             SelfTestCheck(KEYSTORE, encryption.keystore),
         )
@@ -111,6 +113,9 @@ constructor(
         const val BATTERY_OPTIMIZATION = "battery_optimization"
         const val COMPANION_APP = "companion_app"
         const val COMPANION_RUNNING = "companion_running"
+        const val COMPANION_BATTERY = "companion_battery"
+        /** The Companion app's push service; only checked for its Play Store version. */
+        const val PLAY_SERVICES = "play_services"
         const val SOUNDS = "sounds"
         const val KEYSTORE = "keystore"
         /** App and integration versions work together, see VersionCheck. */

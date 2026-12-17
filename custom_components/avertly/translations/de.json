@@ -776,6 +776,14 @@
       "title": "{phone}: Companion-App beendet",
       "description": "Die Home Assistant Companion-App auf {phone} wurde beendet, etwa mit „Beenden erzwingen“ oder von einer Aufräum-App. Bis sie wieder läuft, erreicht kein Alarm {phone}: Android verwirft sie, sie kommen auch später nicht an. Öffne die Companion-App einmal auf {phone}; die Avertly-App zeigt dafür einen Knopf."
     },
+    "companion_battery": {
+      "title": "{phone}: Akku-Optimierung für die Companion-App ist an",
+      "description": "Alarme erreichen Avertly auf {phone} über die Home Assistant Companion-App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {phone}: Sie zeigt einen Knopf zu den Einstellungen der Companion-App, wo die Akkunutzung auf „Nicht eingeschränkt“ gestellt wird."
+    },
+    "play_services": {
+      "title": "{phone}: Google Play-Dienste fehlen oder sind eingeschränkt",
+      "description": "Die Home Assistant Companion-App auf {phone} empfängt Alarme über die Google Play-Dienste, die fehlen oder von der Akku-Optimierung gebremst werden, etwa unter GrapheneOS ohne Sandboxed Google Play. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {phone}: Sie zeigt, was fehlt."
+    },
     "sounds": {
       "title": "{phone}: eigene Töne nicht geladen",
       "description": "{phone} konnte noch nicht alle eigenen Alarmtöne laden, daher spielt ein Alarm mit einem fehlenden Ton stattdessen den Ton seiner Stufe. Das Handy versucht es von selbst erneut; bleibt dies bestehen, prüfe, ob {phone} Home Assistant erreicht."

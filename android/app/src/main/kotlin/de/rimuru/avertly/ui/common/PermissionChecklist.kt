@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.CompanionApp
 
 /** [Permissions] as last read; [refresh] after a request answered inside the app. */
 @Stable
@@ -99,22 +101,79 @@ fun PermissionChecklist() {
         ) {
             fixIt(PermissionFix.BATTERY)
         }
-        manufacturerHint()?.let { hint ->
-            Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium)
+        // Alarms come through the Companion app: listed only while it needs something, as it is
+        // another app
+        val companion = rememberCompanionHealth()
+        if (rememberCompanionPackage() != null) {
+            if (!companion.pushServiceReady) {
+                CheckRow(
+                    check(false),
+                    stringResource(R.string.issue_push_service),
+                    stringResource(R.string.issue_push_service_detail),
+                    stringResource(R.string.push_service_settings),
+                ) {
+                    context.startActivity(CompanionApp.pushServiceSettingsIntent())
+                }
+            }
+            if (!companion.batteryExempt) {
+                CheckRow(
+                    check(false),
+                    stringResource(R.string.issue_companion_battery),
+                    stringResource(R.string.issue_companion_battery_detail),
+                    stringResource(R.string.companion_settings),
+                ) {
+                    CompanionApp.settingsIntent(context)?.let(context::startActivity)
+                }
+            }
+        }
+        DeviceHints()
+    }
+}
+
+/**
+ * What Android cannot tell: manufacturers that put apps to sleep or keep them from starting in the
+ * background (dontkillmyapp.com), and the Companion app's minimal version, which needs its own
+ * connection. Each with buttons to the settings of both apps, as both must be allowed.
+ */
+@Composable
+private fun DeviceHints() {
+    val context = LocalContext.current
+    val companion = rememberCompanionPackage()
+    val hints =
+        listOfNotNull(
+            manufacturerHint(),
+            R.string.hint_companion_minimal.takeIf { companion == CompanionApp.MINIMAL_PACKAGE },
+        )
+    if (hints.isEmpty()) return
+    hints.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { context.startActivity(SettingsIntents.appDetails(context)) }) {
+            Text(stringResource(R.string.avertly_settings))
+        }
+        if (companion != null) {
             OutlinedButton(
-                onClick = { context.startActivity(SettingsIntents.appDetails(context)) }
+                onClick = { CompanionApp.settingsIntent(context)?.let(context::startActivity) }
             ) {
-                Text(stringResource(R.string.open_app_settings))
+                Text(stringResource(R.string.companion_settings))
             }
         }
     }
 }
 
+/** By manufacturer, as their Android versions add their own limits; brands share their maker's. */
 private fun manufacturerHint(): Int? =
     when (Build.MANUFACTURER.lowercase()) {
+        "samsung" -> R.string.hint_samsung
         "xiaomi",
         "redmi",
         "poco" -> R.string.hint_xiaomi
-        "samsung" -> R.string.hint_samsung
+        "oneplus",
+        "oppo",
+        "realme" -> R.string.hint_coloros
+        "huawei",
+        "honor" -> R.string.hint_huawei
+        "vivo",
+        "iqoo" -> R.string.hint_vivo
+        "motorola" -> R.string.hint_motorola
         else -> null
     }

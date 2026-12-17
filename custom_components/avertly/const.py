@@ -212,6 +212,8 @@ SELF_TEST_CHECKS = (
     "battery_optimization",
     "companion_app",
     "companion_running",
+    "companion_battery",
+    "play_services",
     "sounds",
     "keystore",
     "compatible",

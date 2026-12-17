@@ -51,8 +51,6 @@
     <string name="history_not_acknowledged">Von dir nicht bestätigt</string>
     <string name="history_ended">Beendet</string>
     <string name="history_ended_by_you">Von dir beendet</string>
-    <string name="hint_xiaomi">Xiaomi: Aktiviere Autostart für Avertly in den App-Einstellungen, sonst können Alarme die App nicht wecken.</string>
-    <string name="hint_samsung">Samsung: Stelle sicher, dass Avertly nicht unter den inaktiven oder tief inaktiven Apps ist.</string>
 
     <string name="test_alarm_title">Testalarm</string>
     <string name="test_alarm_text">Wenn du das hörst und siehst, funktionieren Alarme.</string>
@@ -67,7 +65,20 @@
     <string name="change">Ändern</string>
     <string name="remove">Entfernen</string>
     <string name="not_set">Nicht festgelegt</string>
-    <string name="open_app_settings">App-Einstellungen öffnen</string>
+    <string name="issue_push_service">Google Play-Dienste fehlen oder sind eingeschränkt</string>
+    <string name="issue_push_service_detail">Die Companion App empfängt Alarme über die Google Play-Dienste. Unter GrapheneOS installiere Sandboxed Google Play in diesem Profil und stelle die Akkunutzung auf „Nicht eingeschränkt“, oder nutze die Minimal-Version der Companion App, die ohne Google auskommt.</string>
+    <string name="push_service_settings">Einstellungen der Google Play-Dienste</string>
+    <string name="issue_companion_battery">Akku-Optimierung für die Companion App an</string>
+    <string name="issue_companion_battery_detail">Alarme kommen über die Companion App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Stelle in ihren Einstellungen die Akkunutzung auf „Nicht eingeschränkt“.</string>
+    <string name="companion_settings">Einstellungen der Companion App</string>
+    <string name="avertly_settings">Einstellungen von Avertly</string>
+    <string name="hint_samsung">Samsung: Avertly und die Companion App dürfen nicht unter den inaktiven oder tief inaktiven Apps sein (Einstellungen › Akku › Grenzwerte für Hintergrundnutzung). Samsung legt Apps nach einigen Tagen ohne Nutzung selbst dorthin, füge daher beide zu den nie inaktiven Apps hinzu.</string>
+    <string name="hint_xiaomi">Xiaomi: Aktiviere für Avertly und die Companion App in ihren Einstellungen Autostart und stelle den Akkusparmodus auf „Keine Einschränkungen“, sonst können Alarme sie nicht wecken.</string>
+    <string name="hint_coloros">OnePlus, Oppo und Realme: Erlaube in den Einstellungen von Avertly und der Companion App unter Akkunutzung den automatischen Start und die Hintergrundaktivität. Wo das Handy es anbietet, erlaube Avertly zusätzlich, im Hintergrund Pop-up-Fenster anzuzeigen.</string>
+    <string name="hint_huawei">Huawei und Honor: Stelle unter Einstellungen › Akku › App-Start Avertly und die Companion App auf manuelle Verwaltung, mit allen Schaltern an.</string>
+    <string name="hint_vivo">Vivo: Erlaube für Avertly und die Companion App Autostart und hohen Stromverbrauch im Hintergrund.</string>
+    <string name="hint_motorola">Motorola: Stelle die Akkunutzung von Avertly und der Companion App auf „Nicht eingeschränkt“.</string>
+    <string name="hint_companion_minimal">Die Minimal-Version der Companion App empfängt Alarme nur über ihre eigene Verbindung: Lass ihre dauerhafte Verbindung auf „Immer“ (in der Companion App: Einstellungen › Companion App › dein Server › Dauerhafte Verbindung).</string>
     <string name="version">Version %1$s</string>
     <string name="setup_welcome_title">Willkommen bei Avertly</string>
     <string name="setup_welcome_text">Avertly zeigt Alarme aus Home Assistant als echte Vollbild-Alarme, auch wenn das Handy gesperrt, lautlos oder im Nicht-stören-Modus ist.\n\nDu brauchst dafür die Home Assistant Companion App auf diesem Handy, angemeldet mit demselben Benutzer.</string>

@@ -15,19 +15,37 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.data.server.CompanionApp
 
+/** What the installed Companion app needs to pass alarms on; see [CompanionApp]. */
+data class CompanionHealth(
+    /** Force-stopped: it drops every push until opened again. */
+    val stopped: Boolean = false,
+    val batteryExempt: Boolean = true,
+    /** Google Play services, which deliver the Play Store version's pushes, may run. */
+    val pushServiceReady: Boolean = true,
+) {
+    companion object {
+        fun read(context: Context) =
+            CompanionHealth(
+                stopped = CompanionApp.stopped(context),
+                batteryExempt = CompanionApp.batteryExempt(context),
+                pushServiceReady = CompanionApp.pushServiceReady(context),
+            )
+    }
+}
+
 /**
- * Whether the Companion app is force-stopped; checked again whenever this app returns to the
- * foreground, e.g. after opening the Companion app.
+ * The Companion app's [CompanionHealth]; checked again whenever this app returns to the foreground,
+ * e.g. from the Companion app or its settings.
  */
 @Composable
-fun rememberCompanionStopped(): Boolean {
+fun rememberCompanionHealth(): CompanionHealth {
     val context = LocalContext.current
-    var stopped by remember { mutableStateOf(CompanionApp.stopped(context)) }
+    var health by remember { mutableStateOf(CompanionHealth.read(context)) }
     LifecycleResumeEffect(Unit) {
-        stopped = CompanionApp.stopped(context)
+        health = CompanionHealth.read(context)
         onPauseOrDispose {}
     }
-    return stopped
+    return health
 }
 
 /**

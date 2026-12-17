@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Build
 import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,8 +51,13 @@ class SelfTestTest : AppTest() {
     @Before
     fun readyPhone() {
         power.setIgnoringBatteryOptimizations(context.packageName, true)
+        power.setIgnoringBatteryOptimizations(COMPANION, true)
+        // Google Play services, which deliver its pushes, as on phones with Google
+        shadowOf(context.packageManager)
+            .installPackage(PackageInfo().apply { packageName = PLAY_SERVICES })
+        power.setIgnoringBatteryOptimizations(PLAY_SERVICES, true)
         // The Companion app is installed
-        val launcher = ComponentName("io.homeassistant.companion.android", "Launcher")
+        val launcher = ComponentName(COMPANION, "Launcher")
         shadowOf(context.packageManager).apply {
             addActivityIfNotPresent(launcher)
             addIntentFilterForActivity(
@@ -85,12 +91,31 @@ class SelfTestTest : AppTest() {
     @Test
     fun `a force-stopped Companion app is reported, since it drops every push`() = test {
         shadowOf(context.packageManager)
-            .getInternalMutablePackageInfo("io.homeassistant.companion.android")
+            .getInternalMutablePackageInfo(COMPANION)
             .applicationInfo!!
             .apply { flags = flags or ApplicationInfo.FLAG_STOPPED }
         selfTest()
         assertEquals(listOf(SelfTest.COMPANION_RUNNING), failed())
     }
+
+    @Test
+    fun `a Companion app under battery optimization is reported`() = test {
+        power.setIgnoringBatteryOptimizations(COMPANION, false)
+        selfTest()
+        assertEquals(listOf(SelfTest.COMPANION_BATTERY), failed())
+    }
+
+    @Test
+    fun `missing or restricted Google Play services are reported, as the Companion app needs them`() =
+        test {
+            power.setIgnoringBatteryOptimizations(PLAY_SERVICES, false)
+            selfTest()
+            assertEquals(listOf(SelfTest.PLAY_SERVICES), failed())
+
+            shadowOf(context.packageManager).deletePackage(PLAY_SERVICES)
+            selfTest()
+            assertEquals(listOf(SelfTest.PLAY_SERVICES), failed())
+        }
 
     @Test
     fun `stored secrets without the Keystore's protection are reported`() = test {
@@ -164,5 +189,10 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
         assertEquals(emptyList<String>(), failed())
+    }
+
+    private companion object {
+        const val COMPANION = "io.homeassistant.companion.android"
+        const val PLAY_SERVICES = "com.google.android.gms"
     }
 }

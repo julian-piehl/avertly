@@ -870,6 +870,9 @@ components:
             channels neither off nor muted), `alarm_sound` (Do Not Disturb does not mute alarms),
             `full_screen_intent` allowed, `battery_optimization` (exempt), `companion_app` installed,
             `companion_running` (the Companion app is not force-stopped, which drops every push to it),
+            `companion_battery` (the Companion app is exempt from battery optimization),
+            `play_services` (the Companion app's push service, Google Play services, is installed and exempt
+            from battery optimization; only checked for the Companion app's Play Store version),
             `sounds` (every own sound loaded), `keystore` (the Android Keystore protects what the app stores),
             `compatible` (app and integration versions work together, see `Versions`).
             Unknown names are shown as they are.
@@ -882,6 +885,8 @@ components:
               battery_optimization,
               companion_app,
               companion_running,
+              companion_battery,
+              play_services,
               sounds,
               keystore,
               compatible,

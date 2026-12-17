@@ -9,6 +9,7 @@ import de.rimuru.avertly.data.server.HaAddresses
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.domain.versions.Compatibility
+import de.rimuru.avertly.ui.common.CompanionHealth
 import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.Permissions
 import java.io.IOException
@@ -138,11 +139,48 @@ class HomeStatusTest {
     fun `a force-stopped Companion app is a problem, a missing one only as missing`() {
         assertEquals(
             listOf(Problem.COMPANION_STOPPED),
-            status(ready.copy(companionStopped = true)).problems,
+            status(ready.copy(companion = CompanionHealth(stopped = true))).problems,
         )
         assertEquals(
             listOf(Problem.COMPANION_MISSING),
-            status(ready.copy(companionInstalled = false, companionStopped = true)).problems,
+            status(
+                    ready.copy(
+                        companionInstalled = false,
+                        companion = CompanionHealth(stopped = true),
+                    )
+                )
+                .problems,
+        )
+    }
+
+    @Test
+    fun `a Companion app held back by battery saving or without its push service is a problem`() {
+        assertEquals(
+            listOf(Problem.PUSH_SERVICE, Problem.COMPANION_BATTERY),
+            status(
+                    ready.copy(
+                        companion = CompanionHealth(batteryExempt = false, pushServiceReady = false)
+                    )
+                )
+                .problems,
+        )
+    }
+
+    @Test
+    fun `a stopped Companion app hides what it would need once running`() {
+        assertEquals(
+            listOf(Problem.COMPANION_STOPPED),
+            status(
+                    ready.copy(
+                        companion =
+                            CompanionHealth(
+                                stopped = true,
+                                batteryExempt = false,
+                                pushServiceReady = false,
+                            )
+                    )
+                )
+                .problems,
         )
     }
 

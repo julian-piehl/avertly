@@ -55,8 +55,6 @@
     <string name="history_not_acknowledged">Not acknowledged by you</string>
     <string name="history_ended">Ended</string>
     <string name="history_ended_by_you">Ended by you</string>
-    <string name="hint_xiaomi">Xiaomi: enable Autostart for Avertly in the app settings, otherwise alarms cannot wake the app.</string>
-    <string name="hint_samsung">Samsung: make sure Avertly is not in the sleeping or deep sleeping apps.</string>
 
     <string name="test_alarm_title">Test alarm</string>
     <string name="test_alarm_text">If you hear and see this, alarms work.</string>
@@ -71,7 +69,20 @@
     <string name="change">Change</string>
     <string name="remove">Remove</string>
     <string name="not_set">Not set</string>
-    <string name="open_app_settings">Open app settings</string>
+    <string name="issue_push_service">Google Play services missing or restricted</string>
+    <string name="issue_push_service_detail">The Companion app receives alarms through Google Play services. On GrapheneOS, install Sandboxed Google Play in this profile and set its battery usage to Unrestricted, or use the Companion app\'s minimal version, which needs no Google.</string>
+    <string name="push_service_settings">Google Play services settings</string>
+    <string name="issue_companion_battery">Battery optimization on for the Companion app</string>
+    <string name="issue_companion_battery_detail">Alarms come through the Companion app, and Android may hold it back to save battery, so alarms come late or not at all. In its settings, set battery usage to Unrestricted.</string>
+    <string name="companion_settings">Companion app settings</string>
+    <string name="avertly_settings">Avertly settings</string>
+    <string name="hint_samsung">Samsung: Avertly and the Companion app must not be among the sleeping or deep sleeping apps (Settings › Battery › Background usage limits). Samsung puts apps there by itself after a few days without use, so add both to the never sleeping apps.</string>
+    <string name="hint_xiaomi">Xiaomi: for Avertly and the Companion app, turn on Autostart and set Battery saver to No restrictions in their settings, otherwise alarms cannot wake them.</string>
+    <string name="hint_coloros">OnePlus, Oppo and Realme: in the settings of Avertly and the Companion app, allow auto-launch and background activity under battery usage. Where the phone offers it, also allow Avertly to display pop-up windows while running in the background.</string>
+    <string name="hint_huawei">Huawei and Honor: under Settings › Battery › App launch, set Avertly and the Companion app to manage manually, with all switches on.</string>
+    <string name="hint_vivo">Vivo: for Avertly and the Companion app, allow Autostart and high background power consumption.</string>
+    <string name="hint_motorola">Motorola: set the battery usage of Avertly and the Companion app to Unrestricted.</string>
+    <string name="hint_companion_minimal">The Companion app\'s minimal version receives alarms over its own connection only: keep its Persistent Connection on Always (in the Companion app: Settings › Companion App › your server › Persistent Connection).</string>
     <string name="version">Version %1$s</string>
     <string name="setup_welcome_title">Welcome to Avertly</string>
     <string name="setup_welcome_text">Avertly shows alarms from Home Assistant as real full-screen alarms, even when the phone is locked, silent or in Do Not Disturb.\n\nYou need the Home Assistant Companion app on this phone, signed in with the same user.</string>

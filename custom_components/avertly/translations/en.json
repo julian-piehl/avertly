@@ -776,6 +776,14 @@
       "title": "{phone}: Companion app stopped",
       "description": "The Home Assistant Companion app on {phone} was force-stopped, e.g. with \"Force stop\" or by a cleaner app. Until it runs again, no alarm reaches {phone}: Android drops them, they do not arrive later. Open the Companion app once on {phone}; the Avertly app shows a button for it."
     },
+    "companion_battery": {
+      "title": "{phone}: battery optimization is on for the Companion app",
+      "description": "Alarms reach Avertly on {phone} through the Home Assistant Companion app, and Android may hold it back to save battery, which can delay or block alarms. Open the Avertly app on {phone}: it shows a button to the Companion app's settings, where battery usage is set to unrestricted."
+    },
+    "play_services": {
+      "title": "{phone}: Google Play services missing or restricted",
+      "description": "The Home Assistant Companion app on {phone} receives alarms through Google Play services, which are missing or held back by battery optimization, e.g. on GrapheneOS without sandboxed Google Play. Then alarms arrive late or not at all. Open the Avertly app on {phone}: it shows what is missing."
+    },
     "sounds": {
       "title": "{phone}: own sounds not loaded",
       "description": "{phone} could not load all own alarm sounds yet, so an alarm using a missing one plays its level's sound instead. The phone tries again by itself; if this stays, check that {phone} can reach Home Assistant."

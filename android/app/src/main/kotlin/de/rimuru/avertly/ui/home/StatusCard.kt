@@ -36,8 +36,8 @@ import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.PermissionFix
 import de.rimuru.avertly.ui.common.Sheet
 import de.rimuru.avertly.ui.common.openUrl
+import de.rimuru.avertly.ui.common.rememberCompanionHealth
 import de.rimuru.avertly.ui.common.rememberCompanionPackage
-import de.rimuru.avertly.ui.common.rememberCompanionStopped
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberPermissionFix
 import de.rimuru.avertly.ui.common.rememberPermissions
@@ -79,7 +79,7 @@ internal fun status(
         HomeStatus.of(
             StatusFacts(
                 companionInstalled = rememberCompanionPackage() != null,
-                companionStopped = rememberCompanionStopped(),
+                companion = rememberCompanionHealth(),
                 signedIn = signedIn,
                 config = config,
                 choice = choice,
@@ -140,6 +140,22 @@ internal fun status(
                         opensElsewhere = true,
                     ) {
                         CompanionApp.launchIntent(context)?.let(context::startActivity)
+                    }
+                Problem.PUSH_SERVICE ->
+                    Issue(
+                        stringResource(R.string.issue_push_service),
+                        stringResource(R.string.issue_push_service_detail),
+                        stringResource(R.string.push_service_settings),
+                    ) {
+                        context.startActivity(CompanionApp.pushServiceSettingsIntent())
+                    }
+                Problem.COMPANION_BATTERY ->
+                    Issue(
+                        stringResource(R.string.issue_companion_battery),
+                        stringResource(R.string.issue_companion_battery_detail),
+                        stringResource(R.string.companion_settings),
+                    ) {
+                        CompanionApp.settingsIntent(context)?.let(context::startActivity)
                     }
                 Problem.SIGNED_OUT ->
                     Issue(

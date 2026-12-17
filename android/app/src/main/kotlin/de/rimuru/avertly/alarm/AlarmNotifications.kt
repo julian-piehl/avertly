@@ -494,6 +494,8 @@ constructor(@param:ApplicationContext private val context: Context) {
             SelfTest.SOUNDS -> R.string.issue_sounds_missing
             SelfTest.KEYSTORE -> R.string.issue_keystore
             SelfTest.COMPANION_RUNNING -> R.string.issue_companion_stopped
+            SelfTest.COMPANION_BATTERY -> R.string.issue_companion_battery
+            SelfTest.PLAY_SERVICES -> R.string.issue_push_service
             else -> R.string.issue_companion_missing
         }
 

@@ -22,6 +22,8 @@
     <queries>
         <package android:name="io.homeassistant.companion.android" />
         <package android:name="io.homeassistant.companion.android.minimal" />
+        <!-- Whether the Companion app's push service is there and may run (GrapheneOS) -->
+        <package android:name="com.google.android.gms" />
     </queries>
 
     <application

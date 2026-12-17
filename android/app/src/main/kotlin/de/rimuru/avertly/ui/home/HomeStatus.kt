@@ -4,6 +4,7 @@ import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.domain.versions.Compatibility
+import de.rimuru.avertly.ui.common.CompanionHealth
 import de.rimuru.avertly.ui.common.LocationAccess
 import de.rimuru.avertly.ui.common.Permissions
 
@@ -13,6 +14,8 @@ enum class Problem {
     INTEGRATION_TOO_OLD,
     COMPANION_MISSING,
     COMPANION_STOPPED,
+    PUSH_SERVICE,
+    COMPANION_BATTERY,
     SIGNED_OUT,
     NO_ADDRESS,
     UNREACHABLE,
@@ -46,8 +49,7 @@ enum class StatusNote {
 /** Everything the home screen's status depends on. */
 data class StatusFacts(
     val companionInstalled: Boolean,
-    /** Force-stopped: it drops every push until opened again. */
-    val companionStopped: Boolean = false,
+    val companion: CompanionHealth = CompanionHealth(),
     val signedIn: Boolean?,
     val config: ServerConfig,
     val choice: AddressChoice?,
@@ -84,7 +86,12 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                     }
                     // Alarms come through the Companion app: without it nothing else matters
                     if (!companionInstalled) add(Problem.COMPANION_MISSING)
-                    else if (companionStopped) add(Problem.COMPANION_STOPPED)
+                    else if (companion.stopped) add(Problem.COMPANION_STOPPED)
+                    else {
+                        // Without its push service nothing reaches it, battery or not
+                        if (!companion.pushServiceReady) add(Problem.PUSH_SERVICE)
+                        if (!companion.batteryExempt) add(Problem.COMPANION_BATTERY)
+                    }
                     if (signedIn == false) add(Problem.SIGNED_OUT)
                     // Only causes, not their consequences: without the home network, the http
                     // address is blocked and HA unreachable, but recognizing it is the one fix
