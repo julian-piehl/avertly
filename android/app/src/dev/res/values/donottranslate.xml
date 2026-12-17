@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The development build installs next to the app (docs/technical/development.md#dev-app); English
+     only, as it is for development: lint takes every string in a file of this name as untranslatable -->
+<resources>
+    <string name="app_name">Avertly Dev</string>
+    <string name="dev_menu_title">Developer tools</string>
+    <string name="protocol_title">Protocol</string>
+    <string name="protocol_subtitle">Pushes and calls to Home Assistant, with timings</string>
+    <string name="protocol_copy">Copy</string>
+    <string name="protocol_clear">Clear</string>
+    <string name="protocol_all">All</string>
+    <string name="protocol_alarms">Alarms</string>
+    <string name="protocol_checks">Checks</string>
+    <string name="protocol_other">Other</string>
+    <string name="protocol_empty">Pushes and calls to Home Assistant since the app started show up here, newest first. Kept in memory only; keys and codes are hidden.</string>
+</resources>

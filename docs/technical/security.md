@@ -100,6 +100,7 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 ## Logging and debug mode
 
 - No secrets in logs: keys, tokens, codes, PKCE values and decrypted push contents never appear, at any log level.
+- **The development build's protocol** is the one exception: it shows pushes as decrypted and API calls with their bodies ([development.md](development.md#protocol)). It exists in the development build only: its code, screen and texts live in `src/dev`, which the app is not built from, so the app holds none of it ([development.md](development.md#dev-tools)). It keeps the last 200 entries in memory only, and never writes them to logcat, disk or the debug export. Keys and pairing codes are hidden as they are recorded (every `key` and `code` field), so neither the screen nor a copied entry shows them; login and token calls go through another client and are not recorded at all.
 - Debug mode shows identifiers and state only: installation ID, key ID and since when it is in use, addresses and the chosen one, Wi-Fi, permission and alarm channel state, token expiry, recent push decisions; all of it follows changes while shown, only HA's addresses come with the next check. Its copy button exports the same, nothing more.
 
 ## Dependencies

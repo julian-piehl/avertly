@@ -1,5 +1,6 @@
 package de.rimuru.avertly.alarm
 
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmHistory
@@ -11,6 +12,7 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.devtools.DevTools
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
@@ -42,6 +44,7 @@ constructor(
     private val pushState: PushState,
     private val clock: Clock,
     @param:ApplicationScope private val scope: CoroutineScope,
+    private val devTools: DevTools,
 ) : AlarmSync {
 
     suspend fun apply(decision: PushDecision) {
@@ -198,6 +201,7 @@ constructor(
         if (entry.displayedAt != null) return
         val now = clock.now()
         alarms.change(alarmId) { it.copy(displayedAt = now) }
+        if (BuildConfig.DEV_APP) devTools.alarmStep(alarmId, "alarm screen shown")
         if (!entry.local) work.report(alarmId, AlarmStatus.DISPLAYED, now)
     }
 

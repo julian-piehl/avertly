@@ -25,12 +25,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.sounds.SoundPlayer
 import de.rimuru.avertly.data.sounds.SoundUris
 import de.rimuru.avertly.data.sounds.SoundWork
+import de.rimuru.avertly.devtools.DevTools
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.AlarmPolicy
 import de.rimuru.avertly.domain.alarm.AlarmSound
@@ -53,6 +55,7 @@ class AlarmService : LifecycleService() {
     @Inject lateinit var alarms: ActiveAlarms
     @Inject lateinit var controller: AlarmController
     @Inject lateinit var clock: Clock
+    @Inject lateinit var devTools: DevTools
     @Inject lateinit var soundUris: SoundUris
     @Inject lateinit var soundWork: SoundWork
 
@@ -138,6 +141,9 @@ class AlarmService : LifecycleService() {
         if (ring != wanted) {
             stopRinging()
             startRinging(wanted)
+            if (BuildConfig.DEV_APP) {
+                devTools.alarmStep(ringing.alarmId, "ringing: ${ringingWith()}")
+            }
         }
         val next = AlarmPolicy.nextChange(entries, now) ?: return IDLE_CHECK_MILLIS
         return (next - now).coerceAtLeast(1) * 1000
@@ -220,6 +226,15 @@ class AlarmService : LifecycleService() {
             }
         }
     }
+
+    /** How it rings, for the development build's protocol. */
+    private fun ringingWith() =
+        when {
+            player != null -> "sound"
+            callTone != null -> "call tone"
+            vibrator != null -> "vibration only"
+            else -> "silently"
+        }
 
     /**
      * In a call: a short quiet tone in the call audio now and then, like a second incoming call, at

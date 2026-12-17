@@ -38,7 +38,24 @@ Every build but the published release is the development build "Avertly Dev", pa
 - **Never taken for the app:** a purple icon with a DEV band (`src/dev/res`, added to those builds), the name "Avertly Dev", a "Development version" band across the top of every screen (`AvertlyTheme`), on the alarm screen continued by a frame around it, so a test alarm shows at a glance whatever its color, every notification title starting with "DEV ·", and in HA the phone's software version ending in "(Avertly Dev)". Channels need no own names: Android lists them under the app's name.
 - **Its own pushes and login:** the app names its package (`BuildConfig.APPLICATION_ID`) when it registers; the integration accepts only these two packages and sends pushes and the fallback notification there ([security.md](security.md#push)). Its login callback is its package as scheme, through `/api/avertly/auth-callback/dev`.
 - **One per phone and Home Assistant:** pairing works per Companion device as before, so pairing one build with a Home Assistant replaces the other on that phone; each alarm rings once.
-- **Dev tools:** `dev/dev.py` only works with the development build and never touches the app. Unit and device tests run on it too, so they see its marks (`AppTest.marked`).
+- **Dev scripts:** `dev/dev.py` only works with the development build and never touches the app. Unit and device tests run on it too, so they see its marks (`AppTest.marked`).
+
+### Dev tools
+
+Tapping the band opens the dev menu, on every screen including the alarm screen; each tool is a row there. None of it reaches the app:
+
+- **Own source set:** the tools' code, their screens, texts and the menu's manifest entry live in `src/dev` (`kotlin`, `res`, `AndroidManifest.xml`), which only the development builds are built from. The app's code knows only the `DevTools` interface with its hooks; the app is built with `src/app`, whose implementation does nothing, and the hooks' call sites check `BuildConfig.DEV_APP`, so R8 removes them too. Checked by searching the release APK's code, resources and manifest.
+- **Tests** of the tools are in `src/testDebug`, which runs against the debug build.
+- **English only:** the band, the "DEV ·" mark and the tools' texts are not translated; they are for development.
+
+#### Protocol
+
+What passes between app and integration, newest first, to see what the app does and how long it takes:
+
+- **Recorded:** every push as decrypted (also ignored ones, with the reason), and every call of the API client (method, path, status, duration, JSON bodies; other content such as sound files only by type and size). Pushes and calls on one alarm form one entry with the offset of each step since the push arrived, together with what the phone did: ringing (with sound, call tone, vibration only or silently) and the alarm screen shown. A silent check's push and the self-test answering it form one too; everything else is an entry of its own. Filters: alarms, checks, other.
+- **Kept:** in memory only, the last 200 entries, an alarm's first and latest 100 steps (the alarm screen fetches the details every 15 seconds); gone when the app restarts. Each entry can be copied as text.
+- **Secrets:** every `key` and `code` field is hidden as it is recorded, and the login and token calls use another client, so they are not recorded ([security.md](security.md#logging-and-debug-mode)).
+- **Reading:** entries open on a tap and stay open until tapped again, so opening one does not move the list. An open entry's header stays pinned at the top while its steps scroll by, so it closes from anywhere in them.
 
 ## Licenses of bundled libraries
 

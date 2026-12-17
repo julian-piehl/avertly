@@ -63,13 +63,18 @@ class PushHandler
 @Inject
 constructor(private val keyRing: KeyRing, private val state: PushState, private val clock: Clock) {
 
-    suspend fun handle(extras: Map<String, String?>): PushDecision {
+    /** [decrypted] gets the message as decrypted, for the development build's protocol. */
+    suspend fun handle(
+        extras: Map<String, String?>,
+        decrypted: (String) -> Unit = {},
+    ): PushDecision {
         val plaintext =
             try {
                 EnvelopeCrypto.decrypt(extras, keyRing.keys())
             } catch (e: EnvelopeException) {
                 return PushDecision.Ignore(e.error.code)
             }
+        decrypted(plaintext.decodeToString())
         val message =
             try {
                 ProtocolJson.decodeFromString(PushMessage.serializer(), plaintext.decodeToString())

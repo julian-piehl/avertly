@@ -1,8 +1,10 @@
 package de.rimuru.avertly.ui.theme
 
+import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
+import de.rimuru.avertly.devtools.DevTools
 
 /**
  * Follows the system's dark mode; uses the system's dynamic colors where available (Android 12+).
@@ -40,6 +43,8 @@ import de.rimuru.avertly.R
 fun AvertlyTheme(
     dark: Boolean = isSystemInDarkTheme(),
     alarm: Boolean = false,
+    /** The development build's menu, which its band opens everywhere else. */
+    devMenu: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors =
@@ -52,7 +57,7 @@ fun AvertlyTheme(
             else -> lightColorScheme()
         }
     MaterialTheme(colorScheme = colors) {
-        if (BuildConfig.DEV_APP) DevBand(alarm, content) else content()
+        if (BuildConfig.DEV_APP) DevBand(alarm, devMenu, content) else content()
     }
 }
 
@@ -62,13 +67,19 @@ fun AvertlyTheme(
  * frame in the band's color too, which tells a test alarm at a glance, whatever the alarm's color.
  */
 @Composable
-private fun DevBand(alarm: Boolean, content: @Composable () -> Unit) {
+private fun DevBand(alarm: Boolean, devMenu: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
     val color = colorResource(R.color.dev_app)
     Column(Modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.dev_app_band),
             Modifier.fillMaxWidth()
                 .background(color)
+                .clickable(enabled = !devMenu) {
+                    context.startActivity(
+                        Intent().setClassName(context.packageName, DevTools.MENU_ACTIVITY)
+                    )
+                }
                 .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
                 .padding(vertical = 2.dp),
             color = Color.White,

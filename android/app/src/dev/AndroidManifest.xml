@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the development build only (docs/technical/development.md#dev-tools) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="de.rimuru.avertly.devtools.DevMenuActivity"
+            android:exported="false" />
+    </application>
+</manifest>

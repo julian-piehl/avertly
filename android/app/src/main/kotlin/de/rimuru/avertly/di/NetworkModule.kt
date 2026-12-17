@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.api.ReadableAnswers
 import de.rimuru.avertly.data.auth.PlainHttp
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.server.HttpPolicyInterceptor
+import de.rimuru.avertly.devtools.DevTools
 import java.time.Duration
 import javax.inject.Singleton
 import okhttp3.MediaType.Companion.toMediaType
@@ -42,10 +43,19 @@ object NetworkModule {
         @PlainHttp plain: OkHttpClient,
         address: CurrentAddressInterceptor,
         auth: AuthInterceptor,
+        devTools: DevTools,
     ): AvertlyApi =
         Retrofit.Builder()
             .baseUrl(AvertlyApi.PLACEHOLDER_BASE)
-            .client(plain.newBuilder().addInterceptor(address).addInterceptor(auth).build())
+            .client(
+                plain
+                    .newBuilder()
+                    .addInterceptor(address)
+                    .addInterceptor(auth)
+                    // Last, so it sees each attempt as sent, with address and token
+                    .apply { devTools.apiInterceptor?.let(::addInterceptor) }
+                    .build()
+            )
             .addConverterFactory(converter)
             .build()
             .create(AvertlyApi::class.java)

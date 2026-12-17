@@ -3,16 +3,19 @@ package de.rimuru.avertly.push
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.data.state.PushStateStore
+import de.rimuru.avertly.devtools.DevTools
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.push.PushDecision
@@ -44,6 +47,8 @@ class PushReceiver : BroadcastReceiver() {
 
         fun pushState(): PushStateStore
 
+        fun devTools(): DevTools
+
         @ApplicationScope fun scope(): CoroutineScope
     }
 
@@ -52,9 +57,13 @@ class PushReceiver : BroadcastReceiver() {
         val deps = EntryPointAccessors.fromApplication(context, Dependencies::class.java)
         val extras = EXTRAS.associateWith { intent.getStringExtra(it) }
         val pending = goAsync()
+        val received = SystemClock.elapsedRealtime()
         deps.scope().launch {
             try {
-                val decision = deps.handler().handle(extras)
+                var message: String? = null
+                val decision =
+                    deps.handler().handle(extras) { if (BuildConfig.DEV_APP) message = it }
+                if (BuildConfig.DEV_APP) deps.devTools().push(received, decision, message)
                 // Never log message contents
                 deps.pushLog().add(deps.clock().now(), decision)
                 Log.i(TAG, "Push: ${decision.logLine()}")

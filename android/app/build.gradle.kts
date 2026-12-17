@@ -108,9 +108,16 @@ android {
         buildConfig = true
     }
 
-    // Name, icon and colors of the development build
-    sourceSets.getByName("debug").res.directories.add("src/dev/res")
-    if (debugSigned) sourceSets.getByName("release").res.directories.add("src/dev/res")
+    // The development build's name, icon, colors and tools (src/dev); the app gets src/app instead,
+    // so none of them reaches it
+    fun com.android.build.api.dsl.AndroidSourceSet.dev() {
+        res.directories.add("src/dev/res")
+        kotlin.directories.add("src/dev/kotlin")
+        manifest.srcFile("src/dev/AndroidManifest.xml")
+    }
+    sourceSets.getByName("debug").dev()
+    if (debugSigned) sourceSets.getByName("release").dev()
+    else sourceSets.getByName("release").kotlin.directories.add("src/app/kotlin")
 
     // Shared test vectors
     sourceSets.getByName("test").resources.directories.add("../../spec/fixtures")
