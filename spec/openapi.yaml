@@ -829,6 +829,12 @@ components:
           maxLength: 32
           description: The oldest app version this integration works with.
           examples: [1.0.0]
+        ha_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: Home Assistant's own version, for the app's bug report.
+          examples: [2026.12.1]
     Installation:
       type: object
       required: [installation_id, name, paired, integration_version, min_app_version]
@@ -837,6 +843,8 @@ components:
           $ref: "#/components/schemas/Versions/properties/integration_version"
         min_app_version:
           $ref: "#/components/schemas/Versions/properties/min_app_version"
+        ha_version:
+          $ref: "#/components/schemas/Versions/properties/ha_version"
         installation_id:
           $ref: "#/components/schemas/InstallationIdValue"
         name:

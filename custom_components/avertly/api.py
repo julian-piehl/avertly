@@ -13,6 +13,7 @@ from aiohttp import web
 from homeassistant.auth.models import User
 from homeassistant.components.http import KEY_HASS, KEY_HASS_REFRESH_TOKEN_ID, KEY_HASS_USER, HomeAssistantView
 from homeassistant.const import ATTR_ENTITY_PICTURE
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
@@ -249,7 +250,11 @@ def _remote_ui_url(hass: HomeAssistant, user: User) -> str | None:
 
 async def _versions(hass: HomeAssistant) -> dict[str, str]:
     """For the app to notice updates and incompatibilities, see docs/technical/versioning.md."""
-    return {"integration_version": await async_version(hass), "min_app_version": MIN_APP_VERSION}
+    return {
+        "integration_version": await async_version(hass),
+        "min_app_version": MIN_APP_VERSION,
+        "ha_version": HA_VERSION,
+    }
 
 
 async def _as_api(request: web.Request, installation: Installation) -> dict[str, Any]:

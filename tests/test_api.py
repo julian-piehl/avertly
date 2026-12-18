@@ -10,6 +10,7 @@ import pytest
 from aiohttp import ClientResponse
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_TYPE_NORMAL, User
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
@@ -158,6 +159,7 @@ async def test_setup_and_pairing(
         "user_name": hass_admin_user.name,
         "integration_version": "0.0.0",
         "min_app_version": MIN_APP_VERSION,
+        "ha_version": HA_VERSION,
     }
     # A phone shows up in HA only once paired
     assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id) is None
@@ -612,7 +614,11 @@ async def test_self_test_report(
     }
     response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
     # The answer tells the app of updates and incompatibilities
-    assert await response.json() == {"integration_version": "0.0.0", "min_app_version": MIN_APP_VERSION}
+    assert await response.json() == {
+        "integration_version": "0.0.0",
+        "min_app_version": MIN_APP_VERSION,
+        "ha_version": HA_VERSION,
+    }
     assert installation.failed_checks == ["battery_optimization"]
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id

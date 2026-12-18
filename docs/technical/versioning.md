@@ -18,7 +18,7 @@ An app works with an older and with a newer integration, and an integration with
 
 ## How the app learns of versions
 
-The app is rarely opened, so it learns of versions in the background: HA answers the [daily self-test report](android-app.md#self-test) with its integration version and the oldest app version it works with (`min_app_version`); the installation answer the app fetches when opened carries the same. The app compares them with its own version and its oldest supported integration version (`MIN_INTEGRATION_VERSION`) and remembers the result:
+The app is rarely opened, so it learns of versions in the background: HA answers the [daily self-test report](android-app.md#self-test) with its integration version and the oldest app version it works with (`min_app_version`), plus HA's own version (`ha_version`, only for the [bug report](android-app.md#bug-reports)); the installation answer the app fetches when opened carries the same. The app compares them with its own version and its oldest supported integration version (`MIN_INTEGRATION_VERSION`) and remembers the result:
 
 | Result              | When                                          | On the phone                                                                                                                                                    | In HA                                               |
 | ------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
