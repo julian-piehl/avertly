@@ -1,0 +1,838 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfiguracja Avertly",
+        "description": "Avertly zamienia alarmy z Home Assistant w alarmy pełnoekranowe na Androidzie. Telefony dodaje się w aplikacji Avertly po zalogowaniu."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Avertly jest już skonfigurowany."
+    }
+  },
+  "config_subentries": {
+    "alarm_type": {
+      "entry_type": "Typ alarmu",
+      "initiate_flow": {
+        "user": "Dodaj typ alarmu",
+        "reconfigure": "Zmień typ alarmu"
+      },
+      "step": {
+        "user": {
+          "title": "Dodaj typ alarmu",
+          "description": "Szablon powtarzającego się alarmu, np. pożaru, włamania albo dzwonka do drzwi. Tworzona jest dla niego syrena: jej włączenie wyzwala alarm, a wyłączenie kończy go dla wszystkich.",
+          "data": {
+            "name": "Nazwa",
+            "level": "Poziom",
+            "title": "Tytuł",
+            "text": "Tekst"
+          },
+          "data_description": {
+            "name": "Widoczna w Home Assistant i w historii aplikacji, np. Pożar.",
+            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem.",
+            "title": "Wyświetlany dużym tekstem na ekranie alarmu; jeśli pusty, używana jest nazwa.",
+            "text": "Szczegóły pod tytułem."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Odbiorcy",
+              "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony.",
+              "data": {
+                "all_people": "Wszystkie osoby",
+                "people": "Osoby",
+                "phones": "Telefony"
+              },
+              "data_description": {
+                "all_people": "Każdy telefon z Avertly, także dodany później. Nie razem z osobami ani telefonami.",
+                "people": "Wszystkie telefony tych osób.",
+                "phones": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+              }
+            },
+            "look": {
+              "name": "Wygląd",
+              "description": "Ikona i kolor; jeśli puste, używane są ikona i kolor poziomu.",
+              "data": {
+                "icon": "Ikona",
+                "color": "Kolor"
+              },
+              "data_description": {
+                "icon": "Widoczna na ekranie alarmu, w powiadomieniu i w historii; ikona poziomu, jeśli pusta. Tylko Material Design Icons (mdi:).",
+                "color": "Barwi ekran alarmu, powiadomienie i historię; kolor poziomu, jeśli pusty. Tylko wygląd: dźwięk wybiera się w sekcji Dźwięk."
+              }
+            },
+            "ringing": {
+              "name": "Dźwięk",
+              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu.",
+              "data": {
+                "sound": "Dźwięk",
+                "ring_for": "Czas dzwonienia"
+              },
+              "data_description": {
+                "sound": "Odtwarzany przy zagrożeniach i ostrzeżeniach; dźwięk poziomu, jeśli pusty: ton opadający dla zagrożenia, szkło dla ostrzeżenia.",
+                "ring_for": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
+              }
+            },
+            "ending": {
+              "name": "Zakończenie",
+              "description": "Kiedy i przez kogo alarm się kończy.",
+              "data": {
+                "auto_end_after": "Zakończ automatycznie po",
+                "end_when_acknowledged": "Kończy się po potwierdzeniu",
+                "can_end": "Każdy może zakończyć alarm dla wszystkich"
+              },
+              "data_description": {
+                "auto_end_after": "Kończy alarm dla wszystkich, jeśli nikt go nie zakończy.",
+                "end_when_acknowledged": "Np. dzwonek do drzwi: alarm kończy się, gdy tylko ktoś go potwierdzi.",
+                "can_end": "Odbiorcy w aplikacji i każdy użytkownik Home Assistant mogą go zakończyć dla wszystkich; w przeciwnym razie tylko administratorzy i automatyzacje."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Zmień typ alarmu",
+          "data": {
+            "name": "Nazwa",
+            "level": "Poziom",
+            "title": "Tytuł",
+            "text": "Tekst"
+          },
+          "data_description": {
+            "name": "Widoczna w Home Assistant i w historii aplikacji, np. Pożar.",
+            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem.",
+            "title": "Wyświetlany dużym tekstem na ekranie alarmu; jeśli pusty, używana jest nazwa.",
+            "text": "Szczegóły pod tytułem."
+          },
+          "sections": {
+            "recipients": {
+              "name": "Odbiorcy",
+              "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony.",
+              "data": {
+                "all_people": "Wszystkie osoby",
+                "people": "Osoby",
+                "phones": "Telefony"
+              },
+              "data_description": {
+                "all_people": "Każdy telefon z Avertly, także dodany później. Nie razem z osobami ani telefonami.",
+                "people": "Wszystkie telefony tych osób.",
+                "phones": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+              }
+            },
+            "look": {
+              "name": "Wygląd",
+              "description": "Ikona i kolor; jeśli puste, używane są ikona i kolor poziomu.",
+              "data": {
+                "icon": "Ikona",
+                "color": "Kolor"
+              },
+              "data_description": {
+                "icon": "Widoczna na ekranie alarmu, w powiadomieniu i w historii; ikona poziomu, jeśli pusta. Tylko Material Design Icons (mdi:).",
+                "color": "Barwi ekran alarmu, powiadomienie i historię; kolor poziomu, jeśli pusty. Tylko wygląd: dźwięk wybiera się w sekcji Dźwięk."
+              }
+            },
+            "ringing": {
+              "name": "Dźwięk",
+              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu.",
+              "data": {
+                "sound": "Dźwięk",
+                "ring_for": "Czas dzwonienia"
+              },
+              "data_description": {
+                "sound": "Odtwarzany przy zagrożeniach i ostrzeżeniach; dźwięk poziomu, jeśli pusty: ton opadający dla zagrożenia, szkło dla ostrzeżenia.",
+                "ring_for": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
+              }
+            },
+            "ending": {
+              "name": "Zakończenie",
+              "description": "Kiedy i przez kogo alarm się kończy.",
+              "data": {
+                "auto_end_after": "Zakończ automatycznie po",
+                "end_when_acknowledged": "Kończy się po potwierdzeniu",
+                "can_end": "Każdy może zakończyć alarm dla wszystkich"
+              },
+              "data_description": {
+                "auto_end_after": "Kończy alarm dla wszystkich, jeśli nikt go nie zakończy.",
+                "end_when_acknowledged": "Np. dzwonek do drzwi: alarm kończy się, gdy tylko ktoś go potwierdzi.",
+                "can_end": "Odbiorcy w aplikacji i każdy użytkownik Home Assistant mogą go zakończyć dla wszystkich; w przeciwnym razie tylko administratorzy i automatyzacje."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "all_people_or_selection": "Wybierz albo wszystkie osoby, albo osoby i telefony.",
+        "no_recipients": "Wybierz, kto otrzyma alarm: wszystkie osoby albo co najmniej jedną osobę lub jeden telefon.",
+        "icon_not_mdi": "Aplikacja pokazuje tylko Material Design Icons (mdi:…).",
+        "sound_not_for_info": "Alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu; wybierz zagrożenie albo ostrzeżenie, żeby ustawić dźwięk lub czas dzwonienia.",
+        "title_too_long": "Najwyżej 100 znaków.",
+        "text_too_long": "Najwyżej 500 znaków."
+      }
+    },
+    "phone": {
+      "entry_type": "Telefon",
+      "initiate_flow": {
+        "user": "Dodaj telefon"
+      },
+      "abort": {
+        "add_in_app": "Telefony dodaje się w aplikacji Avertly: zainstaluj ją na telefonie, zaloguj się do tego Home Assistant i przejdź konfigurację. Telefon pojawi się wtedy tutaj."
+      },
+      "step": {
+        "user": {
+          "title": "Dodaj telefon"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "menu_options": {
+          "sounds": "Dźwięki"
+        }
+      },
+      "sounds": {
+        "title": "Dźwięki",
+        "description": "Własne dźwięki dla zagrożeń i ostrzeżeń. Telefony pobierają je z wyprzedzeniem, więc działają bez sieci. Wybierz dźwięk, żeby zmienić jego nazwę albo go usunąć.",
+        "menu_options": {
+          "add_sound": "Dodaj dźwięk",
+          "sound_0": "{sound_0}",
+          "sound_1": "{sound_1}",
+          "sound_2": "{sound_2}",
+          "sound_3": "{sound_3}",
+          "sound_4": "{sound_4}",
+          "sound_5": "{sound_5}",
+          "sound_6": "{sound_6}",
+          "sound_7": "{sound_7}",
+          "sound_8": "{sound_8}",
+          "sound_9": "{sound_9}",
+          "sound_10": "{sound_10}",
+          "sound_11": "{sound_11}",
+          "sound_12": "{sound_12}",
+          "sound_13": "{sound_13}",
+          "sound_14": "{sound_14}",
+          "sound_15": "{sound_15}",
+          "sound_16": "{sound_16}",
+          "sound_17": "{sound_17}",
+          "sound_18": "{sound_18}",
+          "sound_19": "{sound_19}",
+          "init": "Wstecz"
+        }
+      },
+      "add_sound": {
+        "title": "Dodaj dźwięk",
+        "description": "MP3, Ogg, WAV, FLAC albo M4A, najwyżej 5 MB i 60 sekund. Avertly jednorazowo konwertuje plik i zachowuje tylko własną kopię.",
+        "data": {
+          "name": "Nazwa",
+          "file": "Plik"
+        },
+        "data_description": {
+          "name": "Widoczna przy wyborze dźwięku dla typu alarmu albo alarmu.",
+          "file": "Odtwarzany w pętli, dopóki alarm dzwoni, więc najlepiej sprawdza się krótki dźwięk."
+        }
+      },
+      "edit_sound": {
+        "title": "{sound}",
+        "description": "Typy alarmów i automatyzacje nadal go używają po zmianie nazwy: odwołują się do dźwięku, nie do jego nazwy.",
+        "data": {
+          "name": "Nazwa",
+          "remove": "Usuń dźwięk"
+        },
+        "data_description": {
+          "remove": "Telefony usuną go przy następnej synchronizacji. Niemożliwe, dopóki używa go jakiś typ alarmu."
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Wpisz nazwę.",
+      "name_taken": "Inny dźwięk ma już tę nazwę.",
+      "not_audio": "To nie jest plik dźwiękowy, którego Avertly może użyć (MP3, Ogg, WAV, FLAC albo M4A).",
+      "sound_too_large": "Plik jest większy niż 5 MB.",
+      "sound_too_long": "Dźwięk jest dłuższy niż 60 sekund.",
+      "ffmpeg_missing": "Home Assistant nie ma ffmpeg z obsługą Opus, którego Avertly potrzebuje do konwersji dźwięków. Home Assistant OS i Container go zawierają.",
+      "sound_in_use": "Nadal używany przez: {alarm_types}. Najpierw wybierz tam inny dźwięk."
+    },
+    "abort": {
+      "too_many_sounds": "Avertly przechowuje najwyżej {max} własnych dźwięków. Najpierw usuń któryś.",
+      "sound_gone": "Ten dźwięk został w międzyczasie usunięty."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "readiness": {
+        "name": "Gotowość alarmowa",
+        "state_attributes": {
+          "problems": {
+            "name": "Problemy"
+          }
+        }
+      }
+    },
+    "button": {
+      "test_alarm": {
+        "name": "Alarm testowy"
+      },
+      "renew_key": {
+        "name": "Odnów klucz"
+      },
+      "silent_test": {
+        "name": "Wyślij cichy test"
+      }
+    },
+    "event": {
+      "alarm": {
+        "name": "Alarm",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "triggered": "Wyzwolony",
+              "acknowledged": "Potwierdzony",
+              "ended": "Zakończony"
+            }
+          },
+          "alarm_id": {
+            "name": "ID alarmu"
+          },
+          "title": {
+            "name": "Tytuł"
+          },
+          "level": {
+            "name": "Poziom",
+            "state": {
+              "emergency": "Zagrożenie",
+              "alert": "Ostrzeżenie",
+              "info": "Informacja"
+            }
+          },
+          "alarm_type": {
+            "name": "ID typu alarmu"
+          },
+          "alarm_type_name": {
+            "name": "Typ alarmu"
+          },
+          "acknowledged_by": {
+            "name": "Potwierdzony przez"
+          },
+          "reason": {
+            "name": "Powód",
+            "state": {
+              "app": "Zakończony w aplikacji",
+              "action": "Zakończony akcją",
+              "siren": "Syrena wyłączona",
+              "auto_end": "Zakończony automatycznie",
+              "acknowledged": "Zakończony po potwierdzeniu"
+            }
+          },
+          "ended_by": {
+            "name": "Zakończony przez"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "person": {
+        "name": "Osoba",
+        "state_attributes": {
+          "person": {
+            "name": "Osoba"
+          }
+        }
+      },
+      "active_alarms": {
+        "name": "Aktywne alarmy",
+        "state_attributes": {
+          "alarms": {
+            "name": "Alarmy"
+          }
+        }
+      },
+      "alarms": {
+        "name": "Alarmy"
+      },
+      "unacknowledged_alarms": {
+        "name": "Niepotwierdzone alarmy"
+      },
+      "last_contact": {
+        "name": "Ostatni kontakt"
+      },
+      "next_key_renewal": {
+        "name": "Następne odnowienie klucza"
+      },
+      "last_check": {
+        "name": "Ostatni cichy test"
+      },
+      "check_delay": {
+        "name": "Czas dostarczenia cichego testu"
+      },
+      "next_check": {
+        "name": "Następny cichy test"
+      },
+      "last_key_renewal": {
+        "name": "Ostatnie odnowienie klucza"
+      }
+    },
+    "siren": {
+      "alarm_type": {
+        "state_attributes": {
+          "alarm_id": {
+            "name": "ID alarmu"
+          },
+          "title": {
+            "name": "Tytuł"
+          },
+          "text": {
+            "name": "Tekst"
+          },
+          "level": {
+            "name": "Poziom",
+            "state": {
+              "emergency": "Zagrożenie",
+              "alert": "Ostrzeżenie",
+              "info": "Informacja"
+            }
+          },
+          "started": {
+            "name": "Rozpoczęty"
+          },
+          "acknowledged_by": {
+            "name": "Potwierdzony przez"
+          },
+          "active_alarms": {
+            "name": "Aktywne alarmy"
+          }
+        }
+      }
+    },
+    "switch": {
+      "follow_acknowledgements": {
+        "name": "Synchronizuj potwierdzenia"
+      }
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "emergency": "Zagrożenie",
+        "alert": "Ostrzeżenie",
+        "info": "Informacja"
+      }
+    },
+    "color": {
+      "options": {
+        "red": "Czerwony",
+        "pink": "Różowy",
+        "purple": "Fioletowy",
+        "deep-purple": "Ciemnofioletowy",
+        "indigo": "Indygo",
+        "blue": "Niebieski",
+        "light-blue": "Jasnoniebieski",
+        "cyan": "Cyjanowy",
+        "teal": "Morski",
+        "green": "Zielony",
+        "light-green": "Jasnozielony",
+        "lime": "Limonkowy",
+        "yellow": "Żółty",
+        "amber": "Bursztynowy",
+        "orange": "Pomarańczowy",
+        "deep-orange": "Ciemnopomarańczowy",
+        "brown": "Brązowy",
+        "blue-grey": "Niebieskoszary",
+        "dark-grey": "Ciemnoszary",
+        "grey": "Szary",
+        "black": "Czarny"
+      }
+    },
+    "sound": {
+      "options": {
+        "falling_tone": "Ton opadający (DIN 33404)",
+        "glass": "Szkło",
+        "marimba": "Marimba",
+        "phone_alarm": "Dźwięk alarmu telefonu",
+        "phone_ringtone": "Dzwonek telefonu"
+      }
+    },
+    "status": {
+      "options": {
+        "delivered": "Dostarczony",
+        "displayed": "Wyświetlony"
+      }
+    },
+    "end_reason": {
+      "options": {
+        "app": "Zakończony w aplikacji",
+        "action": "Zakończony akcją",
+        "siren": "Syrena wyłączona",
+        "auto_end": "Zakończony automatycznie",
+        "acknowledged": "Zakończony po potwierdzeniu"
+      }
+    },
+    "wait_for": {
+      "options": {
+        "acknowledged": "Potwierdzenie",
+        "ended": "Zakończenie"
+      }
+    },
+    "end_when_acknowledged": {
+      "options": {
+        "never": "Nigdy",
+        "first": "Po pierwszym potwierdzeniu",
+        "all": "Gdy wszyscy potwierdzą"
+      }
+    }
+  },
+  "services": {
+    "trigger": {
+      "name": "Wyzwól alarm",
+      "description": "Wysyła alarm: na podstawie typu alarmu, z opcjonalnymi zmianami, albo bez typu alarmu, z własnym tytułem i poziomem.",
+      "fields": {
+        "alarm_type": {
+          "name": "Typ alarmu",
+          "description": "Obowiązują jego ustawienia; pola poniżej zmieniają je dla tego alarmu. Nie ustawiono: alarm bez typu alarmu."
+        },
+        "title": {
+          "name": "Tytuł",
+          "description": "Wyświetlany dużym tekstem na ekranie alarmu; wymagany dla alarmów bez typu alarmu. Nie ustawiono: tytuł typu alarmu."
+        },
+        "text": {
+          "name": "Tekst",
+          "description": "Szczegóły pod tytułem; skracany, jeśli za długi. Nie ustawiono: tekst typu alarmu."
+        },
+        "level": {
+          "name": "Poziom",
+          "description": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem. Nie ustawiono: poziom typu alarmu, bez typu alarmu zagrożenie."
+        },
+        "all_people": {
+          "name": "Wszystkie osoby",
+          "description": "Każdy telefon z Avertly. Nie razem z osobami ani telefonami."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Wszystkie telefony tych osób."
+        },
+        "phones": {
+          "name": "Telefony",
+          "description": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+        },
+        "icon": {
+          "name": "Ikona",
+          "description": "Ikona Material Design (mdi:…) pokazywana z alarmem. Zastępuje ikonę typu alarmu."
+        },
+        "color": {
+          "name": "Kolor",
+          "description": "Kolor ekranu alarmu, powiadomienia i historii. Zastępuje kolor typu alarmu."
+        },
+        "sound": {
+          "name": "Dźwięk",
+          "description": "Zastępuje dźwięk typu alarmu; tylko zagrożenie i ostrzeżenie."
+        },
+        "ring_for": {
+          "name": "Czas dzwonienia",
+          "description": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. Zastępuje ustawienie typu alarmu; 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli żadne go nie ustawia."
+        },
+        "auto_end_after": {
+          "name": "Zakończ automatycznie po",
+          "description": "Kończy alarm dla wszystkich, jeśli nikt wcześniej go nie zakończy. Nie ustawiono: jak w typie alarmu, bez typu alarmu nigdy."
+        },
+        "end_when_acknowledged": {
+          "name": "Kończy się po potwierdzeniu",
+          "description": "Np. dzwonek do drzwi: alarm kończy się, gdy tylko ktoś go potwierdzi. Nie ustawiono: jak w typie alarmu, bez typu alarmu nigdy."
+        },
+        "can_end": {
+          "name": "Każdy może zakończyć alarm dla wszystkich",
+          "description": "Odbiorcy w aplikacji i każdy użytkownik Home Assistant mogą go zakończyć dla wszystkich; w przeciwnym razie tylko administratorzy i automatyzacje. Nie ustawiono: jak w typie alarmu, bez typu alarmu tak."
+        },
+        "wait_for": {
+          "name": "Czekaj na",
+          "description": "Akcja zwraca wynik dopiero, gdy ktoś potwierdzi alarm albo alarm się zakończy. Wymaga „Czekaj najwyżej”. Nie ustawiono: akcja od razu zwraca ID alarmu."
+        },
+        "timeout": {
+          "name": "Czekaj najwyżej",
+          "description": "Jak długo akcja czeka na wynik; po upływie tego czasu odpowiedź zawiera „timeout”. Alarm trwa dalej."
+        }
+      },
+      "sections": {
+        "recipients": {
+          "name": "Odbiorcy",
+          "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony. Nie ustawiono: odbiorcy typu alarmu, bez typu alarmu wszystkie osoby."
+        },
+        "look": {
+          "name": "Wygląd"
+        },
+        "ringing": {
+          "name": "Dźwięk"
+        },
+        "ending": {
+          "name": "Zakończenie"
+        },
+        "waiting": {
+          "name": "Czekaj na wynik"
+        }
+      }
+    },
+    "end": {
+      "name": "Zakończ alarm",
+      "description": "Kończy alarmy dla wszystkich: te z wybranych typów alarmów, jeden alarm według ID albo wszystkie aktywne alarmy.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Kończy aktywne alarmy tych typów."
+        },
+        "alarm_id": {
+          "name": "ID alarmu",
+          "description": "Jeden alarm, np. z odpowiedzi akcji „Wyzwól alarm” albo ze zmiennej wyzwalacza."
+        },
+        "all_alarms": {
+          "name": "Wszystkie aktywne alarmy",
+          "description": "Kończy każdy aktywny alarm; trzeba to wyraźnie zaznaczyć."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "all_people_or_selection": {
+      "message": "Wybierz albo wszystkie osoby, albo osoby i telefony."
+    },
+    "no_recipients": {
+      "message": "Alarm nie dociera do żadnego telefonu z Avertly."
+    },
+    "title_required": {
+      "message": "Alarm bez typu alarmu wymaga tytułu."
+    },
+    "title_too_long": {
+      "message": "Tytuł jest za długi dla wiadomości push."
+    },
+    "unknown_alarm": {
+      "message": "Nieznany alarm."
+    },
+    "not_loaded": {
+      "message": "Avertly nie jest skonfigurowany."
+    },
+    "target_unavailable": {
+      "message": "Aplikacja Companion na urządzeniu {device} jest nieosiągalna przez akcję powiadomienia."
+    },
+    "timeout_required": {
+      "message": "Czekanie wymaga limitu czasu."
+    },
+    "no_alarm_type": {
+      "message": "Można wybrać tylko typy alarmów Avertly."
+    },
+    "nothing_to_end": {
+      "message": "Wybierz typy alarmów, ID alarmu albo wszystkie aktywne alarmy."
+    },
+    "unknown_sound": {
+      "message": "Nieznany dźwięk. Mógł zostać usunięty w Avertly › Konfiguruj."
+    },
+    "may_not_end": {
+      "message": "Tylko administrator albo automatyzacja może zakończyć te alarmy dla wszystkich: {alarms}. Ich typ alarmu nie pozwala na to innym."
+    },
+    "too_many_alarms": {
+      "message": "Za dużo alarmów: najwyżej {limit} w ciągu {seconds} sekund dla użytkowników, którzy nie są administratorami."
+    },
+    "not_your_phone": {
+      "message": "Tylko właściciel telefonu albo administrator może zmienić to ustawienie."
+    }
+  },
+  "triggers": {
+    "alarm_triggered": {
+      "name": "Alarm wyzwolony",
+      "description": "Wyzwala, gdy zostanie wysłany alarm jednego z wybranych typów.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm potwierdzony",
+      "description": "Wyzwala, gdy ktoś potwierdzi na swoim telefonie alarm jednego z wybranych typów.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Tylko dla tych osób. Nie ustawiono: wszyscy."
+        }
+      }
+    },
+    "alarm_status": {
+      "name": "Zmiana stanu alarmu",
+      "description": "Wyzwala, gdy telefon zgłosi, że alarm jednego z wybranych typów został dostarczony albo wyświetlony.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Tylko dla tych osób. Nie ustawiono: wszyscy."
+        },
+        "status": {
+          "name": "Stan",
+          "description": "Zgłoszenia, przy których wyzwalacz zadziała. Nie ustawiono: dostarczony i wyświetlony."
+        }
+      }
+    },
+    "alarm_ended": {
+      "name": "Alarm zakończony",
+      "description": "Wyzwala, gdy kończy się alarm jednego z wybranych typów.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "reason": {
+          "name": "Powód",
+          "description": "Jak alarm się zakończył. Nie ustawiono: w dowolny sposób, także dodany później."
+        }
+      }
+    },
+    "alarm_not_acknowledged": {
+      "name": "Alarm niepotwierdzony",
+      "description": "Wyzwala, gdy alarm jednego z wybranych typów jest nadal aktywny jakiś czas po wyzwoleniu i żadna z wybranych osób go nie potwierdziła. Dane wyzwalacza zawierają listę osób, które potwierdziły, i telefonów, do których alarm nie dotarł.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "for": {
+          "name": "Czas",
+          "description": "Jak długo po wyzwoleniu alarmu."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Tylko jeśli żadna z tych osób nie potwierdziła. Nie ustawiono: jeśli nikt nie potwierdził."
+        }
+      }
+    },
+    "alarm_not_delivered": {
+      "name": "Alarm niedostarczony",
+      "description": "Wyzwala, gdy alarm jednego z wybranych typów o poziomie „Zagrożenie” albo „Ostrzeżenie” nie dotarł do telefonu w ciągu minuty. Telefon dostaje wtedy przez aplikację Companion powiadomienie, które otwiera Avertly.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Tylko telefony tych osób. Nie ustawiono: każdy telefon."
+        }
+      }
+    }
+  },
+  "conditions": {
+    "alarm_active": {
+      "name": "Alarm aktywny",
+      "description": "Spełniony, gdy alarm jednego z wybranych typów jest aktywny.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        }
+      }
+    },
+    "alarm_acknowledged": {
+      "name": "Alarm potwierdzony",
+      "description": "Spełniony, gdy aktywny alarm jednego z wybranych typów jest potwierdzony, przez kogokolwiek albo przez wybrane osoby.",
+      "fields": {
+        "alarm_types": {
+          "name": "Typy alarmów",
+          "description": "Tylko alarmy tych typów. Nie ustawiono: każdy alarm, także bez typu."
+        },
+        "people": {
+          "name": "Osoby",
+          "description": "Tylko potwierdzenia tych osób. Nie ustawiono: czyjekolwiek."
+        }
+      }
+    }
+  },
+  "issues": {
+    "notifications": {
+      "title": "{phone}: powiadomienia są wyłączone",
+      "description": "Avertly nie ma uprawnienia do pokazywania powiadomień na telefonie {phone}, więc alarmy nie mogą ani dzwonić, ani się wyświetlać. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
+    "alarm_channels": {
+      "title": "{phone}: powiadomienia alarmowe są wyciszone",
+      "description": "Kategoria powiadomień alarmowych Avertly jest wyłączona albo wyciszona na telefonie {phone}, więc alarmy mogą pozostać ciche. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
+    "alarm_sound": {
+      "title": "{phone}: Nie przeszkadzać blokuje alarmy",
+      "description": "Tryb Nie przeszkadzać na telefonie {phone} jest ustawiony tak, że wycisza alarmy, np. Całkowita cisza albo tryb bez wyjątku dla alarmów; zagrożenia pozostają wtedy ciche, dopóki jest włączony. Na tym telefonie zezwól na alarmy w ustawieniach trybu Nie przeszkadzać; aplikacja Avertly ma przycisk, który je otwiera."
+    },
+    "full_screen_intent": {
+      "title": "{phone}: alarmy pełnoekranowe niedozwolone",
+      "description": "Avertly nie ma uprawnienia do pokazywania alarmów pełnoekranowych na telefonie {phone}; zablokowany telefon pokazuje wtedy tylko powiadomienie. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
+    "battery_optimization": {
+      "title": "{phone}: optymalizacja baterii jest włączona",
+      "description": "Android może wstrzymywać Avertly na telefonie {phone}, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
+    "companion_app": {
+      "title": "{phone}: brak aplikacji Companion",
+      "description": "Alarmy docierają do Avertly na telefonie {phone} przez aplikację Home Assistant Companion, która nie jest już zainstalowana. Zainstaluj ją ponownie i zaloguj się."
+    },
+    "companion_running": {
+      "title": "{phone}: aplikacja Companion zatrzymana",
+      "description": "Aplikacja Home Assistant Companion na telefonie {phone} została zatrzymana na siłę, np. przez „Wymuś zatrzymanie” albo aplikację czyszczącą. Dopóki nie zostanie ponownie uruchomiona, żaden alarm nie dotrze do telefonu {phone}: Android je odrzuca, nie dotrą też później. Otwórz raz aplikację Companion na telefonie {phone}; aplikacja Avertly pokazuje do tego przycisk."
+    },
+    "companion_battery": {
+      "title": "{phone}: optymalizacja baterii włączona dla aplikacji Companion",
+      "description": "Alarmy docierają do Avertly na telefonie {phone} przez aplikację Home Assistant Companion, a Android może ją wstrzymywać, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na telefonie {phone}: pokazuje przycisk do ustawień aplikacji Companion, gdzie użycie baterii ustawia się na „Bez ograniczeń”."
+    },
+    "play_services": {
+      "title": "{phone}: usługi Google Play niedostępne lub ograniczone",
+      "description": "Aplikacja Home Assistant Companion na telefonie {phone} odbiera alarmy przez usługi Google Play, których brakuje albo które są wstrzymywane przez optymalizację baterii, np. na GrapheneOS bez Sandboxed Google Play. Alarmy przychodzą wtedy z opóźnieniem albo wcale. Otwórz aplikację Avertly na telefonie {phone}: pokazuje, czego brakuje."
+    },
+    "sounds": {
+      "title": "{phone}: własne dźwięki niezaładowane",
+      "description": "Telefon {phone} nie mógł jeszcze załadować wszystkich własnych dźwięków alarmów, więc alarm z brakującym dźwiękiem odtwarza zamiast niego dźwięk swojego poziomu. Telefon sam próbuje ponownie; jeśli to się utrzymuje, sprawdź, czy telefon {phone} może połączyć się z Home Assistant."
+    },
+    "not_reporting": {
+      "title": "Telefon {phone} przestał się zgłaszać",
+      "description": "Aplikacja Avertly na telefonie {phone} nie kontaktowała się z Home Assistant od ponad {hours} godz., więc może już nie otrzymywać alarmów. Telefon może być wyłączony albo offline, aplikacja została zatrzymana na siłę lub odinstalowana albo jej logowanie wygasło. Otwórz aplikację Avertly na telefonie; jeśli telefon nie będzie już używany, usuń go w integracji Avertly."
+    },
+    "key_renewals": {
+      "title": "Telefon {phone} poprosił o nietypowo dużo nowych kluczy",
+      "description": "Aplikacja Avertly na telefonie {phone} dostała w ciągu doby więcej niż {count} nowych kluczy. Aplikacja prosi o nowy klucz, gdy straci swój, np. po ponownej instalacji. Jeśli nie to jest przyczyną, ktoś inny może używać twoich danych logowania Home Assistant do aplikacji Avertly. W sekcji [Profil › Bezpieczeństwo](/profile/security) usuń logowania Avertly, których nie rozpoznajesz. Alarmy działają dalej: telefon zastępuje klucz, który ktoś inny przejął. Ta wskazówka znika w ciągu doby od ostatniego nowego klucza."
+    },
+    "app_crashed": {
+      "title": "Aplikacja Avertly uległa awarii na telefonie {phone}",
+      "description": "Aplikacja Avertly na telefonie {phone} nieoczekiwanie się zatrzymała. Android uruchomi ją ponownie przy następnym alarmie, ale jeśli awarie będą się powtarzać, alarmy mogą nie dzwonić. Zgłoś to, proszę: w aplikacji Avertly na telefonie {phone} otwórz Informacje › Zgłoś problem; raport opisuje, co się stało, bez treści alarmów i nazw. Ta wskazówka znika po ponownym uruchomieniu Home Assistant albo gdy ją zignorujesz."
+    },
+    "unknown_check": {
+      "title": "{phone}: sprawdzenie „{check}” nie powiodło się",
+      "description": "Aplikacja Avertly na telefonie {phone} zgłasza problem z „{check}”. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
+    "keystore": {
+      "title": "{phone}: bezpieczny magazyn kluczy niedostępny",
+      "description": "Bezpieczny magazyn kluczy Androida (Keystore) nie działa na telefonie {phone}, więc Avertly przechowuje swoje logowanie do Home Assistant i swój klucz bez tej ochrony. To problem telefonu; może pomóc aktualizacja Androida albo ponowna instalacja Avertly."
+    },
+    "compatible": {
+      "title": "{phone}: aplikacja i integracja do siebie nie pasują",
+      "description": "Aplikacja Avertly na telefonie {phone} i ta integracja mają zbyt różne wersje, więc alarmy mogą tam nie docierać albo być niekompletne. Zaktualizuj starszą z nich: integrację w Marketplace Home Assistant albo aplikację z jej strony wydania. Aplikacja na telefonie {phone} pokazuje, którą, i prowadzi do niej."
+    },
+    "check_failed": {
+      "title": "Telefon {phone} nie przeszedł cichego testu",
+      "description": "Avertly raz w tygodniu testuje każdy telefon, nic przy tym nie pokazując. Telefon {phone} nie dostał ostatniego testu albo aplikacja Avertly na niego nie odpowiedziała, choć potem kontaktowała się z Home Assistant: alarmy mogą tam nie docierać. Sprawdź na telefonie, czy aplikacja Home Assistant Companion jest zalogowana i odbiera powiadomienia, potem otwórz aplikację Avertly; alarm testowy ze strony urządzenia telefonu pokaże, czy dzwoni. Po naprawie „Wyślij cichy test” na stronie urządzenia telefonu sprawdzi to od razu; ten komunikat zniknie, gdy telefon przejdzie test."
+    },
+    "check_slow": {
+      "title": "Telefon {phone} otrzymuje cichy test z opóźnieniem",
+      "description": "Ostatnie ciche testy potrzebowały ponad {seconds} sekund, żeby dotrzeć do telefonu {phone}, więc alarmy też mogą tam przychodzić z opóźnieniem. Zwykle telefon był przez jakiś czas offline albo oszczędzanie baterii wstrzymało wiadomość. Alarm testowy ze strony urządzenia telefonu pokaże, czy alarmy przychodzą na czas. Dopóki test znów nie dotrze na czas, telefon {phone} jest testowany codziennie; ten komunikat wtedy zniknie."
+    }
+  },
+  "common": {
+    "logbook_triggered": "wyzwolony",
+    "logbook_acknowledged": "potwierdzony przez: {who}",
+    "logbook_ended_app": "zakończony w aplikacji przez: {who}",
+    "logbook_ended_action": "zakończony akcją",
+    "logbook_ended_siren": "zakończony wyłączeniem syreny",
+    "logbook_ended_auto_end": "zakończony automatycznie",
+    "logbook_ended_acknowledged": "zakończony po potwierdzeniu",
+    "logbook_not_delivered": "niedostarczony do telefonu {phone} w ciągu minuty",
+    "test_alarm_title": "Alarm testowy",
+    "test_alarm_text": "Wysłany z Home Assistant. Jeśli to słyszysz i widzisz, alarmy działają.",
+    "fallback_title": "Avertly: możliwy alarm",
+    "fallback_text": "Dotknij, żeby otworzyć Avertly."
+  }
+}

@@ -32,12 +32,27 @@ val devSuffix =
             "+dev.${hash.trim().ifEmpty { "unknown" }}" + if (status.isBlank()) "" else ".dirty"
         }
 
+// Our languages: values/ is English, values-<language>/strings.xml the others
+val appLanguages =
+    listOf("en") +
+        file("src/main/res")
+            .listFiles { dir -> File(dir, "strings.xml").exists() }
+            .orEmpty()
+            .map { it.name }
+            .filter { it.startsWith("values-") && it != "values-night" }
+            .map { it.removePrefix("values-") }
+            .sorted()
+
 android {
     namespace = "de.rimuru.avertly"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
-    // The app is translated into English and German only; drops libraries' other translations
-    androidResources { localeFilters += listOf("en", "de") }
+    // Keeps libraries' texts in only our languages, so no screen mixes them, and lists them in
+    // Android's app language setting (res/resources.properties names the default)
+    androidResources {
+        localeFilters += appLanguages
+        generateLocaleConfig = true
+    }
 
     // Run in CI and dev/dev.py check; warnings fail too, intentional ones are suppressed in place
     lint {
@@ -89,6 +104,7 @@ android {
     defaultConfig {
         applicationId = "de.rimuru.avertly"
         // Public mirror; the source code the GPL notice on the About page points to
+        buildConfigField("String", "LANGUAGES", "\"${appLanguages.joinToString(",")}\"")
         buildConfigField("String", "SOURCE_URL", "\"https://github.com/julian-piehl/avertly\"")
         minSdk = 26
         targetSdk = 37

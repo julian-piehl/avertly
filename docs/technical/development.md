@@ -148,13 +148,14 @@ Alarm notifications keep the alarm's own icon (see [android-app.md](android-app.
 
 ## UI texts
 
-Field names and descriptions in the integration's translations (actions, triggers, conditions, config and subentry forms) and in the app follow the same rules, in English and German alike:
+Field names and descriptions in the integration's translations (actions, triggers, conditions, config and subentry forms) and in the app follow the same rules, in every language alike:
 
 - **Say what happens, not what the field is.** "All phones of these people." rather than "The people to alarm." A description that needs knowledge of the code to understand is wrong.
 - **Defaults are named.** HA's editor shows no default of an optional field, so its description ends with what applies when it is not set: "Not set: …" / "Ohne: …". A default that depends on the alarm type is spelled out ("Not set: the alarm type's, without alarm type emergency.").
 - **Fixed choices pre-select one.** A select field declares a `default:` in `services.yaml`, `triggers.yaml` or `conditions.yaml`, so ticking it never shows an empty radio list. Booleans get none: HA's editor then drops the field's checkbox and shows the default as if set, without saving it. A boolean that only makes sense as "yes" (all people, all alarms) uses the `constant` selector with an empty label instead (without one the editor writes out "true"), so ticking it is the whole choice; one with two meaningful values (may anyone end it) stays a toggle without default. A filter whose "all" must include values added later (statuses, reasons) stays unset by default instead, so saving does not freeze today's list.
 - **Combinations are explained where they meet.** When fields act together (all people, people, phones), the section's description says how, and combinations that would be ambiguous are refused with an error naming the choice, never silently resolved.
 - **Same wording for the same thing** across forms, actions, triggers and the app; change one, change all.
+- **Address the user informally** (German "du", Polish "ty"), as HA's own translations do, and keep sentences free of the reader's gender (Polish: "if they were changed" rather than "if you changed them").
 - **Menu paths use `›`:** "Settings › Devices & services", "Avertly › Configure › Sounds", in texts and docs alike. `→` is for flow and mapping ("integration → app", "wait → call"), never for where to find something.
 
 ## Distribution and CI

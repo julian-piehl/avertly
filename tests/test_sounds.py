@@ -322,8 +322,8 @@ async def test_a_sound_removed_meanwhile(
 
 def test_every_sound_has_a_menu_entry() -> None:
     """Each possible sound needs its labelled slot in every language, or its entry has no name."""
-    for language in ("en", "de"):
-        translations = json.loads((COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8"))
+    for path in (COMPONENT / "translations").glob("*.json"):
+        translations = json.loads(path.read_text(encoding="utf-8"))
         entries = translations["options"]["step"]["sounds"]["menu_options"]
         assert all(entries[f"sound_{n}"] == f"{{sound_{n}}}" for n in range(MAX_SOUNDS))
 

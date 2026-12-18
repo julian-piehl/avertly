@@ -1,16 +1,29 @@
 package de.rimuru.avertly.ui.home
 
+import android.app.LocaleManager
+import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
+import de.rimuru.avertly.ui.common.ChoiceRow
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
+import de.rimuru.avertly.ui.common.Sheet
 import de.rimuru.avertly.ui.common.rememberPermissions
+import java.util.Locale
 
 /** Connection, reliability, account and about: only needed for setup or when something is wrong. */
 @Composable
@@ -55,6 +68,7 @@ internal fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (S
             ) {
                 open(Screen.ACCOUNT)
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LanguageRow()
             NavigationRow(
                 R.drawable.ic_info,
                 stringResource(R.string.section_about),
@@ -65,3 +79,59 @@ internal fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (S
         }
     }
 }
+
+/**
+ * The app's language (Android 13+). The choice goes to Android's per-app language setting, which
+ * shows the same choice; older Android has none, so the app follows the phone there.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    val locales = remember { context.getSystemService(LocaleManager::class.java) }
+    // Android restarts the screen after a change, with a new configuration
+    val chosen = remember(LocalConfiguration.current) { locales.applicationLocales[0]?.language }
+    var choosing by remember { mutableStateOf(false) }
+    val name = stringResource(R.string.language_name)
+    NavigationRow(
+        R.drawable.ic_translate,
+        stringResource(R.string.section_language),
+        if (chosen != null) name else stringResource(R.string.language_like_phone, name),
+    ) {
+        choosing = true
+    }
+    if (choosing) {
+        Sheet(
+            stringResource(R.string.section_language),
+            null,
+            stringResource(R.string.cancel),
+            { choosing = false },
+        ) { close ->
+            fun choose(language: String?) = close {
+                choosing = false
+                locales.applicationLocales =
+                    language?.let { LocaleList.forLanguageTags(it) }
+                        ?: LocaleList.getEmptyLocaleList()
+            }
+            val languages = BuildConfig.LANGUAGES.split(",")
+            // The phone's language if the app has it, otherwise the default, English
+            val phone = Resources.getSystem().configuration.locales[0].language
+            ChoiceRow(
+                stringResource(R.string.language_phone),
+                nativeName(Locale.forLanguageTag(phone.takeIf { it in languages } ?: languages[0])),
+                chosen == null,
+            ) {
+                choose(null)
+            }
+            languages.forEach { language ->
+                ChoiceRow(nativeName(Locale.forLanguageTag(language)), null, chosen == language) {
+                    choose(language)
+                }
+            }
+        }
+    }
+}
+
+/** A language's name in itself, as Android's own list shows it: "Deutsch", "Polski". */
+private fun nativeName(locale: Locale) =
+    locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }

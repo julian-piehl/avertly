@@ -4,16 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +35,7 @@ import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
+import de.rimuru.avertly.ui.common.ChoiceRow
 import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
@@ -322,14 +319,14 @@ internal fun HttpSetting(everywhere: Boolean, onChange: (Boolean) -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        HttpOption(
+        ChoiceRow(
             stringResource(R.string.http_home_only),
             stringResource(R.string.http_home_only_detail),
             selected = !everywhere,
         ) {
             onChange(false)
         }
-        HttpOption(
+        ChoiceRow(
             stringResource(R.string.http_everywhere),
             stringResource(R.string.http_everywhere_detail),
             selected = everywhere,
@@ -347,26 +344,6 @@ internal fun HttpSetting(everywhere: Boolean, onChange: (Boolean) -> Unit) {
         ) {
             warning = false
             onChange(true)
-        }
-    }
-}
-
-@Composable
-private fun HttpOption(title: String, detail: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(Modifier.padding(start = 16.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

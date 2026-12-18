@@ -21,7 +21,7 @@ The minimum Home Assistant version is 2026.11 (`hacs.json`): the Marketplace is 
 - **Permissions:** every HA user may register their own installations, report status for alarms addressed to them and end alarms unless the alarm type forbids it. Admin rules may follow later.
 - **Configuration per alarm type:** level, texts, actions and behavior are set when creating the alarm type. Some of it can be overridden when triggering, but not everything. The configuration decides which actions the alarm screen may trigger.
 - **Alarm screen in the long run:** details such as the triggering sensor, quick actions, a link to a detail page or dashboard, later a camera image.
-- **Translations:** English and German.
+- **Translations:** English, German and Polish. HA reads `translations/<language>.json` as they are: custom integrations get no `strings.json` and no `[%key:…%]` references, so a text used in several places is written out in each (HA's own advice). A test checks every language against English, and that the alarm type's add and change forms stay the same.
 - **Field texts** follow [development.md](development.md#ui-texts).
 - **HTTP API:** served by the integration, authenticated with HA tokens (see [protocol.md](protocol.md)).
 

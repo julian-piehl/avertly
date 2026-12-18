@@ -263,6 +263,10 @@
     <string name="reliability_ok">Alle Berechtigungen erteilt</string>
     <string name="section_account">Konto</string>
     <string name="section_about">Über</string>
+    <string name="section_language">Sprache</string>
+    <string name="language_name">Deutsch</string>
+    <string name="language_like_phone">%1$s, wie das Handy</string>
+    <string name="language_phone">Wie das Handy</string>
     <string name="section_advanced">Erweitert</string>
     <string name="status_checking">Wird geprüft …</string>
     <string name="issue_no_internet">Keine Internetverbindung</string>
