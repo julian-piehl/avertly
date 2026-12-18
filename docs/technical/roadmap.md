@@ -87,7 +87,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 6 – Harden and release
 
-- [ ] Bug form on GitHub: check after the merge that the app's link fills in the summary, also when signing in on the way, and turn on Discussions with the categories Q&A and Ideas, which the form links to
+- [x] Bug form on GitHub and Discussions with the categories Q&A and Ideas, which the form links to
 - [x] Alarm look: icon and color per alarm type and alarm ([architecture.md](architecture.md#alarm-look))
 - [x] Alarm sounds: a sound per level, sound and ring time per alarm type and alarm, own sounds uploaded in HA ([architecture.md](architecture.md#alarm-sounds))
 - [x] Security review of app and integration against [security.md](security.md); its findings are fixed and the rules they showed missing are in security.md
