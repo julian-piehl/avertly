@@ -3,5 +3,6 @@
      (src/dev/res); lint takes every string in a file of this name as untranslatable -->
 <resources>
     <string name="dev_app_band">Development version</string>
+    <string name="dev_app_band_active">active: %1$d</string>
     <string name="dev_app_title">DEV · %1$s</string>
 </resources>

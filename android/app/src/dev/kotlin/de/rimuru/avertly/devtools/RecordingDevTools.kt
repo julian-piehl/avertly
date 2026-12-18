@@ -4,16 +4,48 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.push.PushDecision
 import de.rimuru.avertly.domain.push.logLine
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import okhttp3.Interceptor
 
-/** Records pushes, calls and alarm steps in the [ProtocolLog]. */
+/** Records pushes, calls and alarm steps in the [ProtocolLog] and applies the [Faults]. */
+@Singleton
 class RecordingDevTools
 @Inject
-constructor(private val log: ProtocolLog, interceptor: ProtocolInterceptor) : DevTools {
-    override val apiInterceptor: Interceptor = interceptor
+constructor(
+    private val log: ProtocolLog,
+    private val faults: Faults,
+    protocol: ProtocolInterceptor,
+    apiFaults: ApiFaultInterceptor,
+    revokedLogin: RevokedLoginInterceptor,
+    @ApplicationScope scope: CoroutineScope,
+) : DevTools {
+    override val activeCount: StateFlow<Int> =
+        faults.on.map { it.size }.stateIn(scope, SharingStarted.Eagerly, faults.on.value.size)
+
+    override val pushLateSeconds: Long
+        get() =
+            when {
+                Fault.PUSH_LATE_HOURS in faults -> 2 * 60 * 60L
+                Fault.PUSH_LATE_MINUTES in faults -> 2 * 60L
+                else -> 0L
+            }
+
+    // The protocol records each call's outcome, also one failing before it is sent (no address,
+    // the token refresh failed); the faults act where the network would
+    override val firstApiInterceptors: List<Interceptor> = listOf(protocol)
+
+    override val lastApiInterceptors: List<Interceptor> = listOf(apiFaults)
+
+    override val plainInterceptors: List<Interceptor> = listOf(revokedLogin)
 
     /** Joined to its alarm or check. */
     override fun push(receivedAt: Long, decision: PushDecision, message: String?) {

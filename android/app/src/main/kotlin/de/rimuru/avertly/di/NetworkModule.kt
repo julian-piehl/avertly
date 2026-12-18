@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.data.api.AuthInterceptor
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.CurrentAddressInterceptor
@@ -29,12 +30,13 @@ object NetworkModule {
     @Provides
     @Singleton
     @PlainHttp
-    fun plainHttp(httpPolicy: HttpPolicyInterceptor): OkHttpClient =
+    fun plainHttp(httpPolicy: HttpPolicyInterceptor, devTools: DevTools): OkHttpClient =
         OkHttpClient.Builder()
             .followRedirects(false)
             .connectTimeout(Duration.ofSeconds(10))
             .callTimeout(Duration.ofSeconds(30))
             .addNetworkInterceptor(httpPolicy)
+            .apply { if (BuildConfig.DEV_APP) devTools.plainInterceptors.forEach(::addInterceptor) }
             .build()
 
     @Provides
@@ -50,10 +52,18 @@ object NetworkModule {
             .client(
                 plain
                     .newBuilder()
+                    .apply {
+                        if (BuildConfig.DEV_APP) {
+                            devTools.firstApiInterceptors.forEach(::addInterceptor)
+                        }
+                    }
                     .addInterceptor(address)
                     .addInterceptor(auth)
-                    // Last, so it sees each attempt as sent, with address and token
-                    .apply { devTools.apiInterceptor?.let(::addInterceptor) }
+                    .apply {
+                        if (BuildConfig.DEV_APP) {
+                            devTools.lastApiInterceptors.forEach(::addInterceptor)
+                        }
+                    }
                     .build()
             )
             .addConverterFactory(converter)

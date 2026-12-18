@@ -61,9 +61,16 @@ class PushReceiver : BroadcastReceiver() {
         deps.scope().launch {
             try {
                 var message: String? = null
+                val dev = deps.devTools()
                 val decision =
-                    deps.handler().handle(extras) { if (BuildConfig.DEV_APP) message = it }
-                if (BuildConfig.DEV_APP) deps.devTools().push(received, decision, message)
+                    deps
+                        .handler()
+                        .handle(
+                            extras,
+                            decrypted = { if (BuildConfig.DEV_APP) message = it },
+                            lateSeconds = if (BuildConfig.DEV_APP) dev.pushLateSeconds else 0,
+                        )
+                if (BuildConfig.DEV_APP) dev.push(received, decision, message)
                 // Never log message contents
                 deps.pushLog().add(deps.clock().now(), decision)
                 Log.i(TAG, "Push: ${decision.logLine()}")

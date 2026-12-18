@@ -6,15 +6,25 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.domain.push.PushDecision
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import okhttp3.Interceptor
 
-/** The app has no dev tools: nothing is recorded. */
+/** The app has no dev tools: nothing is recorded or changed. */
 class NoDevTools @Inject constructor() : DevTools {
+    override val activeCount: StateFlow<Int> = MutableStateFlow(0)
+
+    override val pushLateSeconds = 0L
+
+    override val firstApiInterceptors = emptyList<Interceptor>()
+
+    override val lastApiInterceptors = emptyList<Interceptor>()
+
+    override val plainInterceptors = emptyList<Interceptor>()
+
     override fun push(receivedAt: Long, decision: PushDecision, message: String?) = Unit
 
     override fun alarmStep(alarmId: String, step: String) = Unit
-
-    override val apiInterceptor: Interceptor? = null
 }
 
 @Module

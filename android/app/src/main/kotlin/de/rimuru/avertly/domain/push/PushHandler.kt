@@ -63,10 +63,14 @@ class PushHandler
 @Inject
 constructor(private val keyRing: KeyRing, private val state: PushState, private val clock: Clock) {
 
-    /** [decrypted] gets the message as decrypted, for the development build's protocol. */
+    /**
+     * [decrypted] gets the message as decrypted, for the development build's protocol, which can
+     * also make it [lateSeconds] late.
+     */
     suspend fun handle(
         extras: Map<String, String?>,
         decrypted: (String) -> Unit = {},
+        lateSeconds: Long = 0,
     ): PushDecision {
         val plaintext =
             try {
@@ -81,7 +85,7 @@ constructor(private val keyRing: KeyRing, private val state: PushState, private 
             } catch (_: IllegalArgumentException) {
                 return PushDecision.Ignore("unsupported_payload")
             }
-        val now = clock.now()
+        val now = clock.now() + lateSeconds
         // Too old to be remembered as seen, so a replay could not be told apart
         if (message.ts !in now - MAX_MESSAGE_AGE..now + MAX_CLOCK_SKEW) {
             return PushDecision.Ignore("expired")

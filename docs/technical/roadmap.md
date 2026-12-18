@@ -92,6 +92,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] Security review of app and integration against [security.md](security.md); its findings are fixed and the rules they showed missing are in security.md
 - [x] Escalation in HA ([architecture](architecture.md#escalation)): fallback notification, event, logbook entry and trigger "not delivered", trigger "not acknowledged", more trigger data (`text`, `started`, `phones`, `people`, `acknowledged_people`, `duration`, `phones_not_delivered`)
 - [x] Weekly silent test ([architecture](architecture.md#weekly-silent-test)): message type `check`, silent answer in the app, weekly schedule at any time of day, daily while in trouble, kept 24 hours for offline phones, delay measured by the app's clock since boot, repair issues and readiness problems `check_failed` and `check_slow`, sensors for the last test, its delay and the next
+- [x] Faults and run-now buttons in the dev menu: HA unreachable or slow, failing status reports, late pushes; self-test, key check, sound sync, expired access token, revoked login ([development.md](development.md#faults))
 - [x] Protocol in the development build: pushes as decrypted and API calls, joined by alarm or check with the times of their steps, in a dev menu the band at the top opens ([development.md](development.md#dev-tools))
 - [x] Development build "Avertly Dev" (`de.rimuru.avertly.dev`) next to the app, marked on icon, every screen and notification, with its own pushes and login; the dev tools only touch it ([development.md](development.md#dev-app))
 - [ ] End-to-end test on the Samsung before daily use (battery management after days of use, phone call, restart without opening the app, power button turns the screen on during an alarm while the proximity sensor is covered); other phones only once problems are reported there
@@ -147,9 +148,6 @@ Clarify during setup:
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked phone or not).
 - Changelog in the app after an update, as HA shows it.
-- Dev tools in the development build only ([development.md](development.md#dev-app)), behind `BuildConfig.DEV_APP` so R8 removes them from the app:
-  - Fault switches: HA unreachable, a slow detail fetch, failing status reports, to test the fallbacks on purpose.
-  - Run timed things now: the weekly silent test, key rotation, an expired access token, the daily self-test, a sound sync.
 - A skill for release notes of big releases: from the generated changelog section, an intro, highlights and entries described for users, written together in the release pull request ([development.md](development.md#changelog)).
 - A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 

@@ -7,4 +7,6 @@
     <!-- The development build's mark (icon, band on every screen); not a level color -->
     <color name="dev_app">#5E35B1</color>
     <color name="dev_app_dark">#311B92</color>
+    <!-- The band's badge while a dev tool changes how the development build behaves -->
+    <color name="dev_app_active">#FFB300</color>
 </resources>

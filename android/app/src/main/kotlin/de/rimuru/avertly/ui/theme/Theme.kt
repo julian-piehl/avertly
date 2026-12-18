@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -24,16 +25,25 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.EntryPointAccessors
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
 import de.rimuru.avertly.devtools.DevTools
+import de.rimuru.avertly.devtools.DevToolsEntryPoint
 
 /**
  * Follows the system's dark mode; uses the system's dynamic colors where available (Android 12+).
@@ -69,10 +79,19 @@ fun AvertlyTheme(
 @Composable
 private fun DevBand(alarm: Boolean, devMenu: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
+    val active by
+        remember(context) {
+                EntryPointAccessors.fromApplication(
+                        context.applicationContext,
+                        DevToolsEntryPoint::class.java,
+                    )
+                    .devTools()
+                    .activeCount
+            }
+            .collectAsStateWithLifecycle()
     val color = colorResource(R.color.dev_app)
     Column(Modifier.fillMaxSize()) {
-        Text(
-            stringResource(R.string.dev_app_band),
+        Box(
             Modifier.fillMaxWidth()
                 .background(color)
                 .clickable(enabled = !devMenu) {
@@ -81,20 +100,53 @@ private fun DevBand(alarm: Boolean, devMenu: Boolean, content: @Composable () ->
                     )
                 }
                 .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
-                .padding(vertical = 2.dp),
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium,
-        )
+                .padding(vertical = 2.dp)
+        ) {
+            Text(
+                stringResource(R.string.dev_app_band),
+                Modifier.align(Alignment.Center),
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            // A dev tool changes how the app behaves, e.g. a fault: counted, so none is forgotten
+            if (active > 0) {
+                Text(
+                    stringResource(R.string.dev_app_band_active, active),
+                    Modifier.align(Alignment.CenterEnd)
+                        .padding(end = 8.dp)
+                        .background(colorResource(R.color.dev_app_active), RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp),
+                    color = Color.Black,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
         Box(
             Modifier.weight(1f)
                 .consumeWindowInsets(WindowInsets.statusBars)
-                // Drawn over the screen's edge below the band, which it continues
-                .then(if (alarm) Modifier.border(ALARM_FRAME, color) else Modifier)
+                // Stripes, as no alarm color looks like them; drawn over the screen's edge below
+                // the band, which it continues
+                .then(
+                    if (alarm) Modifier.border(ALARM_FRAME, stripes(color), RectangleShape)
+                    else Modifier
+                )
         ) {
             content()
         }
     }
 }
 
+/** Diagonal stripes of [color] and white, like barrier tape. */
+private fun stripes(color: Color) =
+    Brush.linearGradient(
+        0f to color,
+        0.5f to color,
+        0.5f to Color.White,
+        1f to Color.White,
+        start = Offset.Zero,
+        end = Offset(STRIPE, STRIPE),
+        tileMode = TileMode.Repeated,
+    )
+
+private const val STRIPE = 40f
 private val ALARM_FRAME = 10.dp

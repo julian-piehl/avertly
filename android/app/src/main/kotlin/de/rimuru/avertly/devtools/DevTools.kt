@@ -1,24 +1,48 @@
 package de.rimuru.avertly.devtools
 
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.domain.push.PushDecision
+import kotlinx.coroutines.flow.StateFlow
 import okhttp3.Interceptor
 
 /**
  * Where the development build's tools hook in. Its implementation lives in `src/dev`, compiled into
- * the development build alone; the app gets the one in `src/app`, which does nothing.
+ * the development build alone; the app gets the one in `src/app`, which does nothing. Call sites
+ * check `BuildConfig.DEV_APP` (docs/technical/development.md#dev-tools).
  */
 interface DevTools {
+    /** How many tools change the app's behavior right now, e.g. faults; the band shows it. */
+    val activeCount: StateFlow<Int>
+
+    /** Seconds every push counts as late, to test the delay handling. */
+    val pushLateSeconds: Long
+
+    /** Added first to the API client: they see each call as a whole, also one failing early. */
+    val firstApiInterceptors: List<Interceptor>
+
+    /** Added last to the API client: they see each attempt as sent. */
+    val lastApiInterceptors: List<Interceptor>
+
+    /** Added to the client without a token (login, refresh, connection test); never recording. */
+    val plainInterceptors: List<Interceptor>
+
     /** A push as decrypted, null if it could not be; [receivedAt] is its elapsed realtime. */
     fun push(receivedAt: Long, decision: PushDecision, message: String?)
 
     /** What the phone did with an alarm, e.g. that it rings. */
     fun alarmStep(alarmId: String, step: String)
 
-    /** Added last to the API client, so it sees each attempt as sent. */
-    val apiInterceptor: Interceptor?
-
     companion object {
         /** The development build's menu, which its band opens; not in the app. */
         const val MENU_ACTIVITY = "de.rimuru.avertly.devtools.DevMenuActivity"
     }
+}
+
+/** [DevTools] where nothing is injected, e.g. the theme. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface DevToolsEntryPoint {
+    fun devTools(): DevTools
 }
