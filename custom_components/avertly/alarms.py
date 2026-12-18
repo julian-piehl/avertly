@@ -47,6 +47,7 @@ from .const import (
     Level,
     Status,
 )
+from .history import INSTALLATION, describe
 from .installations import ApiError, Installation, InstallationManager
 from .messages import AlarmContent, PushMessage, acknowledged_message, alarm_message, ended_message, new_id
 from .permissions import TriggerLimit
@@ -416,6 +417,11 @@ class AlarmManager:
         ts = min(max(ts, alarm.content.started), int(time.time()))
         reached = list(Status)[: list(Status).index(status) + 1]
         new = [s for s in reached if s not in progress]
+        self.installations.history.add(
+            installation_id,
+            "status",
+            f"{alarm_id} {status.value} at +{ts - alarm.content.started} s" + ("" if new else " (known)"),
+        )
         if not new:
             return
         if Status.ACKNOWLEDGED in new and not self._acknowledged_by_person_of(alarm, installation_id):
@@ -537,7 +543,9 @@ class AlarmManager:
             try:
                 await self.async_send_test(target, title, text, context, alarm_id)
             except HomeAssistantError as err:
-                _LOGGER.warning("Test alarm not sent to %s: %s", target.name, err)
+                _LOGGER.warning(
+                    "Test alarm not sent to %s: %s", target.name, err, extra={INSTALLATION: installation_id}
+                )
 
         @callback
         def later(_: Any) -> None:
@@ -606,7 +614,13 @@ class AlarmManager:
         errors = [r if isinstance(r, BaseException) else None for r in results]
         for installation, error in zip(targets, errors, strict=True):
             if error is not None:
-                _LOGGER.warning("%s not sent to %s: %s", what, self.installations.device_name(installation), error)
+                _LOGGER.warning(
+                    "%s not sent to %s: %s",
+                    what,
+                    self.installations.device_name(installation),
+                    error,
+                    extra={INSTALLATION: installation.installation_id},
+                )
         return errors
 
     async def async_wait(self, alarm: Alarm, until: str, timeout: float) -> str:
@@ -734,7 +748,17 @@ class AlarmManager:
                     self._fallback_tag(alarm),
                 )
             except HomeAssistantError as err:
-                _LOGGER.warning("Fallback notification not sent to %s: %s", installation.name, err)
+                self.installations.history.add(
+                    installation_id, "fallback", f"{alarm.alarm_id} not sent: {describe(err)}"
+                )
+                _LOGGER.warning(
+                    "Fallback notification not sent to %s: %s",
+                    installation.name,
+                    err,
+                    extra={INSTALLATION: installation_id},
+                )
+            else:
+                self.installations.history.add(installation_id, "fallback", f"{alarm.alarm_id} sent")
 
         await asyncio.gather(*(send(i) for i in alarm.fallback))
 
@@ -750,7 +774,14 @@ class AlarmManager:
             try:
                 await async_clear_notification(self.hass, installation.companion_device_id, self._fallback_tag(alarm))
             except HomeAssistantError as err:
-                _LOGGER.warning("Fallback notification not cleared on %s: %s", installation.name, err)
+                _LOGGER.warning(
+                    "Fallback notification not cleared on %s: %s",
+                    installation.name,
+                    err,
+                    extra={INSTALLATION: installation_id},
+                )
+            else:
+                self.installations.history.add(installation_id, "fallback", f"{alarm.alarm_id} cleared")
 
         await asyncio.gather(*(clear(i) for i in installation_ids))
 

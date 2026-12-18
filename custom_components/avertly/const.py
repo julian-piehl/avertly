@@ -203,6 +203,11 @@ CHECK_SLOW_AFTER = 60
 CHECK_SLOW_TIMES = 2
 # The longest time the app may say it held a silent test before answering (spec: SelfTestReport.check_age)
 CHECK_AGE_MAX = 30 * 24 * 60 * 60
+# Crashes reported within this many seconds of the last one only count (spec: reportCrash)
+CRASH_REPEAT = 60
+# Lengths of a reported crash (spec: CrashReport)
+CRASH_ERROR_MAX = 200
+CRASH_TRACE_MAX = 4000
 # Self-test checks with their own repair issue text; others are shown by name
 SELF_TEST_CHECKS = (
     "notifications",

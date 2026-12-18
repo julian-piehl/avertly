@@ -31,6 +31,7 @@ from .const import (
     CHECK_TTL,
     COMPANION_DOMAIN,
     COMPANION_USER_ID,
+    CRASH_REPEAT,
     DOMAIN,
     KEY_HANDOUTS_PER_HOUR,
     KEY_MAX_AGE,
@@ -46,7 +47,8 @@ from .const import (
 )
 from .crypto import Key, b64decode, b64encode
 from .devices import display_name
-from .health import async_delete_issues, async_sync_issues, issued_problems, not_reporting, problems
+from .health import async_crash_issue, async_delete_issues, async_sync_issues, issued_problems, not_reporting, problems
+from .history import INSTALLATION, Entry, History, describe
 from .messages import (
     PushMessage,
     check_message,
@@ -221,6 +223,7 @@ class _Limits:
 
     last_request: dict[str, float] = field(default_factory=dict)
     user_pushes: dict[str, deque[float]] = field(default_factory=dict)
+    last_crash: dict[str, float] = field(default_factory=dict)
 
 
 class InstallationManager:
@@ -233,6 +236,7 @@ class InstallationManager:
         self._installations: dict[str, Installation] = {}
         self._pairings: dict[str, Pairing] = {}
         self._limits = _Limits()
+        self.history = History()
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -376,6 +380,8 @@ class InstallationManager:
             self._async_revoke_login(installation)
         self._pairings.pop(installation_id, None)
         self._limits.last_request.pop(installation_id, None)
+        self._limits.last_crash.pop(installation_id, None)
+        self.history.forget(installation_id)
         async_delete_issues(self.hass, installation_id)
         if remove_device:
             if installation.subentry_id in self.entry.subentries:
@@ -460,10 +466,34 @@ class InstallationManager:
             installation.check_id = installation.check_sent = installation.check_contact = None
             installation.check_failed = False
             installation.last_check = now
+            self.history.add(installation_id, "silent_test", f"answered, delay {installation.check_delay} s")
+        failed = ", ".join(installation.failed_checks) or "none"
+        self.history.add(
+            installation_id, "self_test", f"app {app_version}, Android {android_version}, failed: {failed}"
+        )
         if installation.paired:
             self._async_update_device(installation)
         self._async_save()
         self._async_health_changed(installation)
+
+    def report_for_user(self, user_id: str, installation_id: str) -> list[Entry]:
+        """The installation's history, for its own app only."""
+        self.get_for_user(user_id, installation_id)
+        return self.history.of(installation_id)
+
+    @callback
+    def async_report_crash(self, user_id: str, installation_id: str, error: str, trace: str | None) -> None:
+        """Adds the crash to the history and tells the admin; one within a minute of the last only counts,
+        so a crash loop neither floods the history nor the repairs."""
+        installation = self.get_for_user(user_id, installation_id)
+        now = time.time()
+        last = self._limits.last_crash.get(installation_id)
+        self._limits.last_crash[installation_id] = now
+        if last is not None and now - last < CRASH_REPEAT:
+            return
+        self.history.add(installation_id, "crash", f"{error} at {trace}" if trace else error)
+        if installation.paired:
+            async_crash_issue(self.hass, installation_id, self.device_name(installation))
 
     @callback
     def async_check_health(self) -> None:
@@ -599,8 +629,10 @@ class InstallationManager:
                 await async_send(self.hass, device_id, installation.app_package, key, pairing_message(code))
             except HomeAssistantError as err:
                 _LOGGER.debug("Pairing push to %s failed: %s", device_id, err)
+                self.history.add(installation_id, "push", f"pairing not sent: {describe(err)}")
             else:
                 sent += 1
+                self.history.add(installation_id, "push", "pairing sent")
         if not sent:
             raise ApiError(
                 HTTPStatus.CONFLICT, "no_companion_device", "No Companion app device of the user is reachable."
@@ -657,6 +689,7 @@ class InstallationManager:
         installation.key_handouts = [*recent, int(now)]
         self._async_save()
         _LOGGER.info("New key handed out to %s", self.device_name(installation))
+        self.history.add(installation_id, "key", f"new key {installation.pending_key.kid} handed out")
         self._async_health_changed(installation)
         return installation.pending_key
 
@@ -672,6 +705,7 @@ class InstallationManager:
             self._async_save()
             async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
             _LOGGER.info("Key renewed for %s", self.device_name(installation))
+            self.history.add(installation_id, "key", f"key {kid} confirmed")
         elif installation.key is None or kid != installation.key.kid:
             # The current key again is a retry after a lost response
             raise ApiError(HTTPStatus.BAD_REQUEST, "unknown_kid", "This key is not pending.")
@@ -688,10 +722,16 @@ class InstallationManager:
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
         _LOGGER.info("Key renewal asked of %s", self.device_name(installation))
+        self.history.add(installation_id, "key", "renewal asked")
         try:
             await self.async_send(installation, key_rotation_message())
         except HomeAssistantError as err:
-            _LOGGER.warning("Key renewal push to %s failed, the app sees it later: %s", installation.name, err)
+            _LOGGER.warning(
+                "Key renewal push to %s failed, the app sees it later: %s",
+                installation.name,
+                err,
+                extra={INSTALLATION: installation_id},
+            )
 
     @callback
     def async_renew_old_keys(self) -> None:
@@ -742,10 +782,12 @@ class InstallationManager:
             if installation.check_contact is not None:
                 if now > installation.check_contact + CHECK_ANSWER_WITHIN:
                     installation.check_failed = True
+                    self.history.add(installation.installation_id, "silent_test", "failed: contact but no answer")
                     self._check_again_soon(installation)
                     self._async_save()
                     self._async_health_changed(installation)
             elif now > installation.check_sent + CHECK_TTL:
+                self.history.add(installation.installation_id, "silent_test", "expired without contact, sent again")
                 installation.check_id = installation.check_sent = None
                 installation.next_check = int(now)
                 self._async_save()
@@ -769,7 +811,12 @@ class InstallationManager:
         try:
             await self.async_send_check(installation)
         except HomeAssistantError as err:
-            _LOGGER.warning("Silent test to %s not sent, trying again in an hour: %s", installation.name, err)
+            _LOGGER.warning(
+                "Silent test to %s not sent, trying again in an hour: %s",
+                installation.name,
+                err,
+                extra={INSTALLATION: installation.installation_id},
+            )
 
     async def async_send_check(self, installation: Installation) -> None:
         """Sends the silent test now and moves the next a week ahead; one that cannot be sent fails the test
@@ -800,16 +847,27 @@ class InstallationManager:
             try:
                 await self.async_send(installation, sounds_changed_message())
             except HomeAssistantError as err:
-                _LOGGER.warning("Sounds push to %s failed, the app syncs later: %s", installation.name, err)
+                _LOGGER.warning(
+                    "Sounds push to %s failed, the app syncs later: %s",
+                    installation.name,
+                    err,
+                    extra={INSTALLATION: installation.installation_id},
+                )
 
     # Sending
 
     async def async_send(self, installation: Installation, message: PushMessage, ttl: int = 0) -> None:
-        if installation.companion_device_id is None or installation.key is None:
-            raise HomeAssistantError(f"{installation.name} is not paired")
-        await async_send(
-            self.hass, installation.companion_device_id, installation.app_package, installation.key, message, ttl
-        )
+        about = f" {alarm_id}" if (alarm_id := message.data.get("alarm_id")) else ""
+        try:
+            if installation.companion_device_id is None or installation.key is None:
+                raise HomeAssistantError(f"{installation.name} is not paired")
+            await async_send(
+                self.hass, installation.companion_device_id, installation.app_package, installation.key, message, ttl
+            )
+        except HomeAssistantError as err:
+            self.history.add(installation.installation_id, "push", f"{message.type}{about} not sent: {describe(err)}")
+            raise
+        self.history.add(installation.installation_id, "push", f"{message.type}{about} sent")
 
 
 def _rate_limited(wait: float) -> ApiError:

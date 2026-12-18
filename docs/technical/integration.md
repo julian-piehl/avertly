@@ -163,6 +163,7 @@ Whether a phone can ring, from the app's [self-test](android-app.md#self-test), 
 - **Repair issues** (severity error, not fixable in HA) per phone and problem, so each explains its own fix on the phone: one per failed check (unknown check names get a generic text), `not_reporting` when the app made no request for 48 hours, `check_failed` when the [weekly silent test](architecture.md#weekly-silent-test) could not be sent or the app has not answered it 30 minutes after contacting HA, and `check_slow` (severity warning) after two silent tests in a row that took more than 60 seconds to arrive. The app reports daily, but Android may delay that by hours. Not reporting catches what the app cannot report: force-stopped, uninstalled, phone off, login expired. An issue goes away with the next report or request that no longer shows the problem, and with the phone.
 - **Alarm readiness** per phone: a binary sensor of class problem, on while there is any of these problems, with them as attribute `problems`; unknown until the first report.
 - **Unusually many new keys** (more than 3 within a day) raise the issue `key_renewals`, severity warning: alarms still work, so it is no readiness problem. It points to the user's logins under Profile › Security and goes away once a day passed without that many.
+- **An app crash** the app reports (`POST …/crash`) raises `app_crashed`, severity warning: it asks the admin to send the bug report from the app on that phone. It is not stored, so it goes away when HA restarts or the admin ignores it; the hourly check leaves it alone, the phone's removal takes it along. Crashes within a minute of the last only count, so a crash loop raises it once.
 - An hourly check updates the issues that time alone changes (a phone that stopped reporting, a silent test left unanswered, a day of new keys that passed) and sends the silent tests that are due, again those that expired unanswered on a phone that was offline; issues name the phone and follow renames.
 
 ## Diagnostics
@@ -173,6 +174,17 @@ HA's _Download diagnostics_ on the integration and on each device, for bug repor
 - **Never included:** keys and pairing codes; they are not read at all.
 - **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
 - **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).
+- **History** per phone and the **integration's errors** (`history.py`), see [Bug reports](#bug-reports).
+
+## Bug reports
+
+What happened lately, for the app's bug report and the diagnostics ([security.md](security.md#bug-reports)):
+
+- **History per phone:** pushes sent and whether they went out, fallback notifications, status reports (with seconds after the start), self-tests with their failed checks, silent tests, keys handed out, confirmed and asked for, and crashes the app reported. The last 200 entries per phone, in memory (about 20 KB per phone), gone with a restart: it needs no disk writes on every push and only has to cover the days before a report.
+- **Integration errors:** a log handler on the root logger keeps the last 50 warnings and errors of the integration, also those HA logs for it (an error nothing caught in a task of ours, found by its traceback). A log call about one phone tags it (`extra={INSTALLATION: installation_id}`), so it shows in that phone's report; the rest only in the diagnostics.
+- **No names:** entries name alarms by ID and the phone not at all. Log messages are kept as their template, every value replaced by `…`, since values are often phone or person names; an exception becomes its type and translation key, without its message, and a traceback its innermost 8 frames as file, line and function.
+- **For the app:** `GET /installations/{id}/report` answers only the installation's own app (other users get `404`), with its entries and the errors tagged with it, never those of other phones, even of the same user.
+- **Logging:** warnings say what an admin should know in HA's log, e.g. a push that failed; info the rare normal events (keys, replaced installations); debug the rest. HA's _Enable debug logging_ downloads HA's whole log, so it is for cases the report does not cover, not the usual way.
 
 ## Storage
 

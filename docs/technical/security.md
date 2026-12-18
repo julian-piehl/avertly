@@ -103,6 +103,14 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 - **The development build's protocol** is the one exception: it shows pushes as decrypted and API calls with their bodies ([development.md](development.md#protocol)). It exists in the development build only: its code, screen and texts live in `src/dev`, which the app is not built from, so the app holds none of it ([development.md](development.md#dev-tools)). It keeps the last 200 entries in memory only, and never writes them to logcat, disk or the debug export. Keys and pairing codes are hidden as they are recorded (every `key` and `code` field), so neither the screen nor a copied entry shows them; login and token calls go through another client and are not recorded at all.
 - Debug mode shows identifiers and state only: installation ID, key ID and since when it is in use, addresses and the chosen one, Wi-Fi, permission and alarm channel state, token expiry, recent push decisions; all of it follows changes while shown, only HA's addresses come with the next check. Its copy button exports the same, nothing more.
 
+## Bug reports
+
+Users send bug reports to a public GitHub issue, so a report holds nothing personal or secret, and nobody has to judge what is safe to share:
+
+- **HA's side** ([integration.md](integration.md#bug-reports)): a history per phone and the integration's errors, in memory. Alarms appear by ID and type, never with title, text or people; log messages as their templates without values; exceptions as type and translation key without message. The diagnostics redact as before.
+- **The endpoint** `GET /installations/{id}/report` answers only the app of that installation, like the other installation endpoints (`404` for everyone else), and only with that installation's entries: not those of other phones, also not of the same user, and not the integration's other errors. An admin's app gets no more than any other; the full picture is in the diagnostics, which only admins can download.
+- **Crash reports** (`POST …/crash`) carry the error's type and frames, nothing typed by a user; lengths are limited, and a crash loop is stored once a minute.
+
 ## Dependencies
 
 - Few dependencies, versions pinned; downloaded tools are checksummed (e.g. ktfmt).

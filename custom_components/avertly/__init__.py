@@ -1,5 +1,6 @@
 """Avertly: full-screen alarms for Home Assistant on Android."""
 
+import logging
 import shutil
 from datetime import datetime, timedelta
 from functools import partial
@@ -18,6 +19,7 @@ from .alarms import AlarmManager
 from .api import async_register_views
 from .const import DOMAIN, STORAGE_FOLDER
 from .devices import is_service_device
+from .history import async_collect_errors
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
 from .services import async_setup_services, async_update_trigger_description
@@ -37,6 +39,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> bool:
     installations = InstallationManager(hass, entry)
+    collector = async_collect_errors(installations.history)
+    entry.async_on_unload(lambda: logging.getLogger().removeHandler(collector))
     await installations.async_load()
     alarms = AlarmManager(hass, entry, installations)
     await alarms.async_load()

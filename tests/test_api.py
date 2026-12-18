@@ -3,13 +3,11 @@
 import sys
 import time
 import types
-from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from http import HTTPStatus
 
 import pytest
 from aiohttp import ClientResponse
-from aiohttp.test_utils import TestClient
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, TOKEN_TYPE_NORMAL, User
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -40,11 +38,17 @@ from custom_components.avertly.const import (
 from custom_components.avertly.crypto import Key, b64decode, b64encode
 from custom_components.avertly.installations import Installation, InstallationManager
 
-from .conftest import NOTIFY_ACTION, add_alarm_type, add_companion_device, received
+from .conftest import (
+    BASE,
+    NOTIFY_ACTION,
+    Api,
+    add_alarm_type,
+    add_companion_device,
+    app_client,
+    as_client,
+    received,
+)
 
-BASE = "/api/avertly"
-# The app's client ID on the address it signed in through
-APP_CLIENT_ID = "http://homeassistant.local:8123/api/avertly/client"
 REGISTRATION = {
     "name": "Android name",
     "app_package": "de.rimuru.avertly",
@@ -53,25 +57,6 @@ REGISTRATION = {
     "android_version": "16",
     "sdk_int": 36,
 }
-
-type Api = Callable[..., Awaitable[ClientResponse]]
-
-
-async def app_client(hass: HomeAssistant, hass_client: ClientSessionGenerator, user: User) -> TestClient:
-    """A client signed in through the app's login."""
-    refresh_token = await hass.auth.async_create_refresh_token(
-        user, client_id=APP_CLIENT_ID, access_token_expiration=timedelta(days=1)
-    )
-    return await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
-
-
-@pytest.fixture
-async def api(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry) -> Api:
-    """Requests as the admin, who owns the Companion device, signed in through the app's login.
-
-    The access token lasts a day, so frozen time can pass an hour.
-    """
-    return as_client(await app_client(hass, hass_client, hass_admin_user))
 
 
 async def register(api: Api, **changes) -> dict:
@@ -323,13 +308,6 @@ async def paired_installation(api: Api, notify_calls: list[ServiceCall]) -> str:
     return installation_id
 
 
-def as_client(client: TestClient) -> Api:
-    async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
-        return await client.request(method, f"{BASE}{path}", json=json)
-
-    return request
-
-
 @pytest.mark.usefixtures("companion_device")
 async def test_reinstall_replaces_the_installation(
     hass: HomeAssistant,
@@ -516,14 +494,6 @@ async def test_not_set_up(
         f"{BASE}/installations", json=REGISTRATION
     )
     assert (response.status, await error(response)) == (HTTPStatus.SERVICE_UNAVAILABLE, "not_ready")
-
-
-@pytest.fixture
-async def alarm_id(hass: HomeAssistant, installation: Installation, hass_admin_user: User) -> str:
-    """An active alarm for the admin's phone; the admin's person is called Julian."""
-    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
-    response = await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
-    return response["alarm_id"]
 
 
 async def test_alarm_sync_and_details(api: Api, installation: Installation, alarm_id: str) -> None:

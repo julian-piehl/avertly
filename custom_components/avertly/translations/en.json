@@ -796,6 +796,10 @@
       "title": "{phone} asked for unusually many new keys",
       "description": "The Avertly app on {phone} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile › Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the phone replaces a key someone else took. This hint disappears within a day after the last new key."
     },
+    "app_crashed": {
+      "title": "The Avertly app crashed on {phone}",
+      "description": "The Avertly app on {phone} stopped unexpectedly. Android starts it again with the next alarm, but if it keeps crashing, alarms may not ring. Please report it: in the Avertly app on {phone}, open About › Report a problem; the report says what happened, without alarm texts or names. This hint disappears when Home Assistant restarts or when you ignore it."
+    },
     "unknown_check": {
       "title": "{phone}: check \"{check}\" failed",
       "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."

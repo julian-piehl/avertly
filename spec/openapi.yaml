@@ -388,6 +388,63 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
+  /installations/{installation_id}/report:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    get:
+      tags: [Installations]
+      operationId: getReport
+      summary: What happened with this installation lately, for a bug report
+      description: |
+        HA's side of the app's bug report: pushes sent to this installation and their outcome, its status
+        reports, self-tests, silent tests, keys, and the integration's warnings and errors that concern it.
+        Only this installation's own entries, never other installations, people, device names or alarm
+        titles and texts; alarms appear by ID. Kept in memory: the last 200 entries, gone when HA
+        restarts.
+      responses:
+        "200":
+          description: Oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /installations/{installation_id}/crash:
+    parameters:
+      - $ref: "#/components/parameters/InstallationId"
+    post:
+      tags: [Installations]
+      operationId: reportCrash
+      summary: Report that the app crashed
+      description: |
+        Sent once after a crash, so the admin learns of it: HA shows a repair issue for the phone that
+        points to the app's bug report, and adds the crash to the installation's report. Crashes within a
+        minute of the last one only count. The repair issue goes away when HA restarts or the admin
+        ignores it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrashReport"
+      responses:
+        "204":
+          description: Stored.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /alarms:
     get:
       tags: [Alarms]
@@ -1083,6 +1140,48 @@ components:
           type: string
           pattern: "^[0-9a-f]{64}$"
           description: Of that file; changes when the sound is replaced.
+    Report:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 250
+          items:
+            $ref: "#/components/schemas/ReportEntry"
+    ReportEntry:
+      type: object
+      required: [ts, kind, detail]
+      properties:
+        ts:
+          $ref: "#/components/schemas/Timestamp"
+        kind:
+          type: string
+          description: |
+            What the entry is about, e.g. `push`, `status`, `self_test`, `silent_test`, `key`,
+            `fallback`, `crash`, or the log level (`warning`, `error`) of an integration error. Free to
+            grow: the app shows unknown kinds as they are.
+          examples: [push]
+        detail:
+          type: string
+          description: For people, in English; may change between versions.
+          examples: [alarm Qr0-PLwvSAUevzpP3KXkPw sent]
+    CrashReport:
+      type: object
+      required: [ts, error]
+      properties:
+        ts:
+          $ref: "#/components/schemas/Timestamp"
+        error:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The error's type, without its message, which may hold personal data.
+          examples: [java.lang.IllegalStateException]
+        trace:
+          type: string
+          maxLength: 4000
+          description: The stack trace's frames, innermost first; class, method, file and line only.
     StatusReport:
       type: object
       required: [installation_id, status, ts]

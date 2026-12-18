@@ -115,6 +115,8 @@ API (app → integration), base path `/api/avertly`:
 | `POST /installations/{id}/key/confirm`     | Confirm the new key                                                                   |
 | `POST /installations/{id}/self-test`       | Report the self-test result with app and Android version; answered with HA's versions |
 | `POST /installations/{id}/test`            | Test alarm to this installation through the normal path                               |
+| `GET /installations/{id}/report`           | HA's side of the app's bug report: this installation's recent history                 |
+| `POST /installations/{id}/crash`           | The app crashed: a repair issue for the admin, and an entry in the history            |
 | `GET /alarms`                              | Sync alarms (`?active=true`)                                                          |
 | `GET /alarms/{alarm_id}`                   | Alarm details                                                                         |
 | `POST /alarms/{alarm_id}/status`           | Report delivered, displayed or acknowledged                                           |
@@ -165,7 +167,7 @@ Getting and renewing keys:
 
 ## Debugging
 
-Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's debug screen shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#logging-and-debug-mode)).
+Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's debug screen shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#logging-and-debug-mode)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([security.md](security.md#bug-reports)).
 
 ## Versioning
 

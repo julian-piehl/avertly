@@ -2,10 +2,13 @@
 
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from aiohttp import ClientResponse
+from aiohttp.test_utils import TestClient
 from homeassistant.auth.models import User
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -14,6 +17,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.avertly.config_flow import SECTIONS
 from custom_components.avertly.const import (
@@ -160,3 +164,43 @@ async def add_alarm_type(hass: HomeAssistant, entry: MockConfigEntry, **data) ->
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return next(iter(s.subentry_id for s in entry.subentries.values() if s.title == (defaults | data)["name"]))
+
+
+BASE = "/api/avertly"
+# The app's client ID on the address it signed in through
+APP_CLIENT_ID = "http://homeassistant.local:8123/api/avertly/client"
+
+
+type Api = Callable[..., Awaitable[ClientResponse]]
+
+
+async def app_client(hass: HomeAssistant, hass_client: ClientSessionGenerator, user: User) -> TestClient:
+    """A client signed in through the app's login."""
+    refresh_token = await hass.auth.async_create_refresh_token(
+        user, client_id=APP_CLIENT_ID, access_token_expiration=timedelta(days=1)
+    )
+    return await hass_client(access_token=hass.auth.async_create_access_token(refresh_token))
+
+
+@pytest.fixture
+async def api(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry) -> Api:
+    """Requests as the admin, who owns the Companion device, signed in through the app's login.
+
+    The access token lasts a day, so frozen time can pass an hour.
+    """
+    return as_client(await app_client(hass, hass_client, hass_admin_user))
+
+
+def as_client(client: TestClient) -> Api:
+    async def request(method: str, path: str, json: dict | None = None) -> ClientResponse:
+        return await client.request(method, f"{BASE}{path}", json=json)
+
+    return request
+
+
+@pytest.fixture
+async def alarm_id(hass: HomeAssistant, installation: Installation, hass_admin_user: User) -> str:
+    """An active alarm for the admin's phone; the admin's person is called Julian."""
+    hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
+    response = await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
+    return response["alarm_id"]

@@ -24,6 +24,8 @@ from .const import (
     APP_PACKAGE,
     APP_PACKAGES,
     CHECK_AGE_MAX,
+    CRASH_ERROR_MAX,
+    CRASH_TRACE_MAX,
     DOMAIN,
     MAX_TEXT_LENGTH,
     MAX_TITLE_LENGTH,
@@ -106,6 +108,13 @@ TEST_ALARM_SCHEMA = _schema(
     }
 )
 END_SCHEMA = _schema({probatio.Required("installation_id"): str})
+CRASH_SCHEMA = _schema(
+    {
+        probatio.Required("ts"): int,
+        probatio.Required("error"): probatio.All(str, probatio.Length(min=1, max=CRASH_ERROR_MAX)),
+        probatio.Optional("trace"): probatio.All(str, probatio.Length(max=CRASH_TRACE_MAX)),
+    }
+)
 
 
 def async_register_views(hass: HomeAssistant) -> None:
@@ -125,6 +134,8 @@ def async_register_views(hass: HomeAssistant) -> None:
         AlarmEndView,
         TestAlarmView,
         SelfTestView,
+        ReportView,
+        CrashView,
         SoundsView,
         SoundView,
     ):
@@ -358,6 +369,29 @@ class SelfTestView(HomeAssistantView):
             body.get("check_age"),
         )
         return self.json(await _versions(request.app[KEY_HASS]))
+
+
+class ReportView(HomeAssistantView):
+    url = f"{API_BASE}/installations/{{installation_id}}/report"
+    name = f"api:{DOMAIN}:report"
+
+    @api
+    async def get(self, request: web.Request, installation_id: str) -> web.Response:
+        entries = _manager(request).report_for_user(request[KEY_HASS_USER].id, installation_id)
+        return self.json({"entries": [e.as_dict() for e in entries]})
+
+
+class CrashView(HomeAssistantView):
+    url = f"{API_BASE}/installations/{{installation_id}}/crash"
+    name = f"api:{DOMAIN}:crash"
+
+    @api
+    async def post(self, request: web.Request, installation_id: str) -> web.Response:
+        body = await _body(request, CRASH_SCHEMA)
+        _manager(request).async_report_crash(
+            request[KEY_HASS_USER].id, installation_id, body["error"], body.get("trace")
+        )
+        return web.Response(status=HTTPStatus.NO_CONTENT)
 
 
 class TestAlarmView(HomeAssistantView):

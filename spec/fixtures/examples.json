@@ -86,6 +86,38 @@
       }
     },
     {
+      "name": "report",
+      "schema": "Report",
+      "value": {
+        "entries": [
+          {
+            "ts": 1765000000,
+            "kind": "push",
+            "detail": "alarm Qr0-PLwvSAUevzpP3KXkPw sent"
+          },
+          {
+            "ts": 1765000002,
+            "kind": "status",
+            "detail": "Qr0-PLwvSAUevzpP3KXkPw delivered at +2 s"
+          },
+          {
+            "ts": 1765000030,
+            "kind": "warning",
+            "detail": "Fallback notification not sent to …: HomeAssistantError(target_unavailable)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "crash_report",
+      "schema": "CrashReport",
+      "value": {
+        "ts": 1765000000,
+        "error": "java.lang.IllegalStateException",
+        "trace": "de.rimuru.avertly.alarm.AlarmService.onStartCommand(AlarmService.kt:120)"
+      }
+    },
+    {
       "name": "self_test_report",
       "schema": "SelfTestReport",
       "value": {

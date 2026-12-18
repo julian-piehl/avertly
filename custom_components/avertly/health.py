@@ -15,6 +15,8 @@ CHECK_FAILED = "check_failed"
 CHECK_SLOW = "check_slow"
 # More new keys within a day than a reinstall or a lost answer explains: someone else may use the login
 KEY_RENEWALS = "key_renewals"
+# The app crashed; not a state like the others, so it stays until HA restarts or the admin ignores it
+APP_CRASHED = "app_crashed"
 
 
 def issue_id(installation_id: str, problem: str) -> str:
@@ -48,7 +50,7 @@ def issued_problems(hass: HomeAssistant, installation_id: str) -> set[str]:
     return {
         existing.removeprefix(prefix)
         for domain, existing in ir.async_get(hass).issues
-        if domain == DOMAIN and existing.startswith(prefix)
+        if domain == DOMAIN and existing.startswith(prefix) and existing != issue_id(installation_id, APP_CRASHED)
     }
 
 
@@ -78,5 +80,21 @@ def async_sync_issues(hass: HomeAssistant, installation_id: str, phone: str, cur
 
 
 @callback
+def async_crash_issue(hass: HomeAssistant, installation_id: str, phone: str) -> None:
+    """Not stored, so a restart removes it; a crash that is fixed by an update needs no lasting issue."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id(installation_id, APP_CRASHED),
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=APP_CRASHED,
+        translation_placeholders={"phone": phone},
+    )
+
+
+@callback
 def async_delete_issues(hass: HomeAssistant, installation_id: str) -> None:
     async_sync_issues(hass, installation_id, "", [])
+    ir.async_delete_issue(hass, DOMAIN, issue_id(installation_id, APP_CRASHED))

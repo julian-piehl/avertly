@@ -1,8 +1,9 @@
 """Diagnostics for bug reports, safe to share: no secrets, nothing about who or what alarmed.
 
-Keys are left out entirely; key and installation IDs stay, to match the app's debug screen. Alarm
+Keys are left out entirely; key and installation IDs stay, to match the app's bug report. Alarm
 titles and texts and the people are redacted, since diagnostics often end up in public issues; the
-times stay, so the owner can find an alarm in their own logbook.
+times stay, so the owner can find an alarm in their own logbook. The history per phone and the
+integration's errors name alarms by ID only (history.py).
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Avertly
             "phones": [_phone(data.installations, i) for i in data.installations.installations],
             "counts": asdict(data.alarms.counts),
             "alarms": [_alarm(a) for a in data.alarms.all],
+            "errors": [
+                e.entry.as_dict() | {"installation_id": e.installation_id} for e in data.installations.history.errors
+            ],
         },
         TO_REDACT,
     )
@@ -49,6 +53,7 @@ async def async_get_device_diagnostics(
                 {
                     "phone": _phone(data.installations, installation),
                     "alarms": [_alarm(a) for a in data.alarms.all if identifier in a.progress],
+                    "history": [e.as_dict() for e in data.installations.history.of(identifier)],
                 },
                 TO_REDACT,
             )
@@ -103,6 +108,7 @@ def _phone(manager: InstallationManager, installation: Installation) -> dict[str
         "check_delay": installation.check_delay,
         "slow_checks": installation.slow_checks,
         "check_failed": installation.check_failed,
+        "history": [e.as_dict() for e in manager.history.of(installation.installation_id)],
     }
 
 
