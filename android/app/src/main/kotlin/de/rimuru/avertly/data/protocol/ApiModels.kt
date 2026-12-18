@@ -42,13 +42,18 @@ data class Installation(
     @SerialName("remote_ui_url") val remoteUiUrl: String? = null,
     @SerialName("integration_version") val integrationVersion: String? = null,
     @SerialName("min_app_version") val minAppVersion: String? = null,
+    @SerialName("ha_version") val haVersion: String? = null,
 )
 
-/** HA's integration version and the oldest app it works with; see docs/technical/versioning.md. */
+/**
+ * HA's integration version and the oldest app it works with (docs/technical/versioning.md), and
+ * HA's own version for the bug report.
+ */
 @Serializable
 data class Versions(
     @SerialName("integration_version") val integrationVersion: String,
     @SerialName("min_app_version") val minAppVersion: String,
+    @SerialName("ha_version") val haVersion: String? = null,
 )
 
 @Serializable data class PairingConfirmation(val code: String)
@@ -67,6 +72,14 @@ data class SelfTestReport(
 )
 
 @Serializable data class SelfTestCheck(val name: String, val ok: Boolean)
+
+/** HA's side of the bug report: what happened with this installation lately, oldest first. */
+@Serializable data class Report(val entries: List<ReportEntry>)
+
+@Serializable data class ReportEntry(val ts: Long, val kind: String, val detail: String)
+
+/** A crash, for the admin's repair issue: the error's type and frames, never its message. */
+@Serializable data class CrashReport(val ts: Long, val error: String, val trace: String? = null)
 
 @Serializable
 data class InstallationKey(val kid: String, val key: String) {

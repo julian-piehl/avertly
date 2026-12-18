@@ -55,6 +55,8 @@ class ProtocolExamplesTest(
                     "KeyState" to KeyState.serializer(),
                     "KeyConfirmation" to KeyConfirmation.serializer(),
                     "SelfTestReport" to SelfTestReport.serializer(),
+                    "Report" to Report.serializer(),
+                    "CrashReport" to CrashReport.serializer(),
                     "Alarm" to Alarm.serializer(),
                     "AlarmList" to AlarmList.serializer(),
                     "StatusReport" to StatusReport.serializer(),

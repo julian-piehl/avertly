@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.installation.ThisPhone
 import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.domain.push.Clock
@@ -87,6 +88,8 @@ constructor(
                 checkId = checkId,
                 checkAge = checkAge,
             )
+        val failed = report.checks.filterNot { it.ok }.joinToString { it.name }.ifEmpty { "none" }
+        AppLog.event("self_test", "failed: $failed")
         return when (val answer = repository.reportSelfTest(report)) {
             is AlarmCall.Done -> {
                 versions.learned(answer.value)

@@ -72,7 +72,7 @@ Settings in `dev/.env`:
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AVERTLY_HA_URL`                         | `trigger`, `end`, `api`, `push`; defaults to <http://localhost:8123>                                                                                                                                                                                                      |
 | `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `trigger`, `end`, `api`, `push`; user the phone signed in as. The API answers only logins through the app, so all commands sign in the same way (login flow with the app's client ID and PKCE) and revoke the login afterwards; users with a second factor cannot be used |
-| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's debug screen (on About, tap the version 7 times); the key is read from the dev HA's storage, since the API hands each key out only once                                                                                        |
+| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's bug report (About › Report a problem, `installation_id`); the key is read from the dev HA's storage, since the API hands each key out only once                                                                                |
 | `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                                                                                                                      |
 | `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                                                                                                                              |
 
@@ -100,7 +100,7 @@ The phone reaches the dev Home Assistant through the PC's address on the local n
 4. Connect for installing and logs: on the phone, enable Developer options (tap Build number 7 times) and Wireless debugging; Xiaomi additionally needs "Install via USB" and "USB debugging (Security settings)". Then `dev/dev.py pair <ip:pairing-port>` with the shown code, and `dev/dev.py connect <ip:port>`.
 5. `dev/dev.py install`.
 6. In Home Assistant, add the Avertly integration (Settings › Devices & services).
-7. In the Avertly app, go through the setup with `http://<pc-address>:8123`: sign in, pair and fix every item in the permission list. For `push`, put the installation ID from the debug screen into `dev/.env` as `AVERTLY_INSTALLATION`.
+7. In the Avertly app, go through the setup with `http://<pc-address>:8123`: sign in, pair and fix every item in the permission list. For `push`, put the installation ID from the bug report (About › Report a problem) into `dev/.env` as `AVERTLY_INSTALLATION`.
 8. Trigger an alarm: `dev/dev.py trigger "Fire"`, or Developer tools › Actions › `avertly.trigger`.
 
 The emulator only shows alarms full screen while locked: press its power button (`Ctrl+P`) and set a screen lock if there is none.

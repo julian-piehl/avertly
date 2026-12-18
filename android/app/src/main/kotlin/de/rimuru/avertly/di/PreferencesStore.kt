@@ -1,11 +1,11 @@
 package de.rimuru.avertly.di
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import de.rimuru.avertly.data.report.AppLog
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +22,7 @@ fun preferencesStore(
     PreferenceDataStoreFactory.create(
         corruptionHandler =
             ReplaceFileCorruptionHandler {
-                Log.w("PreferencesStore", "Damaged store replaced by an empty one")
+                AppLog.w("PreferencesStore", "Damaged store replaced by an empty one")
                 emptyPreferences()
             },
         scope = scope,

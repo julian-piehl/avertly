@@ -38,5 +38,7 @@
     <string name="run_expire_token">Expire access token</string>
     <string name="run_expire_token_detail">Forgets the access token: the next call refreshes it, then a self-test makes one.</string>
     <string name="run_revoke_login">Revoke login</string>
+    <string name="run_crash">Crash the app</string>
+    <string name="run_crash_detail">Throws an error nothing catches, to test the crash report: the note on the home screen, the report and HA\'s repair issue.</string>
     <string name="run_revoke_login_detail">The next token refresh fails as if the login was revoked in HA, then a self-test makes one: the app signs out and has to be signed in again.</string>
 </resources>

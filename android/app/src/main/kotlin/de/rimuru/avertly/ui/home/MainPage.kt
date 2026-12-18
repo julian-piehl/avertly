@@ -1,5 +1,6 @@
 package de.rimuru.avertly.ui.home
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.Releases
+import de.rimuru.avertly.data.report.Crash
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
@@ -78,6 +80,10 @@ internal fun MainPage(
                 Modifier.fillMaxWidth(),
             )
         }
+        val crash by viewModel.crash.collectAsStateWithLifecycle()
+        crash?.let {
+            CrashCard(it, report = { open(Screen.REPORT) }, close = viewModel::closeCrash)
+        }
         val update by viewModel.update.collectAsStateWithLifecycle()
         update?.let { version ->
             UpdateCard(
@@ -99,6 +105,25 @@ internal fun MainPage(
         }
         ActiveAlarmsCard(alarms)
         RecentAlarmsCard(alarms, openHistory)
+    }
+}
+
+/** The app crashed since the last look: report it, or not now. */
+@Composable
+private fun CrashCard(crash: Crash, report: () -> Unit, close: () -> Unit) {
+    val time =
+        DateUtils.formatDateTime(
+            LocalContext.current,
+            crash.time,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+        )
+    InfoCard {
+        Text(stringResource(R.string.crash_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.crash_text, time), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = report) { Text(stringResource(R.string.crash_report)) }
+            TextButton(onClick = close) { Text(stringResource(R.string.crash_close)) }
+        }
     }
 }
 

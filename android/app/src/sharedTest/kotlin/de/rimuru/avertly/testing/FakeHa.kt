@@ -12,6 +12,7 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmList
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.CheckData
+import de.rimuru.avertly.data.protocol.CrashReport
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
@@ -24,6 +25,8 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.PushMessage
+import de.rimuru.avertly.data.protocol.Report
+import de.rimuru.avertly.data.protocol.ReportEntry
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.protocol.SoundList
@@ -82,6 +85,9 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     val reports = mutableListOf<Pair<String, AlarmStatus>>()
     val endRequests = mutableListOf<String>()
     val selfTests = mutableListOf<SelfTestReport>()
+    val crashes = mutableListOf<CrashReport>()
+    /** HA's history of the installation, for the bug report. */
+    var history = listOf<ReportEntry>()
     val confirmedKeys = mutableListOf<String>()
     var keyRequests = 0
 
@@ -180,6 +186,7 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
             remoteUiUrl = remoteUiUrl,
             integrationVersion = versions.integrationVersion,
             minAppVersion = versions.minAppVersion,
+            haVersion = versions.haVersion,
         )
     }
 
@@ -287,6 +294,16 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
 
     /** The weekly silent end-to-end test. */
     fun check() = PushMessage.Check(id("message"), clock.now(), CheckData(id("check")))
+
+    override suspend fun report(id: String): Report {
+        online()
+        return Report(history)
+    }
+
+    override suspend fun reportCrash(id: String, body: CrashReport) {
+        online()
+        crashes += body
+    }
 
     override suspend fun sounds(installationId: String): SoundList {
         online()

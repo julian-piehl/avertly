@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Avertly does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The quickest way: in the Avertly app open **About › Report a problem** and
+        tap **Open the bug form**, which fills in the summary below. If you can, save the report there
+        too and attach it: it holds no alarm texts, names, addresses or keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When did it happen?
+      description: Leave empty if it just happened. Otherwise roughly, so it can be found in the report.
+      placeholder: e.g. yesterday evening, last night around 3
+  - type: dropdown
+    id: how_often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once so far
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary from the app
+      description: Filled in by the app's "Open the bug form". Filling it in by hand? Then the app and Home Assistant versions and the phone, if you know them.
+      render: text
+  - type: upload
+    id: report
+    attributes:
+      label: Report file
+      description: The file the app saved (avertly-report-….txt). It helps a lot, but an issue without it is welcome too.
+    validations:
+      accept: ".txt"
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: If something looks wrong on the screen.
+    validations:
+      accept: ".png,.jpg,.jpeg,.webp,.mp4,.webm"
+  - type: upload
+    id: diagnostics
+    attributes:
+      label: Home Assistant diagnostics
+      description: |
+        Only if the report says the Home Assistant history is missing, or the problem is in Home
+        Assistant: Settings › Devices & services › Avertly › ⋮ › Download diagnostics. Alarm titles,
+        texts and people are left out of it.
+    validations:
+      accept: ".json"

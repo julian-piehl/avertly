@@ -13,6 +13,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.installation.ThisPhone
+import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.testing.AppTest
@@ -36,6 +37,7 @@ import org.robolectric.annotation.Config
 class SelfTestTest : AppTest() {
     @Inject lateinit var work: SelfTestWork
     @Inject lateinit var encryption: StorageEncryption
+    @Inject lateinit var versionCheck: VersionCheck
 
     private val power
         get() = shadowOf(context.getSystemService(PowerManager::class.java))
@@ -189,6 +191,18 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
         assertEquals(emptyList<String>(), failed())
+    }
+
+    @Test
+    fun `HA's own version is kept for the bug report`() = test {
+        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion, "2026.12.1")
+        selfTest()
+        assertEquals("2026.12.1", versionCheck.haVersion())
+
+        // An integration from before the field
+        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
+        selfTest()
+        assertNull(versionCheck.haVersion())
     }
 
     private companion object {

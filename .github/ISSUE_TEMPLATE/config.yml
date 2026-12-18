@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question
+    url: https://github.com/julian-piehl/avertly/discussions/categories/q-a
+    about: How to set something up or use it. Bugs go into an issue.
+  - name: Idea
+    url: https://github.com/julian-piehl/avertly/discussions/categories/ideas
+    about: A feature or change you would like to see.

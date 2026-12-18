@@ -1,19 +1,21 @@
 package de.rimuru.avertly.data.alarms
 
-import android.util.Log
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.auth.InvalidGrantException
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.protocol.CrashReport
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.KeyConfirmation
+import de.rimuru.avertly.data.protocol.ReportEntry
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.Versions
+import de.rimuru.avertly.data.report.AppLog
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -70,6 +72,13 @@ constructor(
         api.reportSelfTest(it, report)
     }
 
+    /** HA's history of this installation, for the bug report. */
+    suspend fun report(): AlarmCall<List<ReportEntry>> = call { api.report(it).entries }
+
+    suspend fun reportCrash(crash: CrashReport): AlarmCall<Unit> = call {
+        api.reportCrash(it, crash)
+    }
+
     /** Own sounds in HA, to load in advance. */
     suspend fun sounds(): AlarmCall<List<Sound>> = call { api.sounds(it).sounds }
 
@@ -96,7 +105,7 @@ constructor(
         keys.rotate(key)
         api.confirmKey(id, KeyConfirmation(key.kid))
         keys.confirmed()
-        Log.i(TAG, "Key renewed")
+        AppLog.i(TAG, "Key renewed: ${key.kid}")
         // HA used a key this phone did not hold (lost, or taken with this login elsewhere): alarms
         // sent with it only come through the sync
         if (stored != state.kid) work.sync()

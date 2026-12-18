@@ -25,7 +25,7 @@ internal enum class Screen {
     RELIABILITY,
     ACCOUNT,
     ABOUT,
-    DEBUG,
+    REPORT,
     LICENSES,
     HISTORY,
     SETTINGS,
@@ -97,7 +97,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
         Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
         Screen.ABOUT -> AboutPage(viewModel, back, open = open)
-        Screen.DEBUG -> DebugScreen(viewModel, back)
+        Screen.REPORT -> ReportScreen(viewModel, hiltViewModel(), back)
         Screen.LICENSES -> LicensesScreen(back)
         Screen.HISTORY -> HistoryScreen(hiltViewModel(), back, historyFocus)
         Screen.SOUNDS -> SoundsPage(hiltViewModel(), back)

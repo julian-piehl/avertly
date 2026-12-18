@@ -63,10 +63,12 @@ class DevMenuActivity : ComponentActivity() {
         SOUND_SYNC(R.string.run_sound_sync, R.string.run_sound_sync_detail),
         EXPIRE_TOKEN(R.string.run_expire_token, R.string.run_expire_token_detail),
         REVOKE_LOGIN(R.string.run_revoke_login, R.string.run_revoke_login_detail),
+        CRASH(R.string.run_crash, R.string.run_crash_detail),
     }
 
     private fun run(action: Action) {
         when (action) {
+            Action.CRASH -> throw DevCrash()
             Action.SELF_TEST -> selfTest.now()
             Action.KEY_CHECK -> selfTest.checkKey()
             Action.SOUND_SYNC -> sounds.sync()
@@ -166,3 +168,6 @@ class DevMenuActivity : ComponentActivity() {
         }
     }
 }
+
+/** Thrown on purpose, to test the crash report. */
+private class DevCrash : IllegalStateException("dev crash")

@@ -25,7 +25,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 ## Tokens (app)
 
 - Access tokens live in memory only. The refresh token is stored encrypted (Tink AEAD with a key in the Android Keystore).
-- Tokens are never logged, never shown, not even in debug mode, and never sent anywhere but the configured HA addresses.
+- Tokens are never logged, never shown, not even in the bug report, and never sent anywhere but the configured HA addresses.
 - Signing out in the app first removes the installation in HA, with its key, then revokes the refresh token and deletes everything Avertly keeps on the phone (`LocalData`), so a phone passed on shows nothing of the previous user, not even the alarm history. If HA cannot be reached, the app says that the phone stays in HA and still gets alarms, and signs out only when asked again; the phone must then be deleted in HA by hand.
 
 ## Removing a phone or user
@@ -41,7 +41,7 @@ Binding rules for the app and the integration. Every change follows them; every 
 - **Rotation** ([protocol.md](protocol.md#keys)): by the _Renew key_ button, e.g. if a key may have leaked, and by itself every 90 days. A lost or stolen phone would take the new key too: it is deleted in HA instead ([Removing a phone](#removing-a-phone-or-user)). The push asking for it carries nothing; the new key comes from the API, which answers only the installation's own user through the app's login. The old key stays in use until the app confirms the new one, so a lost push never cuts a phone off; the app keeps the old key until HA confirmed the switch, and one more hour for late pushes.
 - **App:** stored encrypted like the refresh token. A key from the API is taken only with the protocol's sizes (8-byte ID, 32-byte key), so a shorter one can never select AES-128 or AES-192; an answer with another one counts as unreadable.
 - **Integration:** stored in `.storage/avertly/installations`, written as a private file; removing the integration deletes it. HA backups contain it like the rest of `.storage` (HA's own tokens included), so a backup is as sensitive as the HA instance. HA encrypts backups by default, but except on Home Assistant Cloud encryption can be turned off.
-- Never logged and never shown. Diagnostics leave them out; debug mode shows only the key ID; the dev tools redact them too.
+- Never logged and never shown. Diagnostics leave them out; the bug report shows only the key ID; the dev tools redact them too.
 
 ## Push
 
@@ -97,15 +97,18 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 - Nothing of the app goes into Android backups or device transfer: keys and tokens are bound to this phone's Keystore and useless elsewhere, and settings without them only lead to a broken half-setup. A new phone is set up again.
 - No WebView.
 
-## Logging and debug mode
+## Logging
 
 - No secrets in logs: keys, tokens, codes, PKCE values and decrypted push contents never appear, at any log level.
-- **The development build's protocol** is the one exception: it shows pushes as decrypted and API calls with their bodies ([development.md](development.md#protocol)). It exists in the development build only: its code, screen and texts live in `src/dev`, which the app is not built from, so the app holds none of it ([development.md](development.md#dev-tools)). It keeps the last 200 entries in memory only, and never writes them to logcat, disk or the debug export. Keys and pairing codes are hidden as they are recorded (every `key` and `code` field), so neither the screen nor a copied entry shows them; login and token calls go through another client and are not recorded at all.
-- Debug mode shows identifiers and state only: installation ID, key ID and since when it is in use, addresses and the chosen one, Wi-Fi, permission and alarm channel state, token expiry, recent push decisions; all of it follows changes while shown, only HA's addresses come with the next check. Its copy button exports the same, nothing more.
+- **The development build's protocol** is the one exception: it shows pushes as decrypted and API calls with their bodies ([development.md](development.md#protocol)). It exists in the development build only: its code, screen and texts live in `src/dev`, which the app is not built from, so the app holds none of it ([development.md](development.md#dev-tools)). It keeps the last 200 entries in memory only, and never writes them to logcat, disk or the bug report. Keys and pairing codes are hidden as they are recorded (every `key` and `code` field), so neither the screen nor a copied entry shows them; login and token calls go through another client and are not recorded at all.
+- What the app logs goes through `AppLog`, into logcat and the bug report's history alike, so it holds only types, IDs, states and times: an exception by its type, never its message.
 
 ## Bug reports
 
 Users send bug reports to a public GitHub issue, so a report holds nothing personal or secret, and nobody has to judge what is safe to share:
+
+- **The app's report** ([android-app.md](android-app.md#bug-reports)) holds identifiers, states, times and versions. Hosts and IPs become placeholders by kind (`<local IP A>`, `<domain A>`, `<Nabu Casa A>`), the same one wherever they appear, and Wi-Fi names numbered ones (`<network 1>`), so the report still shows which address is which and whether the Wi-Fi is a home network. Calls appear with method, path, status and duration, never host, query or body; pushes by their decision, never their contents; crashes by type and frames, never messages. The user sees all of it on the page before saving or sharing, and the app sends it nowhere by itself.
+- **On the phone** the history is a file in the app's private storage (the last 1000 entries of at most 7 days), crashes another (the last 5); _Reset app_ deletes both.
 
 - **HA's side** ([integration.md](integration.md#bug-reports)): a history per phone and the integration's errors, in memory. Alarms appear by ID and type, never with title, text or people; log messages as their templates without values; exceptions as type and translation key without message. The diagnostics redact as before.
 - **The endpoint** `GET /installations/{id}/report` answers only the app of that installation, like the other installation endpoints (`404` for everyone else), and only with that installation's entries: not those of other phones, also not of the same user, and not the integration's other errors. An admin's app gets no more than any other; the full picture is in the diagnostics, which only admins can download.

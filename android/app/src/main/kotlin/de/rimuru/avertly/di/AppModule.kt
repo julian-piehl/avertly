@@ -1,7 +1,6 @@
 package de.rimuru.avertly.di
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -17,6 +16,7 @@ import de.rimuru.avertly.data.alarms.AlarmSync
 import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.keys.KeyRing
 import de.rimuru.avertly.data.keys.KeyStorage
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.data.server.AddressResolver
 import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.data.state.PushStateStore
@@ -112,7 +112,7 @@ abstract class BindingsModule {
  * Only the type is logged: messages may quote alarm contents.
  */
 val LogFailures = CoroutineExceptionHandler { _, e ->
-    Log.e(
+    AppLog.e(
         "ApplicationScope",
         "Background task failed: ${e::class.qualifiedName} at ${e.stackTrace.firstOrNull()}",
     )

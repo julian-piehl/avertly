@@ -1,7 +1,6 @@
 package de.rimuru.avertly.data.alarms
 
 import android.content.Context
-import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -17,6 +16,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.protocol.AlarmStatus
+import de.rimuru.avertly.data.report.AppLog
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
@@ -90,7 +90,7 @@ constructor(
             is AlarmCall.Done -> Result.success()
             // Unknown or already cleaned up in HA, or not allowed: nothing left to deliver
             is AlarmCall.Refused -> {
-                Log.i(TAG, "Alarm report refused: HTTP ${call.code}")
+                AppLog.i(TAG, "Alarm report refused: HTTP ${call.code}")
                 Result.success()
             }
             AlarmCall.Retry -> Result.retry()

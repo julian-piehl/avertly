@@ -16,6 +16,8 @@ import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.keys.KeyInfo
 import de.rimuru.avertly.data.keys.KeyStorage
 import de.rimuru.avertly.data.protocol.Installation
+import de.rimuru.avertly.data.report.Crash
+import de.rimuru.avertly.data.report.Crashes
 import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.Answered
@@ -30,7 +32,6 @@ import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.server.WifiName
-import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.setup.ringTest
@@ -136,8 +137,8 @@ constructor(
     private val clock: Clock,
     private val connectionTest: ConnectionTest,
     answering: AnsweringAddress,
-    val pushLog: PushLog,
     private val localData: LocalData,
+    private val crashes: Crashes,
     private val versions: VersionCheck,
 ) : ViewModel() {
     private val started = SharingStarted.WhileSubscribed(5_000)
@@ -149,8 +150,6 @@ constructor(
     val signedIn: StateFlow<Boolean?> = session.signedIn.stateIn(viewModelScope, started, null)
     val local: StateFlow<LocalInstallation?> =
         installation.local.stateIn(viewModelScope, started, null)
-    val debugMode: StateFlow<Boolean> =
-        installation.debugMode.stateIn(viewModelScope, started, false)
 
     val choice: StateFlow<AddressChoice?> =
         combine(settings.config, home.home(settings.config), answering.last, ::addressChoice)
@@ -165,6 +164,13 @@ constructor(
             .stateIn(viewModelScope, started, false)
     val compatibility: StateFlow<Compatibility> =
         versions.compatibility.stateIn(viewModelScope, started, Compatibility.COMPATIBLE)
+
+    /** A crash not yet noted, for the card that asks to report it. */
+    val crash: StateFlow<Crash?> = crashes.unseen
+
+    fun closeCrash() {
+        viewModelScope.launch { crashes.markSeen() }
+    }
 
     /** HA's newer version, for the update card; null without one or once closed. */
     val update: StateFlow<String?> = versions.update.stateIn(viewModelScope, started, null)
@@ -394,10 +400,6 @@ constructor(
 
     fun cancelSignOut() {
         if (_signOut.value != SignOutState.WORKING) _signOut.value = SignOutState.IDLE
-    }
-
-    fun setDebugMode(on: Boolean) {
-        viewModelScope.launch { installation.setDebugMode(on) }
     }
 
     val testState: StateFlow<TestState> = tester.state

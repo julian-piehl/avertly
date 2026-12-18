@@ -4,6 +4,7 @@ import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmList
 import de.rimuru.avertly.data.protocol.ApiError
+import de.rimuru.avertly.data.protocol.CrashReport
 import de.rimuru.avertly.data.protocol.EndRequest
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.protocol.InstallationKey
@@ -12,6 +13,7 @@ import de.rimuru.avertly.data.protocol.KeyConfirmation
 import de.rimuru.avertly.data.protocol.KeyState
 import de.rimuru.avertly.data.protocol.PairingConfirmation
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.protocol.Report
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.protocol.SoundList
 import de.rimuru.avertly.data.protocol.StatusReport
@@ -83,6 +85,11 @@ interface AvertlyApi {
 
     @POST("installations/{id}/self-test")
     suspend fun reportSelfTest(@Path("id") id: String, @Body body: SelfTestReport): Versions
+
+    @GET("installations/{id}/report") suspend fun report(@Path("id") id: String): Report
+
+    @POST("installations/{id}/crash")
+    suspend fun reportCrash(@Path("id") id: String, @Body body: CrashReport)
 
     @GET("sounds") suspend fun sounds(@Query("installation_id") installationId: String): SoundList
 

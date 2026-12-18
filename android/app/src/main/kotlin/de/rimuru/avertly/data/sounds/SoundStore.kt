@@ -1,13 +1,13 @@
 package de.rimuru.avertly.data.sounds
 
 import android.content.Context
-import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmRepository
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.Sound
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.domain.alarm.AlarmSound
 import java.io.File
 import java.io.IOException
@@ -103,7 +103,7 @@ constructor(
             }
         if (problem != null) {
             // The ID only: names are the user's
-            Log.w(TAG, "Sound ${sound.id} refused: $problem")
+            AppLog.w(TAG, "Sound ${sound.id} refused: $problem")
             return
         }
         val part = File(dir, "${sound.id}.part")
@@ -111,7 +111,7 @@ constructor(
             part.writeBytes(bytes!!)
             if (!part.renameTo(File(dir, "${sound.id}.ogg"))) part.delete()
         } catch (e: IOException) {
-            Log.w(TAG, "Sound ${sound.id} not saved: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "Sound ${sound.id} not saved: ${e.javaClass.simpleName}")
             part.delete()
         }
     }

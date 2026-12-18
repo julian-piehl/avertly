@@ -12,6 +12,7 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmStatus
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.devtools.DevTools
 import de.rimuru.avertly.di.ApplicationScope
 import de.rimuru.avertly.domain.alarm.AlarmEntry
@@ -77,6 +78,10 @@ constructor(
         if (!added) return
         // Ringing first, everything else after
         changed()
+        AppLog.event(
+            "alarm",
+            "${content.alarmId} received, level ${content.level}, delay $delaySeconds s",
+        )
         if (local) return
         work.report(content.alarmId, AlarmStatus.DELIVERED, now)
         scope.launch { refresh(content.alarmId) }
@@ -96,6 +101,7 @@ constructor(
         val now = clock.now()
         alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
         changed()
+        AppLog.event("alarm", "$alarmId acknowledged")
         work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
     }
 
@@ -132,6 +138,7 @@ constructor(
     suspend fun ended(alarmId: String, byMe: Boolean = false, details: Alarm? = null) {
         val entry = alarms.get(alarmId)
         val now = clock.now()
+        if (entry != null) AppLog.event("alarm", "$alarmId ended" + if (byMe) " here" else "")
         alarms.update { list -> list.filterNot { it.alarmId == alarmId } }
         pushState.markEnded(alarmId, now)
         notifications.cancel(alarmId)
@@ -201,6 +208,7 @@ constructor(
         if (entry.displayedAt != null) return
         val now = clock.now()
         alarms.change(alarmId) { it.copy(displayedAt = now) }
+        AppLog.event("alarm", "$alarmId screen shown")
         if (BuildConfig.DEV_APP) devTools.alarmStep(alarmId, "alarm screen shown")
         if (!entry.local) work.report(alarmId, AlarmStatus.DISPLAYED, now)
     }

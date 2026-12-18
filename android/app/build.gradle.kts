@@ -72,7 +72,10 @@ android {
             // R8: drops unused code and resources; libraries ship their own keep rules
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // The debug key only for testing on a phone, never for publishing
             signingConfig =
                 when {

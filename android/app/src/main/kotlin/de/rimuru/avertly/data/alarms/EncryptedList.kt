@@ -1,6 +1,5 @@
 package de.rimuru.avertly.data.alarms
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -8,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.report.AppLog
 import java.io.IOException
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +51,7 @@ abstract class EncryptedList<T>(
             try {
                 store.edit { it[key] = encrypt(updated) }
             } catch (e: IOException) {
-                Log.w(TAG, "Not saved: ${e::class.simpleName}")
+                AppLog.w(TAG, "Not saved: ${e::class.simpleName}")
             }
         }
         updated

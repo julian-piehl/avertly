@@ -1,13 +1,13 @@
 package de.rimuru.avertly.data.crypto
 
 import android.content.Context
-import android.util.Log
 import androidx.core.content.edit
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import de.rimuru.avertly.data.report.AppLog
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -58,7 +58,7 @@ class StorageEncryption(val aead: Aead, keystore: Boolean) {
                 .build()
 
         private fun startOver(context: Context): AndroidKeysetManager {
-            Log.w(TAG, "Stored keyset unusable; starting over, stored secrets count as missing")
+            AppLog.w(TAG, "Stored keyset unusable; starting over, stored secrets count as missing")
             context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit { remove(KEYSET) }
             runCatching {
                 KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(MASTER_KEY)

@@ -12,8 +12,8 @@ import dagger.hilt.components.SingletonComponent
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.health.SelfTestWork
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.data.sounds.SoundWork
-import de.rimuru.avertly.data.state.PushLog
 import de.rimuru.avertly.data.state.PushStateStore
 import de.rimuru.avertly.devtools.DevTools
 import de.rimuru.avertly.di.ApplicationScope
@@ -36,8 +36,6 @@ class PushReceiver : BroadcastReceiver() {
         fun controller(): AlarmController
 
         fun pairingCodes(): PairingCodes
-
-        fun pushLog(): PushLog
 
         fun selfTestWork(): SelfTestWork
 
@@ -72,8 +70,8 @@ class PushReceiver : BroadcastReceiver() {
                         )
                 if (BuildConfig.DEV_APP) dev.push(received, decision, message)
                 // Never log message contents
-                deps.pushLog().add(deps.clock().now(), decision)
                 Log.i(TAG, "Push: ${decision.logLine()}")
+                AppLog.event("push", decision.logLine())
                 if (decision is PushDecision.PairingCode) deps.pairingCodes().deliver(decision.code)
                 val unknownKey = decision is PushDecision.Ignore && decision.unknownKey
                 if (

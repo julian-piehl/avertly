@@ -79,10 +79,6 @@ constructor(
 
     suspend fun setSetupDone(done: Boolean) = store.edit { it[SETUP_DONE] = done }
 
-    val debugMode: Flow<Boolean> = store.data.map { it[DEBUG_MODE] ?: false }
-
-    suspend fun setDebugMode(on: Boolean) = store.edit { it[DEBUG_MODE] = on }
-
     /** Forgets the installation locally; HA keeps its device until removed there. */
     suspend fun clear() = store.edit { it.clear() }
 
@@ -168,7 +164,7 @@ constructor(
                 val integration = installation.integrationVersion
                 val minApp = installation.minAppVersion
                 if (integration != null && minApp != null) {
-                    versions.learned(Versions(integration, minApp))
+                    versions.learned(Versions(integration, minApp, installation.haVersion))
                 }
             }
         } catch (e: HttpException) {
@@ -246,7 +242,6 @@ constructor(
         val ID = stringPreferencesKey("installation_id")
         val PAIRED = booleanPreferencesKey("paired")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
-        val DEBUG_MODE = booleanPreferencesKey("debug_mode")
         val LAST_KNOWN = stringPreferencesKey("last_known")
         val LAST_CONTACT = longPreferencesKey("last_contact")
         const val MAX_PICTURE_BYTES = 2 * 1024 * 1024

@@ -49,7 +49,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 - [x] **Addresses like the Companion app:** internal address only on the home Wi-Fi (suggested during setup, needs precise location "all the time"), otherwise external; http only on the home Wi-Fi unless always allowed after a warning; addresses follow HA's settings until changed by hand
 - [x] **Setup flow** after the Companion app's onboarding: welcome, server address with connection test, home network, login, addresses from HA, pairing with progress and status line, permission checklist with fix buttons, test alarm
 - [x] **Settings** with the same permission checklist, current state and fix buttons; problems that need explanation reopen their setup step
-- [x] **Debug mode,** unlocked by tapping the version 7 times: identifiers and state, never secrets ([security.md](security.md#logging-and-debug-mode))
+- [x] **Bug reports:** _Report a problem_ in About instead of the hidden debug mode: the app's state, Android's view of it, crashes, exit reasons and both histories in one file fit for a public issue, and the bug form on GitHub filled in with a summary; HA keeps a history per phone and its errors, and a crash raises a repair issue ([android-app.md](android-app.md#bug-reports), [security.md](security.md#bug-reports))
 - [x] Keys and tokens excluded from Android backups (the whole app is)
 - [x] Manual installation (Companion device plus pasted key) as a bridge for the prototype app, removed when this phase is done
 - [x] `dev/dev.py api`: calls the API like the app, for quick tests
@@ -87,6 +87,7 @@ Already in place: layout docs, `LICENSE`, `AGENTS.md`, `.editorconfig`, Prettier
 
 ### Phase 6 – Harden and release
 
+- [ ] Bug form on GitHub: check after the merge that the app's link fills in the summary, also when signing in on the way, and turn on Discussions with the categories Q&A and Ideas, which the form links to
 - [x] Alarm look: icon and color per alarm type and alarm ([architecture.md](architecture.md#alarm-look))
 - [x] Alarm sounds: a sound per level, sound and ring time per alarm type and alarm, own sounds uploaded in HA ([architecture.md](architecture.md#alarm-sounds))
 - [x] Security review of app and integration against [security.md](security.md); its findings are fixed and the rules they showed missing are in security.md

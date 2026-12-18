@@ -18,7 +18,6 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -29,6 +28,7 @@ import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.alarms.ActiveAlarms
 import de.rimuru.avertly.data.protocol.Level
+import de.rimuru.avertly.data.report.AppLog
 import de.rimuru.avertly.data.sounds.SoundPlayer
 import de.rimuru.avertly.data.sounds.SoundUris
 import de.rimuru.avertly.data.sounds.SoundWork
@@ -124,7 +124,7 @@ class AlarmService : LifecycleService() {
         val ringing = AlarmPolicy.ringing(entries, now)
         notifications.render(entries, now)
         if (ringing == null || !goForeground(ringing)) {
-            Log.i(TAG, if (ringing == null) "Nothing rings any more" else "Foreground failed")
+            AppLog.i(TAG, if (ringing == null) "Nothing rings any more" else "Foreground failed")
             stopRinging()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -141,6 +141,7 @@ class AlarmService : LifecycleService() {
         if (ring != wanted) {
             stopRinging()
             startRinging(wanted)
+            AppLog.event("alarm", "${ringing.alarmId} ringing: ${ringingWith()}")
             if (BuildConfig.DEV_APP) {
                 devTools.alarmStep(ringing.alarmId, "ringing: ${ringingWith()}")
             }
@@ -164,7 +165,7 @@ class AlarmService : LifecycleService() {
             ringingId = ringing?.alarmId
             ringing != null
         } catch (e: RuntimeException) {
-            Log.w(TAG, "Foreground service not allowed: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "Foreground service not allowed: ${e.javaClass.simpleName}")
             ringing?.let(notifications::showFallback)
             stopSelf()
             false
@@ -246,7 +247,7 @@ class AlarmService : LifecycleService() {
                 try {
                     ToneGenerator(AudioManager.STREAM_VOICE_CALL, CALL_TONE_VOLUME)
                 } catch (e: RuntimeException) {
-                    Log.w(TAG, "Call tone not available: ${e.javaClass.simpleName}")
+                    AppLog.w(TAG, "Call tone not available: ${e.javaClass.simpleName}")
                     return@launch
                 }
             try {
@@ -258,7 +259,7 @@ class AlarmService : LifecycleService() {
                 tone.release()
             }
         }
-        Log.i(TAG, "In a call: discreet tone")
+        AppLog.i(TAG, "In a call: discreet tone")
     }
 
     private fun uri(sound: AlarmSound): Uri? =
@@ -280,11 +281,11 @@ class AlarmService : LifecycleService() {
                 .distinct()
                 .firstNotNullOfOrNull { play(usage, it, ring.onceFor, device) }
         if (player == null) {
-            Log.w(TAG, "No alarm sound could be played")
+            AppLog.w(TAG, "No alarm sound could be played")
             return
         }
         requestFocus(usage)
-        Log.i(TAG, "Alarm sound started" + if (device != null) " on the speaker" else "")
+        AppLog.i(TAG, "Alarm sound started" + if (device != null) " on the speaker" else "")
     }
 
     /**
@@ -317,7 +318,7 @@ class AlarmService : LifecycleService() {
             onDone = { onceFor?.let { lifecycleScope.launch { controller.rangOut(it) } } },
             // A broken player stops silently; start a new one instead of falling quiet
             onError = {
-                Log.w(TAG, "Alarm sound failed, restarting it")
+                AppLog.w(TAG, "Alarm sound failed, restarting it")
                 ring?.let {
                     stopRinging()
                     startRinging(it)
@@ -374,7 +375,7 @@ class AlarmService : LifecycleService() {
     }
 
     private fun stopRinging() {
-        if (ring != null) Log.i(TAG, "Alarm sound stopped")
+        if (ring != null) AppLog.i(TAG, "Alarm sound stopped")
         ring = null
         ringOut?.cancel()
         ringOut = null

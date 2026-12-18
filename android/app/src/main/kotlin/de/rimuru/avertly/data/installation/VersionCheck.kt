@@ -41,11 +41,18 @@ constructor(
 
     suspend fun current(): Compatibility = compatibility.first()
 
+    /** HA's integration version as last heard, for the bug report. */
+    suspend fun integrationVersion(): String? = store.data.first()[INTEGRATION]
+
+    /** HA's own version as last heard, for the bug report; unknown from integrations before it. */
+    suspend fun haVersion(): String? = store.data.first()[HA]
+
     /** HA's answer: remembered, and notified as far as it is news. */
     suspend fun learned(versions: Versions) {
         val prefs = store.edit {
             it[INTEGRATION] = versions.integrationVersion
             it[MIN_APP] = versions.minAppVersion
+            versions.haVersion?.let { v -> it[HA] = v } ?: it.remove(HA)
         }
         notify(prefs)
     }
@@ -85,6 +92,7 @@ constructor(
     private companion object {
         val INTEGRATION = stringPreferencesKey("integration_version")
         val MIN_APP = stringPreferencesKey("min_app_version")
+        val HA = stringPreferencesKey("ha_version")
         val UPDATE_NOTIFIED = stringPreferencesKey("update_notified")
         val CLOSED = stringPreferencesKey("update_closed")
         val INCOMPATIBLE_NOTIFIED = longPreferencesKey("incompatible_notified")

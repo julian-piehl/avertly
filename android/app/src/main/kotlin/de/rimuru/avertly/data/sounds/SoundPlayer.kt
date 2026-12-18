@@ -8,7 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
+import de.rimuru.avertly.data.report.AppLog
 
 /**
  * Plays sounds the same way for alarms and previews, so a preview sounds like the alarm.
@@ -71,7 +71,7 @@ private constructor(
             if (wakeLock) player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
             player.setOnCompletionListener(::passEnded)
             player.setOnErrorListener { _, what, extra ->
-                Log.w(TAG, "Sound failed ($what, $extra)")
+                AppLog.w(TAG, "Sound failed ($what, $extra)")
                 release()
                 onError()
                 true
@@ -134,7 +134,7 @@ private constructor(
                 sound
             } catch (e: Exception) {
                 // IOException, IllegalStateException, SecurityException and others from the source
-                Log.w(TAG, "Sound not playable: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "Sound not playable: ${e.javaClass.simpleName}")
                 sound.release()
                 null
             }

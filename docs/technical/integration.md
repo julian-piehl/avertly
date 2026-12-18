@@ -173,7 +173,7 @@ HA's _Download diagnostics_ on the integration and on each device, for bug repor
 - **Contents:** alarm types (settings; recipients as counts), phones (HA's device name, not the one from Android's settings, which often contains the owner's name; versions, pairing, last contact, failed checks, key ID, key age, pending key ID, renewal request, times of the last day's new keys, last and next silent test, its delay, slow tests in a row and whether it failed), counters, and the kept alarms with times, levels, per-phone progress and how they ended. A phone's device gives that phone and its alarms; the service devices give everything.
 - **Never included:** keys and pairing codes; they are not read at all.
 - **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
-- **Kept:** installation and key IDs, to match the app's debug screen; they are not secret ([security.md](security.md#logging-and-debug-mode)).
+- **Kept:** installation and key IDs, to match the app's bug report; they are not secret ([security.md](security.md#bug-reports)).
 - **History** per phone and the **integration's errors** (`history.py`), see [Bug reports](#bug-reports).
 
 ## Bug reports

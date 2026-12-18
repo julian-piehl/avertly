@@ -11,6 +11,7 @@ import de.rimuru.avertly.data.api.CurrentAddressInterceptor
 import de.rimuru.avertly.data.api.ReadableAnswers
 import de.rimuru.avertly.data.auth.PlainHttp
 import de.rimuru.avertly.data.protocol.ProtocolJson
+import de.rimuru.avertly.data.report.ReportInterceptor
 import de.rimuru.avertly.data.server.HttpPolicyInterceptor
 import de.rimuru.avertly.devtools.DevTools
 import java.time.Duration
@@ -30,11 +31,17 @@ object NetworkModule {
     @Provides
     @Singleton
     @PlainHttp
-    fun plainHttp(httpPolicy: HttpPolicyInterceptor, devTools: DevTools): OkHttpClient =
+    fun plainHttp(
+        httpPolicy: HttpPolicyInterceptor,
+        report: ReportInterceptor,
+        devTools: DevTools,
+    ): OkHttpClient =
         OkHttpClient.Builder()
             .followRedirects(false)
             .connectTimeout(Duration.ofSeconds(10))
             .callTimeout(Duration.ofSeconds(30))
+            // First, also in the API client built from this one: it sees each call as a whole
+            .addInterceptor(report)
             .addNetworkInterceptor(httpPolicy)
             .apply { if (BuildConfig.DEV_APP) devTools.plainInterceptors.forEach(::addInterceptor) }
             .build()

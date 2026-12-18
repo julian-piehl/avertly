@@ -68,7 +68,7 @@ The protocol is the API client's first interceptor and the faults its last: the 
 
 #### Run now
 
-Buttons for what otherwise runs on a schedule or after a push: self-test, key check, sound sync, expiring the access token (the next call refreshes it), and revoking the login (the next token refresh gets HA's `invalid_grant`, so the app takes its real way out and has to be signed in again). The last two start a self-test to make a call at once. Key rotation and the silent test are started in HA, with the phone's "Renew key" and "Send silent test" buttons.
+Buttons for what otherwise runs on a schedule or after a push: self-test, key check, sound sync, expiring the access token (the next call refreshes it), revoking the login (the next token refresh gets HA's `invalid_grant`, so the app takes its real way out and has to be signed in again), and crashing the app, to test the [bug report](android-app.md#bug-reports)'s crash path. Expiring and revoking start a self-test to make a call at once. Key rotation and the silent test are started in HA, with the phone's "Renew key" and "Send silent test" buttons.
 
 #### Protocol
 
@@ -169,6 +169,13 @@ Field names and descriptions in the integration's translations (actions, trigger
 - **Renovate** (`renovate.json`) keeps dependencies up to date without flooding the repo: on Monday mornings, minor and patch updates grouped into one PR per area (Android, integration, CI and tools, dev stack), plus the uv lock file; major updates only once ticked in its Dependency Dashboard issue; releases only once they are 3 days old. It also updates the actions' commit hashes with their version comments, the pre-commit hooks, pre-commit itself in CI and ktfmt. The self-hosted instance needs `allowedUnsafeExecutions: ["gradleWrapper"]`, Java 21 and the Android SDK, so it can update the Gradle wrapper and the dependency checksums itself, and a `GITHUB_COM_TOKEN` against GitHub's rate limits.
 - **Dependency verification:** after adding or updating an Android dependency or plugin, the checksums are written anew for every task CI and `dev.py` run, then checked in the diff. `--refresh-dependencies` makes Gradle read all metadata from the repositories, as CI does with its empty cache; from the local cache it skips metadata files CI reads, which then lack checksums. The tasks catch what is only resolved while they run: `./gradlew --write-verification-metadata sha256 --refresh-dependencies assembleDebug assembleRelease -Pavertly.debugSigned testDebugUnitTest lintDebug assembleDebugAndroidTest deviceTestTools`.
 - Outside contributions are not planned for now.
+
+## Bug reports
+
+Users report through the app's _Report a problem_ ([android-app.md](android-app.md#bug-reports)), which opens `.github/ISSUE_TEMPLATE/bug_report.yml` with the summary filled in; `config.yml` turns off blank issues and links questions and ideas to Discussions. The form requires only the description, so nobody is turned away: when it happened (empty means just now, the issue's own time), how often, the summary, and uploads for the report (`.txt`), screenshots and HA's diagnostics (`.json`) are optional. Uploads use GitHub's `upload` field, which takes only the listed file types.
+
+- **Stack traces** in a report read as they are: the release is not renamed (`android/app/proguard-rules.pro`). Where R8 merged a function into its caller, a line points to the caller; the exact frames come from the mapping file, which the release workflow attaches to the Gitea release only (`avertly-<version>-mapping.txt.gz`): `gunzip -c avertly-1.4.0-mapping.txt.gz > mapping.txt`, then `$ANDROID_HOME/cmdline-tools/latest/bin/retrace mapping.txt trace.txt`.
+- **Testing the crash path:** the dev menu's _Crash the app_ ([Run now](#run-now)).
 
 ## Changelog
 

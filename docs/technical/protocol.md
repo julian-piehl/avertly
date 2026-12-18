@@ -167,7 +167,7 @@ Getting and renewing keys:
 
 ## Debugging
 
-Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's debug screen shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#logging-and-debug-mode)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([security.md](security.md#bug-reports)).
+Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's bug report shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#bug-reports)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([security.md](security.md#bug-reports)).
 
 ## Versioning
 
