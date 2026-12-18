@@ -1,7 +1,6 @@
 package de.rimuru.avertly.ui.home
 
 import android.app.LocaleManager
-import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
@@ -115,7 +114,7 @@ private fun LanguageRow() {
             }
             val languages = BuildConfig.LANGUAGES.split(",")
             // The phone's language if the app has it, otherwise the default, English
-            val phone = Resources.getSystem().configuration.locales[0].language
+            val phone = locales.systemLocales[0]?.language
             ChoiceRow(
                 stringResource(R.string.language_phone),
                 nativeName(Locale.forLanguageTag(phone.takeIf { it in languages } ?: languages[0])),
