@@ -1,3 +1,7 @@
+---
+description: "Every device and entity Avertly adds to Home Assistant: alarm counters, events and sirens, and each device's readiness, tests and keys."
+---
+
 # Entities
 
 Avertly adds devices and entities to Home Assistant, for dashboards, statistics and automations. They are on the Avertly integration's page, under each alarm type and each device.

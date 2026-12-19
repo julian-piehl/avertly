@@ -5,13 +5,13 @@ import { DOCS_SIDEBAR } from '../sidebar.mjs';
 
 type Item = string | { slug: string; label?: string } | { label: string; items: Item[] };
 
-/** llms.txt (llmstxt.org): the docs in the sidebar's sections and order, each page linked as Markdown. */
+/** llms.txt (llmstxt.org): the docs in the sidebar's sections and order, each page linked as Markdown with its description. */
 export const GET: APIRoute = async ({ site }) => {
 	const pages = new Map((await getCollection('docs', ({ filePath }) => filePath?.endsWith('.md'))).map((e) => [e.id, e]));
 	const line = (id: string) => {
 		const page = pages.get(id);
 		if (!page) throw new Error(`llms.txt: no page ${id}`);
-		const text = summary(page.body ?? '');
+		const text = page.data.description ?? summary(page.body ?? '');
 		return `- [${page.data.title}](${new URL(markdownUrl(id), site)})${text ? `: ${text}` : ''}`;
 	};
 	const section = (label: string, ids: string[]) => `## ${label}\n\n${ids.map(line).join('\n')}`;

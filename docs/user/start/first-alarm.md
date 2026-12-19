@@ -1,6 +1,6 @@
 # Your first alarm
 
-An alarm in Avertly usually belongs to an **alarm type**: a template for a recurring situation such as smoke, a water leak or the doorbell. It sets how the alarm looks, sounds and who gets it. This page creates one, tests it and lets a smoke detector set it off.
+Create your first alarm type, test it and let a smoke detector set it off. An alarm in Avertly usually belongs to an **alarm type**: a template for a recurring situation such as smoke, a water leak or the doorbell, which sets how the alarm looks, sounds and who gets it.
 
 ## Create an alarm type
 

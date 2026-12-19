@@ -1,6 +1,6 @@
 # Set up the app
 
-The app guides you through the setup step by step. This page shows what each step does, so you know what to expect.
+Install the app on each Android device and sign it in to your Home Assistant: the app guides you step by step, and this page shows what each step does.
 
 ## Install the app
 

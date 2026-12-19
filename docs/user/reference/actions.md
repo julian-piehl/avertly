@@ -1,3 +1,7 @@
+---
+description: 'Every field of the actions "Avertly: Trigger alarm" and "Avertly: End alarm" with its YAML key and what happens when it isn''t set, plus the siren and every error message.'
+---
+
 # Actions
 
 Avertly has two actions, for automations, scripts and dashboard buttons. How to use them: [Trigger and end alarms](../automations/trigger-and-end.md).

@@ -40,14 +40,14 @@ function link(href, from) {
 /** The key of a page's preview image under /og/, which becomes `/og/<key>.png`; the home page's id is empty. */
 export const ogImageKey = (id) => id || 'index';
 
-/** The first sentence of a page after its title, without Markdown, as its line in llms.txt. */
+/** The first sentence of a page after its title, as plain text with UI names in quotes: its description and its line in llms.txt. */
 export function summary(body) {
 	const paragraph = body
 		.split(/\n\s*\n/)
 		.map((block) => block.trim())
 		.find((block) => block && !/^(#|!\[|\||<|```|>|-|\d+\.)/.test(block));
 	if (!paragraph) return '';
-	const plain = paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ');
+	const plain = paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*([^*]+)\*\*/g, '"$1"').replace(/[*_`]/g, '').replace(/\s+/g, ' ');
 	// A question at the start ("Found a bug?") needs the sentence after it; a colon before a list ends the sentence
 	const sentence = plain.match(/^.*?\?\s.*?[.!](?=\s|$)|^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
 	return sentence.replace(/:$/, '.');

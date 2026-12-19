@@ -1,3 +1,7 @@
+---
+description: "Every repair issue Avertly raises in Home Assistant when a device can't ring reliably: what it means and how to fix it."
+---
+
 # Repair issues
 
 When a device can't ring reliably, Home Assistant shows a repair issue under **Settings › System › Repairs**, and at the top of **Settings**. Each one names the device and says how to fix it. Most are fixed on the device itself: open Avertly there, and its settings show what is missing, with a button that leads to the fix. An issue goes away by itself once the device reports that the problem is gone.

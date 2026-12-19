@@ -1,3 +1,7 @@
+---
+description: "Ready-made automations for Avertly: import a blueprint once, fill in a form, and Home Assistant creates the automation."
+---
+
 # Blueprints
 
 A blueprint is a ready-made automation: you import it once, fill in a form, and Home Assistant creates the automation. Avertly has blueprints for flows that take many steps to build yourself; for the simple ones, [Automations](../automations/trigger-and-end.md) shows how.

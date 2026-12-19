@@ -1,3 +1,7 @@
+---
+description: "A template per recurring alarm, such as smoke or a water leak, with its text, level, recipients, look, sound and how it ends."
+---
+
 # Alarm types
 
 An alarm type is a template for a recurring alarm: smoke, a water leak, the doorbell. It holds everything about the alarm (texts, level, recipients, look, sound, how it ends), so an automation only has to name it. [Your first alarm](../start/first-alarm.md) walks through creating one; this page explains every option.

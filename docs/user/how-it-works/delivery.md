@@ -1,6 +1,6 @@
 # How an alarm reaches the device
 
-Avertly has no server of its own. Alarms take the way your Home Assistant notifications already take: from Home Assistant through the Companion app to the device.
+Avertly has no server of its own: alarms take the same way as your Home Assistant notifications, through the Companion app to the device.
 
 ```mermaid
 sequenceDiagram

@@ -1,6 +1,10 @@
+---
+description: "Acknowledging silences your own device and tells Home Assistant you saw the alarm; ending stops it on every device. How else alarms end, and what several devices of one person do."
+---
+
 # Acknowledge and end
 
-An alarm can be answered in two ways, and they mean different things:
+An alarm can be acknowledged or ended, and the two mean different things:
 
 - **Acknowledge** says "I've got it". The alarm stops ringing on your device, and Home Assistant learns who acknowledged it. Everyone else's device keeps ringing.
 - **End for everyone** says "it's over". The alarm stops on every device.

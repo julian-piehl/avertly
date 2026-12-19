@@ -1,6 +1,6 @@
 # Change an alarm per automation
 
-An alarm type sets how its alarms look and sound. The action **Avertly: Trigger alarm** can change any of it for a single alarm, and fill it with templates, so one alarm type serves every smoke detector in the house.
+The action **Avertly: Trigger alarm** can change anything the alarm type sets for one alarm, with templates, so one alarm type serves every smoke detector in the house.
 
 ## How the settings combine
 

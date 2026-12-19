@@ -1,6 +1,6 @@
 # Privacy and security
 
-Avertly runs between your Home Assistant and your devices. There is no Avertly server, no account and no analytics: nothing about you or your alarms goes to the project.
+Avertly runs between your Home Assistant and your devices: no Avertly server, no account, no analytics, and nothing about you or your alarms goes to the project.
 
 ## What others can see
 

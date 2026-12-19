@@ -1,6 +1,6 @@
 # The app
 
-Once set up, the app has little to do with your day: it waits for alarms. Its home screen shows whether it is ready, and the settings are behind the gear icon, for setting up and fixing.
+Once set up, the app waits for alarms: its home screen shows whether it is ready, and the settings behind the gear icon are for setting up and fixing.
 
 ## Home screen
 

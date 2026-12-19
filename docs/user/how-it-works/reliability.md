@@ -1,6 +1,6 @@
 # What makes alarms reliable
 
-A smoke alarm that stays silent is worse than none. Avertly therefore doesn't trust a single path: several layers check each other, and each one tells you in Home Assistant when something is wrong, long before an alarm depends on it.
+A smoke alarm that stays silent is worse than none, so several layers of Avertly check each other and report problems in Home Assistant before an alarm depends on them.
 
 ```mermaid
 flowchart TD

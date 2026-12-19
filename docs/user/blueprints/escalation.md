@@ -1,6 +1,6 @@
 # Escalation
 
-The blueprint **Avertly alarm with escalation** sends an alarm and, if nobody acknowledges it in time, sends it to more people. E.g. a smoke alarm first to the family, after 5 minutes to the neighbours, and after 5 more a call. It is the example from [Wait for an answer](../automations/wait.md), ready to use and with one more step.
+Send an alarm and, if nobody acknowledges it in time, pass it on to more people, with the blueprint **Avertly alarm with escalation**. E.g. a smoke alarm first to the family, after 5 minutes to the neighbours, and after 5 more a call. It is the example from [Wait for an answer](../automations/wait.md), ready to use and with one more step.
 
 ## Import it
 

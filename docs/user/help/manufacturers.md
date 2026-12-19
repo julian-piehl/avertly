@@ -1,6 +1,6 @@
 # Device manufacturers
 
-Android lets apps that need it run in the background, and Avertly checks every setting Android knows about ([What makes alarms reliable](../how-it-works/reliability.md)). Some manufacturers add battery management of their own on top, which can stop Avertly or the Companion app although Android says all is well. No app can detect that, so check these settings once on every device.
+Some device manufacturers add battery management of their own on top of Android's, which can stop Avertly or the Companion app although Android says all is well. Avertly checks every setting Android knows about ([What makes alarms reliable](../how-it-works/reliability.md)), but no app can detect these, so check them once on every device.
 
 Avertly shows the hint for your device under **Settings › Alarm reliability**, with buttons to the settings of both apps.
 

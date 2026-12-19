@@ -1,6 +1,6 @@
 # Home network and addresses
 
-Alarms reach the device through the Companion app, wherever it is. Avertly itself talks to your Home Assistant directly as well: to report that an alarm arrived and who acknowledged it, to fetch details and to end alarms. For that it needs an address of your Home Assistant, and at home it should use the local one.
+The app needs an address of your Home Assistant to talk to it directly, and at home it should use the local one. That way it reports that an alarm arrived and who acknowledged it, fetches details and ends alarms; the alarms themselves come through the Companion app, wherever the device is.
 
 ## The addresses
 

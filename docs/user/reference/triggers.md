@@ -1,6 +1,10 @@
+---
+description: "Every Avertly trigger, condition and event for automations, with its fields, YAML keys and the data it provides."
+---
+
 # Triggers, conditions and events
 
-Avertly's triggers and conditions are in the automation editor under **By type › Avertly**. How to use them: [React to an alarm](../automations/react.md).
+Avertly's triggers and conditions are in the automation editor under **By type › Integrations › Avertly**. How to use them: [React to an alarm](../automations/react.md).
 
 ## Triggers
 

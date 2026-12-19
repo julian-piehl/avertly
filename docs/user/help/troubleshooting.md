@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with what Avertly already knows: the home screen of the app on the device, and in Home Assistant the device's **Alarm readiness** and **Settings › System › Repairs** ([Repair issues](../reference/repairs.md)). Most problems show there with their fix. Then find the symptom below.
+Most problems already show with their fix: on the app's home screen, in the device's **Alarm readiness** and in its [repair issues](../reference/repairs.md) under **Settings › System › Repairs**. Look there first, then find the symptom below.
 
 ## The alarm doesn't arrive
 
