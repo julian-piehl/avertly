@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineCollection } from 'astro:content';
-import { docsLoader } from '@astrojs/starlight/loaders';
+import { glob } from 'astro/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
+import { pageId, SOURCES } from './plugins/pages.mjs';
 
 /**
- * Starlight's loader, but a page without a `title` in its frontmatter takes its first `# ` heading:
- * the technical docs are plain Markdown that also has to read well on GitHub.
+ * Astro's glob loader, but a page without a `title` in its frontmatter takes its first `# ` heading: the docs
+ * are plain Markdown that also has to read well on GitHub.
  */
-function withHeadingTitles(loader: ReturnType<typeof docsLoader>): ReturnType<typeof docsLoader> {
+function docsLoader(): ReturnType<typeof glob> {
+	const loader = glob({ base: '..', pattern: SOURCES.map(({ folder, pattern }) => `${folder}/${pattern}`), generateId: ({ entry }) => pageId(entry)! });
 	return {
 		...loader,
 		load: (context) =>
@@ -26,8 +28,5 @@ function withHeadingTitles(loader: ReturnType<typeof docsLoader>): ReturnType<ty
 }
 
 export const collections = {
-	docs: defineCollection({ loader: withHeadingTitles(
-			// README.md is a folder's start page, as on GitHub
-			docsLoader({ generateId: ({ entry }) => entry.replace(/\.mdx?$/, '').toLowerCase().replace(/\/readme$/, '') }),
-		), schema: docsSchema() }),
+	docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
 };

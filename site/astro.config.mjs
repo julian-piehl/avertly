@@ -1,16 +1,24 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { remarkDiagrams } from './src/plugins/diagrams.mjs';
-import { rehypeRepositoryLinks, remarkDropTitle } from './src/plugins/markdown.mjs';
+import { remarkPageSlug } from './src/plugins/pages.mjs';
+import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts } from './src/plugins/markdown.mjs';
 
 export default defineConfig({
 	site: 'https://avertly.rimuru.de',
-	// The technical docs are linked in from docs/technical/
-	vite: { resolve: { preserveSymlinks: true } },
-	markdown: { remarkPlugins: [remarkDropTitle, remarkDiagrams], rehypePlugins: [rehypeRepositoryLinks] },
+	// The docs are read from the repository's docs/, outside the site
+	vite: { server: { fs: { allow: ['..'] } } },
+	// Our Markdown plugins; Starlight adds its own to the same processor
+	markdown: {
+		processor: unified({
+			remarkPlugins: [remarkPageSlug, remarkDropTitle, remarkGitHubAlerts, remarkDiagrams],
+			rehypePlugins: [rehypeRepositoryLinks],
+		}),
+	},
 	integrations: [
 		starlight({
 			title: 'Avertly',
@@ -18,7 +26,7 @@ export default defineConfig({
 			logo: { src: './src/assets/logo.svg' },
 			favicon: '/favicon.svg',
 			customCss: ['./src/styles/palette.css', './src/styles/avertly.css'],
-			components: { SiteTitle: './src/components/SiteTitle.astro' },
+			components: { Hero: './src/components/Hero.astro', SiteTitle: './src/components/SiteTitle.astro' },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/julian-piehl/avertly' }],
 			plugins: [
 				starlightLinksValidator(),
@@ -37,7 +45,8 @@ export default defineConfig({
 						label: 'Technical',
 						link: '/technical/',
 						icon: 'seti:config',
-						items: [{ autogenerate: { directory: 'technical' } }],
+						// Starlight matches folders by file path from site/ here, as the docs are outside src/content/docs/
+						items: [{ autogenerate: { directory: '../docs/technical' } }],
 					},
 				]),
 			],

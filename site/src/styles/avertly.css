@@ -39,63 +39,46 @@
 	line-height: 1.05;
 }
 
-/* The phone in the hero: an alarm as the app shows it */
-.phone {
-	width: 16rem;
-	aspect-ratio: 9 / 19.5;
-	margin-inline: auto;
+/* The hero's screenshot in a phone */
+.hero > img {
+	/* Never taller than the window, so it also fits a laptop's or a phone held sideways */
+	width: auto;
+	height: min(34rem, 80vh);
 	border-radius: 2.4rem;
-	padding: 0.55rem;
-	background: #0b0b0b;
-	box-shadow:
-		0 0 0 2px #3a3a3a,
-		0 2rem 4rem -1rem color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+	border: 0.55rem solid #0b0b0b;
+	outline: 2px solid #3a3a3a;
+	box-shadow: 0 2rem 4rem -1rem color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
 	transform: rotate(4deg);
 	animation: ring 2.4s ease-in-out infinite;
 }
-.phone .screen {
-	height: 100%;
-	border-radius: 1.9rem;
-	background: linear-gradient(180deg, #d32f2f, #a31b1b);
-	color: #fff;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	padding: 2.2rem 1.2rem 1.4rem;
-	text-align: center;
-	font-family: system-ui, sans-serif;
-}
-.phone .time { font-size: 0.8rem; opacity: 0.85; }
-.phone .icon {
-	font-size: 2.6rem;
-	margin-top: 2.2rem;
-	width: 4.6rem;
-	height: 4.6rem;
-	border-radius: 50%;
-	display: grid;
-	place-items: center;
-	background: rgb(255 255 255 / 0.16);
-	box-shadow: 0 0 0 0.8rem rgb(255 255 255 / 0.07);
-}
-.phone .title { font-size: 1.45rem; font-weight: 700; margin-top: 1.4rem; line-height: 1.15; }
-.phone .text { font-size: 0.85rem; opacity: 0.9; margin-top: 0.5rem; }
-.phone .actions { margin-top: auto; width: 100%; display: grid; gap: 0.5rem; }
-.phone .actions span { border-radius: 999px; padding: 0.6rem; font-size: 0.85rem; font-weight: 600; }
-.phone .ack { background: #fff; color: #a31b1b; }
-.phone .end { border: 1.5px solid rgb(255 255 255 / 0.7); }
 @keyframes ring {
-	0%, 78%, 100% { transform: rotate(4deg); }
-	82% { transform: rotate(1deg); }
-	86% { transform: rotate(7deg); }
-	90% { transform: rotate(2deg); }
-	94% { transform: rotate(5deg); }
+	0%,
+	78%,
+	100% {
+		transform: rotate(4deg);
+	}
+	82% {
+		transform: rotate(1deg);
+	}
+	86% {
+		transform: rotate(7deg);
+	}
+	90% {
+		transform: rotate(2deg);
+	}
+	94% {
+		transform: rotate(5deg);
+	}
 }
-@media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+	.hero > img {
+		animation: none;
+	}
+}
 @media (max-width: 50rem) {
-	.phone { width: 10.5rem; border-radius: 1.7rem; padding: 0.4rem; }
-	.phone .screen { border-radius: 1.35rem; padding: 1.4rem 0.8rem 0.9rem; }
-	.phone .icon { font-size: 1.7rem; width: 3rem; height: 3rem; margin-top: 1.2rem; }
-	.phone .title { font-size: 1rem; margin-top: 0.9rem; }
-	.phone .text, .phone .actions span { font-size: 0.65rem; }
-	.phone .actions span { padding: 0.4rem; }
+	.hero > img {
+		height: min(22rem, 60vh);
+		border-radius: 1.7rem;
+		border-width: 0.4rem;
+	}
 }

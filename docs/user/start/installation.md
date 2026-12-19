@@ -1,7 +1,4 @@
----
-title: Installation
-description: Install the integration in Home Assistant and the app on your phone.
----
+# Installation
 
 Avertly has two parts: an integration in Home Assistant, which knows your alarm types and sends alarms, and an app on each Android phone, which shows them.
 
@@ -20,9 +17,8 @@ Open the repository in the Marketplace:
 
 Or go to **Settings › Marketplace**, select **Add from link** and enter `https://github.com/julian-piehl/avertly`. Select **Install**: the setup of the integration opens right away.
 
-:::note
-The Marketplace asks for a GitHub connection for repositories outside its catalog.
-:::
+> [!NOTE]
+> The Marketplace asks for a GitHub connection for repositories outside its catalog.
 
 ## 2. Install the app
 
@@ -35,4 +31,4 @@ Install the APK of the [latest release](https://github.com/julian-piehl/avertly/
 
 ## Next
 
-Create your first [alarm type](/docs/customize/per-alarm/) and send a test alarm.
+Create your first [alarm type](../customize/per-alarm.md) and send a test alarm.

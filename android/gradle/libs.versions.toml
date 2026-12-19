@@ -27,6 +27,8 @@ androidx-test-orchestrator = "1.6.1"
 androidx-test-services = "1.6.0"
 uiautomator = "2.4.1"
 turbine = "1.2.1"
+# Screenshots of the app for the documentation site
+roborazzi = "1.82.0"
 # The Companion app's MDI catalog, so icons look alike
 mdi-icons = "0.2.0"
 
@@ -68,6 +70,8 @@ androidx-test-orchestrator = { module = "androidx.test:orchestrator", version.re
 androidx-test-services = { module = "androidx.test.services:test-services", version.ref = "androidx-test-services" }
 uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 mdi-icons = { module = "io.github.timoptr:mdi-icons", version.ref = "mdi-icons" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
@@ -75,6 +79,7 @@ compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
 
 [plugins]
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

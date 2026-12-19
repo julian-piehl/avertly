@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.aboutlibraries)
@@ -161,6 +162,9 @@ aboutLibraries {
     collect { configPath = file("config") }
 }
 
+// Screenshots for the documentation site: `dev/dev.py screenshots` records them straight into it
+roborazzi { outputDir.set(rootProject.file("../docs/user/screenshots/app")) }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.aboutlibraries.compose.m3)
@@ -201,6 +205,8 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.turbine)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

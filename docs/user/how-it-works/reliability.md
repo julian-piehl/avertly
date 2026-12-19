@@ -1,7 +1,4 @@
----
-title: What makes alarms reliable
-description: The layers that make sure an alarm rings, and tell you when it would not.
----
+# What makes alarms reliable
 
 A smoke alarm that stays silent is worse than none. Avertly therefore does not trust a single path: several layers check each other, and each one tells you in Home Assistant when something is wrong, long before an alarm depends on it.
 

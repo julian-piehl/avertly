@@ -1,7 +1,4 @@
----
-title: Change an alarm per automation
-description: Override title, text, icon, color and sound for one alarm, with templates.
----
+# Change an alarm per automation
 
 An alarm type sets how its alarms look and sound. An automation can override any of it for a single alarm, and fill it with templates, so one alarm type serves every smoke detector in the house.
 

@@ -10,6 +10,7 @@ Avertly shows Home Assistant alarms as real full-screen alarms on Android. The r
 - `android/`: Android app (Kotlin, Jetpack Compose, package `de.rimuru.avertly`; every build but the release is "Avertly Dev", `de.rimuru.avertly.dev`)
 - `spec/`: OpenAPI spec, message schemas and shared test vectors
 - `docs/technical/`: architecture and decisions; read [docs/technical/README.md](docs/technical/README.md) first
+- `docs/user/`: user docs; `site/`: the documentation site that shows `docs/` ([development.md](docs/technical/development.md#documentation-site))
 
 **Read [docs/technical/principles.md](docs/technical/principles.md) first: the core principles are binding.** Current state and next steps: [docs/technical/roadmap.md](docs/technical/roadmap.md).
 
