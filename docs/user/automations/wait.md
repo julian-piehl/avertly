@@ -62,3 +62,5 @@ The neighbours get an alarm of their own: acknowledging or ending it doesn't tou
 The trigger **Alarm not acknowledged** does the same in an automation of its own: it triggers once an alarm is still unacknowledged after the time you set ([React to an alarm](react.md)). It is the better choice when the alarm comes from several automations, or from the alarm type's siren on a dashboard. Waiting in the action keeps everything in one place and also tells you who acknowledged.
 
 A waiting automation is still running. With the automation's mode **Single**, the default, a second smoke detector going off meanwhile doesn't start it again, and Home Assistant notes that in its log; the alarm is already ringing then. Restarting Home Assistant stops the wait.
+
+The [escalation blueprint](../blueprints/escalation.md) does all this with one more step, ready to use.

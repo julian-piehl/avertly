@@ -63,3 +63,8 @@
 		border-radius: 1.5rem;
 	}
 }
+
+/* Buttons in tables, e.g. the import button of each blueprint, keep their size instead of shrinking to the column */
+.sl-markdown-content td img {
+	max-width: none;
+}

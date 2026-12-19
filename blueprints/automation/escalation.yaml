@@ -1,0 +1,139 @@
+blueprint:
+  name: Avertly alarm with escalation
+  description: >-
+    Sends an Avertly alarm and, if nobody acknowledges it in time, sends it to more people, up to two
+    times. Stops as soon as anyone acknowledges or the alarm ends.
+
+    The escalation alarms are alarms of their own with the same alarm type: they keep ringing for their
+    recipients until acknowledged or ended there.
+  domain: automation
+  author: Avertly
+  homeassistant:
+    min_version: 2026.11.0
+  source_url: https://github.com/julian-piehl/avertly/blob/main/blueprints/automation/escalation.yaml
+  input:
+    alarm:
+      name: Alarm
+      icon: mdi:alarm-light
+      input:
+        when:
+          name: When
+          description: What sets the alarm off, e.g. Smoke detected.
+          selector:
+            trigger:
+        only_if:
+          name: Only if
+          description: "Conditions that all have to be met, e.g. nobody is home. Not set: always."
+          default: []
+          selector:
+            condition:
+        alarm_type:
+          name: Alarm type
+          description: Goes first to the alarm type's recipients, with its title, text and sound.
+          selector:
+            entity:
+              filter:
+                integration: avertly
+                domain: siren
+    second:
+      name: Second
+      icon: mdi:account-multiple
+      input:
+        first_wait:
+          name: After
+          description: How long the first recipients have to acknowledge. Default 5 minutes.
+          default:
+            minutes: 5
+          selector:
+            duration:
+        second_people:
+          name: People
+          description: Get the alarm if nobody acknowledged it in time.
+          selector:
+            entity:
+              filter:
+                domain: person
+              multiple: true
+    third:
+      name: Third
+      icon: mdi:account-group
+      collapsed: true
+      input:
+        second_wait:
+          name: After
+          description: How long everyone so far has to acknowledge before the third step. Default 5 minutes.
+          default:
+            minutes: 5
+          selector:
+            duration:
+        third_people:
+          name: People
+          description: "Get the alarm if still nobody acknowledged it. Not set: nobody more."
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: person
+              multiple: true
+        last_actions:
+          name: Then do
+          description: >-
+            Runs after the third people got the alarm, or instead if none are set, e.g. a call or a
+            speaker announcement. Not set: nothing.
+          default: []
+          selector:
+            action:
+
+mode: single
+max_exceeded: silent
+
+variables:
+  third_people: !input third_people
+
+triggers: !input when
+
+conditions: !input only_if
+
+actions:
+  - action: avertly.trigger
+    data:
+      alarm_type: !input alarm_type
+  - wait_for_trigger:
+      - trigger: avertly.alarm_acknowledged
+        options:
+          alarm_types:
+            - !input alarm_type
+      - trigger: avertly.alarm_ended
+        options:
+          alarm_types:
+            - !input alarm_type
+    timeout: !input first_wait
+    continue_on_timeout: true
+  - condition: template
+    value_template: "{{ wait.trigger is none }}"
+  - action: avertly.trigger
+    data:
+      alarm_type: !input alarm_type
+      people: !input second_people
+  - wait_for_trigger:
+      - trigger: avertly.alarm_acknowledged
+        options:
+          alarm_types:
+            - !input alarm_type
+      - trigger: avertly.alarm_ended
+        options:
+          alarm_types:
+            - !input alarm_type
+    timeout: !input second_wait
+    continue_on_timeout: true
+  - condition: template
+    value_template: "{{ wait.trigger is none }}"
+  - if:
+      - condition: template
+        value_template: "{{ third_people | length > 0 }}"
+    then:
+      - action: avertly.trigger
+        data:
+          alarm_type: !input alarm_type
+          people: !input third_people
+  - sequence: !input last_actions

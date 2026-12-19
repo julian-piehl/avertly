@@ -56,6 +56,7 @@ export default defineConfig({
 									'docs/customize/per-alarm',
 								] },
 							{ label: 'Automations', items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
+							{ label: 'Blueprints', items: [{ slug: 'docs/blueprints', label: 'Overview' }, 'docs/blueprints/escalation'] },
 						],
 					},
 					{

@@ -9,6 +9,7 @@ avertly/
 ├─ spec/
 │  ├─ openapi.yaml              # API + message schemas
 │  └─ fixtures/                 # shared test vectors (crypto, messages)
+├─ blueprints/automation/       # HA blueprints, imported from GitHub; tested in tests/test_blueprints.py
 ├─ tests/                       # integration tests (pytest)
 ├─ site/                        # documentation site (Starlight), showing docs/
 ├─ docs/
