@@ -49,6 +49,8 @@ data:
 
 </details>
 
+Every field with its values: [Actions](../reference/actions.md).
+
 ## Templates
 
 Templates fill in a value when the alarm is sent: the room, the sensor, a value, the time. They go in the action's YAML; in the automation editor, open the action's three-dot menu and select **Edit in YAML**.

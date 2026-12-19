@@ -57,6 +57,7 @@ export default defineConfig({
 								] },
 							{ label: 'Automations', items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
 							{ label: 'Blueprints', items: [{ slug: 'docs/blueprints', label: 'Overview' }, 'docs/blueprints/escalation'] },
+							{ label: 'Reference', items: ['docs/reference/actions', 'docs/reference/triggers', 'docs/reference/entities', 'docs/reference/repairs'] },
 						],
 					},
 					{

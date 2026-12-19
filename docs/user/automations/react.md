@@ -56,6 +56,8 @@ The actions of the automation can use what happened, as `trigger.` followed by t
 | `devices_not_delivered`        | devices the alarm hasn't reached                                                                      | not acknowledged                      |
 | `reason`, `duration`           | how the alarm ended (`app`, `action`, `siren`, `auto_end`, `acknowledged`) and after how many seconds | ended                                 |
 
+Every trigger's fields and data: [Triggers, conditions and events](../reference/triggers.md).
+
 ## Examples
 
 ### Turn on the lights
