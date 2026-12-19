@@ -19,7 +19,8 @@ Avertly shows Home Assistant alarms as real full-screen alarms on Android. The r
 `dev/dev.py --help` lists all helpers (see [CONTRIBUTING.md](CONTRIBUTING.md)). Most used:
 
 ```sh
-dev/dev.py check                 # everything CI runs: pre-commit, pytest, hassfest, Android lint, tests and builds
+dev/dev.py check                 # everything CI runs: pre-commit, pytest, hassfest, the site's build, Android lint, tests and builds
+dev/dev.py docs                  # documentation site with live reload
 dev/dev.py up                    # HA test instance, Scalar, Prism
 dev/dev.py install               # build, install and start the app
 dev/dev.py push alarm            # encrypted test push straight to the app, without HA

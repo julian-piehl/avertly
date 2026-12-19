@@ -28,6 +28,10 @@
     {
       "matchManagers": ["docker-compose"],
       "groupName": "dev stack"
+    },
+    {
+      "matchManagers": ["npm", "nvm"],
+      "groupName": "site"
     }
   ],
   "customManagers": [

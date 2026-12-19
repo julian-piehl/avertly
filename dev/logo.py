@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LOGO_DIR = ROOT / "docs/logo"
 RES = ROOT / "android/app/src/main/res"
 BRAND = ROOT / "custom_components/avertly/brand"
+FAVICON = ROOT / "site/public/favicon.svg"
 
-# The app's emergency color (android/app/src/main/res/values/colors.xml, level_emergency)
+# The logo's red (android/app/src/main/res/values/colors.xml, logo_background)
 RED = "#C62828"
 WHITE = "#FFFFFF"
 # Trimmed bounds of the house outline on the grid, as a square around its center
@@ -237,7 +238,10 @@ def main() -> None:
     dx, dy = (number(24 - c * TILE_GLYPH) for c in CENTER)
     center = f"translate({dx} {dy}) scale({number(TILE_GLYPH)})"
     tile = f'<rect width="48" height="48" rx="{number(48 * TILE_RADIUS)}" fill="{RED}"/>'
-    (LOGO_DIR / "icon.svg").write_text(svg("0 0 48 48", tile + svg_path("full", WHITE, center)))
+    icon = svg("0 0 48 48", tile + svg_path("full", WHITE, center))
+    (LOGO_DIR / "icon.svg").write_text(icon)
+    # The documentation site's favicon is the icon
+    FAVICON.write_text(icon)
 
     (RES / "drawable/ic_launcher_foreground.xml").write_text(
         vector(

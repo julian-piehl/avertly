@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 
+from . import docs
 from .android import APK, ORCHESTRATOR, TEST_RUNNER, adb, adb_command, adb_file
 from .common import ANDROID, INTEGRATION, ROOT, DevError, add, run, tool_env
 
@@ -40,6 +41,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     run(["pre-commit", "run", "--all-files"])
     run(["uv", "run", "pytest"])
     cmd_hassfest(args)
+    docs.build()
     # The release build runs R8, which fails on missing keep rules
     run(["./gradlew", "lintDebug", "testDebugUnitTest", "assembleDebug", "assembleRelease"], cwd=ANDROID)
     if args.device:

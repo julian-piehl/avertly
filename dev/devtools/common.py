@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
@@ -12,6 +13,7 @@ ANDROID = ROOT / "android"
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "dev/compose.yaml")]
 ENV_FILE = ROOT / "dev/.env"
 INTEGRATION = ROOT / "custom_components/avertly"
+SITE = ROOT / "site"
 
 
 class DevError(Exception):
@@ -37,9 +39,17 @@ def setting(name: str, default: str | None = None) -> str:
     return value
 
 
+def newest_node() -> Path | None:
+    """The newest Node from nvm, whose PATH only shells that read ~/.bashrc get."""
+    versions = (Path.home() / ".nvm/versions/node").glob("v*/bin")
+    return max(versions, key=lambda bin_: tuple(int(n) for n in bin_.parent.name[1:].split(".")), default=None)
+
+
 def tool_env() -> dict[str, str]:
-    """Environment with Java and the Android SDK, also in shells that skip ~/.bashrc."""
+    """Environment with Java, Node and the Android SDK, also in shells that skip ~/.bashrc."""
     env = dict(os.environ)
+    if not shutil.which("node", path=env.get("PATH")) and (node := newest_node()):
+        env["PATH"] = f"{node}{os.pathsep}{env.get('PATH', '')}"
     if "JAVA_HOME" not in env and (jdks := sorted(Path.home().glob(".local/jdks/jdk-21*"))):
         env["JAVA_HOME"] = str(jdks[-1])
     if "JAVA_HOME" in env:

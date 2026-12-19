@@ -1,0 +1,30 @@
+name: Site
+
+# A check that the documentation site builds: the build fails on broken links between pages and on
+# diagrams that lost a text. Also in `dev/dev.py check`.
+on:
+  # By hand on any branch, regardless of paths
+  workflow_dispatch:
+  pull_request:
+    paths: [site/**, docs/**, .gitea/workflows/site.yaml]
+
+# A new commit cancels the run of the one before
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: terminus
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
