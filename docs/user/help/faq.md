@@ -1,5 +1,7 @@
 # FAQ
 
+Short answers to what people ask most about Avertly, each with a link to the details where there are more.
+
 ## Does Avertly work on an iPhone?
 
 No, Avertly is an Android app, for Android 8.0 and later. iPhones can get Home Assistant's critical notifications through the Companion app for iOS, which also sound on silent.

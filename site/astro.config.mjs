@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
+import { DOCS_SIDEBAR } from './src/sidebar.mjs';
 import { remarkDiagrams } from './src/plugins/diagrams.mjs';
 import { remarkPageSlug } from './src/plugins/pages.mjs';
 import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts, remarkImages } from './src/plugins/markdown.mjs';
@@ -25,6 +26,8 @@ export default defineConfig({
 			title: 'Avertly',
 			description: 'Real full-screen alarms for Home Assistant on Android',
 			logo: { src: './src/assets/logo.svg' },
+			// Preview images, descriptions and Markdown links per page
+			routeMiddleware: './src/routeData.ts',
 			favicon: '/favicon.svg',
 			customCss: [
 				'@fontsource-variable/inter',
@@ -46,23 +49,7 @@ export default defineConfig({
 						label: 'Docs',
 						link: '/docs/',
 						icon: 'open-book',
-						// Collapsed but Getting started; Starlight opens the group of the current page itself
-						items: [
-							{ slug: 'docs', label: 'Overview' },
-							{ label: 'Getting started', items: ['docs/start/installation', 'docs/start/app', 'docs/start/first-alarm'] },
-							{ label: 'How Avertly works', collapsed: true, items: ['docs/how-it-works/levels', 'docs/how-it-works/acknowledge-and-end', 'docs/how-it-works/delivery', 'docs/how-it-works/reliability', 'docs/how-it-works/privacy'] },
-							{ label: 'Setup in detail', collapsed: true, items: ['docs/setup/alarm-types', 'docs/setup/people-and-devices', 'docs/setup/addresses', 'docs/setup/app'] },
-							{ label: 'Make it yours', collapsed: true, items: [
-									'docs/customize/icons-and-texts',
-									'docs/customize/colors',
-									'docs/customize/sounds',
-									'docs/customize/per-alarm',
-								] },
-							{ label: 'Automations', collapsed: true, items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
-							{ label: 'Blueprints', collapsed: true, items: [{ slug: 'docs/blueprints', label: 'Overview' }, 'docs/blueprints/escalation'] },
-							{ label: 'Reference', collapsed: true, items: ['docs/reference/actions', 'docs/reference/triggers', 'docs/reference/entities', 'docs/reference/repairs'] },
-							{ label: 'Help', collapsed: true, items: ['docs/help/troubleshooting', 'docs/help/manufacturers', 'docs/help/faq', 'docs/help/report'] },
-						],
+						items: DOCS_SIDEBAR,
 					},
 					{
 						label: 'Technical',
