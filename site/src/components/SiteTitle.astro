@@ -1,0 +1,47 @@
+---
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+
+// Home and the user docs side by side; the technical docs are switched to in the sidebar
+const links = [
+	{ label: 'Home', href: '/', current: (path: string) => path === '/' },
+	{ label: 'Docs', href: '/docs/start/installation/', current: (path: string) => path.startsWith('/docs/') },
+];
+const path = Astro.url.pathname;
+---
+
+<div class="site-title">
+	<Default />
+	<nav aria-label="Site" class="sl-hidden md:sl-flex">
+		{
+			links.map((link) => (
+				<a href={link.href} aria-current={link.current(path) ? 'page' : undefined}>
+					{link.label}
+				</a>
+			))
+		}
+	</nav>
+</div>
+
+<style>
+	.site-title {
+		display: flex;
+		align-items: center;
+		gap: 2rem;
+	}
+	nav {
+		gap: 1.25rem;
+	}
+	nav a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		font-weight: 500;
+	}
+	nav a:hover,
+	nav a[aria-current='page'] {
+		color: var(--sl-color-white);
+	}
+	nav a[aria-current='page'] {
+		text-decoration: underline 2px var(--sl-color-accent);
+		text-underline-offset: 0.45em;
+	}
+</style>

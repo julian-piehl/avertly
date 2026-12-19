@@ -30,8 +30,8 @@ flowchart TD
     B -- yes --> C[Rings on the phone]
     B -- no --> D[Fallback notification through the Companion app]
     D --> E[Your automation passes it on]
-    W[Weekly silent test] -.finds broken paths.-> R[Repair issue in Home Assistant]
-    S[Daily self-test on the phone] -.finds missing permissions.-> R
+    W[Weekly silent test] -. finds broken paths .-> R[Repair issue in Home Assistant]
+    S[Daily self-test on the phone] -. finds missing permissions .-> R
 ```
 
 **Delivery confirmation.** Every phone reports back when an alarm arrived, when it was shown, and who acknowledged it. Home Assistant always knows where an alarm is.

@@ -1,20 +1,30 @@
-/* Avertly's red from the logo, warm neutrals instead of Starlight's default blue-grey */
-:root {
-	--sl-color-accent-low: #3b0f0f;
-	--sl-color-accent: #e0453f;
-	--sl-color-accent-high: #ffd3cf;
-	--sl-color-black: #141010;
-	--sl-color-gray-6: #241d1c;
-	--sl-color-gray-5: #3a2f2d;
+/* Starlight's colors from the app's palette (palette.css): the same in light and dark */
+:root,
+:root[data-theme='light'] {
+	--sl-color-accent-low: var(--md-primary-container);
+	--sl-color-accent: var(--md-primary);
+	--sl-color-accent-high: var(--md-on-primary-container);
+	--sl-color-white: var(--md-on-surface);
+	--sl-color-gray-1: var(--md-on-surface);
+	--sl-color-gray-2: var(--md-on-surface-variant);
+	--sl-color-gray-3: var(--md-outline);
+	--sl-color-gray-4: var(--md-outline-variant);
+	--sl-color-gray-5: var(--md-surface-container-highest);
+	--sl-color-gray-6: var(--md-surface-container);
+	--sl-color-gray-7: var(--md-surface-container-low);
+	--sl-color-black: var(--md-surface);
+	--sl-color-text-accent: var(--md-primary);
 	--sl-font: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
 }
-:root[data-theme='light'] {
-	--sl-color-accent-low: #fbdcd9;
-	--sl-color-accent: #c62828;
-	--sl-color-accent-high: #6d1212;
-	--sl-color-white: #1c1414;
-	--sl-color-gray-7: #f7f2f1;
-	--sl-color-gray-6: #efe7e5;
+
+/* Diagrams fit the column */
+.diagram {
+	margin-inline: 0;
+	overflow-x: auto;
+}
+.diagram svg {
+	max-width: 100%;
+	height: auto;
 }
 
 /* Home: a glow behind the hero and the phone */
