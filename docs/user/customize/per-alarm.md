@@ -22,7 +22,7 @@ flowchart LR
     L[Level defaults] --> T[Alarm type] --> A[Automation] --> P[What the phone shows]
 ```
 
-Each step only changes what it sets. A field the automation leaves out comes from the alarm type, and a field the alarm type leaves empty comes from the level: an emergency without its own color is red.
+Each step only changes what it sets. A field the automation leaves out comes from the alarm type, and a field the alarm type leaves empty comes from the level: an emergency without its own color is red. All colors, in light and dark mode: [Alarm colors](colors.md).
 
 | Field            | Alarm type | Per automation | Templates      |
 | ---------------- | ---------- | -------------- | -------------- |

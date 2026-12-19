@@ -1,13 +1,28 @@
 package de.rimuru.avertly.screenshots
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarm.AlarmScreen
+import de.rimuru.avertly.ui.common.ALARM_COLORS
 import de.rimuru.avertly.ui.theme.DarkColors
 import de.rimuru.avertly.ui.theme.LightColors
 import java.util.SimpleTimeZone
@@ -54,32 +69,119 @@ class DocsScreenshots {
         }
     }
 
+    private fun entry(
+        id: String,
+        level: Level,
+        title: String,
+        text: String?,
+        icon: String,
+        color: String,
+    ) =
+        AlarmEntry(
+            AlarmContent(id, id, level, title, text, started, icon = icon, color = color),
+            receivedAt = started,
+        )
+
+    @Composable
+    private fun Alarm(entry: AlarmEntry) =
+        AlarmScreen(
+            pages = listOf(entry),
+            request = null,
+            onDisplayed = {},
+            onAcknowledge = {},
+            onAcknowledgeAll = {},
+            onEnd = {},
+            onClose = {},
+        )
+
+    private val smoke =
+        entry(
+            "smoke",
+            Level.EMERGENCY,
+            "Smoke in the kitchen",
+            "Kitchen smoke detector",
+            "mdi:fire",
+            "red",
+        )
+
+    @Test fun alarm() = capture("alarm") { Alarm(smoke) }
+
+    /**
+     * Alarm types side by side, emergencies and alerts (`info` has no alarm screen), in phone
+     * frames, on the page's background: one picture instead of four.
+     */
     @Test
-    fun alarm() =
-        capture("alarm") {
-            AlarmScreen(
-                pages =
-                    listOf(
-                        AlarmEntry(
-                            AlarmContent(
-                                "smoke",
-                                "smoke",
-                                Level.EMERGENCY,
-                                "Smoke in the kitchen",
-                                "Kitchen smoke detector",
-                                started,
-                                icon = "mdi:fire",
-                                color = "red",
-                            ),
-                            receivedAt = started,
-                        )
+    @Config(qualifiers = "en-w1648dp-h844dp-xhdpi")
+    fun alarmTypes() =
+        capture("alarm-types") {
+            val types =
+                listOf(
+                    smoke,
+                    entry(
+                        "water",
+                        Level.EMERGENCY,
+                        "Water in the basement",
+                        "Water sensor basement",
+                        "mdi:water-alert",
+                        "blue",
                     ),
-                request = null,
-                onDisplayed = {},
-                onAcknowledge = {},
-                onAcknowledgeAll = {},
-                onEnd = {},
-                onClose = {},
-            )
+                    entry(
+                        "freezer",
+                        Level.ALERT,
+                        "Freezer too warm",
+                        "Basement freezer at -8 °C",
+                        "mdi:fridge-alert",
+                        "cyan",
+                    ),
+                    entry(
+                        "burglary",
+                        Level.ALERT,
+                        "Back door opened",
+                        "Nobody is home",
+                        "mdi:shield-alert",
+                        "deep-orange",
+                    ),
+                )
+            Row(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(32.dp),
+            ) {
+                types.forEach { Phone(it, 376.dp, 796.dp) }
+            }
+        }
+
+    /** Every alarm color, named as in Home Assistant's dropdown, for the colors page. */
+    @Test
+    @Config(qualifiers = "en-w2432dp-h1896dp-mdpi")
+    fun alarmColors() =
+        capture("alarm-colors") {
+            Column(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                ALARM_COLORS.keys.chunked(7).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        row.forEach { color ->
+                            Phone(
+                                entry(color, Level.EMERGENCY, color, null, "mdi:bell-ring", color),
+                                320.dp,
+                                600.dp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+    @Composable
+    private fun Phone(entry: AlarmEntry, width: Dp, height: Dp) =
+        Box(
+            Modifier.size(width, height)
+                .clip(RoundedCornerShape(40.dp))
+                .background(Color(0xFF0B0B0B))
+                .padding(8.dp)
+                .clip(RoundedCornerShape(32.dp))
+        ) {
+            Alarm(entry)
         }
 }

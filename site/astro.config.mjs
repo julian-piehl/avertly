@@ -38,7 +38,7 @@ export default defineConfig({
 						items: [
 							{ label: 'Getting started', items: ['docs/start/installation'] },
 							{ label: 'How Avertly works', items: ['docs/how-it-works/reliability'] },
-							{ label: 'Make it yours', items: ['docs/customize/per-alarm'] },
+							{ label: 'Make it yours', items: ['docs/customize/per-alarm', 'docs/customize/colors'] },
 						],
 					},
 					{
