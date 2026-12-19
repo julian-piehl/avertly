@@ -163,6 +163,7 @@ Clarify during setup:
 
 - More context with an alarm, designed together: sensor states HA names in the alarm, fetched by the app; camera pictures (fetched over the API, too large for a push), later video; quick actions that run something in HA from the alarm or the app, which needs a security concept first (which actions, unlocked device or not).
 - Instructions per alarm type, step by step, as an element of their own on the alarm screen: what to do for people who don't know the house, e.g. family visiting ("go to my door, press this button to open it, go in …"); the alarm's text then stays for what happened and where.
+- A building block for automations that waits for something to happen to an alarm sent earlier in the same automation (acknowledged by a chosen person, delivered, ended for a reason) before going on: like `wait_for` on the trigger action, but its own step and more versatile. HA's _Wait for a trigger_ with an Avertly trigger comes close, but can't be limited to the alarm the automation just sent.
 - Changelog in the app after an update, as HA shows it.
 - A skill for release notes of big releases: from the generated changelog section, an intro, highlights and entries described for users, written together in the release pull request ([development.md](development.md#changelog)).
 - A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.

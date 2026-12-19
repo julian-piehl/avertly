@@ -55,6 +55,7 @@ export default defineConfig({
 									'docs/customize/sounds',
 									'docs/customize/per-alarm',
 								] },
+							{ label: 'Automations', items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
 						],
 					},
 					{

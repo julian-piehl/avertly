@@ -44,8 +44,8 @@ To test a single device instead, select **Test alarm** on that device's page in 
 ## Let a smoke detector set it off
 
 1. Go to **Settings › Automations & scenes** and select **Create automation**, then **Create new automation**.
-2. Under **When**, add a **State** trigger: your smoke detector, e.g. `binary_sensor.smoke_kitchen`, changing to **Detected**.
-3. Under **Then do**, add the action **Avertly: Trigger alarm** and choose your alarm type.
+2. Under **When**, select **Add trigger**, search for **Smoke detected** and choose your smoke detector.
+3. Under **Then do**, select **Add action**, choose **Avertly: Trigger alarm**, tick **Alarm type** and choose yours.
 4. Save the automation.
 
 The same in YAML:
@@ -53,9 +53,9 @@ The same in YAML:
 ```yaml
 alias: Smoke alarm
 triggers:
-  - trigger: state
-    entity_id: binary_sensor.smoke_kitchen
-    to: "on"
+  - trigger: air_quality.smoke_detected
+    target:
+      entity_id: binary_sensor.smoke_detector_kitchen
 actions:
   - action: avertly.trigger
     data:
@@ -66,6 +66,7 @@ In YAML, the alarm type is named by its siren, `siren.smoke` for the type "Smoke
 
 ## Next
 
+- [Trigger and end alarms](../automations/trigger-and-end.md): more sensors, and ending alarms automatically.
 - [Change an alarm per automation](../customize/per-alarm.md): name the room in the title, with templates.
 - [Alarm colors](../customize/colors.md): give each alarm type its own color.
 - [Sounds](../customize/sounds.md): choose another sound, or add your own.
