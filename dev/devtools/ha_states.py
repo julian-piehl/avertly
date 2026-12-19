@@ -12,7 +12,6 @@ from .ha import DEV_PASSWORD, DEV_USER, ha_request, ha_url
 from .stack import HA_CONFIG, prepare_ha_config
 
 STATES = ROOT / "dev/ha-states"
-# Saved before every reset, with the time, so a reset never overwrites an earlier one
 # Saved before every reset with the time in its name, so a reset never overwrites an earlier one
 BEFORE_RESET = "before-reset"
 # What a state leaves out: the integration is mounted from the working copy, logs and the lock are HA's own

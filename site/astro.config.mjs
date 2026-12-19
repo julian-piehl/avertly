@@ -6,7 +6,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { remarkDiagrams } from './src/plugins/diagrams.mjs';
 import { remarkPageSlug } from './src/plugins/pages.mjs';
-import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts } from './src/plugins/markdown.mjs';
+import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts, remarkImages } from './src/plugins/markdown.mjs';
 
 export default defineConfig({
 	site: 'https://avertly.rimuru.de',
@@ -15,7 +15,7 @@ export default defineConfig({
 	// Our Markdown plugins; Starlight adds its own to the same processor
 	markdown: {
 		processor: unified({
-			remarkPlugins: [remarkPageSlug, remarkDropTitle, remarkGitHubAlerts, remarkDiagrams],
+			remarkPlugins: [remarkPageSlug, remarkDropTitle, remarkGitHubAlerts, remarkImages, remarkDiagrams],
 			rehypePlugins: [rehypeRepositoryLinks],
 		}),
 	},
@@ -43,7 +43,7 @@ export default defineConfig({
 						link: '/docs/start/installation/',
 						icon: 'open-book',
 						items: [
-							{ label: 'Getting started', items: ['docs/start/installation'] },
+							{ label: 'Getting started', items: ['docs/start/installation', 'docs/start/app', 'docs/start/first-alarm'] },
 							{ label: 'How Avertly works', items: ['docs/how-it-works/reliability'] },
 							{ label: 'Make it yours', items: ['docs/customize/per-alarm', 'docs/customize/colors'] },
 						],

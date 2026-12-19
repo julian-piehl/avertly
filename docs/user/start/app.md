@@ -1,0 +1,38 @@
+# Set up the app
+
+The app guides you through the setup step by step. This page shows what each step does, so you know what to expect.
+
+## Install the app
+
+Download the APK of the [latest release](https://github.com/julian-piehl/avertly/releases/latest) on your phone and open it. Android asks whether the browser or file manager may install apps; allow it for this once.
+
+## The steps
+
+1. **Welcome to Avertly.** If the Companion app is missing, the app sends you to the Play Store first. Install it, sign in there to your Home Assistant, then come back.
+2. **Connect to Home Assistant.** Enter the address you open Home Assistant with, e.g. `http://192.168.1.2:8123` or `https://ha.example.com`. The app checks that Home Assistant answers and that the integration is set up. If it isn't, the app shows buttons that open the [installation](installation.md) in your Home Assistant, and **Check again** once you're done.
+3. **Home network.** Tell the app which Wi-Fi networks are your home, so it can use a local address of Home Assistant there. For an address starting with `http://` this is required: Avertly only sends your login unencrypted on your home network. Android reveals the Wi-Fi name only with location access, and in the background only with **Allow all the time**. Without it, select **Without home network**.
+4. **Sign in.** You sign in with your Home Assistant user in the browser. Avertly never sees your password.
+5. **Addresses.** Avertly takes the addresses from your Home Assistant settings (**Settings › System › Network**) and follows them when they change. You can change them later in the app's settings.
+6. **Link with the Companion app.** Home Assistant sends a code to the Companion app on this phone, and Avertly picks it up by itself. There is nothing to type. If it takes long, select **Send again**.
+7. **Permissions.** Alarms need a few permissions to wake you reliably. The app explains each one and opens the right setting; fix every item marked red:
+   - **Notifications:** shows the alarm and lets you end it.
+   - **Alarm categories:** on and not turned down, so alarms ring and show.
+   - **Do Not Disturb:** lets alarms through, so emergencies ring.
+   - **Full-screen alarms:** shows the alarm over the lock screen.
+   - **No battery optimization:** lets alarms wake the app at any time.
+8. **You're all set.** Send yourself a test alarm. It goes through Home Assistant like a real alarm, so the whole way is tested. The arrow next to the button offers **Test with locked phone**: lock your phone during the countdown, to see the alarm over the lock screen.
+
+If the test alarm doesn't arrive within 30 seconds, check that the Companion app is signed in on this phone and may show notifications. The app then also offers **Test alarm on this phone**: it rings without Home Assistant, to check sound and screen on their own.
+
+## In Home Assistant
+
+The phone now shows up in [Avertly in your Home Assistant](https://my.home-assistant.io/redirect/integration/?domain=avertly), named like the phone. Its device has, among others:
+
+- **Alarm readiness:** reports a problem when the phone couldn't wake you right now, e.g. a permission was taken away.
+- **Test alarm:** sends a test alarm to this phone.
+
+Set up the app on every phone that should get alarms, the same way.
+
+## Next
+
+Create [your first alarm](first-alarm.md).

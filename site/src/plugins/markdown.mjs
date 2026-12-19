@@ -2,7 +2,7 @@
 // alerts. On the site the links become page URLs, files outside the docs link to the repository, and alerts
 // become Starlight's asides.
 import { dirname, relative, resolve } from 'node:path';
-import { realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { pageId } from './pages.mjs';
 
 const REPOSITORY = 'https://github.com/julian-piehl/avertly/blob/main/';
@@ -86,4 +86,37 @@ function rewrite(href, from) {
 	const id = target.endsWith('.md') ? pageId(relative(ROOT, target)) : undefined;
 	if (id) return `/${id}/${hash}`;
 	return REPOSITORY + relative(ROOT, target) + hash;
+}
+
+// GitHub's markers for an image shown only in its light or dark mode, and the class each becomes
+const THEME_ONLY = { 'gh-light-mode-only': 'light-only', 'gh-dark-mode-only': 'dark-only' };
+
+/** Whether an image is a screenshot of one phone screen: a PNG taller than 1.5 times its width. */
+function phoneScreen(path) {
+	if (!path.endsWith('.png') || !existsSync(path)) return false;
+	const header = readFileSync(path).subarray(16, 24);
+	return header.readUInt32BE(4) > 1.5 * header.readUInt32BE(0);
+}
+
+/**
+ * Turns GitHub's `#gh-light-mode-only` and `#gh-dark-mode-only` on an image into a class the site's theme
+ * shows or hides; screenshots of one phone screen get the class `phone`, which frames them like a phone.
+ */
+export function remarkImages() {
+	return (tree, file) => {
+		const visit = (node) => {
+			if (node.type === 'image') {
+				const [url, marker] = node.url.split('#');
+				const classes = [];
+				if (THEME_ONLY[marker]) {
+					node.url = url;
+					classes.push(THEME_ONLY[marker]);
+				}
+				if (file.path && phoneScreen(resolve(dirname(file.path), url))) classes.push('phone');
+				if (classes.length) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, className: classes } };
+			}
+			node.children?.forEach(visit);
+		};
+		visit(tree);
+	};
 }

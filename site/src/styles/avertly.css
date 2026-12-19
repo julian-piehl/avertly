@@ -32,3 +32,16 @@
 [data-has-hero] .content-panel .sl-container {
 	max-width: none;
 }
+
+/* Images for one theme only, marked as on GitHub (#gh-light-mode-only, #gh-dark-mode-only) */
+:root[data-theme='light'] .sl-markdown-content .dark-only,
+:root[data-theme='dark'] .sl-markdown-content .light-only {
+	display: none;
+}
+
+/* Screenshots of one phone screen in the home page's phone frame, at a phone's size */
+.sl-markdown-content img.phone {
+	width: 17rem;
+	border: 0.5rem solid #0b0b0b;
+	border-radius: 2.5rem;
+}

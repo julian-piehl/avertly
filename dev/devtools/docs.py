@@ -7,6 +7,8 @@ from .common import ANDROID, ROOT, SITE, add, run
 SCREENSHOTS = ROOT / "docs/user/screenshots/app"
 # npm notes the installed lockfile here; older than site/package-lock.json means the dependencies changed
 INSTALLED = SITE / "node_modules/.package-lock.json"
+# Astro's stores of rendered pages, for the dev server and the build; they only notice changed pages and config
+RENDERED = (SITE / ".astro/data-store.json", SITE / "node_modules/.astro/data-store.json")
 
 
 def dependencies() -> None:
@@ -16,9 +18,18 @@ def dependencies() -> None:
         run(["npm", "ci"], cwd=SITE)
 
 
+def forget_stale_pages() -> None:
+    """Deletes Astro's rendered pages when a plugin in site/src/plugins/ changed since, which Astro misses."""
+    changed = max(path.stat().st_mtime for path in (SITE / "src/plugins").iterdir())
+    for store in RENDERED:
+        if store.exists() and store.stat().st_mtime < changed:
+            store.unlink()
+
+
 def build() -> None:
     """Builds the site into site/dist; fails on broken links and on diagrams that lost a text."""
     dependencies()
+    forget_stale_pages()
     run(["npx", "astro", "build"], cwd=SITE)
 
 
@@ -28,6 +39,7 @@ def cmd_docs(args: argparse.Namespace) -> None:
         build()
         return
     dependencies()
+    forget_stale_pages()
     host = ["--host"] if args.host else []
     run(["npx", "astro", "dev" if args.action == "serve" else "preview", *host], cwd=SITE)
 
