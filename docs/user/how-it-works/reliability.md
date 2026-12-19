@@ -26,7 +26,7 @@ flowchart TD
 - **Sign of life.** A device that hasn't contacted Home Assistant for 48 hours is reported too.
 - **Versions.** App and integration check that they fit together, and say so when one of them needs an update.
 - **Crashes.** If the app crashes, Home Assistant asks the administrator to send a bug report from the app on that device.
-- **Device makers.** Some manufacturers stop apps in the background with their own battery management, which Android can't detect. The app names the settings to change on Samsung, Xiaomi, OnePlus, Huawei and other makers, for Avertly and the Companion app.
+- **Device makers.** Some manufacturers stop apps in the background with their own battery management, which Android can't detect. The app names the settings to change on Samsung, Xiaomi, OnePlus, Huawei and other makers, for Avertly and the Companion app: [Device manufacturers](../help/manufacturers.md).
 
 ## Where you see it in Home Assistant
 
