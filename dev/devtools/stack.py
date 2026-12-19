@@ -41,9 +41,18 @@ def dev_version(version: str) -> str:
 
 
 def copy_integration() -> None:
-    """The dev HA runs a copy whose manifest names the commit, so HA and the app show a dev version."""
-    shutil.rmtree(DEV_INTEGRATION, ignore_errors=True)
-    shutil.copytree(INTEGRATION, DEV_INTEGRATION, ignore=shutil.ignore_patterns("__pycache__"))
+    """The dev HA runs a copy whose manifest names the commit, so HA and the app show a dev version.
+
+    The folder itself is kept and only emptied: Docker Desktop's bind mount points to the folder it saw,
+    and a container whose folder was replaced fails to restart.
+    """
+    DEV_INTEGRATION.mkdir(exist_ok=True)
+    for path in DEV_INTEGRATION.iterdir():
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    shutil.copytree(INTEGRATION, DEV_INTEGRATION, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     manifest = DEV_INTEGRATION / "manifest.json"
     data = json.loads(manifest.read_text())
     data["version"] = dev_version(data["version"])
