@@ -49,6 +49,12 @@
 	border-radius: 2.5rem;
 }
 
+/* Screenshots cut out of a page: a thin outline, so their background doesn't blend into the site's */
+.sl-markdown-content img.cutout {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+
 /* Small screens: narrower, so a screenshot doesn't fill the screen; a tap shows it full size (image zoom) */
 @media (max-width: 50rem) {
 	.sl-markdown-content img.portrait {

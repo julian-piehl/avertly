@@ -5,7 +5,7 @@
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["ffmpeg", "file_upload", "http"],
-  "documentation": "https://github.com/julian-piehl/avertly",
+  "documentation": "https://avertly.rimuru.de/docs/",
   "integration_type": "service",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/julian-piehl/avertly/issues",

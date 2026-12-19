@@ -216,7 +216,7 @@ class DocsScreenshots {
             )
         capture("home") {
             // Room for a status bar, so the frame's rounded corners don't touch the top bar
-            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(top = 32.dp)) {
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(top = 16.dp)) {
                 MainContent(
                     issues = emptyList(),
                     note = null,

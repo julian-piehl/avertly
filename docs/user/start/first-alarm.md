@@ -11,7 +11,7 @@ An alarm in Avertly usually belongs to an **alarm type**: a template for a recur
    - **Level:** how loud the alarm gets. Pick **Emergency** for smoke.
    - **Title:** shown large on the alarm screen; the name if empty, e.g. `Smoke in the house`.
    - **Text:** details below the title, e.g. `Leave the house and call the fire brigade.`
-4. Leave the sections below as they are for now: the alarm goes to all people, with the level's color and sound.
+4. Leave the sections below as they are for now: the alarm goes to all devices, with the level's color and sound.
 5. Select **Submit**.
 
 The three levels, in short ([more](../how-it-works/levels.md)):
@@ -24,9 +24,13 @@ Alarms of this type are sent with the action **Avertly: Trigger alarm**, from au
 
 ## Try it
 
-1. Open the action in your Home Assistant: [Avertly: Trigger alarm](https://my.home-assistant.io/redirect/developer_call_service/?service=avertly.trigger), or go to **Settings › Developer tools › Actions** and choose it.
-2. Under **Alarm type**, choose your alarm type.
-3. Select **Perform action**.
+1. Open the action in your Home Assistant: [Avertly: Trigger alarm](https://my.home-assistant.io/redirect/developer_call_service/?service=avertly.trigger), or go to **Settings › Tools › Actions** and choose **Trigger alarm**.
+2. Tick **Alarm type** and choose your alarm type. Leave the other fields unticked: they would change the alarm type's settings for this one alarm.
+
+   ![Screenshot of the Trigger alarm action in Home Assistant: the Alarm type box ticked and Smoke chosen](../screenshots/ha/trigger-alarm-type-chosen-light.png#gh-light-mode-only)
+   ![Screenshot of the Trigger alarm action in Home Assistant: the Alarm type box ticked and Smoke chosen](../screenshots/ha/trigger-alarm-type-chosen-dark.png#gh-dark-mode-only)
+
+3. Select **Perform action** at the bottom of the form.
 
 Every device with Avertly rings and shows the alarm screen:
 

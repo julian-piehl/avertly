@@ -17,8 +17,6 @@ BEFORE_RESET = "before-reset"
 # What a state leaves out: the integration is mounted from the working copy, logs and the lock are HA's own
 NOT_SAVED = ("./custom_components/avertly", "./home-assistant.log*", "./.ha_run.lock")
 START_TIMEOUT = 180
-# The frontend's client ID, as onboarding in the browser uses it
-CLIENT_ID = "http://localhost:8123/"
 
 DEMO_PACKAGE = """\
 # Written by dev/dev.py ha-reset --demo: a second person and switches that stand in for sensors
@@ -173,12 +171,20 @@ def wipe() -> None:
 
 
 def start_and_wait(*, onboarded: bool) -> None:
-    """Starts HA and waits until it answers: an onboarded one at its API, a new one at onboarding, which only
-    exists until it is done.
-    """
+    """Starts HA and waits until it answers."""
     prepare_ha_config()
     # A new container: Docker Desktop loses the integration's mount when its folder is copied anew in between
     run([*COMPOSE, "up", "-d", "--force-recreate", "homeassistant"])
+    try:
+        wait_for_ha(onboarded=onboarded)
+    except DevError as err:
+        raise DevError(f"{err}; see `dev/dev.py ha-logs`") from None
+
+
+def wait_for_ha(*, onboarded: bool) -> None:
+    """Waits until HA answers: an onboarded one at its API, a new one at onboarding, which only exists until it is
+    done.
+    """
     print("Waiting for Home Assistant to start …", file=sys.stderr)
     deadline = time.monotonic() + START_TIMEOUT
     while time.monotonic() < deadline:
@@ -191,15 +197,17 @@ def start_and_wait(*, onboarded: bool) -> None:
         except DevError, OSError:
             pass
         time.sleep(2)
-    raise DevError(f"Home Assistant did not start within {START_TIMEOUT} s; see `dev/dev.py ha-logs`")
+    raise DevError(f"Home Assistant did not start within {START_TIMEOUT} s")
 
 
 def onboard() -> str:
     """HA's onboarding through its API, as the browser does it; returns an access token of the admin."""
+    # The frontend's client ID, as onboarding in the browser uses it
+    client_id = f"{ha_url()}/"
     status, reply = ha_request(
         "POST",
         "/api/onboarding/users",
-        {"name": "Alex", "username": DEV_USER, "password": DEV_PASSWORD, "client_id": CLIENT_ID, "language": "en"},
+        {"name": "Alex", "username": DEV_USER, "password": DEV_PASSWORD, "client_id": client_id, "language": "en"},
         anonymous=True,
     )
     if status != 200 or not isinstance(reply, dict):
@@ -208,7 +216,7 @@ def onboard() -> str:
         "POST",
         "/auth/token",
         anonymous=True,
-        form={"grant_type": "authorization_code", "code": reply["auth_code"], "client_id": CLIENT_ID},
+        form={"grant_type": "authorization_code", "code": reply["auth_code"], "client_id": client_id},
     )
     if status != 200 or not isinstance(tokens, dict):
         raise DevError(f"onboarding failed: HTTP {status}")
@@ -216,7 +224,7 @@ def onboard() -> str:
     for step, data in (
         ("core_config", None),
         ("analytics", None),
-        ("integration", {"client_id": CLIENT_ID, "redirect_uri": f"{CLIENT_ID}?auth_callback=1"}),
+        ("integration", {"client_id": client_id, "redirect_uri": f"{client_id}?auth_callback=1"}),
     ):
         status, reply = ha_request("POST", f"/api/onboarding/{step}", data, token=token)
         if status != 200:

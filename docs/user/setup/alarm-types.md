@@ -10,6 +10,9 @@ On the [Avertly page](https://my.home-assistant.io/redirect/integration/?domain=
 - **Change:** select the cog icon in the alarm type's row (**Change alarm type** when you hover over it). Changes apply to the next alarm; alarms that are ringing stay as they are.
 - **Rename** or **Delete:** open the three-dot menu in the same row. Automations that name a deleted alarm type fail with an error, so change them first.
 
+![Screenshot of the Avertly page in Home Assistant: Add alarm type at the top, below it each alarm type in a box of its own with a cog icon and a three-dot menu; the menu of Burglary is open with Rename and Delete](../screenshots/ha/alarm-type-menu-light.png#gh-light-mode-only)
+![Screenshot of the Avertly page in Home Assistant: Add alarm type at the top, below it each alarm type in a box of its own with a cog icon and a three-dot menu; the menu of Burglary is open with Rename and Delete](../screenshots/ha/alarm-type-menu-dark.png#gh-dark-mode-only)
+
 Each alarm type gets a device of its own, named after it, with a counter of its alarms and an event entity for dashboards and statistics. Alarm types are set up only here, not in YAML; automations in YAML name them, see [Your first alarm](../start/first-alarm.md).
 
 ## Text and level

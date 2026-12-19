@@ -98,9 +98,13 @@ function portraitScreen(path) {
 	return header.readUInt32BE(4) > 1.5 * header.readUInt32BE(0);
 }
 
+// Screenshots cut out of a larger page, e.g. Home Assistant's, whose background would blend into the site's
+const CUTOUTS = '/screenshots/ha/';
+
 /**
  * Turns GitHub's `#gh-light-mode-only` and `#gh-dark-mode-only` on an image into a class the site's theme
- * shows or hides; screenshots of one device screen get the class `portrait`, which frames them like a phone.
+ * shows or hides; screenshots of one device screen get the class `portrait`, which frames them like a phone, and
+ * cut-out ones the class `cutout`, which outlines them.
  */
 export function remarkImages() {
 	return (tree, file) => {
@@ -113,6 +117,7 @@ export function remarkImages() {
 					classes.push(THEME_ONLY[marker]);
 				}
 				if (file.path && portraitScreen(resolve(dirname(file.path), url))) classes.push('portrait');
+				if (url.includes(CUTOUTS)) classes.push('cutout');
 				if (classes.length) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, className: classes } };
 			}
 			node.children?.forEach(visit);

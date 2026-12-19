@@ -2,7 +2,7 @@ name: avertly-dev
 
 services:
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    image: &ha-image ghcr.io/home-assistant/home-assistant:2026.12.0
     ports:
       - 8123:8123
     volumes:
@@ -12,6 +12,20 @@ services:
     environment:
       TZ: Europe/Berlin
     restart: unless-stopped
+
+  # A throwaway instance with the demo setup for the docs' screenshots (dev/dev.py screenshots ha), so the dev
+  # instance stays as it is
+  ha-screenshots:
+    image: *ha-image
+    profiles: [screenshots]
+    ports:
+      - 8124:8123
+    volumes:
+      - ./ha-screenshots:/config
+      # The working copy itself, so the page shows the manifest's version instead of a commit
+      - ../custom_components/avertly:/config/custom_components/avertly:ro
+    environment:
+      TZ: Europe/Berlin
 
   scalar:
     image: scalarapi/api-reference:0.6.35

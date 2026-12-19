@@ -18,8 +18,23 @@ DEV_USER = "admin"
 DEV_PASSWORD = "admin"
 
 
+# Another instance than the dev HA's, while `instance` is active
+_instance_url: str | None = None
+
+
 def ha_url() -> str:
-    return setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
+    return _instance_url or setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
+
+
+@contextlib.contextmanager
+def instance(url: str) -> Iterator[None]:
+    """Points the requests at another Home Assistant, e.g. the throwaway one for screenshots."""
+    global _instance_url
+    _instance_url = url
+    try:
+        yield
+    finally:
+        _instance_url = None
 
 
 def ha_request(

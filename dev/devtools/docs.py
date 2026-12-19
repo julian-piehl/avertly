@@ -2,9 +2,8 @@
 
 import argparse
 
-from .common import ANDROID, ROOT, SITE, add, run
+from .common import SITE, add, run
 
-SCREENSHOTS = ROOT / "docs/user/screenshots/app"
 # npm notes the installed lockfile here; older than site/package-lock.json means the dependencies changed
 INSTALLED = SITE / "node_modules/.package-lock.json"
 # Astro's stores of rendered pages, for the dev server and the build; they only notice changed pages and config
@@ -44,12 +43,6 @@ def cmd_docs(args: argparse.Namespace) -> None:
     run(["npx", "astro", "dev" if args.action == "serve" else "preview", *host], cwd=SITE)
 
 
-def cmd_screenshots(_: argparse.Namespace) -> None:
-    """Records the app's screens for the docs; Roborazzi writes them straight into docs/user/screenshots/app."""
-    run(["./gradlew", ":app:recordRoborazziDebug", "--tests", "*DocsScreenshots*", "--rerun"], cwd=ANDROID)
-    print(f"Screenshots in {SCREENSHOTS.relative_to(ROOT)}; check the diff before committing")
-
-
 def register(commands: argparse._SubParsersAction) -> None:
     docs = add(
         commands, "docs", cmd_docs, "serve the documentation site with live reload, build it or preview the build"
@@ -67,4 +60,3 @@ def register(commands: argparse._SubParsersAction) -> None:
         action="store_true",
         help="also listen on the network, e.g. for a phone or tablet (default: only this machine)",
     )
-    add(commands, "screenshots", cmd_screenshots, "record the app's screens for the documentation site")

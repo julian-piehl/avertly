@@ -9,7 +9,7 @@ license = "GPL-3.0-only"
 [dependency-groups]
 # Changelog for dev/release.py
 release = ["git-cliff==2.14.2"]
-# Home Assistant screenshots for the docs (dev/dev.py screenshots), on the dev PC only
+# Home Assistant screenshots for the docs (dev/dev.py screenshots ha), on the dev PC only
 screenshots = ["playwright==1.66.1"]
 test = [
   "ha-ffmpeg==3.2.2",

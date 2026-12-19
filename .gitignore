@@ -26,6 +26,9 @@ Thumbs.db
 dev/ha-config/*
 !dev/ha-config/configuration.yaml
 
+# The throwaway HA of dev/dev.py screenshots ha
+dev/ha-screenshots/
+
 # Dev HA's copy of the integration (dev/dev.py up)
 dev/ha-integration/
 
