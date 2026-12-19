@@ -14,30 +14,34 @@ An alarm in Avertly usually belongs to an **alarm type**: a template for a recur
 4. Leave the sections below as they are for now: the alarm goes to all people, with the level's color and sound.
 5. Select **Submit**.
 
-The three levels:
+The three levels, in short ([more](../how-it-works/levels.md)):
 
-- **Emergency:** full screen, rings for 5 minutes, also on silent and in Do Not Disturb (not in Total silence).
-- **Alert:** full screen, rings for 1 minute as the phone is set: with sound, only vibrating, or silent.
-- **Info:** a normal notification with the phone's notification sound, no alarm screen.
+- **Emergency:** full screen, rings also on silent and in Do Not Disturb.
+- **Alert:** full screen, rings as the phone is set: with sound, only vibrating, or silent.
+- **Info:** a normal notification, no alarm screen.
 
-The alarm type gets its own device with a siren, named after it, e.g. `siren.smoke`. Turning the siren on triggers the alarm; turning it off ends it for everyone.
+Alarms of this type are sent with the action **Avertly: Trigger alarm**, from automations, scripts or a dashboard button.
 
 ## Try it
 
-Open the alarm type's device and turn on its siren. Every phone with Avertly rings and shows the alarm screen:
+1. Open the action in your Home Assistant: [Avertly: Trigger alarm](https://my.home-assistant.io/redirect/developer_call_service/?service=avertly.trigger), or go to **Settings › Developer tools › Actions** and choose it.
+2. Under **Alarm type**, choose your alarm type.
+3. Select **Perform action**.
+
+Every phone with Avertly rings and shows the alarm screen:
 
 ![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-light.png#gh-light-mode-only)
 ![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-dark.png#gh-dark-mode-only)
 
-On the phone, slide to acknowledge: the alarm stops ringing there and Home Assistant learns that you saw it. Then turn the siren off in Home Assistant, which ends the alarm on every phone.
+On the phone, slide to acknowledge: the alarm stops ringing there and Home Assistant learns that you saw it. Then end it on every phone: open it again from its notification and select **End for everyone**. What else ends an alarm: [Acknowledge and end](../how-it-works/acknowledge-and-end.md).
 
-To test a single phone instead, select **Test alarm** on that phone's device.
+To test a single phone instead, select **Test alarm** on that phone's device in Home Assistant, or in the app.
 
 ## Let a smoke detector set it off
 
 1. Go to **Settings › Automations & scenes** and select **Create automation**, then **Create new automation**.
 2. Under **When**, add a **State** trigger: your smoke detector, e.g. `binary_sensor.smoke_kitchen`, changing to **Detected**.
-3. Under **Then do**, add the action **Siren: Turn on** and choose the siren of your alarm type.
+3. Under **Then do**, add the action **Avertly: Trigger alarm** and choose your alarm type.
 4. Save the automation.
 
 The same in YAML:
@@ -49,12 +53,12 @@ triggers:
     entity_id: binary_sensor.smoke_kitchen
     to: "on"
 actions:
-  - action: siren.turn_on
-    target:
-      entity_id: siren.smoke
+  - action: avertly.trigger
+    data:
+      alarm_type: siren.smoke
 ```
 
-The alarm now rings until someone ends it: in the app with **End for everyone**, or in Home Assistant by turning the siren off.
+In YAML, the alarm type is named by its siren, `siren.smoke` for the type "Smoke". The alarm now rings until someone ends it, in the app with **End for everyone** or with the action **Avertly: End alarm**.
 
 ## Next
 

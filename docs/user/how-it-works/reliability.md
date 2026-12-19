@@ -1,25 +1,6 @@
 # What makes alarms reliable
 
-A smoke alarm that stays silent is worse than none. Avertly therefore does not trust a single path: several layers check each other, and each one tells you in Home Assistant when something is wrong, long before an alarm depends on it.
-
-## How an alarm travels
-
-```mermaid
-sequenceDiagram
-    participant HA as Home Assistant
-    participant C as Companion app
-    participant A as Avertly
-    HA->>C: Encrypted alarm
-    C->>A: Hands it on
-    A->>A: Rings, full screen
-    A-->>HA: Delivered, displayed
-    Note over HA,A: Someone taps Acknowledge
-    A-->>HA: Acknowledged by Alex
-```
-
-Only Avertly on the phone can read the alarm. The Companion app and Google's push service carry it, but see nothing but a random-looking message.
-
-## The layers
+A smoke alarm that stays silent is worse than none. Avertly therefore doesn't trust a single path: several layers check each other, and each one tells you in Home Assistant when something is wrong, long before an alarm depends on it.
 
 ```mermaid
 flowchart TD
@@ -31,16 +12,28 @@ flowchart TD
     S[Daily self-test on the phone] -. finds missing permissions .-> R
 ```
 
-**Delivery confirmation.** Every phone reports back when an alarm arrived, when it was shown, and who acknowledged it. Home Assistant always knows where an alarm is.
+## When an alarm is sent
 
-**Fallback notification.** If an emergency or alert has not arrived on a phone after a minute, the phone gets a plain notification through the Companion app: "Avertly: possibly an alarm". Tapping it opens Avertly, which fetches the alarm. At the same moment Home Assistant fires the trigger _Alarm not delivered_, so an automation can call someone else.
+- **Delivery reports.** Every phone reports when an alarm arrived, when it was shown and who acknowledged it, see [How an alarm reaches the phone](delivery.md).
+- **Fallback notification.** If an emergency or alert hasn't arrived on a phone after a minute, that phone gets a plain notification through the Companion app: "Avertly: possibly an alarm". Tapping it opens Avertly, which fetches the alarm. This helps when Avertly itself was held back on the phone; a phone that is off or offline gets neither.
+- **Not delivered.** At the same moment Home Assistant writes it to the logbook and fires the automation trigger **Alarm not delivered**, so an automation can call someone else. Likewise **Alarm not acknowledged** fires when nobody acknowledged in time.
+- **Backup inside the app.** If the alarm sound can't start, a notification with its own looping sound takes over.
 
-**Weekly silent test.** Once a week, at a random time, Home Assistant sends each phone a test through the real path. The phone shows nothing and answers. If the answer does not come, or comes slowly, Home Assistant shows a repair issue and tests daily until it works again.
+## Before an alarm is needed
 
-**Daily self-test.** The app checks every day what an alarm needs: notification and full-screen permissions, the battery exemption, Do Not Disturb, the Companion app. What is missing appears in the app with a button to fix it, and in Home Assistant as a repair issue.
+- **Daily self-test.** The app checks every day, and each time you open it, what an alarm needs: notifications and the alarm notification categories, full-screen alarms, no battery optimization, Do Not Disturb letting alarms through, your own sounds loaded. It also checks the Companion app, which every alarm passes through: installed, not force-stopped, not held back by battery optimization. A problem shows on the phone as a notification that opens the app, where a button leads to the fix, and in Home Assistant.
+- **Weekly silent test.** Once a week, at a random time, Home Assistant sends each phone a test through the real path. The phone shows nothing and answers. If the answer doesn't come, or takes more than a minute twice in a row, Home Assistant reports it and tests daily until it works again.
+- **Sign of life.** A phone that hasn't contacted Home Assistant for 48 hours is reported too.
+- **Versions.** App and integration check that they fit together, and say so when one of them needs an update.
+- **Crashes.** If the app crashes, Home Assistant asks the administrator to send a bug report from the app on that phone.
+- **Phone makers.** Some manufacturers stop apps in the background with their own battery management, which Android can't detect. The app names the settings to change on Samsung, Xiaomi, OnePlus, Huawei and other makers, for Avertly and the Companion app.
 
-**Inside the app.** If the alarm sound fails, a looping notification takes over.
+## Where you see it in Home Assistant
+
+- **Alarm readiness** on each phone's device is a problem sensor: on while that phone couldn't ring right now, with the problems as an attribute. Use it on a dashboard or in an automation.
+- **Repairs** under **Settings › System › Repairs** list each problem with the phone's name and what to do on the phone.
+- **Last silent test** and **Silent test delivery time** on each phone's device show when the last weekly test came through and how long it took.
 
 ## Test it yourself
 
-Every phone has a **Send test alarm** button in Home Assistant and in the app. It uses the normal path, sound and screen included.
+Every phone has a **Test alarm** button on its device in Home Assistant, and the app has one on its home screen. The test takes the normal path, sound and full screen included, and ends when acknowledged.
