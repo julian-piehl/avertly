@@ -1,6 +1,6 @@
 # Alarm levels
 
-Every alarm has one of three levels. The level decides how far an alarm may go to reach you: whether it rings on silent, whether it takes the whole screen and how long it rings. Icon, color and sound are separate choices, see [Alarm colors](../customize/colors.md) and [Change an alarm per automation](../customize/per-alarm.md).
+Every alarm has one of three levels. The level decides how far an alarm may go to reach you: whether it rings on silent, whether it takes the whole screen and how long it rings. Icon, color and sound are separate choices, see [Icons and texts](../customize/icons-and-texts.md), [Alarm colors](../customize/colors.md) and [Sounds](../customize/sounds.md).
 
 ## Emergency
 

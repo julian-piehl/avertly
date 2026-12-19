@@ -9,8 +9,8 @@ An alarm in Avertly usually belongs to an **alarm type**: a template for a recur
 3. Fill in the top of the form:
    - **Name:** shown in Home Assistant and in the app's history, e.g. `Smoke`.
    - **Level:** how loud the alarm gets. Pick **Emergency** for smoke.
-   - **Title:** shown large on the alarm screen; the name if empty, e.g. `Smoke in the house`.
-   - **Text:** details below the title, e.g. `Leave the house and call the fire brigade.`
+   - **Title:** shown large on the alarm screen; the name if empty. Short reads best, e.g. `Fire`.
+   - **Text:** details below the title, e.g. `Smoke detector went off. Leave the house.`
 4. Leave the sections below as they are for now: the alarm goes to all devices, with the level's color and sound.
 5. Select **Submit**.
 
@@ -68,4 +68,5 @@ In YAML, the alarm type is named by its siren, `siren.smoke` for the type "Smoke
 
 - [Change an alarm per automation](../customize/per-alarm.md): name the room in the title, with templates.
 - [Alarm colors](../customize/colors.md): give each alarm type its own color.
+- [Sounds](../customize/sounds.md): choose another sound, or add your own.
 - [What makes alarms reliable](../how-it-works/reliability.md): what Avertly does so that alarms arrive.

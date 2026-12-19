@@ -28,7 +28,7 @@
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>
-    <string name="alarm_ended">%1$s ended</string>
+    <string name="alarm_ended">Ended: %1$s</string>
     <string name="alarm_ended_by">Ended by %1$s</string>
     <string name="alarm_ended_auto">Ended automatically</string>
     <string name="alarm_ended_in_ha">Ended in Home Assistant</string>

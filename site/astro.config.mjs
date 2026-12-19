@@ -49,7 +49,12 @@ export default defineConfig({
 							{ label: 'Getting started', items: ['docs/start/installation', 'docs/start/app', 'docs/start/first-alarm'] },
 							{ label: 'How Avertly works', items: ['docs/how-it-works/levels', 'docs/how-it-works/acknowledge-and-end', 'docs/how-it-works/delivery', 'docs/how-it-works/reliability', 'docs/how-it-works/privacy'] },
 							{ label: 'Setup in detail', items: ['docs/setup/alarm-types', 'docs/setup/people-and-devices', 'docs/setup/addresses', 'docs/setup/app'] },
-							{ label: 'Make it yours', items: ['docs/customize/per-alarm', 'docs/customize/colors'] },
+							{ label: 'Make it yours', items: [
+									'docs/customize/icons-and-texts',
+									'docs/customize/colors',
+									'docs/customize/sounds',
+									'docs/customize/per-alarm',
+								] },
 						],
 					},
 					{

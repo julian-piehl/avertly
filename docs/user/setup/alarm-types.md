@@ -28,14 +28,14 @@ Who gets the alarm: **All devices** (the default), or the devices of chosen **Pe
 
 ## Look
 
-- **Icon:** shown on the alarm screen, in the notification and in the history. Any icon of Material Design Icons (`mdi:`). Empty: the level's icon.
+- **Icon:** shown on the alarm screen, in the notification and in the history. Any icon of Material Design Icons (`mdi:`). Empty: the level's icon. More: [Icons and texts](../customize/icons-and-texts.md).
 - **Color:** colors the alarm screen, the notification and the history. Empty: the level's color, red for emergency, deep orange for alert, blue for info. All colors: [Alarm colors](../customize/colors.md).
 
 ## Sound
 
 Only for emergency and alert; info alarms play their notification sound once.
 
-- **Sound:** a built-in sound, the device's alarm sound or ringtone, or one of your own. Empty: the level's sound, the falling tone for emergency and glass for alert. Your own sounds are added under **Configure › Sounds** on the Avertly page.
+- **Sound:** a built-in sound, the device's alarm sound or ringtone, or one of your own. Empty: the level's sound, the falling tone for emergency and glass for alert. All sounds, and how to add your own: [Sounds](../customize/sounds.md).
 - **Ring for:** seconds the device rings, at most 30 minutes; `0` plays the sound once without repeating. Empty: 5 minutes for emergency, 1 minute for alert. The alarm stays on the screen after it stops ringing.
 
 ## Ending
