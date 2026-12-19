@@ -18,13 +18,13 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val store: SoundStore,
 ) {
-    /** Null for an own sound not loaded, or a phone sound the user removed. */
+    /** Null for an own sound not loaded, or a device sound the user removed. */
     fun of(sound: AlarmSound): Uri? =
         when (sound) {
             is AlarmSound.Bundled -> AlarmNotifications.rawSound(context, sound.resource)
-            AlarmSound.PhoneAlarm ->
+            AlarmSound.DeviceAlarm ->
                 RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
-            AlarmSound.PhoneRingtone ->
+            AlarmSound.DeviceRingtone ->
                 RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
             is AlarmSound.Own -> store.file(sound.id)?.toUri()
         }

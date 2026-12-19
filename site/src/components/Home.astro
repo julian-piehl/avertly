@@ -91,11 +91,11 @@ const template = '{{ trigger.to_state.name }}';
 					<li data-step="3" class="alarm">
 						<time>03:12:05</time>
 						<div class="step">
-							<h3>Every phone rings, at home or away</h3>
+							<h3>Every device rings, at home or away</h3>
 							<p>
-								Full screen above the lock screen like an incoming call, and loud even on silent, wherever the phone
+								Full screen above the lock screen like an incoming call, and loud even on silent, wherever the device
 								is.
-								Sealed for each phone on the way: only Avertly on the phone can read it.
+								Sealed for each device on the way: only your Home Assistant and Avertly on that device can read it.
 							</p>
 						</div>
 					</li>
@@ -103,7 +103,7 @@ const template = '{{ trigger.to_state.name }}';
 						<time>03:12:31</time>
 						<div class="step">
 							<h3>Alex slides to acknowledge</h3>
-							<p>Home Assistant sees where the alarm is on every phone, and who answered.</p>
+							<p>Home Assistant sees where the alarm is on every device, and who answered.</p>
 							<ul class="log short">
 								<li><time>03:12:04</time><span class="muted">delivered to Alex's phone</span></li>
 								<li><time>03:12:05</time><span class="muted">displayed</span></li>
@@ -181,7 +181,7 @@ const template = '{{ trigger.to_state.name }}';
 		</ul>
 		<p class="levels">
 			<strong>Emergency</strong> rings through silent mode and Do Not Disturb. <strong>Alert</strong> is full screen too,
-			following the phone's sound mode. <span class="muted">For what can wait, like the doorbell, there's also
+			following the device's sound mode. <span class="muted">For what can wait, like the doorbell, there's also
 			<strong>info</strong>: a plain notification in the type's look.</span>{' '}
 			<a href="/docs/customize/colors/">All alarm colors</a>
 		</p>
@@ -201,7 +201,7 @@ const template = '{{ trigger.to_state.name }}';
 				<ul class="log">
 					<li>
 						<time>Mon 09:16</time>
-						<span><strong>Daily self-test</strong> <span class="muted">on every phone: all permissions an alarm needs are in place.</span></span>
+						<span><strong>Daily self-test</strong> <span class="muted">on every device: all permissions an alarm needs are in place.</span></span>
 					</li>
 					<li class="problem">
 						<time>Thu 19:02</time>
@@ -213,7 +213,7 @@ const template = '{{ trigger.to_state.name }}';
 					</li>
 					<li class="passed">
 						<time>Sun 14:27</time>
-						<span><strong>Silent test</strong> <span class="muted">reached every phone and came back. Nobody heard a thing.</span></span>
+						<span><strong>Silent test</strong> <span class="muted">reached every device and came back. Nobody heard a thing.</span></span>
 					</li>
 				</ul>
 			</div>
@@ -222,7 +222,7 @@ const template = '{{ trigger.to_state.name }}';
 
 	<section class="wrap privacy">
 		<p>
-			<strong>No cloud of ours, no account.</strong> <span class="muted">Alarms are sealed for each phone and carried by the Companion app
+			<strong>No cloud of ours, no account.</strong> <span class="muted">Alarms are sealed for each device and carried by the Companion app
 			you already have. Integration and app are open source, installed through the Home Assistant Marketplace.</span>
 		</p>
 	</section>

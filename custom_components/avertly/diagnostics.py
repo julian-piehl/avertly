@@ -2,7 +2,7 @@
 
 Keys are left out entirely; key and installation IDs stay, to match the app's bug report. Alarm
 titles and texts and the people are redacted, since diagnostics often end up in public issues; the
-times stay, so the owner can find an alarm in their own logbook. The history per phone and the
+times stay, so the owner can find an alarm in their own logbook. The history per device and the
 integration's errors name alarms by ID only (history.py).
 """
 
@@ -31,7 +31,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Avertly
     return async_redact_data(
         {
             "alarm_types": [_alarm_type(t) for t in data.alarm_types],
-            "phones": [_phone(data.installations, i) for i in data.installations.installations],
+            "devices": [_device(data.installations, i) for i in data.installations.installations],
             "counts": asdict(data.alarms.counts),
             "alarms": [_alarm(a) for a in data.alarms.all],
             "errors": [
@@ -45,13 +45,13 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Avertly
 async def async_get_device_diagnostics(
     hass: HomeAssistant, entry: AvertlyConfigEntry, device: DeviceEntry
 ) -> dict[str, Any]:
-    """A phone with its alarms; the service devices get everything."""
+    """A device with its alarms; the service devices get everything."""
     data = entry.runtime_data
     for domain, identifier in device.identifiers:
         if domain == DOMAIN and (installation := data.installations.get(identifier)):
             return async_redact_data(
                 {
-                    "phone": _phone(data.installations, installation),
+                    "device": _device(data.installations, installation),
                     "alarms": [_alarm(a) for a in data.alarms.all if identifier in a.progress],
                     "history": [e.as_dict() for e in data.installations.history.of(identifier)],
                 },
@@ -69,9 +69,9 @@ def _alarm_type(alarm_type: AlarmType) -> dict[str, Any]:
         "title": alarm_type.title,
         "text": alarm_type.text,
         "recipients": {
-            "all_people": recipients.all_people,
+            "all_devices": recipients.all_devices,
             "people": len(recipients.people),
-            "phones": len(recipients.phones),
+            "devices": len(recipients.devices),
         },
         "auto_end_after": alarm_type.auto_end_after,
         "can_end": alarm_type.can_end,
@@ -79,7 +79,7 @@ def _alarm_type(alarm_type: AlarmType) -> dict[str, Any]:
     }
 
 
-def _phone(manager: InstallationManager, installation: Installation) -> dict[str, Any]:
+def _device(manager: InstallationManager, installation: Installation) -> dict[str, Any]:
     # The device's name as HA shows it, so none before pairing; the name the app registered with comes
     # from Android's settings and often contains the owner's name, so it is left out
     device_id = manager.device_id(installation)

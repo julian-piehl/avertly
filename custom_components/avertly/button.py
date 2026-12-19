@@ -6,8 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alarms import AlarmManager
-from .entity import PhoneEntity, async_setup_phones
-from .permissions import async_check_phone_owner
+from .entity import DeviceEntity, async_setup_devices
+from .permissions import async_check_device_owner
 from .runtime import AvertlyConfigEntry
 
 
@@ -15,7 +15,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     alarms = entry.runtime_data.alarms
-    async_setup_phones(
+    async_setup_devices(
         hass,
         entry,
         async_add_entities,
@@ -27,11 +27,11 @@ async def async_setup_entry(
     )
 
 
-class TestAlarmButton(PhoneEntity, ButtonEntity):
-    """Rings the phone through the normal path."""
+class TestAlarmButton(DeviceEntity, ButtonEntity):
+    """Rings the device through the normal path."""
 
     _key = "test_alarm"
-    # A test tool, like the silent test: kept off generated dashboards, where it would ring someone's phone
+    # A test tool, like the silent test: kept off generated dashboards, where it would ring someone's device
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, alarms: AlarmManager, installation_id: str) -> None:
@@ -49,8 +49,8 @@ class TestAlarmButton(PhoneEntity, ButtonEntity):
         )
 
 
-class SilentTestButton(PhoneEntity, ButtonEntity):
-    """Sends the weekly silent test now, e.g. to check a fix; the phone shows nothing."""
+class SilentTestButton(DeviceEntity, ButtonEntity):
+    """Sends the weekly silent test now, e.g. to check a fix; the device shows nothing."""
 
     _key = "silent_test"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -61,8 +61,8 @@ class SilentTestButton(PhoneEntity, ButtonEntity):
         await self._manager.async_send_check(installation)
 
 
-class RenewKeyButton(PhoneEntity, ButtonEntity):
-    """Gives the phone a new key, e.g. if the old one may have leaked; also every 90 days by itself."""
+class RenewKeyButton(DeviceEntity, ButtonEntity):
+    """Gives the device a new key, e.g. if the old one may have leaked; also every 90 days by itself."""
 
     _key = "renew_key"
     _attr_entity_category = EntityCategory.CONFIG
@@ -70,5 +70,5 @@ class RenewKeyButton(PhoneEntity, ButtonEntity):
     async def async_press(self) -> None:
         installation = self._installation
         assert installation is not None
-        await async_check_phone_owner(self.hass, installation.user_id, self._context)
+        await async_check_device_owner(self.hass, installation.user_id, self._context)
         await self._manager.async_renew_key(self._installation_id)

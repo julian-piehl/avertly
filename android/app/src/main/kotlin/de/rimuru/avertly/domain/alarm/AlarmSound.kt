@@ -8,8 +8,8 @@ enum class BuiltInSound(val key: String) {
     FALLING_TONE("falling_tone"),
     GLASS("glass"),
     MARIMBA("marimba"),
-    PHONE_ALARM("phone_alarm"),
-    PHONE_RINGTONE("phone_ringtone"),
+    DEVICE_ALARM("device_alarm"),
+    DEVICE_RINGTONE("device_ringtone"),
 }
 
 /** What plays for an alarm; see docs/technical/architecture.md#alarm-sounds. */
@@ -20,9 +20,9 @@ sealed interface AlarmSound {
             get() = "sound_${sound.key}"
     }
 
-    data object PhoneAlarm : AlarmSound
+    data object DeviceAlarm : AlarmSound
 
-    data object PhoneRingtone : AlarmSound
+    data object DeviceRingtone : AlarmSound
 
     /** Uploaded in HA and loaded in advance. */
     data class Own(val id: String) : AlarmSound
@@ -48,8 +48,8 @@ sealed interface AlarmSound {
 
         fun of(sound: BuiltInSound): AlarmSound =
             when (sound) {
-                BuiltInSound.PHONE_ALARM -> PhoneAlarm
-                BuiltInSound.PHONE_RINGTONE -> PhoneRingtone
+                BuiltInSound.DEVICE_ALARM -> DeviceAlarm
+                BuiltInSound.DEVICE_RINGTONE -> DeviceRingtone
                 else -> Bundled(sound)
             }
     }

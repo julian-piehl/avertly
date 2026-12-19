@@ -7,7 +7,7 @@ import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.alarms.AlarmRepository
 import de.rimuru.avertly.data.crypto.StorageEncryption
 import de.rimuru.avertly.data.installation.InstallationRepository
-import de.rimuru.avertly.data.installation.ThisPhone
+import de.rimuru.avertly.data.installation.ThisDevice
 import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
@@ -21,7 +21,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 
 /**
- * Whether this phone can ring: the checks, the notification while one fails, and the report to HA,
+ * Whether this device can ring: the checks, the notification while one fails, and the report to HA,
  * which shows failed checks as repair issues. See docs/technical/android-app.md#self-test.
  */
 @Singleton
@@ -64,7 +64,7 @@ constructor(
 
     /**
      * Checks and reports to HA, as the answer to HA's silent test [checkId] if given, received
-     * [checkAge] seconds ago; only a paired installation has a phone there.
+     * [checkAge] seconds ago; only a paired installation has a device there.
      */
     suspend fun run(checkId: String? = null, checkAge: Long? = null): AlarmCall<Unit> {
         if (!installation.local.first().paired) {
@@ -81,9 +81,9 @@ constructor(
         val report =
             SelfTestReport(
                 ts = clock.now(),
-                appVersion = ThisPhone.appVersion,
-                androidVersion = ThisPhone.androidVersion,
-                sdkInt = ThisPhone.sdkInt,
+                appVersion = ThisDevice.appVersion,
+                androidVersion = ThisDevice.androidVersion,
+                sdkInt = ThisDevice.sdkInt,
                 checks = checks + SelfTestCheck(COMPATIBLE, compatible),
                 checkId = checkId,
                 checkAge = checkAge,

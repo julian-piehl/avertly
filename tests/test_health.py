@@ -1,4 +1,4 @@
-"""Whether a phone can ring: repair issues and the readiness sensor from self-tests and last contact."""
+"""Whether a device can ring: repair issues and the readiness sensor from self-tests and last contact."""
 
 from datetime import timedelta
 
@@ -100,7 +100,7 @@ async def test_not_reporting(
     assert hass.states.get(READINESS).state == STATE_OFF
 
 
-async def test_deleting_the_phone_removes_its_issues(
+async def test_deleting_the_device_removes_its_issues(
     hass: HomeAssistant, manager: InstallationManager, installation: Installation, hass_admin_user: User
 ) -> None:
     report(manager, hass_admin_user, installation, battery_optimization=False)
@@ -131,7 +131,7 @@ async def test_silent_test_once_a_week(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Due on a random day of the first week, kept a day for a phone that is offline; answered, it is recorded with
+    """Due on a random day of the first week, kept a day for a device that is offline; answered, it is recorded with
     its delay and next week's is set."""
     first = installation.next_check
     assert 0 < first - dt_util.utcnow().timestamp() <= (CHECK_EVERY_DAYS + 1) * DAY
@@ -189,7 +189,7 @@ async def test_silent_test_expired(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A phone offline for as long as Firebase keeps the test gets a new one, without failing."""
+    """A device offline for as long as Firebase keeps the test gets a new one, without failing."""
     await next_hour(hass, freezer, after=installation.next_check)
     sent = dt_util.utcnow().timestamp()
     await next_hour(hass, freezer, after=sent + CHECK_TTL - 3600)

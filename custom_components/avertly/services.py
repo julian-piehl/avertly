@@ -19,15 +19,15 @@ from .const import (
     ATTR_ALARM_ID,
     ATTR_ALARM_TYPE,
     ATTR_ALARM_TYPES,
-    ATTR_ALL_PEOPLE,
+    ATTR_ALL_DEVICES,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
     ATTR_COLOR,
+    ATTR_DEVICES,
     ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_ICON,
     ATTR_LEVEL,
     ATTR_PEOPLE,
-    ATTR_PHONES,
     ATTR_RING_FOR,
     ATTR_SOUND,
     ATTR_TEXT,
@@ -69,9 +69,9 @@ TRIGGER_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_COLOR): probatio.Coerce(AlarmColor),
         probatio.Optional(ATTR_SOUND): probatio.Any(probatio.Coerce(BuiltInSound), probatio.Match(OWN_SOUND_PATTERN)),
         probatio.Optional(ATTR_RING_FOR): probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=MAX_RING_FOR)),
-        probatio.Optional(ATTR_ALL_PEOPLE): cv.boolean,
+        probatio.Optional(ATTR_ALL_DEVICES): cv.boolean,
         probatio.Optional(ATTR_PEOPLE): cv.entity_ids,
-        probatio.Optional(ATTR_PHONES): probatio.All(cv.ensure_list, [cv.string]),
+        probatio.Optional(ATTR_DEVICES): probatio.All(cv.ensure_list, [cv.string]),
         probatio.Optional(ATTR_AUTO_END_AFTER): probatio.All(probatio.Coerce(int), probatio.Range(min=1)),
         probatio.Optional(ATTR_END_WHEN_ACKNOWLEDGED): probatio.Coerce(EndWhen),
         probatio.Optional(ATTR_CAN_END): cv.boolean,
@@ -134,10 +134,10 @@ def _alarm_types(hass: HomeAssistant, entry: AvertlyConfigEntry, entity_ids: lis
 
 def _recipients(data: dict) -> Recipients | None:
     """Recipients given in the call, or None to use the default."""
-    if not any(key in data for key in (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES)):
+    if not any(key in data for key in (ATTR_ALL_DEVICES, ATTR_PEOPLE, ATTR_DEVICES)):
         return None
     if (recipients := Recipients.from_data(data)).ambiguous:
-        raise _error("all_people_or_selection")
+        raise _error("all_devices_or_selection")
     return recipients
 
 
@@ -201,7 +201,7 @@ async def _async_send(hass: HomeAssistant, entry: AvertlyConfigEntry, data: dict
         sound=data.get(ATTR_SOUND),
         ring_for=data.get(ATTR_RING_FOR),
     )
-    targets = alarms.resolve(recipients or Recipients(all_people=True))
+    targets = alarms.resolve(recipients or Recipients(all_devices=True))
     alarm = await alarms.async_trigger(
         content,
         targets,

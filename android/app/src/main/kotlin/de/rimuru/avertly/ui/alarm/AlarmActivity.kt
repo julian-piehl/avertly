@@ -54,7 +54,7 @@ class AlarmActivity : ComponentActivity() {
                         onDisplayed = viewModel::displayed,
                         onAcknowledge = { id -> viewModel.acknowledge(id) },
                         onAcknowledgeAll = { viewModel.acknowledgeAll() },
-                        // For the whole household, so not by whoever holds the locked phone
+                        // For the whole household, so not by whoever holds the locked device
                         onEnd = { id -> whenUnlocked { viewModel.endForEveryone(id) } },
                         onClose = ::finish,
                     )
@@ -77,7 +77,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     /**
-     * In a pocket or bag the screen turns off like during a phone call, so nothing can be touched;
+     * In a pocket or bag the screen turns off like during a device call, so nothing can be touched;
      * taken out, it turns on again. The power button turns it on even while covered, and Android
      * then ignores the sensor until it changes, so a faulty sensor cannot keep the screen dark.
      */
@@ -141,7 +141,7 @@ class AlarmActivity : ComponentActivity() {
 
         /**
          * Opens the alarm screen; [alarmId] picks the page, null shows the front alarm. With
-         * [review], an alarm already acknowledged on this phone is shown too; [confirmEnd] asks
+         * [review], an alarm already acknowledged on this device is shown too; [confirmEnd] asks
          * right away whether to end it for everyone.
          */
         fun intent(
@@ -170,7 +170,7 @@ data class AlarmRequest(val alarmId: String?, val confirmEnd: Boolean) {
 }
 
 /**
- * Runs [action] at once on an unlocked phone; on a locked one Android asks to unlock first, and it
+ * Runs [action] at once on an unlocked device; on a locked one Android asks to unlock first, and it
  * runs only once that succeeded (docs/technical/security.md#android).
  */
 internal fun Activity.whenUnlocked(action: () -> Unit) {

@@ -147,8 +147,8 @@ private val BuiltInSound.label
             BuiltInSound.FALLING_TONE -> R.string.sound_falling_tone
             BuiltInSound.GLASS -> R.string.sound_glass
             BuiltInSound.MARIMBA -> R.string.sound_marimba
-            BuiltInSound.PHONE_ALARM -> R.string.sound_phone_alarm
-            BuiltInSound.PHONE_RINGTONE -> R.string.sound_phone_ringtone
+            BuiltInSound.DEVICE_ALARM -> R.string.sound_device_alarm
+            BuiltInSound.DEVICE_RINGTONE -> R.string.sound_device_ringtone
         }
 
 /** Which level plays it by default. */

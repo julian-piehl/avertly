@@ -14,7 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 enum class TestPhase {
     IDLE,
     SENDING,
-    /** HA sends it after [TestState.secondsLeft]: time to lock the phone. */
+    /** HA sends it after [TestState.secondsLeft]: time to lock the device. */
     COUNTDOWN,
     WAITING,
     /** HA could not be reached or refused; the local test still works. */
@@ -43,7 +43,7 @@ constructor(
     val state: StateFlow<TestState> = mutable.asStateFlow()
 
     /**
-     * With [locked], HA waits a few seconds before sending, so the phone can be locked to see the
+     * With [locked], HA waits a few seconds before sending, so the device can be locked to see the
      * real full-screen alarm; HA waits rather than the app, which Android may pause once locked.
      */
     suspend fun run(title: String, text: String, locked: Boolean = false) {

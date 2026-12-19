@@ -1,4 +1,4 @@
-"""Bug reports: a phone's history for its app, crashes, and the integration's errors (history.py)."""
+"""Bug reports: a device's history for its app, crashes, and the integration's errors (history.py)."""
 
 import logging
 from contextlib import suppress
@@ -14,7 +14,7 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.avertly.const import CRASH_REPEAT, DOMAIN
 from custom_components.avertly.diagnostics import async_get_config_entry_diagnostics
-from custom_components.avertly.history import INSTALLATION, PER_PHONE, History
+from custom_components.avertly.history import INSTALLATION, PER_DEVICE, History
 from custom_components.avertly.installations import ApiError, Installation, InstallationManager
 
 from .conftest import BASE, DEVICE_NAME, Api, app_client, pair
@@ -33,18 +33,18 @@ def texts(entries: list[dict]) -> list[str]:
     return [f"{e['kind']}: {e['detail']}" for e in entries]
 
 
-async def test_report_tells_what_happened_with_the_phone(api: Api, installation: Installation, alarm_id: str) -> None:
+async def test_report_tells_what_happened_with_the_device(api: Api, installation: Installation, alarm_id: str) -> None:
     status = {"installation_id": installation.installation_id, "status": "delivered", "ts": 0}
     await api("post", f"/alarms/{alarm_id}/status", status)
     lines = texts(await report(api, installation.installation_id))
     assert "push: pairing sent" in lines
     assert f"push: alarm {alarm_id} sent" in lines
     assert any(line.startswith(f"status: {alarm_id} delivered at +") for line in lines)
-    # Neither the alarm's title nor the phone's name
+    # Neither the alarm's title nor the device's name
     assert not any("Fire" in line or DEVICE_NAME in line for line in lines)
 
 
-async def test_report_only_of_the_own_phone(
+async def test_report_only_of_the_own_device(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     hass_read_only_user: User,
@@ -54,8 +54,8 @@ async def test_report_only_of_the_own_phone(
     installation: Installation,
     alarm_id: str,
 ) -> None:
-    """Another user's app gets nothing; the user's second phone only its own entries, not those of an alarm
-    both phones got."""
+    """Another user's app gets nothing; the user's second device only its own entries, not those of an alarm
+    both devices got."""
     other = await app_client(hass, hass_client, hass_read_only_user)
     response = await other.get(f"{BASE}/installations/{installation.installation_id}/report")
     assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
@@ -70,16 +70,16 @@ async def test_report_only_of_the_own_phone(
 
 def test_history_keeps_the_last_entries() -> None:
     history = History()
-    for i in range(PER_PHONE + 5):
-        history.add("phone", "push", str(i))
-    entries = history.of("phone")
-    assert (len(entries), entries[0].detail) == (PER_PHONE, "5")
+    for i in range(PER_DEVICE + 5):
+        history.add("device", "push", str(i))
+    entries = history.of("device")
+    assert (len(entries), entries[0].detail) == (PER_DEVICE, "5")
 
 
 async def test_errors_without_names(
     hass: HomeAssistant, api: Api, installation: Installation, avertly_entry, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A warning about a phone goes into its report as its template; the names in it stay out."""
+    """A warning about a device goes into its report as its template; the names in it stay out."""
     hass.services.async_remove("notify", "mobile_app_pixel_9")
     with suppress(HomeAssistantError):
         await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
@@ -96,7 +96,7 @@ async def test_errors_without_names(
 async def test_errors_of_the_integration_only(
     hass: HomeAssistant, api: Api, manager: InstallationManager, installation: Installation, avertly_entry
 ) -> None:
-    """Untagged errors go into the diagnostics but no phone's report; other integrations' are left out, an
+    """Untagged errors go into the diagnostics but no device's report; other integrations' are left out, an
     error HA logs from our code is in."""
     logging.getLogger("custom_components.avertly.alarms").error("Broken for %s", "Julian")
     logging.getLogger("homeassistant.components.other").error("Not ours")
@@ -113,7 +113,7 @@ async def test_errors_of_the_integration_only(
     assert not any(e["kind"] == "error" for e in await report(api, installation.installation_id))
 
 
-async def test_tagged_error_in_its_phones_report(api: Api, installation: Installation, avertly_entry) -> None:
+async def test_tagged_error_in_its_devices_report(api: Api, installation: Installation, avertly_entry) -> None:
     logging.getLogger("custom_components.avertly").warning(
         "Trouble", extra={INSTALLATION: installation.installation_id}
     )
@@ -143,7 +143,7 @@ async def test_crash_tells_the_admin(
         "crash: java.lang.NullPointerException at a.B.c(B.kt:1)",
     ]
 
-    # The health check leaves it, removing the phone takes it along
+    # The health check leaves it, removing the device takes it along
     manager.async_hourly()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
     manager.async_remove(installation.installation_id)
@@ -159,7 +159,7 @@ async def test_invalid_crash(api: Api, installation: Installation, body: dict) -
     assert response.status == HTTPStatus.BAD_REQUEST
 
 
-async def test_crash_of_another_users_phone(
+async def test_crash_of_another_users_device(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_read_only_user: User, installation: Installation
 ) -> None:
     other = await app_client(hass, hass_client, hass_read_only_user)

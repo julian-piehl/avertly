@@ -86,7 +86,7 @@ constructor(@param:ApplicationContext private val context: Context) {
                         enableVibration(true)
                         setBypassDnd(true)
                     },
-                // Follows the phone profile like a ringing alert: the ring stream is muted on
+                // Follows the device profile like a ringing alert: the ring stream is muted on
                 // vibrate and silent, and Do Not Disturb holds it back
                 NotificationChannel(
                         CHANNEL_ALERT_FALLBACK,

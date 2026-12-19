@@ -96,7 +96,7 @@ constructor(
     suspend fun acknowledge(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.acknowledged) return
-        // Nobody else takes part in the phone's own test alarm: seen means done
+        // Nobody else takes part in the device's own test alarm: seen means done
         if (entry.local) return ended(alarmId, byMe = true)
         val now = clock.now()
         alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
@@ -131,7 +131,7 @@ constructor(
     }
 
     /**
-     * The alarm ended for everyone: by HA, auto-end, or on this phone ([byMe]). It moves to the
+     * The alarm ended for everyone: by HA, auto-end, or on this device ([byMe]). It moves to the
      * history; a short note tells how, with [details] if known or else fetched. Ending it here
      * needs no note.
      */
@@ -221,7 +221,7 @@ constructor(
         (repository.details(alarmId) as? AlarmCall.Done)?.let { applyDetails(it.value) }
     }
 
-    /** Stops ringing without reporting: the user already acknowledged on another phone. */
+    /** Stops ringing without reporting: the user already acknowledged on another device. */
     private suspend fun acknowledgedElsewhere(alarmId: String, device: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.acknowledged) return

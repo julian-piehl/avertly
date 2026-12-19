@@ -74,7 +74,7 @@ async def async_send(
     hass: HomeAssistant, device_id: str, package: str, key: Key, message: PushMessage, ttl: int = 0
 ) -> None:
     """Encrypt and send a message to the app in `package` on a Companion device; Firebase keeps it `ttl`
-    seconds for a phone that is offline, 0 meaning its default of four weeks."""
+    seconds for a device that is offline, 0 meaning its default of four weeks."""
     envelope = encrypt(key, message.encode())
     await hass.services.async_call(
         NOTIFY_DOMAIN,

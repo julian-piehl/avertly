@@ -1,7 +1,7 @@
-"""Own sounds: uploaded in HA, re-encoded by ffmpeg, loaded by the phones in advance.
+"""Own sounds: uploaded in HA, re-encoded by ffmpeg, loaded by the devices in advance.
 
 See docs/technical/architecture.md#alarm-sounds. Only the integration's own encoding is kept and sent,
-never the upload, so whatever a file hides never reaches a phone.
+never the upload, so whatever a file hides never reaches a device.
 """
 
 import asyncio
@@ -50,8 +50,8 @@ BUILT_IN_NAMES = {
     BuiltInSound.FALLING_TONE: "Falling tone (DIN 33404)",
     BuiltInSound.GLASS: "Glass",
     BuiltInSound.MARIMBA: "Marimba",
-    BuiltInSound.PHONE_ALARM: "Phone's alarm sound",
-    BuiltInSound.PHONE_RINGTONE: "Phone's ringtone",
+    BuiltInSound.DEVICE_ALARM: "Device's alarm sound",
+    BuiltInSound.DEVICE_RINGTONE: "Device's ringtone",
 }
 
 
@@ -189,7 +189,7 @@ def encoder(hass: HomeAssistant) -> SoundEncoder:
 
 
 class SoundEncoder:
-    """Turns uploads into the sound files phones get, one at a time."""
+    """Turns uploads into the sound files devices get, one at a time."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass

@@ -52,9 +52,9 @@ class KeyRotationTest : AppTest() {
     }
 
     @Test
-    fun `an alarm with a key the phone does not hold still rings and the phone takes a new key`() =
+    fun `an alarm with a key the device does not hold still rings and the device takes a new key`() =
         test {
-            // e.g. someone took a key with this phone's login, or the phone lost its own
+            // e.g. someone took a key with this device's login, or the device lost its own
             ha.currentKey = FakeHa.keyNamed("other")
             val push = ha.alarm()
 

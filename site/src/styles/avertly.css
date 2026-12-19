@@ -34,14 +34,26 @@
 }
 
 /* Images for one theme only, marked as on GitHub (#gh-light-mode-only, #gh-dark-mode-only) */
+/* With image zoom, the wrapper and its zoom button go too */
 :root[data-theme='light'] .sl-markdown-content .dark-only,
-:root[data-theme='dark'] .sl-markdown-content .light-only {
+:root[data-theme='dark'] .sl-markdown-content .light-only,
+:root[data-theme='light'] .sl-markdown-content starlight-image-zoom-zoomable:has(> .dark-only),
+:root[data-theme='dark'] .sl-markdown-content starlight-image-zoom-zoomable:has(> .light-only) {
 	display: none;
 }
 
-/* Screenshots of one phone screen in the home page's phone frame, at a phone's size */
-.sl-markdown-content img.phone {
-	width: 17rem;
+/* Screenshots of one device screen in the home page's phone frame, at a phone's size */
+.sl-markdown-content img.portrait {
+	width: 20rem;
 	border: 0.5rem solid #0b0b0b;
 	border-radius: 2.5rem;
+}
+
+/* Small screens: narrower, so a screenshot doesn't fill the screen; a tap shows it full size (image zoom) */
+@media (max-width: 50rem) {
+	.sl-markdown-content img.portrait {
+		width: 60%;
+		border-width: 0.3rem;
+		border-radius: 1.5rem;
+	}
 }

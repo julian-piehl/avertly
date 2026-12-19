@@ -1,4 +1,4 @@
-"""Who may trigger and end alarms and change a phone's settings through HA (docs/technical/security.md)."""
+"""Who may trigger and end alarms and change a device's settings through HA (docs/technical/security.md)."""
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -109,16 +109,16 @@ async def test_floods_are_limited_for_users(
     await trigger(hass, by(household_user))
 
 
-async def test_a_phone_s_settings_are_its_user_s(
+async def test_a_device_s_settings_are_its_user_s(
     hass: HomeAssistant, installation: Installation, household_user: User, hass_admin_user: User
 ) -> None:
-    """Another user may neither renew the phone's key nor stop it following acknowledgements."""
+    """Another user may neither renew the device's key nor stop it following acknowledgements."""
     for domain, service, entity_id in (("button", "press", RENEW_KEY), ("switch", "turn_off", FOLLOW)):
         with pytest.raises(ServiceValidationError) as err:
             await hass.services.async_call(
                 domain, service, {"entity_id": entity_id}, blocking=True, context=by(household_user)
             )
-        assert err.value.translation_key == "not_your_phone"
+        assert err.value.translation_key == "not_your_device"
     await hass.services.async_call(
         "switch", "turn_off", {"entity_id": FOLLOW}, blocking=True, context=by(hass_admin_user)
     )

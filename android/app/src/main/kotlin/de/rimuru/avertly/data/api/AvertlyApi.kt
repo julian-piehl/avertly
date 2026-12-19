@@ -43,10 +43,10 @@ interface AvertlyApi {
 
     @GET("installations/{id}") suspend fun installation(@Path("id") id: String): Installation
 
-    /** Removes the installation in HA, which then sends this phone no more alarms. */
+    /** Removes the installation in HA, which then sends this device no more alarms. */
     @DELETE("installations/{id}") suspend fun deleteInstallation(@Path("id") id: String)
 
-    /** Whether this phone needs a new key; never key material. */
+    /** Whether this device needs a new key; never key material. */
     @GET("installations/{id}/key") suspend fun keyState(@Path("id") id: String): KeyState
 
     /** A new pending key, handed out this once. */

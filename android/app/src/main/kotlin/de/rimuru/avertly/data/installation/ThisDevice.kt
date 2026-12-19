@@ -4,10 +4,10 @@ import android.os.Build
 import de.rimuru.avertly.BuildConfig
 
 /**
- * What the app reports about this phone, shortened to the limits of spec/openapi.yaml: HA refuses
+ * What the app reports about this device, shortened to the limits of spec/openapi.yaml: HA refuses
  * longer values, which would break setup and the self-test.
  */
-internal object ThisPhone {
+internal object ThisDevice {
     const val MAX_NAME = 64
     private const val MAX_DEVICE_MODEL = 64
     private const val MAX_ANDROID_VERSION = 16

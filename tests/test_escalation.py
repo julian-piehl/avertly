@@ -1,4 +1,4 @@
-"""Escalation: phones that did not report delivered within a minute, see docs/technical/architecture.md#escalation."""
+"""Escalation: devices that did not report delivered within a minute, see docs/technical/architecture.md#escalation."""
 
 from datetime import timedelta
 
@@ -60,7 +60,7 @@ async def test_not_delivered_within_a_minute(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Only the phone that did not report delivered gets the fallback, once, without alarm content."""
+    """Only the device that did not report delivered gets the fallback, once, without alarm content."""
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
     events = async_capture_events(hass, EVENT_NOT_DELIVERED)
@@ -98,7 +98,7 @@ async def test_fallback_opens_dev_app(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """The fallback of a phone with the development build opens that build, not the app."""
+    """The fallback of a device with the development build opens that build, not the app."""
     installation.app_package = "de.rimuru.avertly.dev"
     await trigger(hass)
     await wait(hass, freezer, FALLBACK_AFTER)
@@ -201,7 +201,7 @@ async def test_logbook_and_trigger(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """The logbook names the phone; the trigger filters by person like the other person triggers."""
+    """The logbook names the device; the trigger filters by person like the other person triggers."""
     hass.config.components.add("logbook")
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
@@ -246,7 +246,7 @@ async def not_acknowledged_automation(hass: HomeAssistant, *options: dict) -> li
                     "data": {
                         "id": "{{ trigger.id }}",
                         "acknowledged_people": "{{ trigger.acknowledged_people }}",
-                        "phones_not_delivered": "{{ trigger.phones_not_delivered }}",
+                        "devices_not_delivered": "{{ trigger.devices_not_delivered }}",
                     },
                 },
             }
@@ -263,7 +263,7 @@ async def test_not_acknowledged(
     hass_read_only_user: User,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """After two minutes by default: fires for people who did not acknowledge, and names who did and the phones
+    """After two minutes by default: fires for people who did not acknowledge, and names who did and the devices
     the alarm did not reach."""
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     guest = await pair(hass, manager, hass_read_only_user, "Guest")
@@ -280,7 +280,7 @@ async def test_not_acknowledged(
         {
             "id": 1,
             "acknowledged_people": ["person.julian"],
-            "phones_not_delivered": [manager.device_id(guest)],
+            "devices_not_delivered": [manager.device_id(guest)],
         }
     ]
 

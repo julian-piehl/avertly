@@ -50,7 +50,7 @@ class AlarmNotificationsTest {
                     "a",
                     "t",
                     Level.INFO,
-                    "Find my phone",
+                    "Find my device",
                     started = 0,
                     icon = "mdi:cellphone-sound",
                     color = "teal",
@@ -105,7 +105,7 @@ class AlarmNotificationsTest {
     }
 
     @Test
-    fun `an emergency's fallback rings through everything, an alert's follows the phone profile`() {
+    fun `an emergency's fallback rings through everything, an alert's follows the device profile`() {
         val manager = context.getSystemService(NotificationManager::class.java)
         val emergency = manager.getNotificationChannel(AlarmNotifications.CHANNEL_FALLBACK)
         assertEquals(AudioAttributes.USAGE_ALARM, emergency.audioAttributes.usage)

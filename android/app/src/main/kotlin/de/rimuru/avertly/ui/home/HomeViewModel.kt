@@ -99,7 +99,7 @@ data class AddressCheck(
 enum class SignOutState {
     IDLE,
     WORKING,
-    /** HA could not be reached, so the phone is still there. */
+    /** HA could not be reached, so the device is still there. */
     NOT_REMOVED,
 }
 
@@ -203,7 +203,7 @@ constructor(
         viewModelScope.launch { network.current.changesWorthARefresh().collect { refresh() } }
     }
 
-    /** Whether the phone has internet, which alarms need; null while unknown. */
+    /** Whether the device has internet, which alarms need; null while unknown. */
     val internet: StateFlow<Boolean?> =
         network.current.map { it?.internet ?: false }.stateIn(viewModelScope, started, null)
 
@@ -381,9 +381,9 @@ constructor(
     val signOutState: StateFlow<SignOutState> = _signOut
 
     /**
-     * Removes the phone in HA first, so HA stops sending it alarms; if HA cannot be reached, asks
+     * Removes the device in HA first, so HA stops sending it alarms; if HA cannot be reached, asks
      * again, and [anyway] then signs out without it. Then revokes the login and forgets everything
-     * Avertly keeps on the phone.
+     * Avertly keeps on the device.
      */
     fun signOut(anyway: Boolean = false) {
         if (_signOut.value == SignOutState.WORKING) return
@@ -404,19 +404,19 @@ constructor(
 
     val testState: StateFlow<TestState> = tester.state
 
-    /** Through Home Assistant, like a real alarm; [locked] gives time to lock the phone first. */
+    /** Through Home Assistant, like a real alarm; [locked] gives time to lock the device first. */
     fun testAlarm(title: String, text: String, locked: Boolean = false) {
         viewModelScope.launch { tester.run(title, text, locked) }
     }
 
-    /** On this phone only: sound and screen, without HA or a network. */
+    /** On this device only: sound and screen, without HA or a network. */
     fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
     /** Unix seconds the access token expires; never the token itself. */
     val accessTokenExpiresAt: StateFlow<Long?> = session.accessTokenExpiresAt
 }
 
-/** Like HA's "not reporting" limit for phones (NOT_REPORTING_AFTER in the integration). */
+/** Like HA's "not reporting" limit for devices (NOT_REPORTING_AFTER in the integration). */
 private const val UNREACHABLE_WARN_AFTER = 48 * 3600L
 
 /** Android reports several changes when switching networks; check once they settle. */

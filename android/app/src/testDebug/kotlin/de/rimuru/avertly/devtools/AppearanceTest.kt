@@ -14,8 +14,8 @@ class AppearanceTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @Test
-    fun `follows the phone until a choice is made`() {
-        assertEquals(ThemeChoice.PHONE, Appearance(context).theme)
+    fun `follows the device until a choice is made`() {
+        assertEquals(ThemeChoice.DEVICE, Appearance(context).theme)
     }
 
     @Test

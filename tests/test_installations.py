@@ -49,8 +49,8 @@ async def test_person_sensor(hass: HomeAssistant, hass_admin_user: User) -> None
     assert hass.states.get(PERSON).state == "Jules"
 
 
-async def test_phone_shows_up_once_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
-    """An app that registered but did not pair yet is no phone in HA: no subentry, device or entities."""
+async def test_device_shows_up_once_paired(hass: HomeAssistant, manager: InstallationManager) -> None:
+    """An app that registered but did not pair yet is no device in HA: no subentry, device or entities."""
     installation = manager.async_register("user", "Pixel 9", "1.0.0", "Google Pixel 9", "16", 36)
     await hass.async_block_till_done()
     assert (installation.paired, installation.subentry_id, hass.states.get(BUTTON)) == (False, None, None)
@@ -64,7 +64,7 @@ async def test_deleting_the_subentry_removes_the_installation(
     device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """A phone is deleted through its subentry, which takes device and key along; the device alone cannot go."""
+    """A device is deleted through its subentry, which takes device and key along; the device alone cannot go."""
     assert await async_setup_component(hass, "config", {})
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id
@@ -147,17 +147,17 @@ async def test_device_follows_the_companion_device(
     )
     assert device().via_device_id == companion_device.id
 
-    device_registry.async_update_device(companion_device.id, name_by_user="Julian's phone")
+    device_registry.async_update_device(companion_device.id, name_by_user="Julian's device")
     await hass.async_block_till_done()
-    assert (device().name, title()) == ("Julian's phone", "Julian's phone")
+    assert (device().name, title()) == ("Julian's device", "Julian's device")
 
-    device_registry.async_update_device(device().id, name_by_user="Alarm phone")
+    device_registry.async_update_device(device().id, name_by_user="Alarm device")
     device_registry.async_update_device(companion_device.id, name_by_user="Renamed again")
     await hass.async_block_till_done()
-    assert (device().name, device().name_by_user, title()) == ("Renamed again", "Alarm phone", "Alarm phone")
+    assert (device().name, device().name_by_user, title()) == ("Renamed again", "Alarm device", "Alarm device")
 
 
-async def test_a_removed_user_s_phones_go(
+async def test_a_removed_user_s_devices_go(
     hass: HomeAssistant, installation: Installation, manager: InstallationManager, hass_admin_user: User
 ) -> None:
     device_id = manager.device_id(installation)

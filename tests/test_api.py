@@ -161,7 +161,7 @@ async def test_setup_and_pairing(
         "min_app_version": MIN_APP_VERSION,
         "ha_version": HA_VERSION,
     }
-    # A phone shows up in HA only once paired
+    # A device shows up in HA only once paired
     assert device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id) is None
 
     key = await fetch_key(api, installation_id)
@@ -176,11 +176,11 @@ async def test_setup_and_pairing(
     assert paired["paired"] is True
     # Once linked, the device in HA is named after the Companion device, and the API says so
     assert paired["companion_device_name"] == paired["name"] == companion_device.name
-    # In its own subentry, a section of the integration page named like the phone
+    # In its own subentry, a section of the integration page named like the device
     device = device_registry.async_get_device_by_identifier((DOMAIN, installation_id), avertly_entry.entry_id)
     subentry = avertly_entry.subentries[device.config_subentry_id]
     assert (subentry.subentry_type, subentry.title, subentry.unique_id) == (
-        "phone",
+        "device",
         companion_device.name,
         installation_id,
     )
@@ -212,16 +212,16 @@ async def test_code_per_companion_device(
     companion_device: dr.DeviceEntry,
     manager: InstallationManager,
 ) -> None:
-    """Every phone of the user gets its own code; the confirmed one is linked."""
+    """Every device of the user gets its own code; the confirmed one is linked."""
     tablet = add_companion_device(hass, hass_admin_user, "Tablet", "tablet-1")
-    phone_calls = async_mock_service(hass, "notify", "mobile_app_pixel_9")
+    pixel_calls = async_mock_service(hass, "notify", "mobile_app_pixel_9")
     tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
     installation_id = (await register(api))["installation_id"]
     key = await fetch_key(api, installation_id)
     await api("post", f"/installations/{installation_id}/pairing")
 
     tablet_code = received(tablet_calls[0], key)["data"]["code"]
-    assert tablet_code != received(phone_calls[0], key)["data"]["code"]
+    assert tablet_code != received(pixel_calls[0], key)["data"]["code"]
     await pair(api, installation_id, tablet_code)
     assert manager.get(installation_id).companion_device_id == tablet.id
 
@@ -272,7 +272,7 @@ async def test_pairing_limits(api: Api, freezer: FrozenDateTimeFactory) -> None:
 
 
 async def test_pairing_needs_a_confirmed_key(api: Api) -> None:
-    """The code goes out encrypted, so the phone must hold a key HA uses."""
+    """The code goes out encrypted, so the device must hold a key HA uses."""
     installation_id = (await register(api))["installation_id"]
     await api("post", f"/installations/{installation_id}/key")
     response = await api("post", f"/installations/{installation_id}/pairing")
@@ -338,7 +338,7 @@ async def test_registering_again_keeps_the_login(api: Api, notify_calls: list[Se
 
 
 @pytest.mark.usefixtures("companion_device")
-async def test_removing_the_phone_in_ha_signs_the_app_out(
+async def test_removing_the_device_in_ha_signs_the_app_out(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     hass_admin_user: User,
@@ -347,18 +347,18 @@ async def test_removing_the_phone_in_ha_signs_the_app_out(
     manager: InstallationManager,
     avertly_entry,
 ) -> None:
-    """Else a stolen phone would sign in and pair again by itself. The login it uses last is the one revoked."""
+    """Else a stolen device would sign in and pair again by itself. The login it uses last is the one revoked."""
     installation_id = await paired_installation(api, notify_calls)
     signed_in_again = as_client(await app_client(hass, hass_client, hass_admin_user))
     assert (await signed_in_again("get", f"/installations/{installation_id}")).status == HTTPStatus.OK
-    other_phone = as_client(await app_client(hass, hass_client, hass_admin_user))
-    await register(other_phone)
+    other_device = as_client(await app_client(hass, hass_client, hass_admin_user))
+    await register(other_device)
 
     hass.config_entries.async_remove_subentry(avertly_entry, manager.get(installation_id).subentry_id)
     await hass.async_block_till_done()
 
     assert (await signed_in_again("post", "/installations", REGISTRATION)).status == HTTPStatus.UNAUTHORIZED
-    assert (await other_phone("post", "/installations", REGISTRATION)).status == HTTPStatus.CREATED
+    assert (await other_device("post", "/installations", REGISTRATION)).status == HTTPStatus.CREATED
 
 
 class FakeCloud(types.ModuleType):
@@ -420,7 +420,7 @@ async def test_other_users_installation_is_invisible(
         assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
 
 
-async def test_signing_out_removes_the_phone(
+async def test_signing_out_removes_the_device(
     hass: HomeAssistant, api: Api, installation: Installation, manager: InstallationManager, avertly_entry
 ) -> None:
     device_id = manager.device_id(installation)
@@ -434,7 +434,7 @@ async def test_signing_out_removes_the_phone(
     assert dr.async_get(hass).async_get(device_id) is None
 
 
-async def test_another_users_phone_cannot_be_removed(
+async def test_another_users_device_cannot_be_removed(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     hass_read_only_user: User,
@@ -540,7 +540,7 @@ async def test_status_reports(
     assert (await api("post", f"/alarms/{alarm_id}/status", newer)).status == HTTPStatus.NO_CONTENT
     assert len(events) == 3
     details = await (await api("get", f"/alarms/{alarm_id}?installation_id={installation.installation_id}")).json()
-    # The asking phone's own user is not listed among the others
+    # The asking device's own user is not listed among the others
     assert (details["acknowledged"], details["acknowledged_by"]) == (True, [])
 
 
@@ -580,7 +580,7 @@ async def test_test_alarm_from_the_app(
     key: Key,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Rings this phone through HA in the app's language, ends on acknowledgement, at most every 10 s."""
+    """Rings this device through HA in the app's language, ends on acknowledgement, at most every 10 s."""
     path = f"/installations/{installation.installation_id}/test"
     response = await api("post", path, {"title": "Probealarm", "text": "Läuft"})
     assert response.status == HTTPStatus.ACCEPTED
@@ -604,7 +604,7 @@ async def test_test_alarm_from_the_app(
 async def test_self_test_report(
     api: Api, installation: Installation, avertly_entry, device_registry: dr.DeviceRegistry
 ) -> None:
-    """Stored as failed checks; app and Android version update the phone's device."""
+    """Stored as failed checks; app and Android version update the installation's device in HA."""
     report = {
         "ts": 1765000000,
         "app_version": "1.1.0",
@@ -655,7 +655,7 @@ async def test_delayed_test_alarm(
     key: Key,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Sent by HA after the delay, so the phone can be locked first; the ID is known at once."""
+    """Sent by HA after the delay, so the device can be locked first; the ID is known at once."""
     path = f"/installations/{installation.installation_id}/test"
     response = await api("post", path, {"title": "Probealarm", "delay": 5})
     alarm_id = (await response.json())["alarm_id"]
@@ -746,7 +746,7 @@ async def test_unusually_many_new_keys_raise_a_hint(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is None
     await api("post", path)
     found = ir.async_get(hass).async_get_issue(DOMAIN, issue)
-    assert (found.severity, found.translation_placeholders["phone"]) == (ir.IssueSeverity.WARNING, "Pixel 9")
+    assert (found.severity, found.translation_placeholders["device"]) == (ir.IssueSeverity.WARNING, "Pixel 9")
     # Alarms still work: readiness is about ringing
     assert hass.states.get("binary_sensor.pixel_9_alarm_readiness").attributes["problems"] == []
 

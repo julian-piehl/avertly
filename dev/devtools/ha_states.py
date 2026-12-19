@@ -46,7 +46,7 @@ DEMO_ALARM_TYPES = [
         "name": "Smoke",
         "level": "emergency",
         "title": "Smoke detected",
-        "recipients": {"all_people": True},
+        "recipients": {"all_devices": True},
         "look": {"icon": "mdi:fire", "color": "red"},
         "ringing": {},
         "ending": {"end_when_acknowledged": "never", "can_end": True},
@@ -55,7 +55,7 @@ DEMO_ALARM_TYPES = [
         "name": "Water leak",
         "level": "emergency",
         "title": "Water leak",
-        "recipients": {"all_people": True},
+        "recipients": {"all_devices": True},
         "look": {"icon": "mdi:water-alert", "color": "blue"},
         "ringing": {},
         "ending": {"end_when_acknowledged": "never", "can_end": True},
@@ -64,7 +64,7 @@ DEMO_ALARM_TYPES = [
         "name": "Burglary",
         "level": "alert",
         "title": "Door opened",
-        "recipients": {"all_people": True},
+        "recipients": {"all_devices": True},
         "look": {"icon": "mdi:shield-alert", "color": "deep-orange"},
         "ringing": {},
         "ending": {"end_when_acknowledged": "never", "can_end": True},
@@ -73,7 +73,7 @@ DEMO_ALARM_TYPES = [
         "name": "Doorbell",
         "level": "info",
         "title": "Someone is at the door",
-        "recipients": {"all_people": True},
+        "recipients": {"all_devices": True},
         "look": {"icon": "mdi:doorbell", "color": "green"},
         "ringing": {},
         "ending": {"end_when_acknowledged": "first", "can_end": True},
@@ -140,7 +140,7 @@ def has_state() -> bool:
 
 def state_file(name: str) -> Path:
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
-        raise DevError("a state name has lowercase letters, digits and hyphens, e.g. my-phones")
+        raise DevError("a state name has lowercase letters, digits and hyphens, e.g. my-devices")
     return STATES / f"{name}.tar.gz"
 
 
@@ -305,7 +305,7 @@ def register(commands: argparse._SubParsersAction) -> None:
         "--demo", action="store_true", help="Avertly set up with alarm types, people, switches and an automation"
     )
     add(commands, "ha-save", cmd_ha_save, "save the Home Assistant instance under a name").add_argument(
-        "name", help="e.g. my-phones"
+        "name", help="e.g. my-devices"
     )
     add(
         commands, "ha-restore", cmd_ha_restore, "bring a saved Home Assistant instance back", uses_env=True

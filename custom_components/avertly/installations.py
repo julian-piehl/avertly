@@ -42,7 +42,7 @@ from .const import (
     PAIRING_MAX_ATTEMPTS,
     PAIRING_PUSHES_PER_HOUR,
     STORAGE_FOLDER,
-    SUBENTRY_PHONE,
+    SUBENTRY_DEVICE,
     UNPAIRED_TTL,
 )
 from .crypto import Key, b64decode, b64encode
@@ -90,7 +90,7 @@ def _invalid_code() -> ApiError:
 
 @dataclass(slots=True, kw_only=True)
 class Installation:
-    """An Avertly app on one phone."""
+    """An Avertly app on one device."""
 
     installation_id: str
     user_id: str
@@ -105,11 +105,11 @@ class Installation:
     android_version: str | None = None
     sdk_int: int | None = None
     companion_device_id: str | None = None
-    # Acknowledging on another phone of the same user stops this one too; off for shared phones
+    # Acknowledging on another device of the same user stops this one too; off for shared devices
     follow_acknowledgements: bool = True
-    # Unix seconds of the app's last request, to see when a phone dropped out
+    # Unix seconds of the app's last request, to see when a device dropped out
     last_seen: int | None = None
-    # The phone's config subentry, created once paired
+    # The device's config subentry, created once paired
     subentry_id: str | None = None
     # Names of the checks the last self-test report failed; None until the first report
     failed_checks: list[str] | None = None
@@ -121,7 +121,7 @@ class Installation:
     renew_key: bool = False
     # Unix seconds of the keys handed out within the last day, for the rate limit and the hint
     key_handouts: list[int] = field(default_factory=list)
-    # The HA login the app last used, revoked when the phone is removed in HA
+    # The HA login the app last used, revoked when the device is removed in HA
     refresh_token_id: str | None = None
     # Unix seconds the next silent test is due
     next_check: int | None = None
@@ -253,7 +253,7 @@ class InstallationManager:
 
     @callback
     def _async_user_removed(self, event: Event) -> None:
-        """A removed user's phones go with them; HA revokes their logins itself."""
+        """A removed user's devices go with them; HA revokes their logins itself."""
         for installation in self.installations:
             if installation.user_id == event.data["user_id"]:
                 self.async_remove(installation.installation_id)
@@ -409,7 +409,7 @@ class InstallationManager:
 
     @callback
     def async_subentries_changed(self) -> None:
-        """A phone's subentry was deleted in HA, which removed its device: the installation goes too."""
+        """A device's subentry was deleted in HA, which removed its device: the installation goes too."""
         for installation in self.installations:
             if installation.subentry_id is not None and installation.subentry_id not in self.entry.subentries:
                 self.async_remove(installation.installation_id, remove_device=False, revoke_login=True)
@@ -420,7 +420,7 @@ class InstallationManager:
             return
         subentry = ConfigSubentry(
             data=MappingProxyType({"installation_id": installation.installation_id}),
-            subentry_type=SUBENTRY_PHONE,
+            subentry_type=SUBENTRY_DEVICE,
             title=self.device_name(installation),
             unique_id=installation.installation_id,
         )
@@ -497,7 +497,7 @@ class InstallationManager:
 
     @callback
     def async_check_health(self) -> None:
-        """Hourly: issues that time alone changes, e.g. a phone that dropped out or a day of new keys that passed."""
+        """Hourly: issues that time alone changes, e.g. a device that dropped out or a day of new keys that passed."""
         for installation in self.installations:
             if installation.paired and set(self._problems(installation)) != issued_problems(
                 self.hass, installation.installation_id
@@ -554,7 +554,7 @@ class InstallationManager:
 
     @callback
     def _async_update_device(self, installation: Installation) -> None:
-        """The paired phone's device in its subentry; name, manufacturer and model follow the Companion device."""
+        """The paired installation's device in its subentry; name, maker and model follow the Companion device."""
         registry = dr.async_get(self.hass)
         companion = registry.async_get(installation.companion_device_id) if installation.companion_device_id else None
         device = registry.async_get_or_create(
@@ -573,17 +573,17 @@ class InstallationManager:
 
     @callback
     def _async_update_title(self, installation: Installation, device: dr.DeviceEntry) -> None:
-        """The subentry, a section of the integration page, is named like the phone's device."""
+        """The subentry, a section of the integration page, is named like the installation's device in HA."""
         subentry = self.entry.subentries.get(installation.subentry_id or "")
         name = display_name(device) or installation.name
         if subentry is not None and subentry.title != name:
             self.hass.config_entries.async_update_subentry(self.entry, subentry, title=name)
-            # Issues name the phone too
+            # Issues name the device too
             self._async_health_changed(installation)
 
     @callback
     def _async_device_updated(self, event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
-        """A renamed Companion device renames the phone; a renamed phone device its subentry."""
+        """A renamed Companion device renames the device; a renamed installation device its subentry."""
         if event.data["action"] != "update":
             return
         device_id = event.data["device_id"]
@@ -657,7 +657,7 @@ class InstallationManager:
             raise _invalid_code()
         del self._pairings[installation_id]
         self._async_link(installation, device_id)
-        # Only now the phone shows up in HA, in its own subentry
+        # Only now the device shows up in HA, in its own subentry
         self._async_ensure_subentry(installation)
         self._async_update_device(installation)
         self._async_save()
@@ -717,7 +717,7 @@ class InstallationManager:
         """
         installation = self.get(installation_id)
         if installation is None or not installation.paired:
-            raise HomeAssistantError("Only paired phones have a key to renew")
+            raise HomeAssistantError("Only paired devices have a key to renew")
         installation.renew_key = True
         self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation_id))
@@ -768,12 +768,12 @@ class InstallationManager:
 
     @classmethod
     def _first_check_time(cls) -> int:
-        """On a random day of the coming week, so phones paired together do not test together."""
+        """On a random day of the coming week, so devices paired together do not test together."""
         return cls._check_time(random.randint(1, CHECK_EVERY_DAYS))
 
     @callback
     def async_evaluate_checks(self) -> None:
-        """Hourly: a phone that has not answered the silent test well after contacting HA since failed it;
+        """Hourly: a device that has not answered the silent test well after contacting HA since failed it;
         one that made no contact while Firebase kept the test gets it again."""
         now = time.time()
         for installation in self.installations:
@@ -794,7 +794,7 @@ class InstallationManager:
 
     @callback
     def async_send_due_checks(self) -> None:
-        """Hourly: sends the due silent tests; a phone paired before they existed gets its first date."""
+        """Hourly: sends the due silent tests; a device paired before they existed gets its first date."""
         now = time.time()
         for installation in self.installations:
             if not installation.paired:
@@ -840,7 +840,7 @@ class InstallationManager:
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
     async def async_sounds_changed(self) -> None:
-        """Tells every paired phone to sync own sounds; one that misses it catches up at its next sync."""
+        """Tells every paired device to sync own sounds; one that misses it catches up at its next sync."""
         for installation in self.installations:
             if not installation.paired:
                 continue

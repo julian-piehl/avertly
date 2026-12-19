@@ -1,4 +1,4 @@
-"""Config flow: one Avertly entry; alarm types are its subentries, phones are added from the app."""
+"""Config flow: one Avertly entry; alarm types are its subentries, devices are added from the app."""
 
 import re
 from functools import partial
@@ -39,15 +39,15 @@ from homeassistant.helpers.selector import (
 from .alarm_types import alarm_types
 from .alarms import Recipients
 from .const import (
-    ATTR_ALL_PEOPLE,
+    ATTR_ALL_DEVICES,
     ATTR_AUTO_END_AFTER,
     ATTR_CAN_END,
     ATTR_COLOR,
+    ATTR_DEVICES,
     ATTR_END_WHEN_ACKNOWLEDGED,
     ATTR_ICON,
     ATTR_LEVEL,
     ATTR_PEOPLE,
-    ATTR_PHONES,
     ATTR_RING_FOR,
     ATTR_SOUND,
     ATTR_TEXT,
@@ -60,7 +60,7 @@ from .const import (
     PERSON_DOMAIN,
     RINGING_LEVELS,
     SUBENTRY_ALARM_TYPE,
-    SUBENTRY_PHONE,
+    SUBENTRY_DEVICE,
     AlarmColor,
     EndWhen,
     Level,
@@ -81,8 +81,8 @@ from .sounds import (
 
 MAX_AUTO_END = 24 * 60 * 60
 
-# Phones are the Avertly devices with a test button; alarm types have a siren instead
-PHONE_SELECTOR = DeviceSelector(
+# Devices are the Avertly devices with a test button; alarm types have a siren instead
+DEVICE_SELECTOR = DeviceSelector(
     DeviceSelectorConfig(
         integration=DOMAIN, entity=EntityFilterSelectorConfig(integration=DOMAIN, domain="button"), multiple=True
     )
@@ -107,7 +107,7 @@ SECTION_LOOK = "look"
 SECTION_SOUND = "ringing"
 SECTION_ENDING = "ending"
 SECTIONS = {
-    SECTION_RECIPIENTS: (ATTR_ALL_PEOPLE, ATTR_PEOPLE, ATTR_PHONES),
+    SECTION_RECIPIENTS: (ATTR_ALL_DEVICES, ATTR_PEOPLE, ATTR_DEVICES),
     SECTION_LOOK: (ATTR_ICON, ATTR_COLOR),
     SECTION_SOUND: (ATTR_SOUND, ATTR_RING_FOR),
     SECTION_ENDING: (ATTR_AUTO_END_AFTER, ATTR_END_WHEN_ACKNOWLEDGED, ATTR_CAN_END),
@@ -148,9 +148,9 @@ def _schema(defaults: dict[str, Any], own: list[Sound]) -> probatio.Schema:
             probatio.Required(SECTION_RECIPIENTS): section(
                 probatio.Schema(
                     {
-                        probatio.Required(ATTR_ALL_PEOPLE, **default(ATTR_ALL_PEOPLE)): BooleanSelector(),
+                        probatio.Required(ATTR_ALL_DEVICES, **default(ATTR_ALL_DEVICES)): BooleanSelector(),
                         probatio.Optional(ATTR_PEOPLE, **suggested(ATTR_PEOPLE)): PEOPLE_SELECTOR,
-                        probatio.Optional(ATTR_PHONES, **suggested(ATTR_PHONES)): PHONE_SELECTOR,
+                        probatio.Optional(ATTR_DEVICES, **suggested(ATTR_DEVICES)): DEVICE_SELECTOR,
                     }
                 ),
                 {"collapsed": False},
@@ -200,7 +200,7 @@ def _flat(user_input: dict[str, Any]) -> dict[str, Any]:
 
 NEW_TYPE_DEFAULTS = {
     ATTR_LEVEL: Level.EMERGENCY,
-    ATTR_ALL_PEOPLE: True,
+    ATTR_ALL_DEVICES: True,
     ATTR_END_WHEN_ACKNOWLEDGED: EndWhen.NEVER,
     ATTR_CAN_END: True,
 }
@@ -222,8 +222,8 @@ def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str
         if len(data.get(key, "")) > limit:
             errors[key] = f"{key}_too_long"
     if Recipients.from_data(data).ambiguous:
-        errors[SECTION_RECIPIENTS] = "all_people_or_selection"
-    elif not data[ATTR_ALL_PEOPLE] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_PHONES):
+        errors[SECTION_RECIPIENTS] = "all_devices_or_selection"
+    elif not data[ATTR_ALL_DEVICES] and not data.get(ATTR_PEOPLE) and not data.get(ATTR_DEVICES):
         errors["base"] = "no_recipients"
     return user_input[CONF_NAME].strip(), data, errors
 
@@ -232,11 +232,13 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
     """A single entry; installations register through the API after signing in."""
 
     VERSION = 2
+    # 2: recipients and sounds name devices, not devices (all_devices, devices, device_alarm, device_ringtone)
+    MINOR_VERSION = 2
 
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_ALARM_TYPE: AlarmTypeFlow, SUBENTRY_PHONE: PhoneFlow}
+        return {SUBENTRY_ALARM_TYPE: AlarmTypeFlow, SUBENTRY_DEVICE: DeviceFlow}
 
     @staticmethod
     @callback
@@ -249,8 +251,8 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user")
 
 
-class PhoneFlow(ConfigSubentryFlow):
-    """Phones are added in the app, which signs in and pairs; the integration then creates the subentry."""
+class DeviceFlow(ConfigSubentryFlow):
+    """Devices are added in the app, which signs in and pairs; the integration then creates the subentry."""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return self.async_abort(reason="add_in_app")

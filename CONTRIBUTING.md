@@ -10,6 +10,7 @@ Development happens on Linux (WSL2 on Windows works). Install:
 
 - [uv](https://docs.astral.sh/uv/) and [pre-commit](https://pre-commit.com/)
 - Docker with Compose
+- [Node.js](https://nodejs.org/) in the version of `site/.nvmrc`, for the documentation site, e.g. with [nvm](https://github.com/nvm-sh/nvm): `nvm install` in `site/`
 - [ffmpeg](https://ffmpeg.org/) with libopus, for the integration's tests of own sounds and to regenerate the built-in alarm sounds (`dev/alarm_sounds.py`)
 - Optional: Gitea's CLI [`gt`](https://gitea.com/gitea/cli), signed in to the Gitea instance, so `dev/release.py` opens the release pull request itself
 - JDK 21, e.g. [Temurin](https://adoptium.net/), unpacked to `~/.local/jdks/`
@@ -37,6 +38,12 @@ On WSL2, keep the SDK inside WSL. Android Studio on Windows is only used for the
 pre-commit install          # formatting and commit message hooks
 uv sync                     # Python environment in .venv
 cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
+```
+
+Only for recording Home Assistant's screens for the documentation site: Playwright with its browser and the system libraries the browser needs (`sudo` for those, through apt on Debian and Ubuntu). CI does not need it, so it is not in the default `uv sync`; `uv run --group screenshots` installs it when used:
+
+```sh
+uv run --group screenshots playwright install --with-deps chromium-headless-shell
 ```
 
 ## Everyday commands
@@ -74,17 +81,17 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 Settings in `dev/.env`:
 
-| Variable                                 | For                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AVERTLY_HA_URL`                         | `trigger`, `end`, `api`, `push`; defaults to <http://localhost:8123>                                                                                                                                                                                                                                                                            |
-| `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `trigger`, `end`, `api`, `push`; user the phone signed in as, by default the `admin` / `admin` of the instances `ha-reset` sets up. The API answers only logins through the app, so all commands sign in the same way (login flow with the app's client ID and PKCE) and revoke the login afterwards; users with a second factor cannot be used |
-| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's bug report (About › Report a problem, `installation_id`); the key is read from the dev HA's storage, since the API hands each key out only once                                                                                                                                                      |
-| `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                                                                                                                                                                                            |
-| `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                                                                                                                                                                                                    |
+| Variable                                 | For                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AVERTLY_HA_URL`                         | `trigger`, `end`, `api`, `push`; defaults to <http://localhost:8123>                                                                                                                                                                                                                                                                             |
+| `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `trigger`, `end`, `api`, `push`; user the device signed in as, by default the `admin` / `admin` of the instances `ha-reset` sets up. The API answers only logins through the app, so all commands sign in the same way (login flow with the app's client ID and PKCE) and revoke the login afterwards; users with a second factor cannot be used |
+| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's bug report (About › Report a problem, `installation_id`); the key is read from the dev HA's storage, since the API hands each key out only once                                                                                                                                                       |
+| `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                                                                                                                                                                                             |
+| `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                                                                                                                                                                                                     |
 
 `watch` polls the integration's files every second and restarts Home Assistant 2 seconds after the last change, since HA loads code and translations only at startup. `logs` and `ha-logs` print once and exit; `--follow` keeps following until Ctrl+C, which only works in a normal terminal, not in Claude Code's `!` prompt.
 
-With several devices connected, `install`, `logs` and `push` take `-d phone`, `-d emulator`, or part of a serial or model from `dev/dev.py devices` (e.g. `-d SM_S938`). `AVERTLY_DEVICE` in `dev/.env` sets the default; `ANDROID_SERIAL` still works for any adb call. A phone on wireless debugging may be listed twice, by IP and by its stable mDNS name (`adb-<serial>-….\_adb-tls-connect.\_tcp`); `-d` treats both as one device. After pairing, Windows' adb usually finds the phone by itself, so `connect` is only needed when it doesn't.
+With several devices connected, `install`, `logs` and `push` take `-d phone`, `-d emulator`, or part of a serial or model from `dev/dev.py devices` (e.g. `-d SM_S938`). `AVERTLY_DEVICE` in `dev/.env` sets the default; `ANDROID_SERIAL` still works for any adb call. A device on wireless debugging may be listed twice, by IP and by its stable mDNS name (`adb-<serial>-….\_adb-tls-connect.\_tcp`); `-d` treats both as one device. After pairing, Windows' adb usually finds the device by itself, so `connect` is only needed when it doesn't.
 
 `push` builds encrypted envelopes with the integration's crypto module and broadcasts them over adb, bypassing Home Assistant, the Companion app and FCM. That separates "does the app react correctly?" from "does the push arrive?"; each kind (`alarm`, `info`, `delayed`, `old`, `ended`, `after-ended`, `replay`, `future`, `tampered`, `wrong-key`) checks one rule from [protocol.md](docs/technical/protocol.md). Ignored pushes appear in `dev/dev.py logs` with their reason.
 
@@ -96,14 +103,14 @@ The dev stack serves:
 
 Scalar and Prism read the spec only at start: after changing `spec/openapi.yaml`, run `docker compose -f dev/compose.yaml up -d --force-recreate scalar prism`.
 
-## Testing on a phone
+## Testing on a device
 
-The phone reaches the dev Home Assistant through the PC's address on the local network; Docker Desktop publishes the container ports there.
+The device reaches the dev Home Assistant through the PC's address on the local network; Docker Desktop publishes the container ports there.
 
 1. `dev/dev.py up` and finish Home Assistant's onboarding at <http://localhost:8123> once, or let `dev/dev.py ha-reset --empty` do it (`admin` / `admin`).
 2. Find the PC's address on the local network (Windows: `ipconfig`, the Wi-Fi or Ethernet IPv4 address). A fixed DHCP lease in the router keeps it stable.
-3. On the phone (same network), add the dev instance as an additional server in the Companion app: `http://<pc-address>:8123`.
-4. Connect for installing and logs: on the phone, enable Developer options (tap Build number 7 times) and Wireless debugging; Xiaomi additionally needs "Install via USB" and "USB debugging (Security settings)". Then `dev/dev.py pair <ip:pairing-port>` with the shown code, and `dev/dev.py connect <ip:port>`.
+3. On the device (same network), add the dev instance as an additional server in the Companion app: `http://<pc-address>:8123`.
+4. Connect for installing and logs: on the device, enable Developer options (tap Build number 7 times) and Wireless debugging; Xiaomi additionally needs "Install via USB" and "USB debugging (Security settings)". Then `dev/dev.py pair <ip:pairing-port>` with the shown code, and `dev/dev.py connect <ip:port>`.
 5. `dev/dev.py install`.
 6. In Home Assistant, add the Avertly integration (Settings › Devices & services).
 7. In the Avertly app, go through the setup with `http://<pc-address>:8123`: sign in, pair and fix every item in the permission list. For `push`, put the installation ID from the bug report (About › Report a problem) into `dev/.env` as `AVERTLY_INSTALLATION`.

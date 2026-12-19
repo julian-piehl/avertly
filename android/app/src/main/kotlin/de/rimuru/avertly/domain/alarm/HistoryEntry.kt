@@ -7,11 +7,11 @@ import de.rimuru.avertly.data.protocol.EndReasonSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** An ended alarm, kept for a while; times are Unix seconds, on this phone's clock where local. */
+/** An ended alarm, kept for a while; times are Unix seconds, on this device's clock where local. */
 @Serializable
 data class HistoryEntry(
     val content: AlarmContent,
-    /** Null for an alarm only HA knows of, e.g. one that never reached this phone. */
+    /** Null for an alarm only HA knows of, e.g. one that never reached this device. */
     @SerialName("received_at") val receivedAt: Long? = null,
     @SerialName("delay_seconds") val delaySeconds: Long = 0,
     @SerialName("displayed_at") val displayedAt: Long? = null,
@@ -21,7 +21,7 @@ data class HistoryEntry(
     @Serializable(with = EndReasonSerializer::class)
     val endReason: EndReason? = null,
     @SerialName("ended_by") val endedBy: String? = null,
-    /** Ended for everyone from this phone. */
+    /** Ended for everyone from this device. */
     @SerialName("ended_by_me") val endedByMe: Boolean = false,
     /** The app's own test alarm, kept by earlier versions; dropped, see [HistoryPolicy.kept]. */
     val local: Boolean = false,
@@ -41,7 +41,7 @@ data class HistoryEntry(
         )
 
     companion object {
-        /** The phone's record of an alarm that just ended. */
+        /** The device's record of an alarm that just ended. */
         fun of(entry: AlarmEntry, endedAt: Long, endedByMe: Boolean) =
             HistoryEntry(
                 content = entry.content,
@@ -55,7 +55,7 @@ data class HistoryEntry(
                 details = entry.details,
             )
 
-        /** An ended alarm that HA sent to this installation but the phone has no record of. */
+        /** An ended alarm that HA sent to this installation but the device has no record of. */
         fun of(alarm: Alarm) =
             HistoryEntry(
                     content = alarm.content,
@@ -77,7 +77,7 @@ object HistoryPolicy {
             .sortedByDescending { it.content.started }
             .take(MAX_ENTRIES)
 
-    /** Completes the phone's records with HA's ended alarms and adds those it has no record of. */
+    /** Completes the device's records with HA's ended alarms and adds those it has no record of. */
     fun merge(entries: List<HistoryEntry>, fromHa: List<Alarm>, now: Long): List<HistoryEntry> {
         val ended = fromHa.filter { it.ended != null }.associateBy { it.alarmId }
         val known = entries.map { entry -> ended[entry.alarmId]?.let(entry::with) ?: entry }

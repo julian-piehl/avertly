@@ -24,4 +24,4 @@ Most colors are a little darker, so the screen does not glare at night; yellow a
 
 ![Screenshot of the alarm screen in every color, dark mode, in the same order](../screenshots/app/alarm-colors-dark.png)
 
-Text and slider switch between light and dark per color, whichever is easier to read on it. `black` stays a black screen in both modes, e.g. for "find my phone".
+Text and slider switch between light and dark per color, whichever is easier to read on it. `black` stays a black screen in both modes, e.g. for "find my device".

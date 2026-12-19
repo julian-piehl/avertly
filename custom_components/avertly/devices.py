@@ -22,7 +22,7 @@ async def async_version(hass: HomeAssistant) -> str:
 def service_device_info(entry: ConfigEntry, version: str) -> DeviceInfo:
     """The integration's own device: whole-integration sensors now, its settings later.
 
-    A service device without test button, so the phone selectors never offer it.
+    A service device without test button, so the device selectors never offer it.
     """
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
@@ -44,7 +44,7 @@ def is_service_device(entry: ConfigEntry, device: DeviceEntry) -> bool:
 
 
 def alarm_type_device_info(alarm_type: AlarmType, version: str) -> DeviceInfo:
-    """A service device per alarm type, clearly apart from the phones with their real details."""
+    """A service device per alarm type, clearly apart from the devices with their real details."""
     return DeviceInfo(
         identifiers={(DOMAIN, alarm_type.alarm_type_id)},
         name=alarm_type.name,
@@ -57,6 +57,6 @@ def alarm_type_device_info(alarm_type: AlarmType, version: str) -> DeviceInfo:
     )
 
 
-def phone_device_info(installation_id: str) -> DeviceInfo:
+def installation_device_info(installation_id: str) -> DeviceInfo:
     """The installation's device, which the installation manager keeps up to date."""
     return DeviceInfo(identifiers={(DOMAIN, installation_id)})

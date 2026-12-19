@@ -22,9 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.alarms.TestState
 import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.report.Crash
 import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarms.ActiveAlarmsCard
 import de.rimuru.avertly.ui.alarms.AlarmsViewModel
 import de.rimuru.avertly.ui.alarms.RecentAlarmsCard
@@ -50,61 +53,100 @@ internal fun MainPage(
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val testState by viewModel.testState.collectAsStateWithLifecycle()
+    val crash by viewModel.crash.collectAsStateWithLifecycle()
+    val update by viewModel.update.collectAsStateWithLifecycle()
+    val active by alarms.activeAlarms.collectAsStateWithLifecycle()
+    val history by alarms.historyEntries.collectAsStateWithLifecycle()
     val (issues, note) = status(viewModel, fixStep, navigate)
     val companion = rememberCompanionPackage()
     val testTitle = stringResource(R.string.test_alarm_title)
     val testText = stringResource(R.string.test_alarm_text)
     LaunchedEffect(Unit) { alarms.refreshHistory() }
 
+    MainContent(
+        issues = issues,
+        note = note,
+        checking = remote.checking && signedIn == true,
+        address = addressText(choice),
+        testState = testState,
+        onTest = { viewModel.testAlarm(testTitle, testText) },
+        onTestLocked = { viewModel.testAlarm(testTitle, testText, locked = true) },
+        onTestLocally = { viewModel.testLocally(testTitle, testText) },
+        crash = crash,
+        onReport = { open(Screen.REPORT) },
+        onCloseCrash = viewModel::closeCrash,
+        update = update,
+        onOpenUpdate = { version -> openUrl(context, Releases.page(version)) },
+        onCloseUpdate = viewModel::closeUpdate,
+        // Without the Companion app the status card says so
+        onOpenHomeAssistant =
+            companion?.let { installed ->
+                { context.startActivity(CompanionApp.openIntent(installed, config.serverName)) }
+            },
+        active = active,
+        history = history,
+        openHistory = openHistory,
+        openSettings = { open(Screen.SETTINGS) },
+    )
+}
+
+/** The home screen from its state: status, cards, the active and the last alarms. */
+@Composable
+internal fun MainContent(
+    issues: List<Issue>,
+    note: Issue?,
+    checking: Boolean,
+    address: String?,
+    testState: TestState,
+    onTest: () -> Unit,
+    onTestLocked: () -> Unit,
+    onTestLocally: () -> Unit,
+    crash: Crash?,
+    onReport: () -> Unit,
+    onCloseCrash: () -> Unit,
+    update: String?,
+    onOpenUpdate: (String) -> Unit,
+    onCloseUpdate: () -> Unit,
+    /** Null without the Companion app, which opens Home Assistant. */
+    onOpenHomeAssistant: (() -> Unit)?,
+    active: List<AlarmEntry>,
+    history: List<HistoryEntry>,
+    openHistory: (String?) -> Unit,
+    openSettings: () -> Unit,
+    /** The development build's name unless given, as in the launcher. */
+    title: String = stringResource(R.string.app_name),
+) {
     Page(
-        stringResource(R.string.app_name),
+        title,
         null,
         actions = {
-            IconButton(onClick = { open(Screen.SETTINGS) }) {
+            IconButton(onClick = openSettings) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
             }
         },
     ) {
-        val testState by viewModel.testState.collectAsStateWithLifecycle()
-        StatusCard(
-            issues,
-            remote.checking && signedIn == true,
-            addressText(choice),
-            note,
-        ) {
+        StatusCard(issues, checking, address, note) {
             TestAlarmControl(
                 testState,
-                { viewModel.testAlarm(testTitle, testText) },
-                { viewModel.testAlarm(testTitle, testText, locked = true) },
-                { viewModel.testLocally(testTitle, testText) },
+                onTest,
+                onTestLocked,
+                onTestLocally,
                 Modifier.fillMaxWidth(),
             )
         }
-        val crash by viewModel.crash.collectAsStateWithLifecycle()
-        crash?.let {
-            CrashCard(it, report = { open(Screen.REPORT) }, close = viewModel::closeCrash)
-        }
-        val update by viewModel.update.collectAsStateWithLifecycle()
+        crash?.let { CrashCard(it, report = onReport, close = onCloseCrash) }
         update?.let { version ->
-            UpdateCard(
-                version,
-                open = { openUrl(context, Releases.page(version)) },
-                close = viewModel::closeUpdate,
-            )
+            UpdateCard(version, open = { onOpenUpdate(version) }, close = onCloseUpdate)
         }
-        // Leaves the app, which the arrow says; without the Companion app the status card says so
-        companion?.let { installed ->
-            OutlinedButton(
-                onClick = {
-                    context.startActivity(CompanionApp.openIntent(installed, config.serverName))
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+        // Leaves the app, which the arrow says
+        onOpenHomeAssistant?.let { openHa ->
+            OutlinedButton(onClick = openHa, modifier = Modifier.fillMaxWidth()) {
                 OpensElsewhere(stringResource(R.string.open_home_assistant_long))
             }
         }
-        ActiveAlarmsCard(alarms)
-        RecentAlarmsCard(alarms, openHistory)
+        ActiveAlarmsCard(active)
+        RecentAlarmsCard(history, openHistory)
     }
 }
 

@@ -197,7 +197,7 @@ class AlarmServiceTest : AppTest() {
             Settings.System.RINGTONE,
             ringtone.toString(),
         )
-        ring(Level.ALERT, sound = "phone_ringtone")
+        ring(Level.ALERT, sound = "device_ringtone")
         assertEquals(DataSource.toDataSource(context, ringtone), source)
     }
 
@@ -220,7 +220,7 @@ class AlarmServiceTest : AppTest() {
             java.io.IOException("gone"),
         )
 
-        val (_, service) = ring(sound = "phone_alarm")
+        val (_, service) = ring(sound = "device_alarm")
 
         assertEquals(raw("sound_falling_tone"), source)
         assertFalse(service.stopped())

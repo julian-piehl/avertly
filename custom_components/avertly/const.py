@@ -40,9 +40,9 @@ ATTR_COLOR = "color"
 ATTR_SOUND = "sound"
 ATTR_RING_FOR = "ring_for"
 
-ATTR_ALL_PEOPLE = "all_people"
+ATTR_ALL_DEVICES = "all_devices"
 ATTR_PEOPLE = "people"
-ATTR_PHONES = "phones"
+ATTR_DEVICES = "devices"
 ATTR_CAN_END = "can_end"
 ATTR_END_WHEN_ACKNOWLEDGED = "end_when_acknowledged"
 ATTR_WAIT_FOR = "wait_for"
@@ -50,8 +50,8 @@ ATTR_TIMEOUT = "timeout"
 
 # Alarm types are config subentries; alarms without one carry these instead of a subentry ID
 SUBENTRY_ALARM_TYPE = "alarm_type"
-# A paired phone; created by the integration, since phones are added through the app
-SUBENTRY_PHONE = "phone"
+# A paired device; created by the integration, since devices are added through the app
+SUBENTRY_DEVICE = "device"
 CUSTOM_ALARM_TYPE = "custom"
 TEST_ALARM_TYPE = "test"
 
@@ -64,7 +64,7 @@ EVENT_STATUS = f"{DOMAIN}_alarm_status"
 EVENT_ENDED = f"{DOMAIN}_alarm_ended"
 EVENT_NOT_DELIVERED = f"{DOMAIN}_alarm_not_delivered"
 
-# Limits against flooding phones, see docs/technical/protocol.md
+# Limits against flooding devices, see docs/technical/protocol.md
 MAX_UNPAIRED = 3
 UNPAIRED_TTL = 24 * 60 * 60
 PAIRING_CODE_TTL = 10 * 60
@@ -76,7 +76,7 @@ TEST_ALARM_COOLDOWN = 10
 TEST_ALARM_MAX_DELAY = 60
 # Seconds after which an unacknowledged test alarm ends, so it never stays active
 TEST_ALARM_AUTO_END = 10 * 60
-# An emergency or alert alarm a phone has not reported delivered this many seconds after sending gets the
+# An emergency or alert alarm a device has not reported delivered this many seconds after sending gets the
 # fallback notification through the Companion app, which Firebase keeps FALLBACK_TTL seconds: as long as the
 # app still rings a missed alarm
 FALLBACK_AFTER = 60
@@ -147,8 +147,8 @@ class BuiltInSound(StrEnum):
     FALLING_TONE = "falling_tone"
     GLASS = "glass"
     MARIMBA = "marimba"
-    PHONE_ALARM = "phone_alarm"
-    PHONE_RINGTONE = "phone_ringtone"
+    DEVICE_ALARM = "device_alarm"
+    DEVICE_RINGTONE = "device_ringtone"
 
 
 # Test alarms take the emergency path at full volume, but with a calm sound: the evacuation signal
@@ -190,15 +190,15 @@ KEY_MAX_AGE = 90 * 24 * 60 * 60
 KEY_HANDOUTS_PER_HOUR = 5
 # More new keys than this within a day raise a repair hint: someone else may use the login
 KEY_HANDOUTS_HINT = 3
-# The silent end-to-end test: once a week per phone at a random time of day, daily while it fails or
+# The silent end-to-end test: once a week per device at a random time of day, daily while it fails or
 # is slow; failed if the app has not answered CHECK_ANSWER_WITHIN seconds after its first contact
-# since. Firebase keeps it CHECK_TTL seconds for a phone that is offline; after that it is sent again.
+# since. Firebase keeps it CHECK_TTL seconds for a device that is offline; after that it is sent again.
 CHECK_EVERY_DAYS = 7
 CHECK_AGAIN_DAYS = 1
 CHECK_ANSWER_WITHIN = 30 * 60
 CHECK_TTL = 24 * 60 * 60
 # A delivery delay above CHECK_SLOW_AFTER seconds is slow; this many slow tests in a row are a problem, as
-# one alone may be a phone that was offline for a moment
+# one alone may be a device that was offline for a moment
 CHECK_SLOW_AFTER = 60
 CHECK_SLOW_TIMES = 2
 # The longest time the app may say it held a silent test before answering (spec: SelfTestReport.check_age)

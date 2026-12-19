@@ -24,9 +24,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ALARM_RETENTION,
-    ATTR_ALL_PEOPLE,
+    ATTR_ALL_DEVICES,
+    ATTR_DEVICES,
     ATTR_PEOPLE,
-    ATTR_PHONES,
     DOMAIN,
     EVENT_ENDED,
     EVENT_NOT_DELIVERED,
@@ -85,24 +85,24 @@ class Counts:
 
 @dataclass(frozen=True, slots=True)
 class Recipients:
-    """Who an alarm goes to: everyone, people (person entity IDs) and phones (Avertly device IDs)."""
+    """Who an alarm goes to: everyone, people (person entity IDs) and devices (Avertly device IDs)."""
 
-    all_people: bool = False
+    all_devices: bool = False
     people: tuple[str, ...] = ()
-    phones: tuple[str, ...] = ()
+    devices: tuple[str, ...] = ()
 
     @property
     def ambiguous(self) -> bool:
-        """All people together with chosen people or phones: whether the choice should narrow it is unclear."""
-        return self.all_people and bool(self.people or self.phones)
+        """All people together with chosen people or devices: whether the choice should narrow it is unclear."""
+        return self.all_devices and bool(self.people or self.devices)
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> Recipients:
         """From an alarm type's data or an action call."""
         return cls(
-            all_people=data.get(ATTR_ALL_PEOPLE, False),
+            all_devices=data.get(ATTR_ALL_DEVICES, False),
             people=tuple(data.get(ATTR_PEOPLE, ())),
-            phones=tuple(data.get(ATTR_PHONES, ())),
+            devices=tuple(data.get(ATTR_DEVICES, ())),
         )
 
 
@@ -119,7 +119,7 @@ class Alarm:
     ended: int | None = None
     end_reason: EndReason | None = None
     ended_by: str | None = None
-    # Whether the phones that did not report delivered got the fallback notification; done once
+    # Whether the devices that did not report delivered got the fallback notification; done once
     delivery_checked: bool = False
     # Installations that got the fallback notification and have not cleared it yet
     fallback: list[str] = field(default_factory=list)
@@ -137,7 +137,7 @@ class Alarm:
 
     @property
     def is_test(self) -> bool:
-        """Checks one phone, no alarm of the house: only the logbook and the app show it."""
+        """Checks one device, no alarm of the house: only the logbook and the app show it."""
         return self.content.alarm_type == TEST_ALARM_TYPE
 
     def to_store(self) -> dict[str, Any]:
@@ -266,9 +266,9 @@ class AlarmManager:
         return alarm
 
     def acknowledged_by(self, alarm: Alarm, asking: str | None = None) -> list[str]:
-        """Names of those who acknowledged, oldest first; a person with several phones once.
+        """Names of those who acknowledged, oldest first; a person with several devices once.
 
-        Without the user of the `asking` installation, whose phones `acknowledged_on` names.
+        Without the user of the `asking` installation, whose devices `acknowledged_on` names.
         """
         own = self._user_of(asking)
         names: dict[str, str] = {}
@@ -279,7 +279,7 @@ class AlarmManager:
         return list(names.values())
 
     def acknowledged_on(self, alarm: Alarm, asking: str) -> list[str]:
-        """Device names of the asking user's other phones that acknowledged, oldest first."""
+        """Device names of the asking user's other devices that acknowledged, oldest first."""
         own = self._user_of(asking)
         return [
             self.installations.device_name(installation)
@@ -290,7 +290,7 @@ class AlarmManager:
         ]
 
     def acknowledged_elsewhere(self, alarm: Alarm, installation_id: str) -> bool:
-        """Another phone of the same user acknowledged, and this one follows such acknowledgements."""
+        """Another device of the same user acknowledged, and this one follows such acknowledgements."""
         installation = self.installations.get(installation_id)
         return (
             installation is not None
@@ -314,7 +314,7 @@ class AlarmManager:
         return installation.user_id if installation else None
 
     def name_of(self, installation_id: str) -> str:
-        """The person's name, or the phone's for an installation without a person."""
+        """The person's name, or the device's for an installation without a person."""
         installation = self.installations.get(installation_id)
         if installation is None:
             return installation_id
@@ -327,7 +327,7 @@ class AlarmManager:
     def resolve(self, recipients: Recipients) -> list[Installation]:
         """Paired installations the recipients stand for, without duplicates."""
         paired = [i for i in self.installations.installations if i.paired]
-        if recipients.all_people:
+        if recipients.all_devices:
             return paired
         users = {
             state.attributes.get(PERSON_USER_ID)
@@ -335,14 +335,14 @@ class AlarmManager:
             if (state := self.hass.states.get(entity_id)) is not None
         }
         registry = dr.async_get(self.hass)
-        phones = {
+        devices = {
             installation_id
-            for device_id in recipients.phones
+            for device_id in recipients.devices
             if (device := registry.async_get(device_id)) is not None
             for domain, installation_id in device.identifiers
             if domain == DOMAIN
         }
-        return [i for i in paired if i.user_id in users or i.installation_id in phones]
+        return [i for i in paired if i.user_id in users or i.installation_id in devices]
 
     # Changes
 
@@ -366,7 +366,7 @@ class AlarmManager:
             message = alarm_message(content, ts=content.started)
         except ValueError:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="title_too_long") from None
-        # Known before sending: a fast phone may report back while others are still being sent to
+        # Known before sending: a fast device may report back while others are still being sent to
         alarm = Alarm(
             content=content,
             alarm_type_name=alarm_type_name,
@@ -393,7 +393,7 @@ class AlarmManager:
             alarm,
             context,
             recipients=[i.installation_id for i in reached],
-            phones=[d for i in reached if (d := self.installations.device_id(i))],
+            devices=[d for i in reached if (d := self.installations.device_id(i))],
             people=self._people([i.installation_id for i in reached]),
         )
         self._async_log(alarm, "triggered", context)
@@ -410,10 +410,10 @@ class AlarmManager:
     def async_report(self, user_id: str, installation_id: str, alarm_id: str, status: Status, ts: int) -> None:
         """Store a status the first time it is reported; an acknowledgement implies the earlier ones."""
         alarm = self.get_for_installation(user_id, installation_id, alarm_id)
-        # Caused by the phone's user, which the logbook shows
+        # Caused by the device's user, which the logbook shows
         context = Context(user_id=user_id)
         progress = alarm.progress[installation_id]
-        # The phone's clock may be off: keep the time between the start and now
+        # The device's clock may be off: keep the time between the start and now
         ts = min(max(ts, alarm.content.started), int(time.time()))
         reached = list(Status)[: list(Status).index(status) + 1]
         new = [s for s in reached if s not in progress]
@@ -451,11 +451,11 @@ class AlarmManager:
             )
         else:
             self.entry.async_create_background_task(
-                self.hass, self._async_tell_own_phones(alarm, installation_id), f"{DOMAIN} acknowledged"
+                self.hass, self._async_tell_own_devices(alarm, installation_id), f"{DOMAIN} acknowledged"
             )
 
-    async def _async_tell_own_phones(self, alarm: Alarm, installation_id: str) -> None:
-        """Stops the user's other phones that follow acknowledgements and still ring."""
+    async def _async_tell_own_devices(self, alarm: Alarm, installation_id: str) -> None:
+        """Stops the user's other devices that follow acknowledgements and still ring."""
         source = self.installations.get(installation_id)
         if source is None:
             return
@@ -475,7 +475,7 @@ class AlarmManager:
             case EndWhen.FIRST:
                 return True
             case EndWhen.ALL:
-                # A phone stopped by its user's acknowledgement elsewhere counts as acknowledged
+                # A device stopped by its user's acknowledgement elsewhere counts as acknowledged
                 return all(
                     Status.ACKNOWLEDGED in progress or self.acknowledged_elsewhere(alarm, installation_id)
                     for installation_id, progress in alarm.progress.items()
@@ -495,7 +495,7 @@ class AlarmManager:
         context: Context | None = None,
         alarm_id: str | None = None,
     ) -> Alarm:
-        """A test alarm to one phone through the normal path; it ends when acknowledged."""
+        """A test alarm to one device through the normal path; it ends when acknowledged."""
         content = AlarmContent(
             alarm_id=alarm_id or new_id(),
             alarm_type=TEST_ALARM_TYPE,
@@ -518,7 +518,7 @@ class AlarmManager:
     async def async_test_from_app(
         self, user_id: str, installation_id: str, title: str, text: str | None, delay: int = 0
     ) -> str:
-        """The test alarm's ID; with a delay it is sent later, so the phone can be locked first."""
+        """The test alarm's ID; with a delay it is sent later, so the device can be locked first."""
         installation = self.installations.get_for_user(user_id, installation_id)
         if not installation.paired:
             raise ApiError(HTTPStatus.CONFLICT, "not_paired", "The installation is not paired.")
@@ -568,7 +568,7 @@ class AlarmManager:
         installation_id: str | None = None,
         context: Context | None = None,
     ) -> None:
-        """End for everyone; phones that cannot be reached stop at their maximum ring time."""
+        """End for everyone; devices that cannot be reached stop at their maximum ring time."""
         if not alarm.active:
             return
         # Without a cause from outside, the ended event becomes the cause of the siren turning off
@@ -607,7 +607,7 @@ class AlarmManager:
     async def _async_send_all(
         self, targets: list[Installation], message: PushMessage, what: str
     ) -> list[BaseException | None]:
-        """Send to all at once, so one slow or failing phone holds up none of the others; the error per target."""
+        """Send to all at once, so one slow or failing device holds up none of the others; the error per target."""
         results = await asyncio.gather(
             *(self.installations.async_send(i, message) for i in targets), return_exceptions=True
         )
@@ -711,19 +711,19 @@ class AlarmManager:
 
     @callback
     def _async_check_delivery(self, alarm: Alarm) -> None:
-        """Once: every phone without "delivered" gets the fallback notification, and automations hear of it."""
+        """Once: every device without "delivered" gets the fallback notification, and automations hear of it."""
         alarm.delivery_checked = True
         missing = [i for i, progress in alarm.progress.items() if Status.DELIVERED not in progress]
         alarm.fallback = [i for i in missing if self.installations.get(i) is not None]
         context = Context()
         for installation_id in missing:
             self._async_fire(EVENT_NOT_DELIVERED, alarm, context, **self._who(installation_id))
-            self._async_log(alarm, "not_delivered", context, phone=self._phone_name(installation_id))
+            self._async_log(alarm, "not_delivered", context, device=self._device_name(installation_id))
         self._async_changed(context)
         if alarm.fallback:
             self.entry.async_create_background_task(self.hass, self._async_send_fallback(alarm), f"{DOMAIN} fallback")
 
-    def _phone_name(self, installation_id: str) -> str:
+    def _device_name(self, installation_id: str) -> str:
         installation = self.installations.get(installation_id)
         return self.installations.device_name(installation) if installation else installation_id
 
@@ -763,7 +763,7 @@ class AlarmManager:
         await asyncio.gather(*(send(i) for i in alarm.fallback))
 
     async def _async_clear_fallback(self, alarm: Alarm, installation_ids: list[str]) -> None:
-        """Removes the fallback notification from these phones; one that misses it keeps it until opened."""
+        """Removes the fallback notification from these devices; one that misses it keeps it until opened."""
         alarm.fallback = [i for i in alarm.fallback if i not in installation_ids]
         self._store.async_delay_save(self._data, SAVE_DELAY)
 
@@ -786,7 +786,7 @@ class AlarmManager:
         await asyncio.gather(*(clear(i) for i in installation_ids))
 
     def _who(self, installation_id: str) -> dict[str, Any]:
-        """Event data about the phone and person behind an installation."""
+        """Event data about the device and person behind an installation."""
         installation = self.installations.get(installation_id)
         if installation is None:
             return {"installation_id": installation_id}
@@ -802,8 +802,8 @@ class AlarmManager:
         """Person entities who acknowledged, oldest first."""
         return self._people(self._acknowledged(alarm))
 
-    def phones_not_delivered(self, alarm: Alarm) -> list[str]:
-        """Device IDs of the phones that have not reported delivered."""
+    def devices_not_delivered(self, alarm: Alarm) -> list[str]:
+        """Device IDs of the devices that have not reported delivered."""
         return [
             device_id
             for installation_id, progress in alarm.progress.items()
@@ -822,7 +822,7 @@ class AlarmManager:
 
     @callback
     def _acknowledged_by_person_of(self, alarm: Alarm, installation_id: str) -> bool:
-        """Whether the person behind the installation already acknowledged on another phone."""
+        """Whether the person behind the installation already acknowledged on another device."""
         person = self._who(installation_id).get("person")
         return person is not None and any(
             Status.ACKNOWLEDGED in progress and self._who(other).get("person") == person
@@ -870,7 +870,7 @@ class AlarmManager:
         async_log_entry(self.hass, alarm.content.title, message, DOMAIN, self.siren_of(alarm), context)
 
     def _async_fire(self, event: str, alarm: Alarm, context: Context, **data: Any) -> None:
-        """The bus events, which the triggers are built on; a phone's test must not start automations."""
+        """The bus events, which the triggers are built on; a device's test must not start automations."""
         if alarm.is_test:
             return
         self.hass.bus.async_fire(

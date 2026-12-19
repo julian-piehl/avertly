@@ -268,7 +268,7 @@ constructor(
     }
 
     /**
-     * Whether HA no longer knows this phone as paired, e.g. it was deleted there, which also ended
+     * Whether HA no longer knows this device as paired, e.g. it was deleted there, which also ended
      * the login: signing in again then goes on to pairing. Unknown while HA cannot be reached.
      */
     private suspend fun removedInHa() = runCatching {
@@ -349,12 +349,12 @@ constructor(
 
     val testState: StateFlow<TestState> = tester.state
 
-    /** Through Home Assistant, like a real alarm; [locked] gives time to lock the phone first. */
+    /** Through Home Assistant, like a real alarm; [locked] gives time to lock the device first. */
     fun testAlarm(title: String, text: String, locked: Boolean = false) {
         viewModelScope.launch { tester.run(title, text, locked) }
     }
 
-    /** On this phone only: sound and screen, without HA or a network. */
+    /** On this device only: sound and screen, without HA or a network. */
     fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
     fun finish() {

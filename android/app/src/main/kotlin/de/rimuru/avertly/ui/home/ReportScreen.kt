@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What the phone itself knows for the report, ready at once; HA's history comes on its own. */
+/** What the device itself knows for the report, ready at once; HA's history comes on its own. */
 data class ReportParts(
     val app: List<LogEntry>,
     val crashes: List<Crash>,
@@ -137,7 +137,7 @@ constructor(
         }
     }
 
-    /** The bug form's summary: versions, phone, crashes and failed checks. */
+    /** The bug form's summary: versions, device, crashes and failed checks. */
     fun summary(parts: ReportParts): List<Pair<String, String>> {
         val since = System.currentTimeMillis() - WEEK_MILLIS
         return buildList {

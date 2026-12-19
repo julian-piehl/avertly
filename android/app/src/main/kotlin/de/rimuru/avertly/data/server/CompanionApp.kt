@@ -51,7 +51,7 @@ object CompanionApp {
 
     /**
      * Whether the push service of the Companion app's Play Store version, Google Play services, is
-     * installed and exempt from battery optimization. Phones with Google ship it exempt; on
+     * installed and exempt from battery optimization. Devices with Google ship it exempt; on
      * GrapheneOS it is optional ("sandboxed Google Play") and needs the exemption by hand. True for
      * the minimal version, which does not use it.
      */

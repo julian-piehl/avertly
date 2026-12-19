@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Avertly",
-        "description": "Avertly turns Home Assistant alarms into full-screen alarms on Android. Phones are added from the Avertly app after signing in."
+        "description": "Avertly turns Home Assistant alarms into full-screen alarms on Android. Devices are added from the Avertly app after signing in."
       }
     },
     "abort": {
@@ -29,23 +29,23 @@
           },
           "data_description": {
             "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
-            "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
+            "level": "Emergency rings through silent mode, alert follows the device's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title."
           },
           "sections": {
             "recipients": {
               "name": "Recipients",
-              "description": "Either all people, or the phones of the chosen people plus the individually chosen phones.",
+              "description": "Either all devices, or the devices of chosen people, chosen devices, or both.",
               "data": {
-                "all_people": "All people",
+                "all_devices": "All devices",
                 "people": "People",
-                "phones": "Phones"
+                "devices": "Devices"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later. Not together with people or phones.",
-                "people": "All phones of these people.",
-                "phones": "These phones in addition, e.g. a tablet without its own person."
+                "all_devices": "Every device with Avertly, also those added later and those of users without a person. Not together with people or devices.",
+                "people": "All devices of these people.",
+                "devices": "These devices, on their own or in addition to the people's, e.g. a tablet without its own person."
               }
             },
             "look": {
@@ -62,14 +62,14 @@
             },
             "ringing": {
               "name": "Sound",
-              "description": "How emergency and alert alarms ring; info alarms ring once with the phone's notification sound.",
+              "description": "How emergency and alert alarms ring; info alarms play their notification sound once, which the device's notification settings can change.",
               "data": {
                 "sound": "Sound",
                 "ring_for": "Ring for"
               },
               "data_description": {
                 "sound": "Plays for emergency and alert alarms; the level's own if empty: the falling tone for emergency, glass for alert.",
-                "ring_for": "Seconds the phone rings, at most 30 minutes; 0 plays the sound just once, without repeating. 5 minutes for emergency and 1 minute for alert if empty. The alarm stays shown after."
+                "ring_for": "Seconds the device rings, at most 30 minutes; 0 plays the sound just once, without repeating. 5 minutes for emergency and 1 minute for alert if empty. The alarm stays shown after."
               }
             },
             "ending": {
@@ -98,23 +98,23 @@
           },
           "data_description": {
             "name": "Shown in Home Assistant and in the app's history, e.g. Fire.",
-            "level": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification.",
+            "level": "Emergency rings through silent mode, alert follows the device's sound profile, info is a normal notification.",
             "title": "Shown large on the alarm screen; the name if empty.",
             "text": "Details below the title."
           },
           "sections": {
             "recipients": {
               "name": "Recipients",
-              "description": "Either all people, or the phones of the chosen people plus the individually chosen phones.",
+              "description": "Either all devices, or the devices of chosen people, chosen devices, or both.",
               "data": {
-                "all_people": "All people",
+                "all_devices": "All devices",
                 "people": "People",
-                "phones": "Phones"
+                "devices": "Devices"
               },
               "data_description": {
-                "all_people": "Every phone with Avertly, also those added later. Not together with people or phones.",
-                "people": "All phones of these people.",
-                "phones": "These phones in addition, e.g. a tablet without its own person."
+                "all_devices": "Every device with Avertly, also those added later and those of users without a person. Not together with people or devices.",
+                "people": "All devices of these people.",
+                "devices": "These devices, on their own or in addition to the people's, e.g. a tablet without its own person."
               }
             },
             "look": {
@@ -131,14 +131,14 @@
             },
             "ringing": {
               "name": "Sound",
-              "description": "How emergency and alert alarms ring; info alarms ring once with the phone's notification sound.",
+              "description": "How emergency and alert alarms ring; info alarms play their notification sound once, which the device's notification settings can change.",
               "data": {
                 "sound": "Sound",
                 "ring_for": "Ring for"
               },
               "data_description": {
                 "sound": "Plays for emergency and alert alarms; the level's own if empty: the falling tone for emergency, glass for alert.",
-                "ring_for": "Seconds the phone rings, at most 30 minutes; 0 plays the sound just once, without repeating. 5 minutes for emergency and 1 minute for alert if empty. The alarm stays shown after."
+                "ring_for": "Seconds the device rings, at most 30 minutes; 0 plays the sound just once, without repeating. 5 minutes for emergency and 1 minute for alert if empty. The alarm stays shown after."
               }
             },
             "ending": {
@@ -159,25 +159,25 @@
         }
       },
       "error": {
-        "all_people_or_selection": "Choose either all people, or people and phones.",
-        "no_recipients": "Choose who receives the alarm: all people, or at least one person or phone.",
+        "all_devices_or_selection": "Choose either all devices, or people and devices.",
+        "no_recipients": "Choose who receives the alarm: all devices, or at least one person or device.",
         "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app.",
-        "sound_not_for_info": "Info alarms ring once with the phone's notification sound; choose emergency or alert for a sound or ring time.",
+        "sound_not_for_info": "Info alarms play their notification sound once, which the device's notification settings can change; choose emergency or alert for a sound or ring time.",
         "title_too_long": "At most 100 characters.",
         "text_too_long": "At most 500 characters."
       }
     },
-    "phone": {
-      "entry_type": "Phone",
+    "device": {
+      "entry_type": "Device",
       "initiate_flow": {
-        "user": "Add phone"
+        "user": "Add device"
       },
       "abort": {
-        "add_in_app": "Phones are added in the Avertly app: install it on the phone, sign in to this Home Assistant and follow the setup. The phone then shows up here."
+        "add_in_app": "Devices are added in the Avertly app: install it on the device, sign in to this Home Assistant and follow the setup. The device then shows up here."
       },
       "step": {
         "user": {
-          "title": "Add phone"
+          "title": "Add device"
         }
       }
     }
@@ -192,7 +192,7 @@
       },
       "sounds": {
         "title": "Sounds",
-        "description": "Own sounds for emergency and alert alarms. Phones load them in advance, so they play without the network. Choose a sound to rename or remove it.",
+        "description": "Own sounds for emergency and alert alarms. Devices load them in advance, so they play without the network. Choose a sound to rename or remove it.",
         "menu_options": {
           "add_sound": "Add sound",
           "sound_0": "{sound_0}",
@@ -238,7 +238,7 @@
           "remove": "Remove sound"
         },
         "data_description": {
-          "remove": "Phones delete it at their next sync. Not possible while an alarm type uses it."
+          "remove": "Devices delete it at their next sync. Not possible while an alarm type uses it."
         }
       }
     },
@@ -446,8 +446,8 @@
         "falling_tone": "Falling tone (DIN 33404)",
         "glass": "Glass",
         "marimba": "Marimba",
-        "phone_alarm": "Phone's alarm sound",
-        "phone_ringtone": "Phone's ringtone"
+        "device_alarm": "Device's alarm sound",
+        "device_ringtone": "Device's ringtone"
       }
     },
     "status": {
@@ -498,19 +498,19 @@
         },
         "level": {
           "name": "Level",
-          "description": "Emergency rings through silent mode, alert follows the phone's sound profile, info is a normal notification. Not set: the alarm type's, without alarm type emergency."
+          "description": "Emergency rings through silent mode, alert follows the device's sound profile, info is a normal notification. Not set: the alarm type's, without alarm type emergency."
         },
-        "all_people": {
-          "name": "All people",
-          "description": "Every phone with Avertly. Not together with people or phones."
+        "all_devices": {
+          "name": "All devices",
+          "description": "Every device with Avertly, also those of users without a person. Not together with people or devices."
         },
         "people": {
           "name": "People",
-          "description": "All phones of these people."
+          "description": "All devices of these people."
         },
-        "phones": {
-          "name": "Phones",
-          "description": "These phones in addition, e.g. a tablet without its own person."
+        "devices": {
+          "name": "Devices",
+          "description": "These devices, on their own or in addition to the people's, e.g. a tablet without its own person."
         },
         "icon": {
           "name": "Icon",
@@ -526,7 +526,7 @@
         },
         "ring_for": {
           "name": "Ring for",
-          "description": "Seconds the phone rings, at most 30 minutes; 0 plays the sound just once, without repeating. Overrides the alarm type's; 5 minutes for emergency and 1 minute for alert if neither sets it."
+          "description": "Seconds the device rings, at most 30 minutes; 0 plays the sound just once, without repeating. Overrides the alarm type's; 5 minutes for emergency and 1 minute for alert if neither sets it."
         },
         "auto_end_after": {
           "name": "Auto end after",
@@ -552,7 +552,7 @@
       "sections": {
         "recipients": {
           "name": "Recipients",
-          "description": "Either all people, or the phones of the chosen people plus the individually chosen phones. Not set: the alarm type's recipients, without alarm type all people."
+          "description": "Either all devices, or the devices of chosen people, chosen devices, or both. Not set: the alarm type's recipients, without alarm type all devices."
         },
         "look": {
           "name": "Look"
@@ -588,11 +588,11 @@
     }
   },
   "exceptions": {
-    "all_people_or_selection": {
-      "message": "Choose either all people, or people and phones."
+    "all_devices_or_selection": {
+      "message": "Choose either all devices, or people and devices."
     },
     "no_recipients": {
-      "message": "The alarm reaches no phone with Avertly."
+      "message": "The alarm reaches no device with Avertly."
     },
     "title_required": {
       "message": "An alarm without an alarm type needs a title."
@@ -627,8 +627,8 @@
     "too_many_alarms": {
       "message": "Too many alarms: at most {limit} within {seconds} seconds for users who are no administrators."
     },
-    "not_your_phone": {
-      "message": "Only the phone's own user or an administrator may change this setting."
+    "not_your_device": {
+      "message": "Only the device's own user or an administrator may change this setting."
     }
   },
   "triggers": {
@@ -644,7 +644,7 @@
     },
     "alarm_acknowledged": {
       "name": "Alarm acknowledged",
-      "description": "Triggers when someone acknowledges an alarm of the chosen alarm types on their phone.",
+      "description": "Triggers when someone acknowledges an alarm of the chosen alarm types on their device.",
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
@@ -658,7 +658,7 @@
     },
     "alarm_status": {
       "name": "Alarm status changed",
-      "description": "Triggers when a phone reports that an alarm of the chosen alarm types was delivered or displayed.",
+      "description": "Triggers when a device reports that an alarm of the chosen alarm types was delivered or displayed.",
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
@@ -690,7 +690,7 @@
     },
     "alarm_not_acknowledged": {
       "name": "Alarm not acknowledged",
-      "description": "Triggers when an alarm of the chosen alarm types is still active some time after it was triggered and none of the chosen people has acknowledged it. The trigger data list who acknowledged and the phones it did not reach.",
+      "description": "Triggers when an alarm of the chosen alarm types is still active some time after it was triggered and none of the chosen people has acknowledged it. The trigger data list who acknowledged and the devices it did not reach.",
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
@@ -708,7 +708,7 @@
     },
     "alarm_not_delivered": {
       "name": "Alarm not delivered",
-      "description": "Triggers when an alarm of the chosen alarm types with level emergency or alert has not reached a phone within a minute. The phone then gets a notification through the Companion app that opens Avertly.",
+      "description": "Triggers when an alarm of the chosen alarm types with level emergency or alert has not reached a device within a minute. The device then gets a notification through the Companion app that opens Avertly.",
       "fields": {
         "alarm_types": {
           "name": "Alarm types",
@@ -716,7 +716,7 @@
         },
         "people": {
           "name": "People",
-          "description": "Only phones of these people. Not set: every phone."
+          "description": "Only devices of these people. Not set: every device."
         }
       }
     }
@@ -749,76 +749,76 @@
   },
   "issues": {
     "notifications": {
-      "title": "{phone}: notifications are off",
-      "description": "Avertly may not show notifications on {phone}, so alarms can neither ring nor show. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+      "title": "{device}: notifications are off",
+      "description": "Avertly may not show notifications on {device}, so alarms can neither ring nor show. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
     "alarm_channels": {
-      "title": "{phone}: alarm notifications are muted",
-      "description": "An alarm notification category of Avertly is turned off or muted on {phone}, so alarms may stay silent. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+      "title": "{device}: alarm notifications are muted",
+      "description": "An alarm notification category of Avertly is turned off or muted on {device}, so alarms may stay silent. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
     "alarm_sound": {
-      "title": "{phone}: Do Not Disturb blocks alarms",
-      "description": "Do Not Disturb on {phone} is set so that it mutes alarms, e.g. Total silence or a mode without the alarms exception; emergencies then stay silent while it is on. On {phone}, allow alarms in the Do Not Disturb settings; the Avertly app has a button to open them."
+      "title": "{device}: Do Not Disturb blocks alarms",
+      "description": "Do Not Disturb on {device} is set so that it mutes alarms, e.g. Total silence or a mode without the alarms exception; emergencies then stay silent while it is on. On {device}, allow alarms in the Do Not Disturb settings; the Avertly app has a button to open them."
     },
     "full_screen_intent": {
-      "title": "{phone}: full-screen alarms not allowed",
-      "description": "Avertly may not show alarms full screen on {phone}; a locked phone then only shows a notification. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+      "title": "{device}: full-screen alarms not allowed",
+      "description": "Avertly may not show alarms full screen on {device}; a locked device then only shows a notification. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
     "battery_optimization": {
-      "title": "{phone}: battery optimization is on",
-      "description": "Android may hold Avertly back on {phone} to save battery, which can delay or block alarms. Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+      "title": "{device}: battery optimization is on",
+      "description": "Android may hold Avertly back on {device} to save battery, which can delay or block alarms. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
     "companion_app": {
-      "title": "{phone}: Companion app missing",
-      "description": "Alarms reach Avertly on {phone} through the Home Assistant Companion app, which is no longer installed. Install it again and sign in."
+      "title": "{device}: Companion app missing",
+      "description": "Alarms reach Avertly on {device} through the Home Assistant Companion app, which is no longer installed. Install it again and sign in."
     },
     "companion_running": {
-      "title": "{phone}: Companion app stopped",
-      "description": "The Home Assistant Companion app on {phone} was force-stopped, e.g. with \"Force stop\" or by a cleaner app. Until it runs again, no alarm reaches {phone}: Android drops them, they do not arrive later. Open the Companion app once on {phone}; the Avertly app shows a button for it."
+      "title": "{device}: Companion app stopped",
+      "description": "The Home Assistant Companion app on {device} was force-stopped, e.g. with \"Force stop\" or by a cleaner app. Until it runs again, no alarm reaches {device}: Android drops them, they do not arrive later. Open the Companion app once on {device}; the Avertly app shows a button for it."
     },
     "companion_battery": {
-      "title": "{phone}: battery optimization is on for the Companion app",
-      "description": "Alarms reach Avertly on {phone} through the Home Assistant Companion app, and Android may hold it back to save battery, which can delay or block alarms. Open the Avertly app on {phone}: it shows a button to the Companion app's settings, where battery usage is set to unrestricted."
+      "title": "{device}: battery optimization is on for the Companion app",
+      "description": "Alarms reach Avertly on {device} through the Home Assistant Companion app, and Android may hold it back to save battery, which can delay or block alarms. Open the Avertly app on {device}: it shows a button to the Companion app's settings, where battery usage is set to unrestricted."
     },
     "play_services": {
-      "title": "{phone}: Google Play services missing or restricted",
-      "description": "The Home Assistant Companion app on {phone} receives alarms through Google Play services, which are missing or held back by battery optimization, e.g. on GrapheneOS without sandboxed Google Play. Then alarms arrive late or not at all. Open the Avertly app on {phone}: it shows what is missing."
+      "title": "{device}: Google Play services missing or restricted",
+      "description": "The Home Assistant Companion app on {device} receives alarms through Google Play services, which are missing or held back by battery optimization, e.g. on GrapheneOS without sandboxed Google Play. Then alarms arrive late or not at all. Open the Avertly app on {device}: it shows what is missing."
     },
     "sounds": {
-      "title": "{phone}: own sounds not loaded",
-      "description": "{phone} could not load all own alarm sounds yet, so an alarm using a missing one plays its level's sound instead. The phone tries again by itself; if this stays, check that {phone} can reach Home Assistant."
+      "title": "{device}: own sounds not loaded",
+      "description": "{device} could not load all own alarm sounds yet, so an alarm using a missing one plays its level's sound instead. The device tries again by itself; if this stays, check that {device} can reach Home Assistant."
     },
     "not_reporting": {
-      "title": "{phone} stopped reporting",
-      "description": "The Avertly app on {phone} has not contacted Home Assistant for more than {hours} hours, so it may no longer receive alarms. The phone may be off or offline, the app was force-stopped or uninstalled, or its login expired. Open the Avertly app on the phone; if it is gone for good, delete the phone in the Avertly integration."
+      "title": "{device} stopped reporting",
+      "description": "The Avertly app on {device} has not contacted Home Assistant for more than {hours} hours, so it may no longer receive alarms. The device may be off or offline, the app was force-stopped or uninstalled, or its login expired. Open the Avertly app on the device; if it is gone for good, delete the device in the Avertly integration."
     },
     "key_renewals": {
-      "title": "{phone} asked for unusually many new keys",
-      "description": "The Avertly app on {phone} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile › Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the phone replaces a key someone else took. This hint disappears within a day after the last new key."
+      "title": "{device} asked for unusually many new keys",
+      "description": "The Avertly app on {device} got more than {count} new keys within a day. The app asks for one when it lost its key, e.g. after a reinstall. If that is not the reason, someone else may be using your Home Assistant login for the Avertly app. Under [Profile › Security](/profile/security), delete the Avertly logins you do not recognize. Alarms keep working: the device replaces a key someone else took. This hint disappears within a day after the last new key."
     },
     "app_crashed": {
-      "title": "The Avertly app crashed on {phone}",
-      "description": "The Avertly app on {phone} stopped unexpectedly. Android starts it again with the next alarm, but if it keeps crashing, alarms may not ring. Please report it: in the Avertly app on {phone}, open About › Report a problem; the report says what happened, without alarm texts or names. This hint disappears when Home Assistant restarts or when you ignore it."
+      "title": "The Avertly app crashed on {device}",
+      "description": "The Avertly app on {device} stopped unexpectedly. Android starts it again with the next alarm, but if it keeps crashing, alarms may not ring. Please report it: in the Avertly app on {device}, open About › Report a problem; the report says what happened, without alarm texts or names. This hint disappears when Home Assistant restarts or when you ignore it."
     },
     "unknown_check": {
-      "title": "{phone}: check \"{check}\" failed",
-      "description": "The Avertly app on {phone} reports a problem with \"{check}\". Open the Avertly app on {phone}: its settings show what is missing, with a button to fix it."
+      "title": "{device}: check \"{check}\" failed",
+      "description": "The Avertly app on {device} reports a problem with \"{check}\". Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
     "keystore": {
-      "title": "{phone}: secure key storage unavailable",
-      "description": "Android's secure key storage (Keystore) does not work on {phone}, so Avertly stores its Home Assistant login and its key without that protection. This is a problem of the phone; an Android update or reinstalling Avertly may help."
+      "title": "{device}: secure key storage unavailable",
+      "description": "Android's secure key storage (Keystore) does not work on {device}, so Avertly stores its Home Assistant login and its key without that protection. This is a problem of the device; an Android update or reinstalling Avertly may help."
     },
     "compatible": {
-      "title": "{phone}: app and integration do not fit together",
-      "description": "The Avertly app on {phone} and this integration are too far apart in version, so alarms may not arrive there or may be incomplete. Update the older one: the integration in the Home Assistant Marketplace, or the app from its release page. The app on {phone} shows which one and links to it."
+      "title": "{device}: app and integration do not fit together",
+      "description": "The Avertly app on {device} and this integration are too far apart in version, so alarms may not arrive there or may be incomplete. Update the older one: the integration in the Home Assistant Marketplace, or the app from its release page. The app on {device} shows which one and links to it."
     },
     "check_failed": {
-      "title": "{phone} failed the silent test",
-      "description": "Avertly tests each phone once a week without it showing anything. {phone} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the phone that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the phone's device page shows whether it rings. Once fixed, \"Send silent test\" on the phone's device page checks it at once; this message goes away when the phone passes."
+      "title": "{device} failed the silent test",
+      "description": "Avertly tests each device once a week without it showing anything. {device} did not get the last test, or the Avertly app did not answer it although it contacted Home Assistant afterwards: alarms may not arrive there. Check on the device that the Home Assistant Companion app is signed in and receives notifications, then open the Avertly app; a test alarm from the device's device page shows whether it rings. Once fixed, \"Send silent test\" on the device's device page checks it at once; this message goes away when the device passes."
     },
     "check_slow": {
-      "title": "{phone} receives the silent test late",
-      "description": "The last silent tests took more than {seconds} seconds to reach {phone}, so alarms may arrive late there too. Usually the phone was offline for a while or battery saving held the message back. A test alarm from the phone's device page shows whether alarms arrive in time. Until a test arrives in time again, {phone} is tested daily; this message goes away then."
+      "title": "{device} receives the silent test late",
+      "description": "The last silent tests took more than {seconds} seconds to reach {device}, so alarms may arrive late there too. Usually the device was offline for a while or battery saving held the message back. A test alarm from the device's device page shows whether alarms arrive in time. Until a test arrives in time again, {device} is tested daily; this message goes away then."
     }
   },
   "common": {
@@ -829,7 +829,7 @@
     "logbook_ended_siren": "ended by turning off the siren",
     "logbook_ended_auto_end": "ended automatically",
     "logbook_ended_acknowledged": "ended on acknowledgement",
-    "logbook_not_delivered": "not delivered to {phone} within a minute",
+    "logbook_not_delivered": "not delivered to {device} within a minute",
     "test_alarm_title": "Test alarm",
     "test_alarm_text": "Sent from Home Assistant. If you hear and see this, alarms work.",
     "fallback_title": "Avertly: possibly an alarm",

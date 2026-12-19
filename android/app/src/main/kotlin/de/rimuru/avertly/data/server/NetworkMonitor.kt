@@ -10,7 +10,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The network the phone uses right now, with what it runs over; null without any. */
+/** The network the device uses right now, with what it runs over; null without any. */
 data class DefaultNetwork(
     val id: String,
     val internet: Boolean,

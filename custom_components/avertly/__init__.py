@@ -62,7 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> b
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
-    """A changed alarm type or sound sets up the entities again; phones come and go without a reload."""
+    """A changed alarm type or sound sets up the entities again; devices come and go without a reload."""
     sounds_changed = sounds(entry) != entry.runtime_data.sounds
     if sounds_changed:
         await entry.runtime_data.installations.async_sounds_changed()
@@ -81,7 +81,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> None:
-    """Alarms, phones with their keys and own sounds go with the integration; unloading saved them last."""
+    """Alarms, devices with their keys and own sounds go with the integration; unloading saved them last."""
     await hass.async_add_executor_job(
         partial(shutil.rmtree, hass.config.path(STORAGE_DIR, STORAGE_FOLDER), ignore_errors=True)
     )

@@ -131,8 +131,8 @@ private fun bootCount(context: Context) =
     Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
 /**
- * Whole seconds since the check was received, by the clock since boot; null if unknown or the phone
- * restarted in between, which resets that clock.
+ * Whole seconds since the check was received, by the clock since boot; null if unknown or the
+ * device restarted in between, which resets that clock.
  */
 internal fun checkAge(receivedAt: Long, receivedBoot: Int, now: Long, boot: Int): Long? =
     if (receivedAt < 0 || boot != receivedBoot || now < receivedAt) null

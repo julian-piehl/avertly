@@ -45,7 +45,7 @@ fun TestAlarmControl(
     val phase = state.phase
     val running = phase.running
     Column(modifier, horizontalAlignment = alignment) {
-        // Material's split button: the usual test, and the locked-phone variant behind the arrow
+        // Material's split button: the usual test, and the locked-device variant behind the arrow
         var menu by remember { mutableStateOf(false) }
         Box {
             SplitButtonLayout(

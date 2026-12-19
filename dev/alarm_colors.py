@@ -6,7 +6,7 @@ committed. Standard library only.
 
 The alarm screen is the HA color itself, a little darker in dark mode, with its hue kept in OKLCH (perceptually
 even); text and slider are light or dark, whichever is readable. Every pair is checked for WCAG contrast, so a
-color that cannot be read fails here instead of on a phone. See
+color that cannot be read fails here instead of on a device. See
 docs/technical/architecture.md#alarm-look.
 """
 

@@ -1,4 +1,4 @@
-"""Sensors: active alarms and counters on the integration's own device and per alarm type, and per phone
+"""Sensors: active alarms and counters on the integration's own device and per alarm type, and per device
 the person it belongs to and its last contact."""
 
 from datetime import datetime
@@ -17,7 +17,7 @@ from .alarm_types import alarm_types
 from .alarms import SIGNAL_ALARMS_CHANGED, AlarmManager, person_of_user
 from .const import KEY_MAX_AGE, PERSON_DOMAIN, Status
 from .devices import alarm_type_device_info, async_version, service_device_info
-from .entity import PhoneEntity, async_setup_phones
+from .entity import DeviceEntity, async_setup_devices
 from .installations import SIGNAL_SEEN, SIGNAL_UPDATED
 from .runtime import AvertlyConfigEntry
 
@@ -53,7 +53,7 @@ async def async_setup_entry(
             config_subentry_id=alarm_type.alarm_type_id,
         )
 
-    async_setup_phones(
+    async_setup_devices(
         hass,
         entry,
         async_add_entities,
@@ -117,8 +117,8 @@ class ActiveAlarmsSensor(_AlarmSensor):
                     "entity_id": self._alarms.siren_of(alarm),
                     "started": dt_util.utc_from_timestamp(alarm.content.started).isoformat(),
                     "acknowledged_by": self._alarms.acknowledged_by(alarm),
-                    "phones": len(alarm.progress),
-                    "phones_reached": sum(Status.DELIVERED in p for p in alarm.progress.values()),
+                    "devices": len(alarm.progress),
+                    "devices_reached": sum(Status.DELIVERED in p for p in alarm.progress.values()),
                 }
                 for alarm in active[:MAX_LISTED_ALARMS]
             ]
@@ -145,8 +145,8 @@ class AlarmCountSensor(_AlarmSensor):
         return counts.unacknowledged if self._attr_translation_key == "unacknowledged_alarms" else counts.alarms
 
 
-class LastContactSensor(PhoneEntity, SensorEntity):
-    """When the app last talked to HA: a phone that stays silent may no longer receive alarms."""
+class LastContactSensor(DeviceEntity, SensorEntity):
+    """When the app last talked to HA: a device that stays silent may no longer receive alarms."""
 
     _key = "last_contact"
     _signal = SIGNAL_SEEN
@@ -163,8 +163,8 @@ class LastContactSensor(PhoneEntity, SensorEntity):
         return dt_util.utc_from_timestamp(installation.last_seen)
 
 
-class LastKeyRenewalSensor(PhoneEntity, SensorEntity):
-    """When the phone's current key became current; disabled by default."""
+class LastKeyRenewalSensor(DeviceEntity, SensorEntity):
+    """When the device's current key became current; disabled by default."""
 
     _key = "last_key_renewal"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -180,8 +180,8 @@ class LastKeyRenewalSensor(PhoneEntity, SensorEntity):
         return dt_util.utc_from_timestamp(installation.key_created)
 
 
-class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
-    """When the phone's key renews by itself; disabled by default."""
+class NextKeyRenewalSensor(DeviceEntity, SensorEntity):
+    """When the device's key renews by itself; disabled by default."""
 
     _key = "next_key_renewal"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -197,8 +197,8 @@ class NextKeyRenewalSensor(PhoneEntity, SensorEntity):
         return dt_util.utc_from_timestamp(installation.key_created + KEY_MAX_AGE)
 
 
-class LastCheckSensor(PhoneEntity, SensorEntity):
-    """When the phone last answered the weekly silent test."""
+class LastCheckSensor(DeviceEntity, SensorEntity):
+    """When the device last answered the weekly silent test."""
 
     _key = "last_check"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -212,8 +212,8 @@ class LastCheckSensor(PhoneEntity, SensorEntity):
         return dt_util.utc_from_timestamp(installation.last_check)
 
 
-class CheckDelaySensor(PhoneEntity, SensorEntity):
-    """How long the last answered silent test took to reach the phone; unknown if the app could not tell."""
+class CheckDelaySensor(DeviceEntity, SensorEntity):
+    """How long the last answered silent test took to reach the device; unknown if the app could not tell."""
 
     _key = "check_delay"
     _attr_device_class = SensorDeviceClass.DURATION
@@ -226,8 +226,8 @@ class CheckDelaySensor(PhoneEntity, SensorEntity):
         return None if installation is None else installation.check_delay
 
 
-class NextCheckSensor(PhoneEntity, SensorEntity):
-    """When the phone's next silent test is due; disabled by default."""
+class NextCheckSensor(DeviceEntity, SensorEntity):
+    """When the device's next silent test is due; disabled by default."""
 
     _key = "next_check"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -243,7 +243,7 @@ class NextCheckSensor(PhoneEntity, SensorEntity):
         return dt_util.utc_from_timestamp(installation.next_check)
 
 
-class PersonSensor(PhoneEntity, SensorEntity):
+class PersonSensor(DeviceEntity, SensorEntity):
     """The person's name, or the HA user's if no person is linked; the person entity as attribute."""
 
     _key = "person"

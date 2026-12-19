@@ -22,7 +22,7 @@ import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
 
-/** Queues what must reach HA even after the process dies or the phone restarts. */
+/** Queues what must reach HA even after the process dies or the device restarts. */
 @Singleton
 class AlarmWork @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val workManager

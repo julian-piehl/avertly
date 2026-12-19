@@ -50,19 +50,19 @@ async def test_diagnostics_are_safe_to_share(
             assert b64encode(secret) not in dumped
         for private in ("Burglary", "Window open", installation.user_id, "Pixel 9 of Julian"):
             assert private not in dumped
-        phone = diagnostics["phones"][0] if "phones" in diagnostics else diagnostics["phone"]
+        device = diagnostics["devices"][0] if "devices" in diagnostics else diagnostics["device"]
         # IDs stay, to match the app's debug screen
-        assert phone["name"] == "Pixel 9"
-        assert (phone["kid"], phone["pending_kid"]) == (installation.key.kid, installation.pending_key.kid)
+        assert device["name"] == "Pixel 9"
+        assert (device["kid"], device["pending_kid"]) == (installation.key.kid, installation.pending_key.kid)
         assert diagnostics["alarms"][0]["title"] == REDACTED
 
 
-async def test_an_unpaired_phone_has_no_name(
+async def test_an_unpaired_device_has_no_name(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, avertly_entry: MockConfigEntry, hass_admin_user: User
 ) -> None:
     """Before pairing, HA has only the name from Android's settings, which often contains the owner's name."""
     assert await async_setup_component(hass, "diagnostics", {})
     register(avertly_entry.runtime_data.installations, hass_admin_user.id, "Pixel 9 of Julian", "Pixel 9")
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, avertly_entry)
-    assert diagnostics["phones"][0]["name"] is None
+    assert diagnostics["devices"][0]["name"] is None
     assert "Pixel 9 of Julian" not in json.dumps(diagnostics)

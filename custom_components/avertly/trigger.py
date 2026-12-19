@@ -146,7 +146,7 @@ class AlarmNotAcknowledged(AlarmTrigger):
                 acknowledged_people = alarms.acknowledged_people(alarm)
                 if self._still_unacknowledged(alarm, acknowledged_people):
                     data["acknowledged_people"] = acknowledged_people
-                    data["phones_not_delivered"] = alarms.phones_not_delivered(alarm)
+                    data["devices_not_delivered"] = alarms.devices_not_delivered(alarm)
                     run_action(data, self._description.format(**data), event.context)
 
             waiting[data["alarm_id"]] = async_call_later(self._hass, self._options[ATTR_FOR], check)

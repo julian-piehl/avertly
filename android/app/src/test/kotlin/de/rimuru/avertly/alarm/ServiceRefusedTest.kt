@@ -32,7 +32,7 @@ class ServiceRefusedTest : AppTest() {
     }
 
     @Test
-    fun `an alert rings as a notification that follows the phone profile`() = test {
+    fun `an alert rings as a notification that follows the device profile`() = test {
         val push = ha.alarm(level = Level.ALERT)
         receive(push)
 

@@ -36,7 +36,7 @@ constructor(
 
     val refreshing = MutableStateFlow(false)
 
-    /** The last refresh did not reach HA; the history shows what this phone knows. */
+    /** The last refresh did not reach HA; the history shows what this device knows. */
     val refreshFailed = MutableStateFlow(false)
 
     init {

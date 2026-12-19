@@ -116,7 +116,7 @@ fun AlarmScreen(
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
                 AlarmPage(pages[index], alarmColors(pages[index].content).accent)
             }
-            // Sliders, not buttons: safe against touches while taking the phone out of a pocket
+            // Sliders, not buttons: safe against touches while taking the device out of a pocket
             if (!current.acknowledged) {
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge),

@@ -1,6 +1,6 @@
-"""What happened with each phone lately, for bug reports (docs/technical/security.md#bug-reports).
+"""What happened with each device lately, for bug reports (docs/technical/security.md#bug-reports).
 
-Kept in memory and small: the last entries per phone and the last integration errors, gone with a restart.
+Kept in memory and small: the last entries per device and the last integration errors, gone with a restart.
 Entries name alarms by ID and type only, never titles, texts, people or device names.
 """
 
@@ -17,13 +17,13 @@ from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
-# About 20 KB per phone; HA's own error list keeps 50
-PER_PHONE = 200
+# About 20 KB per device; HA's own error list keeps 50
+PER_DEVICE = 200
 ERRORS = 50
 # Innermost frames of an error's traceback
 FRAMES = 8
 
-# The phone a log record concerns: `_LOGGER.warning(..., extra={INSTALLATION: installation_id})`
+# The device a log record concerns: `_LOGGER.warning(..., extra={INSTALLATION: installation_id})`
 INSTALLATION = "avertly_installation"
 _PACKAGE = __name__.rpartition(".")[0]
 _FOLDER = str(Path(__file__).parent)
@@ -42,7 +42,7 @@ class Entry:
 
 @dataclass(frozen=True, slots=True)
 class Error:
-    """A warning or error the integration logged; `installation_id` when it concerns one phone."""
+    """A warning or error the integration logged; `installation_id` when it concerns one device."""
 
     entry: Entry
     installation_id: str | None
@@ -50,31 +50,33 @@ class Error:
 
 class History:
     def __init__(self) -> None:
-        self._phones: dict[str, deque[Entry]] = {}
+        self._devices: dict[str, deque[Entry]] = {}
         self._errors: deque[Error] = deque(maxlen=ERRORS)
 
     def add(self, installation_id: str, kind: str, detail: str) -> None:
-        self._phones.setdefault(installation_id, deque(maxlen=PER_PHONE)).append(Entry(int(time.time()), kind, detail))
+        self._devices.setdefault(installation_id, deque(maxlen=PER_DEVICE)).append(
+            Entry(int(time.time()), kind, detail)
+        )
 
     def add_error(self, entry: Entry, installation_id: str | None) -> None:
         self._errors.append(Error(entry, installation_id))
 
     def of(self, installation_id: str) -> list[Entry]:
-        """The phone's entries and the errors that concern it, oldest first."""
+        """The device's entries and the errors that concern it, oldest first."""
         errors = [e.entry for e in self._errors if e.installation_id == installation_id]
-        return sorted([*self._phones.get(installation_id, ()), *errors], key=lambda e: e.ts)
+        return sorted([*self._devices.get(installation_id, ()), *errors], key=lambda e: e.ts)
 
     @property
     def errors(self) -> list[Error]:
         return list(self._errors)
 
     def forget(self, installation_id: str) -> None:
-        self._phones.pop(installation_id, None)
+        self._devices.pop(installation_id, None)
         self._errors = deque((e for e in self._errors if e.installation_id != installation_id), maxlen=ERRORS)
 
 
 def describe(err: BaseException) -> str:
-    """Type and translation key, without the message, which may name phones or people."""
+    """Type and translation key, without the message, which may name devices or people."""
     key = err.translation_key if isinstance(err, HomeAssistantError) else None
     return f"{type(err).__name__}({key})" if key else type(err).__name__
 
@@ -94,7 +96,7 @@ def _ours(record: logging.LogRecord) -> bool:
 
 class ErrorCollector(logging.Handler):
     """Warnings and errors of the integration, also those HA logs for it, with message templates instead of
-    their values: a value may be a phone's or person's name."""
+    their values: a value may be a device's or person's name."""
 
     def __init__(self, history: History) -> None:
         super().__init__(logging.WARNING)

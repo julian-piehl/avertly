@@ -63,6 +63,8 @@ def register(commands: argparse._SubParsersAction) -> None:
         " preview: serve that build",
     )
     docs.add_argument(
-        "--host", action="store_true", help="also listen on the network, e.g. for a phone (default: only this machine)"
+        "--host",
+        action="store_true",
+        help="also listen on the network, e.g. for a phone or tablet (default: only this machine)",
     )
     add(commands, "screenshots", cmd_screenshots, "record the app's screens for the documentation site")

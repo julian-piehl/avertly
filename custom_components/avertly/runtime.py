@@ -16,7 +16,7 @@ from .sounds import Sound
 class AvertlyData:
     installations: InstallationManager
     alarms: AlarmManager
-    # As set up; a change needs a reload, other subentry changes (phones) do not
+    # As set up; a change needs a reload, other subentry changes (devices) do not
     alarm_types: list[AlarmType]
     # As set up; a change sets up the sirens again for their tones
     sounds: list[Sound]

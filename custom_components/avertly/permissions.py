@@ -4,7 +4,7 @@ See docs/technical/security.md#actions-and-entities-integration.
 
 HA checks entity actions (siren, buttons, switches) itself: read-only users may not control entities. Avertly's
 own actions are checked with `verify_domain_control` where they are registered. What HA has no notion of lives
-here: who may end an alarm for everyone, a flood limit, and a phone's settings. A call without a user is an
+here: who may end an alarm for everyone, a flood limit, and a device's settings. A call without a user is an
 automation or HA itself and may do everything.
 """
 
@@ -45,11 +45,11 @@ async def async_check_may_end(hass: HomeAssistant, can_end: Iterable[tuple[str, 
         )
 
 
-async def async_check_phone_owner(hass: HomeAssistant, owner_id: str, context: Context | None) -> None:
-    """A phone's settings are for its own user and admins."""
+async def async_check_device_owner(hass: HomeAssistant, owner_id: str, context: Context | None) -> None:
+    """A device's settings are for its own user and admins."""
     user = await async_caller(hass, context)
     if user is not None and not user.is_admin and user.id != owner_id:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_your_phone")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_your_device")
 
 
 class TriggerLimit:

@@ -16,10 +16,10 @@
     <string name="dev_all_off">Turn all off</string>
     <string name="dev_section_tools">Tools</string>
     <string name="dev_section_theme">Light or dark</string>
-    <string name="theme_phone">Like the phone</string>
+    <string name="theme_device">Like the device</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_unsupported">Needs Android 12 or newer; until then the phone\'s setting applies.</string>
+    <string name="theme_unsupported">Needs Android 12 or newer; until then the device\'s setting applies.</string>
     <string name="dev_section_faults">Faults (kept across restarts until turned off)</string>
     <string name="dev_section_run">Run now</string>
     <string name="dev_run">Run</string>

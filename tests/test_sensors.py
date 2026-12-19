@@ -39,7 +39,7 @@ def value(hass: HomeAssistant, entity_id: str) -> str:
 
 
 async def test_service_device(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """Apart from the phones: a service device without test button, which cannot be deleted on its own."""
+    """Apart from the devices: a service device without test button, which cannot be deleted on its own."""
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, avertly_entry.entry_id), avertly_entry.entry_id)
     assert (device.name, device.model, device.entry_type) == ("Avertly", "Integration", dr.DeviceEntryType.SERVICE)
     domains = {e.domain for e in er.async_entries_for_device(er.async_get(hass), device.id)}
@@ -60,13 +60,13 @@ async def test_alarm_entities(
     await hass.async_block_till_done()
     assert (value(hass, ACTIVE), value(hass, ALARMS), value(hass, FIRE_ALARMS)) == ("1", "1", "1")
     [listed] = hass.states.get(ACTIVE).attributes["alarms"]
-    assert {k: listed[k] for k in ("alarm_id", "title", "alarm_type", "entity_id", "phones", "phones_reached")} == {
+    assert {k: listed[k] for k in ("alarm_id", "title", "alarm_type", "entity_id", "devices", "devices_reached")} == {
         "alarm_id": fire,
         "title": "Fire",
         "alarm_type": alarm_type_id,
         "entity_id": "siren.fire",
-        "phones": 1,
-        "phones_reached": 0,
+        "devices": 1,
+        "devices_reached": 0,
     }
     for entity_id in (EVENT, FIRE_EVENT):
         assert hass.states.get(entity_id).attributes["event_type"] == "triggered"
@@ -122,7 +122,7 @@ async def test_counts_survive_a_restart(hass: HomeAssistant, avertly_entry: Mock
 async def test_test_alarms_are_no_alarms_of_the_house(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation
 ) -> None:
-    """A phone's test shows in neither entities nor the events automations are built on."""
+    """A device's test shows in neither entities nor the events automations are built on."""
     fired = async_capture_events(hass, EVENT_TRIGGERED)
     await avertly_entry.runtime_data.alarms.async_send_test(installation, "Test", None)
     await hass.async_block_till_done()
@@ -131,7 +131,7 @@ async def test_test_alarms_are_no_alarms_of_the_house(
 
 
 @pytest.mark.usefixtures("installation")
-async def test_rarely_needed_phone_sensors_are_disabled_by_default(entity_registry: er.EntityRegistry) -> None:
+async def test_rarely_needed_device_sensors_are_disabled_by_default(entity_registry: er.EntityRegistry) -> None:
     for entity_id in (
         "sensor.pixel_9_last_contact",
         "sensor.pixel_9_last_key_renewal",
@@ -143,7 +143,7 @@ async def test_rarely_needed_phone_sensors_are_disabled_by_default(entity_regist
 
 @pytest.fixture
 def key_renewal_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Disabled by default; before the phone is paired, so their entities are created enabled."""
+    """Disabled by default; before the device is paired, so their entities are created enabled."""
     monkeypatch.setattr(LastKeyRenewalSensor, "_attr_entity_registry_enabled_default", True)
     monkeypatch.setattr(NextKeyRenewalSensor, "_attr_entity_registry_enabled_default", True)
 
@@ -172,7 +172,7 @@ async def test_key_renewal(
 
 @pytest.fixture
 def last_contact_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Disabled by default; before the phone is paired, so its entity is created enabled."""
+    """Disabled by default; before the device is paired, so its entity is created enabled."""
     monkeypatch.setattr(LastContactSensor, "_attr_entity_registry_enabled_default", True)
 
 

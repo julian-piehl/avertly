@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Avertly einrichten",
-        "description": "Avertly macht aus Home-Assistant-Alarmen Vollbild-Alarme auf Android. Handys werden nach der Anmeldung aus der Avertly-App hinzugefügt."
+        "description": "Avertly macht aus Home-Assistant-Alarmen Vollbild-Alarme auf Android. Geräte werden nach der Anmeldung aus der Avertly-App hinzugefügt."
       }
     },
     "abort": {
@@ -29,23 +29,23 @@
           },
           "data_description": {
             "name": "In Home Assistant und im Verlauf der App angezeigt, z. B. Feuer.",
-            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
+            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Geräts, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
             "text": "Details unter dem Titel."
           },
           "sections": {
             "recipients": {
               "name": "Empfänger",
-              "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys.",
+              "description": "Entweder alle Geräte, oder die Geräte gewählter Personen, gewählte Geräte oder beides.",
               "data": {
-                "all_people": "Alle Personen",
+                "all_devices": "Alle Geräte",
                 "people": "Personen",
-                "phones": "Handys"
+                "devices": "Geräte"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte. Nicht zusammen mit Personen oder Handys.",
-                "people": "Alle Handys dieser Personen.",
-                "phones": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
+                "all_devices": "Jedes Gerät mit Avertly, auch später hinzugefügte und solche von Benutzern ohne Person. Nicht zusammen mit Personen oder Geräten.",
+                "people": "Alle Geräte dieser Personen.",
+                "devices": "Diese Geräte, allein oder zusätzlich zu denen der Personen, z. B. ein Tablet ohne eigene Person."
               }
             },
             "look": {
@@ -62,14 +62,14 @@
             },
             "ringing": {
               "name": "Ton",
-              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys.",
+              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme spielen ihren Benachrichtigungston einmal, den die Benachrichtigungseinstellungen des Geräts ändern können.",
               "data": {
                 "sound": "Ton",
                 "ring_for": "Klingeln für"
               },
               "data_description": {
                 "sound": "Spielt bei Notfall- und Warnalarmen; leer der eigene der Stufe: der fallende Ton bei Notfall, Glas bei Warnung.",
-                "ring_for": "Sekunden, die das Handy klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Leer 5 Minuten bei Notfall und 1 Minute bei Warnung. Der Alarm bleibt danach angezeigt."
+                "ring_for": "Sekunden, die das Gerät klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Leer 5 Minuten bei Notfall und 1 Minute bei Warnung. Der Alarm bleibt danach angezeigt."
               }
             },
             "ending": {
@@ -98,23 +98,23 @@
           },
           "data_description": {
             "name": "In Home Assistant und im Verlauf der App angezeigt, z. B. Feuer.",
-            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung.",
+            "level": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Geräts, Info ist eine normale Benachrichtigung.",
             "title": "Groß auf dem Alarmbildschirm angezeigt; leer bedeutet der Name.",
             "text": "Details unter dem Titel."
           },
           "sections": {
             "recipients": {
               "name": "Empfänger",
-              "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys.",
+              "description": "Entweder alle Geräte, oder die Geräte gewählter Personen, gewählte Geräte oder beides.",
               "data": {
-                "all_people": "Alle Personen",
+                "all_devices": "Alle Geräte",
                 "people": "Personen",
-                "phones": "Handys"
+                "devices": "Geräte"
               },
               "data_description": {
-                "all_people": "Jedes Handy mit Avertly, auch später hinzugefügte. Nicht zusammen mit Personen oder Handys.",
-                "people": "Alle Handys dieser Personen.",
-                "phones": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
+                "all_devices": "Jedes Gerät mit Avertly, auch später hinzugefügte und solche von Benutzern ohne Person. Nicht zusammen mit Personen oder Geräten.",
+                "people": "Alle Geräte dieser Personen.",
+                "devices": "Diese Geräte, allein oder zusätzlich zu denen der Personen, z. B. ein Tablet ohne eigene Person."
               }
             },
             "look": {
@@ -131,14 +131,14 @@
             },
             "ringing": {
               "name": "Ton",
-              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys.",
+              "description": "Wie Notfall- und Warnalarme klingeln; Infoalarme spielen ihren Benachrichtigungston einmal, den die Benachrichtigungseinstellungen des Geräts ändern können.",
               "data": {
                 "sound": "Ton",
                 "ring_for": "Klingeln für"
               },
               "data_description": {
                 "sound": "Spielt bei Notfall- und Warnalarmen; leer der eigene der Stufe: der fallende Ton bei Notfall, Glas bei Warnung.",
-                "ring_for": "Sekunden, die das Handy klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Leer 5 Minuten bei Notfall und 1 Minute bei Warnung. Der Alarm bleibt danach angezeigt."
+                "ring_for": "Sekunden, die das Gerät klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Leer 5 Minuten bei Notfall und 1 Minute bei Warnung. Der Alarm bleibt danach angezeigt."
               }
             },
             "ending": {
@@ -159,25 +159,25 @@
         }
       },
       "error": {
-        "all_people_or_selection": "Wähle entweder alle Personen oder Personen und Handys.",
-        "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Personen oder mindestens eine Person oder ein Handy.",
+        "all_devices_or_selection": "Wähle entweder alle Geräte oder Personen und Geräte.",
+        "no_recipients": "Wähle aus, wer den Alarm bekommt: alle Geräte oder mindestens eine Person oder ein Gerät.",
         "icon_not_mdi": "Die App zeigt nur Material Design Icons (mdi:…).",
-        "sound_not_for_info": "Infoalarme klingeln einmal mit dem Benachrichtigungston des Handys; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer.",
+        "sound_not_for_info": "Infoalarme spielen ihren Benachrichtigungston einmal, den die Benachrichtigungseinstellungen des Geräts ändern können; wähle Notfall oder Warnung für einen Ton oder eine Klingeldauer.",
         "title_too_long": "Höchstens 100 Zeichen.",
         "text_too_long": "Höchstens 500 Zeichen."
       }
     },
-    "phone": {
-      "entry_type": "Handy",
+    "device": {
+      "entry_type": "Gerät",
       "initiate_flow": {
-        "user": "Handy hinzufügen"
+        "user": "Gerät hinzufügen"
       },
       "abort": {
-        "add_in_app": "Handys werden in der Avertly-App hinzugefügt: Installiere sie auf dem Handy, melde dich bei diesem Home Assistant an und folge der Einrichtung. Das Handy erscheint dann hier."
+        "add_in_app": "Geräte werden in der Avertly-App hinzugefügt: Installiere sie auf dem Gerät, melde dich bei diesem Home Assistant an und folge der Einrichtung. Das Gerät erscheint dann hier."
       },
       "step": {
         "user": {
-          "title": "Handy hinzufügen"
+          "title": "Gerät hinzufügen"
         }
       }
     }
@@ -192,7 +192,7 @@
       },
       "sounds": {
         "title": "Töne",
-        "description": "Eigene Töne für Notfall- und Warnalarme. Handys laden sie vorab, damit sie auch ohne Netz spielen. Wähle einen Ton, um ihn umzubenennen oder zu entfernen.",
+        "description": "Eigene Töne für Notfall- und Warnalarme. Geräte laden sie vorab, damit sie auch ohne Netz spielen. Wähle einen Ton, um ihn umzubenennen oder zu entfernen.",
         "menu_options": {
           "add_sound": "Ton hinzufügen",
           "sound_0": "{sound_0}",
@@ -238,7 +238,7 @@
           "remove": "Ton entfernen"
         },
         "data_description": {
-          "remove": "Handys löschen ihn bei ihrem nächsten Abgleich. Nicht möglich, solange ein Alarmtyp ihn nutzt."
+          "remove": "Geräte löschen ihn bei ihrem nächsten Abgleich. Nicht möglich, solange ein Alarmtyp ihn nutzt."
         }
       }
     },
@@ -446,8 +446,8 @@
         "falling_tone": "Fallender Ton (DIN 33404)",
         "glass": "Glas",
         "marimba": "Marimba",
-        "phone_alarm": "Weckton des Handys",
-        "phone_ringtone": "Klingelton des Handys"
+        "device_alarm": "Weckton des Geräts",
+        "device_ringtone": "Klingelton des Geräts"
       }
     },
     "status": {
@@ -498,19 +498,19 @@
         },
         "level": {
           "name": "Stufe",
-          "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Handys, Info ist eine normale Benachrichtigung. Ohne: die des Alarmtyps, ohne Alarmtyp Notfall."
+          "description": "Notfall klingelt auch im Lautlos-Modus, Warnung folgt dem Tonprofil des Geräts, Info ist eine normale Benachrichtigung. Ohne: die des Alarmtyps, ohne Alarmtyp Notfall."
         },
-        "all_people": {
-          "name": "Alle Personen",
-          "description": "Jedes Handy mit Avertly. Nicht zusammen mit Personen oder Handys."
+        "all_devices": {
+          "name": "Alle Geräte",
+          "description": "Jedes Gerät mit Avertly, auch solche von Benutzern ohne Person. Nicht zusammen mit Personen oder Geräten."
         },
         "people": {
           "name": "Personen",
-          "description": "Alle Handys dieser Personen."
+          "description": "Alle Geräte dieser Personen."
         },
-        "phones": {
-          "name": "Handys",
-          "description": "Diese Handys zusätzlich, z. B. ein Tablet ohne eigene Person."
+        "devices": {
+          "name": "Geräte",
+          "description": "Diese Geräte, allein oder zusätzlich zu denen der Personen, z. B. ein Tablet ohne eigene Person."
         },
         "icon": {
           "name": "Symbol",
@@ -526,7 +526,7 @@
         },
         "ring_for": {
           "name": "Klingeln für",
-          "description": "Sekunden, die das Handy klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Ersetzt den Wert des Alarmtyps; 5 Minuten bei Notfall und 1 Minute bei Warnung, wenn keiner ihn setzt."
+          "description": "Sekunden, die das Gerät klingelt, höchstens 30 Minuten; 0 spielt den Ton nur einmal ab, ohne Wiederholung. Ersetzt den Wert des Alarmtyps; 5 Minuten bei Notfall und 1 Minute bei Warnung, wenn keiner ihn setzt."
         },
         "auto_end_after": {
           "name": "Automatisch beenden nach",
@@ -552,7 +552,7 @@
       "sections": {
         "recipients": {
           "name": "Empfänger",
-          "description": "Entweder alle Personen, oder die Handys der gewählten Personen plus die einzeln gewählten Handys. Ohne: die Empfänger des Alarmtyps, ohne Alarmtyp alle Personen."
+          "description": "Entweder alle Geräte, oder die Geräte gewählter Personen, gewählte Geräte oder beides. Ohne: die Empfänger des Alarmtyps, ohne Alarmtyp alle Geräte."
         },
         "look": {
           "name": "Aussehen"
@@ -588,11 +588,11 @@
     }
   },
   "exceptions": {
-    "all_people_or_selection": {
-      "message": "Wähle entweder alle Personen oder Personen und Handys."
+    "all_devices_or_selection": {
+      "message": "Wähle entweder alle Geräte oder Personen und Geräte."
     },
     "no_recipients": {
-      "message": "Der Alarm erreicht kein Handy mit Avertly."
+      "message": "Der Alarm erreicht kein Gerät mit Avertly."
     },
     "title_required": {
       "message": "Ein Alarm ohne Alarmtyp braucht einen Titel."
@@ -627,8 +627,8 @@
     "too_many_alarms": {
       "message": "Zu viele Alarme: höchstens {limit} innerhalb von {seconds} Sekunden für Benutzer, die keine Administratoren sind."
     },
-    "not_your_phone": {
-      "message": "Nur der Benutzer des Telefons oder ein Administrator darf diese Einstellung ändern."
+    "not_your_device": {
+      "message": "Nur der Benutzer des Geräts oder ein Administrator darf diese Einstellung ändern."
     }
   },
   "triggers": {
@@ -644,7 +644,7 @@
     },
     "alarm_acknowledged": {
       "name": "Alarm bestätigt",
-      "description": "Löst aus, wenn jemand einen Alarm der gewählten Alarmtypen auf dem Handy bestätigt.",
+      "description": "Löst aus, wenn jemand einen Alarm der gewählten Alarmtypen auf dem Gerät bestätigt.",
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
@@ -658,7 +658,7 @@
     },
     "alarm_status": {
       "name": "Alarmstatus geändert",
-      "description": "Löst aus, wenn ein Handy meldet, dass ein Alarm der gewählten Alarmtypen zugestellt oder angezeigt wurde.",
+      "description": "Löst aus, wenn ein Gerät meldet, dass ein Alarm der gewählten Alarmtypen zugestellt oder angezeigt wurde.",
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
@@ -690,7 +690,7 @@
     },
     "alarm_not_acknowledged": {
       "name": "Alarm nicht bestätigt",
-      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen eine Weile nach dem Auslösen noch aktiv ist und keine der gewählten Personen ihn bestätigt hat. Die Auslöserdaten nennen, wer bestätigt hat und welche Handys er nicht erreicht hat.",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen eine Weile nach dem Auslösen noch aktiv ist und keine der gewählten Personen ihn bestätigt hat. Die Auslöserdaten nennen, wer bestätigt hat und welche Geräte er nicht erreicht hat.",
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
@@ -708,7 +708,7 @@
     },
     "alarm_not_delivered": {
       "name": "Alarm nicht zugestellt",
-      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen mit Stufe Notfall oder Warnung ein Handy nicht innerhalb einer Minute erreicht hat. Das Handy bekommt dann über die Companion-App eine Benachrichtigung, die Avertly öffnet.",
+      "description": "Löst aus, wenn ein Alarm der gewählten Alarmtypen mit Stufe Notfall oder Warnung ein Gerät nicht innerhalb einer Minute erreicht hat. Das Gerät bekommt dann über die Companion-App eine Benachrichtigung, die Avertly öffnet.",
       "fields": {
         "alarm_types": {
           "name": "Alarmtypen",
@@ -716,7 +716,7 @@
         },
         "people": {
           "name": "Personen",
-          "description": "Nur Handys dieser Personen. Ohne: jedes Handy."
+          "description": "Nur Geräte dieser Personen. Ohne: jedes Gerät."
         }
       }
     }
@@ -749,76 +749,76 @@
   },
   "issues": {
     "notifications": {
-      "title": "{phone}: Benachrichtigungen sind aus",
-      "description": "Avertly darf auf {phone} keine Benachrichtigungen zeigen, Alarme können also weder klingeln noch erscheinen. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+      "title": "{device}: Benachrichtigungen sind aus",
+      "description": "Avertly darf auf {device} keine Benachrichtigungen zeigen, Alarme können also weder klingeln noch erscheinen. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
     "alarm_channels": {
-      "title": "{phone}: Alarmbenachrichtigungen sind stumm",
-      "description": "Eine Benachrichtigungskategorie für Alarme von Avertly ist auf {phone} ausgeschaltet oder stumm, Alarme bleiben dann womöglich still. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+      "title": "{device}: Alarmbenachrichtigungen sind stumm",
+      "description": "Eine Benachrichtigungskategorie für Alarme von Avertly ist auf {device} ausgeschaltet oder stumm, Alarme bleiben dann womöglich still. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
     "alarm_sound": {
-      "title": "{phone}: „Nicht stören“ blockiert Alarme",
-      "description": "„Nicht stören“ ist auf {phone} so eingestellt, dass es auch Alarme stummschaltet; Notfälle bleiben dann stumm, solange es an ist. Erlaube auf {phone} Alarme in den Einstellungen von „Nicht stören“; die Avertly-App hat einen Button, der sie öffnet."
+      "title": "{device}: „Nicht stören“ blockiert Alarme",
+      "description": "„Nicht stören“ ist auf {device} so eingestellt, dass es auch Alarme stummschaltet; Notfälle bleiben dann stumm, solange es an ist. Erlaube auf {device} Alarme in den Einstellungen von „Nicht stören“; die Avertly-App hat einen Button, der sie öffnet."
     },
     "full_screen_intent": {
-      "title": "{phone}: Vollbild-Alarme nicht erlaubt",
-      "description": "Avertly darf Alarme auf {phone} nicht im Vollbild zeigen; ein gesperrtes Handy zeigt dann nur eine Benachrichtigung. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+      "title": "{device}: Vollbild-Alarme nicht erlaubt",
+      "description": "Avertly darf Alarme auf {device} nicht im Vollbild zeigen; ein gesperrtes Gerät zeigt dann nur eine Benachrichtigung. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
     "battery_optimization": {
-      "title": "{phone}: Akkuoptimierung ist an",
-      "description": "Android darf Avertly auf {phone} zum Akkusparen bremsen, was Alarme verzögern oder verhindern kann. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+      "title": "{device}: Akkuoptimierung ist an",
+      "description": "Android darf Avertly auf {device} zum Akkusparen bremsen, was Alarme verzögern oder verhindern kann. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
     "companion_app": {
-      "title": "{phone}: Companion-App fehlt",
-      "description": "Alarme erreichen Avertly auf {phone} über die Home Assistant Companion-App, die nicht mehr installiert ist. Installiere sie wieder und melde dich an."
+      "title": "{device}: Companion-App fehlt",
+      "description": "Alarme erreichen Avertly auf {device} über die Home Assistant Companion-App, die nicht mehr installiert ist. Installiere sie wieder und melde dich an."
     },
     "companion_running": {
-      "title": "{phone}: Companion-App beendet",
-      "description": "Die Home Assistant Companion-App auf {phone} wurde beendet, etwa mit „Beenden erzwingen“ oder von einer Aufräum-App. Bis sie wieder läuft, erreicht kein Alarm {phone}: Android verwirft sie, sie kommen auch später nicht an. Öffne die Companion-App einmal auf {phone}; die Avertly-App zeigt dafür einen Knopf."
+      "title": "{device}: Companion-App beendet",
+      "description": "Die Home Assistant Companion-App auf {device} wurde beendet, etwa mit „Beenden erzwingen“ oder von einer Aufräum-App. Bis sie wieder läuft, erreicht kein Alarm {device}: Android verwirft sie, sie kommen auch später nicht an. Öffne die Companion-App einmal auf {device}; die Avertly-App zeigt dafür einen Knopf."
     },
     "companion_battery": {
-      "title": "{phone}: Akku-Optimierung für die Companion-App ist an",
-      "description": "Alarme erreichen Avertly auf {phone} über die Home Assistant Companion-App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {phone}: Sie zeigt einen Knopf zu den Einstellungen der Companion-App, wo die Akkunutzung auf „Nicht eingeschränkt“ gestellt wird."
+      "title": "{device}: Akku-Optimierung für die Companion-App ist an",
+      "description": "Alarme erreichen Avertly auf {device} über die Home Assistant Companion-App, und Android bremst sie womöglich, um Akku zu sparen. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {device}: Sie zeigt einen Knopf zu den Einstellungen der Companion-App, wo die Akkunutzung auf „Nicht eingeschränkt“ gestellt wird."
     },
     "play_services": {
-      "title": "{phone}: Google Play-Dienste fehlen oder sind eingeschränkt",
-      "description": "Die Home Assistant Companion-App auf {phone} empfängt Alarme über die Google Play-Dienste, die fehlen oder von der Akku-Optimierung gebremst werden, etwa unter GrapheneOS ohne Sandboxed Google Play. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {phone}: Sie zeigt, was fehlt."
+      "title": "{device}: Google Play-Dienste fehlen oder sind eingeschränkt",
+      "description": "Die Home Assistant Companion-App auf {device} empfängt Alarme über die Google Play-Dienste, die fehlen oder von der Akku-Optimierung gebremst werden, etwa unter GrapheneOS ohne Sandboxed Google Play. Dann kommen Alarme verspätet oder gar nicht. Öffne die Avertly-App auf {device}: Sie zeigt, was fehlt."
     },
     "sounds": {
-      "title": "{phone}: eigene Töne nicht geladen",
-      "description": "{phone} konnte noch nicht alle eigenen Alarmtöne laden, daher spielt ein Alarm mit einem fehlenden Ton stattdessen den Ton seiner Stufe. Das Handy versucht es von selbst erneut; bleibt dies bestehen, prüfe, ob {phone} Home Assistant erreicht."
+      "title": "{device}: eigene Töne nicht geladen",
+      "description": "{device} konnte noch nicht alle eigenen Alarmtöne laden, daher spielt ein Alarm mit einem fehlenden Ton stattdessen den Ton seiner Stufe. Das Gerät versucht es von selbst erneut; bleibt dies bestehen, prüfe, ob {device} Home Assistant erreicht."
     },
     "not_reporting": {
-      "title": "{phone} meldet sich nicht mehr",
-      "description": "Die Avertly-App auf {phone} hat sich seit mehr als {hours} Stunden nicht bei Home Assistant gemeldet und empfängt womöglich keine Alarme mehr. Das Handy ist vielleicht aus oder offline, die App wurde zwangsweise beendet oder deinstalliert, oder ihre Anmeldung ist abgelaufen. Öffne die Avertly-App auf dem Handy; ist es dauerhaft weg, lösche das Handy in der Avertly-Integration."
+      "title": "{device} meldet sich nicht mehr",
+      "description": "Die Avertly-App auf {device} hat sich seit mehr als {hours} Stunden nicht bei Home Assistant gemeldet und empfängt womöglich keine Alarme mehr. Das Gerät ist vielleicht aus oder offline, die App wurde zwangsweise beendet oder deinstalliert, oder ihre Anmeldung ist abgelaufen. Öffne die Avertly-App auf dem Gerät; ist es dauerhaft weg, lösche das Gerät in der Avertly-Integration."
     },
     "key_renewals": {
-      "title": "{phone} hat ungewöhnlich viele neue Schlüssel angefordert",
-      "description": "Die Avertly-App auf {phone} hat innerhalb eines Tages mehr als {count} neue Schlüssel bekommen. Die App fordert einen an, wenn sie ihren Schlüssel verloren hat, z. B. nach einer Neuinstallation. Ist das nicht der Grund, nutzt womöglich jemand anderes deine Home-Assistant-Anmeldung für die Avertly-App. Lösche unter [Profil › Sicherheit](/profile/security) die Avertly-Anmeldungen, die du nicht kennst. Alarme funktionieren weiter: Das Handy ersetzt einen Schlüssel, den jemand anderes genommen hat. Dieser Hinweis verschwindet spätestens einen Tag nach dem letzten neuen Schlüssel."
+      "title": "{device} hat ungewöhnlich viele neue Schlüssel angefordert",
+      "description": "Die Avertly-App auf {device} hat innerhalb eines Tages mehr als {count} neue Schlüssel bekommen. Die App fordert einen an, wenn sie ihren Schlüssel verloren hat, z. B. nach einer Neuinstallation. Ist das nicht der Grund, nutzt womöglich jemand anderes deine Home-Assistant-Anmeldung für die Avertly-App. Lösche unter [Profil › Sicherheit](/profile/security) die Avertly-Anmeldungen, die du nicht kennst. Alarme funktionieren weiter: Das Gerät ersetzt einen Schlüssel, den jemand anderes genommen hat. Dieser Hinweis verschwindet spätestens einen Tag nach dem letzten neuen Schlüssel."
     },
     "app_crashed": {
-      "title": "Die Avertly-App ist auf {phone} abgestürzt",
-      "description": "Die Avertly-App auf {phone} wurde unerwartet beendet. Android startet sie mit dem nächsten Alarm wieder, aber stürzt sie immer wieder ab, klingeln Alarme womöglich nicht. Bitte melde es: Öffne in der Avertly-App auf {phone} Über › Problem melden; der Bericht zeigt, was passiert ist, ohne Alarmtexte oder Namen. Dieser Hinweis verschwindet, wenn Home Assistant neu startet oder du ihn ignorierst."
+      "title": "Die Avertly-App ist auf {device} abgestürzt",
+      "description": "Die Avertly-App auf {device} wurde unerwartet beendet. Android startet sie mit dem nächsten Alarm wieder, aber stürzt sie immer wieder ab, klingeln Alarme womöglich nicht. Bitte melde es: Öffne in der Avertly-App auf {device} Über › Problem melden; der Bericht zeigt, was passiert ist, ohne Alarmtexte oder Namen. Dieser Hinweis verschwindet, wenn Home Assistant neu startet oder du ihn ignorierst."
     },
     "unknown_check": {
-      "title": "{phone}: Prüfung „{check}“ fehlgeschlagen",
-      "description": "Die Avertly-App auf {phone} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {phone}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+      "title": "{device}: Prüfung „{check}“ fehlgeschlagen",
+      "description": "Die Avertly-App auf {device} meldet ein Problem mit „{check}“. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
     "keystore": {
-      "title": "{phone}: sicherer Schlüsselspeicher nicht verfügbar",
-      "description": "Androids sicherer Schlüsselspeicher (Keystore) funktioniert auf {phone} nicht, daher speichert Avertly seine Home-Assistant-Anmeldung und seinen Schlüssel ohne diesen Schutz. Das ist ein Problem des Telefons; ein Android-Update oder Avertly neu zu installieren kann helfen."
+      "title": "{device}: sicherer Schlüsselspeicher nicht verfügbar",
+      "description": "Androids sicherer Schlüsselspeicher (Keystore) funktioniert auf {device} nicht, daher speichert Avertly seine Home-Assistant-Anmeldung und seinen Schlüssel ohne diesen Schutz. Das ist ein Problem des Geräts; ein Android-Update oder Avertly neu zu installieren kann helfen."
     },
     "compatible": {
-      "title": "{phone}: App und Integration passen nicht zusammen",
-      "description": "Die Avertly-App auf {phone} und diese Integration liegen in der Version zu weit auseinander, daher kommen Alarme dort vielleicht nicht oder unvollständig an. Aktualisiere die ältere: die Integration im Home Assistant Marketplace oder die App von ihrer Release-Seite. Die App auf {phone} zeigt, welche, und verlinkt dorthin."
+      "title": "{device}: App und Integration passen nicht zusammen",
+      "description": "Die Avertly-App auf {device} und diese Integration liegen in der Version zu weit auseinander, daher kommen Alarme dort vielleicht nicht oder unvollständig an. Aktualisiere die ältere: die Integration im Home Assistant Marketplace oder die App von ihrer Release-Seite. Die App auf {device} zeigt, welche, und verlinkt dorthin."
     },
     "check_failed": {
-      "title": "{phone} hat den stillen Test nicht bestanden",
-      "description": "Avertly testet jedes Handy einmal pro Woche, ohne dass es etwas anzeigt. {phone} hat den letzten Test nicht bekommen, oder die Avertly-App hat ihn nicht beantwortet, obwohl sie sich danach bei Home Assistant gemeldet hat: Alarme kommen dort womöglich nicht an. Prüfe auf dem Handy, ob die Home Assistant Companion App angemeldet ist und Benachrichtigungen bekommt, und öffne dann die Avertly-App; ein Testalarm von der Geräteseite des Handys zeigt, ob es klingelt. Ist es behoben, prüft „Stillen Test senden“ auf der Geräteseite des Handys es sofort; diese Meldung verschwindet, sobald das Handy den Test besteht."
+      "title": "{device} hat den stillen Test nicht bestanden",
+      "description": "Avertly testet jedes Gerät einmal pro Woche, ohne dass es etwas anzeigt. {device} hat den letzten Test nicht bekommen, oder die Avertly-App hat ihn nicht beantwortet, obwohl sie sich danach bei Home Assistant gemeldet hat: Alarme kommen dort womöglich nicht an. Prüfe auf dem Gerät, ob die Home Assistant Companion App angemeldet ist und Benachrichtigungen bekommt, und öffne dann die Avertly-App; ein Testalarm von der Geräteseite des Geräts zeigt, ob es klingelt. Ist es behoben, prüft „Stillen Test senden“ auf der Geräteseite des Geräts es sofort; diese Meldung verschwindet, sobald das Gerät den Test besteht."
     },
     "check_slow": {
-      "title": "{phone} bekommt den stillen Test verspätet",
-      "description": "Die letzten stillen Tests haben länger als {seconds} Sekunden gebraucht, bis sie auf {phone} ankamen, also kommen dort womöglich auch Alarme verspätet an. Meist war das Handy eine Weile offline oder der Energiesparmodus hat die Nachricht zurückgehalten. Ein Testalarm von der Geräteseite des Handys zeigt, ob Alarme rechtzeitig ankommen. Bis ein Test wieder rechtzeitig ankommt, wird {phone} täglich getestet; dann verschwindet diese Meldung."
+      "title": "{device} bekommt den stillen Test verspätet",
+      "description": "Die letzten stillen Tests haben länger als {seconds} Sekunden gebraucht, bis sie auf {device} ankamen, also kommen dort womöglich auch Alarme verspätet an. Meist war das Gerät eine Weile offline oder der Energiesparmodus hat die Nachricht zurückgehalten. Ein Testalarm von seiner Geräteseite zeigt, ob Alarme rechtzeitig ankommen. Bis ein Test wieder rechtzeitig ankommt, wird {device} täglich getestet; dann verschwindet diese Meldung."
     }
   },
   "common": {
@@ -829,7 +829,7 @@
     "logbook_ended_siren": "über die Sirene beendet",
     "logbook_ended_auto_end": "automatisch beendet",
     "logbook_ended_acknowledged": "durch Bestätigung beendet",
-    "logbook_not_delivered": "nicht innerhalb einer Minute an {phone} zugestellt",
+    "logbook_not_delivered": "nicht innerhalb einer Minute an {device} zugestellt",
     "test_alarm_title": "Testalarm",
     "test_alarm_text": "Von Home Assistant gesendet. Wenn du das hörst und siehst, funktionieren Alarme.",
     "fallback_title": "Avertly: Möglicherweise ein Alarm",

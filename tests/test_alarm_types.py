@@ -27,7 +27,8 @@ async def test_no_recipients(hass: HomeAssistant, avertly_entry: MockConfigEntry
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], alarm_type_form({"name": "Fire", "level": "emergency", "all_people": False, "can_end": True})
+        result["flow_id"],
+        alarm_type_form({"name": "Fire", "level": "emergency", "all_devices": False, "can_end": True}),
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "no_recipients"}
@@ -41,13 +42,13 @@ async def test_all_people_or_a_selection(hass: HomeAssistant, avertly_entry: Moc
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
         alarm_type_form(
-            {"name": "Fire", "level": "emergency", "all_people": True, "people": ["person.anna"], "can_end": True}
+            {"name": "Fire", "level": "emergency", "all_devices": True, "people": ["person.anna"], "can_end": True}
         ),
     )
-    assert result["errors"] == {"recipients": "all_people_or_selection"}
+    assert result["errors"] == {"recipients": "all_devices_or_selection"}
 
 
-async def test_service_device_apart_from_phones(
+async def test_service_device_apart_from_devices(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, device_registry: dr.DeviceRegistry
 ) -> None:
     alarm_type_id = await add_alarm_type(hass, avertly_entry, name="Fire")
@@ -76,7 +77,7 @@ async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) 
             {
                 "name": "Fire alarm",
                 "level": "alert",
-                "all_people": True,
+                "all_devices": True,
                 "end_when_acknowledged": "first",
                 "can_end": False,
                 "text": "Leave the house",
@@ -89,7 +90,7 @@ async def test_reconfigure(hass: HomeAssistant, avertly_entry: MockConfigEntry) 
     assert subentry.title == "Fire alarm"
     assert subentry.data == {
         "level": "alert",
-        "all_people": True,
+        "all_devices": True,
         "end_when_acknowledged": "first",
         "can_end": False,
         "text": "Leave the house",
@@ -114,12 +115,12 @@ async def test_reconfigure_clears_emptied_fields(hass: HomeAssistant, avertly_en
         context={"source": SOURCE_RECONFIGURE, "subentry_id": alarm_type_id},
     )
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], alarm_type_form({"name": "Fire", "level": "emergency", "all_people": True, "can_end": True})
+        result["flow_id"], alarm_type_form({"name": "Fire", "level": "emergency", "all_devices": True, "can_end": True})
     )
     assert result["reason"] == "reconfigure_successful"
     assert avertly_entry.subentries[alarm_type_id].data == {
         "level": "emergency",
-        "all_people": True,
+        "all_devices": True,
         "end_when_acknowledged": "never",
         "can_end": True,
     }
@@ -156,7 +157,7 @@ async def test_siren(
 async def test_look(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
 ) -> None:
-    """Icon and color reach the phone; the siren shows the type's icon."""
+    """Icon and color reach the device; the siren shows the type's icon."""
     await add_alarm_type(hass, avertly_entry, name="Fire", icon="mdi:fire", color="deep-orange")
     assert hass.states.get(SIREN).attributes["icon"] == "mdi:fire"
 
@@ -184,7 +185,7 @@ async def test_without_look(
 async def test_sound(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, notify_calls: list[ServiceCall], key: Key
 ) -> None:
-    """Sound and ring time reach the phone; the siren offers the sounds as tones."""
+    """Sound and ring time reach the device; the siren offers the sounds as tones."""
     await add_alarm_type(hass, avertly_entry, level="alert", sound="glass", ring_for=0)
 
     await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
@@ -206,13 +207,13 @@ async def test_without_sound(
 
 
 async def test_info_has_no_sound(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """Info rings once through the phone's notification channel, so a sound would do nothing."""
+    """Info rings once through the device's notification channel, so a sound would do nothing."""
     result = await hass.config_entries.subentries.async_init(
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        alarm_type_form({"name": "Mail", "level": "info", "all_people": True, "can_end": True, "sound": "glass"}),
+        alarm_type_form({"name": "Mail", "level": "info", "all_devices": True, "can_end": True, "sound": "glass"}),
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"ringing": "sound_not_for_info"}
@@ -226,7 +227,7 @@ async def test_only_material_design_icons(hass: HomeAssistant, avertly_entry: Mo
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
         alarm_type_form(
-            {"name": "Fire", "level": "emergency", "all_people": True, "can_end": True, "icon": "hass:fire"}
+            {"name": "Fire", "level": "emergency", "all_devices": True, "can_end": True, "icon": "hass:fire"}
         ),
     )
     assert result["type"] is FlowResultType.FORM
@@ -243,7 +244,7 @@ async def test_title_and_text_are_limited(hass: HomeAssistant, avertly_entry: Mo
             {
                 "name": "Fire",
                 "level": "emergency",
-                "all_people": True,
+                "all_devices": True,
                 "can_end": True,
                 "title": "x" * (MAX_TITLE_LENGTH + 1),
                 "text": "x" * (MAX_TEXT_LENGTH + 1),

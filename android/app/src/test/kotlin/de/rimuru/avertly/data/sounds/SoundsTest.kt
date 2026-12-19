@@ -25,7 +25,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
 
-/** Own sounds on the phone: docs/technical/architecture.md#alarm-sounds. */
+/** Own sounds on the device: docs/technical/architecture.md#alarm-sounds. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class SoundsTest : AppTest() {

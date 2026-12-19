@@ -40,7 +40,7 @@ async def test_ad_hoc_alarm(
     notify_calls: list[ServiceCall],
     key: Key,
 ) -> None:
-    """Without an alarm type: own title and level, to all people; the event names phones and people for automations."""
+    """Without an alarm type: own title and level, to all people; the event names devices and people for automations."""
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     triggered = async_capture_events(hass, EVENT_TRIGGERED)
     alarm_id = await trigger(hass, title="Doorbell", text="Front door", level="alert", auto_end_after=600)
@@ -67,7 +67,7 @@ async def test_ad_hoc_alarm(
         "text": "Front door",
         "started": dt_util.utc_from_timestamp(message["data"]["started"]).isoformat(),
         "recipients": [installation.installation_id],
-        "phones": [avertly_entry.runtime_data.installations.device_id(installation)],
+        "devices": [avertly_entry.runtime_data.installations.device_id(installation)],
         "people": ["person.julian"],
     }
 
@@ -121,9 +121,9 @@ async def test_look_can_change(
 
 @pytest.mark.usefixtures("installation")
 async def test_ad_hoc_alarm_with_look(hass: HomeAssistant, notify_calls: list[ServiceCall], key: Key) -> None:
-    await trigger(hass, title="Find my phone", icon="mdi:cellphone-sound", color="black")
+    await trigger(hass, title="Find my tablet", icon="mdi:tablet", color="black")
     data = received(notify_calls[0], key)["data"]
-    assert (data["icon"], data["color"]) == ("mdi:cellphone-sound", "black")
+    assert (data["icon"], data["color"]) == ("mdi:tablet", "black")
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
@@ -263,12 +263,12 @@ async def test_title_and_text_are_limited(
 @pytest.mark.usefixtures("installation", "notify_calls")
 async def test_all_people_or_a_selection(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError) as err:
-        await trigger(hass, title="Fire", all_people=True, people=["person.anna"])
-    assert err.value.translation_key == "all_people_or_selection"
+        await trigger(hass, title="Fire", all_devices=True, people=["person.anna"])
+    assert err.value.translation_key == "all_devices_or_selection"
 
 
 @pytest.mark.usefixtures("avertly_entry")
-async def test_no_phone(hass: HomeAssistant) -> None:
+async def test_no_device(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError) as err:
         await trigger(hass, title="Fire")
     assert err.value.translation_key == "no_recipients"

@@ -1,6 +1,6 @@
 package de.rimuru.avertly.data.server
 
-/** The Wi-Fi the phone is on: its name and access point, each null when Android hides it. */
+/** The Wi-Fi the device is on: its name and access point, each null when Android hides it. */
 data class WifiName(val ssid: String?, val bssid: String?)
 
 /**

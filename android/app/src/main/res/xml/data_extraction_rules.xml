@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing leaves the phone: keys and tokens are bound to its Keystore (docs/technical/security.md#android) -->
+<!-- Nothing leaves the device: keys and tokens are bound to its Keystore (docs/technical/security.md#android) -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

@@ -23,7 +23,7 @@ class AlarmSoundTest : DeviceTest() {
     private var alarmVolume = 0
 
     @Before
-    fun quietPhone() {
+    fun quietDevice() {
         mediaVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         alarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)

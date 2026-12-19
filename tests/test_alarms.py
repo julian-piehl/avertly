@@ -60,7 +60,7 @@ async def test_recipients(
     hass_read_only_user: User,
     device_registry: dr.DeviceRegistry,
 ) -> None:
-    """People stand for their paired phones; phones add to them; nobody twice, unpaired never."""
+    """People stand for their paired devices; devices add to them; nobody twice, unpaired never."""
     other = await pair(hass, manager, hass_read_only_user, "Tablet")
     manager.async_register(hass_admin_user.id, "Unpaired", "1.0.0", "x", "16", 36)
     hass.states.async_set("person.admin", "home", {"user_id": hass_admin_user.id})
@@ -71,9 +71,9 @@ async def test_recipients(
     def ids(recipients: Recipients) -> set[str]:
         return {i.installation_id for i in alarms.resolve(recipients)}
 
-    assert ids(Recipients(all_people=True)) == {installation.installation_id, other.installation_id}
+    assert ids(Recipients(all_devices=True)) == {installation.installation_id, other.installation_id}
     assert ids(Recipients(people=("person.admin",))) == {installation.installation_id}
-    assert ids(Recipients(people=("person.admin",), phones=(other_device.id,))) == {
+    assert ids(Recipients(people=("person.admin",), devices=(other_device.id,))) == {
         installation.installation_id,
         other.installation_id,
     }
@@ -125,7 +125,7 @@ async def test_cleanup(
     assert alarms.get(active.alarm_id) is not None
 
 
-async def test_unreachable_phone_does_not_stop_the_alarm(
+async def test_unreachable_device_does_not_stop_the_alarm(
     hass: HomeAssistant,
     alarms: AlarmManager,
     manager: InstallationManager,
@@ -133,7 +133,7 @@ async def test_unreachable_phone_does_not_stop_the_alarm(
     hass_read_only_user: User,
     notify_calls: list[ServiceCall],
 ) -> None:
-    """Phones that cannot be reached are left out; the others ring."""
+    """Devices that cannot be reached are left out; the others ring."""
     other = await pair(hass, manager, hass_read_only_user, "Tablet")
     hass.services.async_remove("notify", "mobile_app_tablet")
     alarm = await alarms.async_trigger(content(), [installation, other], alarm_type_name=None, can_end=True)
@@ -141,7 +141,7 @@ async def test_unreachable_phone_does_not_stop_the_alarm(
     assert len(notify_calls) == 1
 
 
-async def test_a_failing_phone_does_not_keep_the_others_ringing(
+async def test_a_failing_device_does_not_keep_the_others_ringing(
     hass: HomeAssistant,
     alarms: AlarmManager,
     manager: InstallationManager,
@@ -150,7 +150,7 @@ async def test_a_failing_phone_does_not_keep_the_others_ringing(
     notify_calls: list[ServiceCall],
     key: Key,
 ) -> None:
-    """The end reaches every phone, also when sending to one fails unexpectedly."""
+    """The end reaches every device, also when sending to one fails unexpectedly."""
     other = await pair(hass, manager, hass_read_only_user, "Tablet")
     alarm = await alarms.async_trigger(content(), [other, installation], alarm_type_name=None, can_end=True)
 
@@ -170,12 +170,12 @@ async def test_acknowledged_by_names_each_person_once(
     installation: Installation,
     hass_admin_user: User,
 ) -> None:
-    """A person acknowledging on two phones is listed once."""
+    """A person acknowledging on two devices is listed once."""
     hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
     tablet = await pair(hass, manager, hass_admin_user, "Tablet")
     alarm = await alarms.async_trigger(content(), [installation, tablet], alarm_type_name=None, can_end=True)
-    for phone in (installation, tablet):
-        alarms.async_report(hass_admin_user.id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    for device in (installation, tablet):
+        alarms.async_report(hass_admin_user.id, device.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
     assert alarms.acknowledged_by(alarm) == ["Julian"]
 
 
@@ -189,15 +189,15 @@ async def test_events_say_who_acknowledged_and_how_long_it_lasted(
     hass_read_only_user: User,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Acknowledged people as person entities, each once; a phone without person is left out."""
+    """Acknowledged people as person entities, each once; a device without person is left out."""
     hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id})
     tablet = await pair(hass, manager, hass_admin_user, "Tablet")
     guest = await pair(hass, manager, hass_read_only_user, "Guest")
     statuses = async_capture_events(hass, EVENT_STATUS)
     ended = async_capture_events(hass, EVENT_ENDED)
     alarm = await alarms.async_trigger(content(), [installation, tablet, guest], alarm_type_name=None, can_end=True)
-    for phone in (installation, tablet, guest):
-        alarms.async_report(phone.user_id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    for device in (installation, tablet, guest):
+        alarms.async_report(device.user_id, device.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
     assert statuses[-1].data["acknowledged_people"] == ["person.julian"]
 
     freezer.tick(timedelta(seconds=75))
@@ -221,8 +221,8 @@ async def test_ends_on_acknowledgement(
     alarm = await alarms.async_trigger(
         content(), [installation, tablet], alarm_type_name=None, can_end=True, end_when_acknowledged=end_when
     )
-    for count, phone in enumerate((installation, tablet), 1):
-        alarms.async_report(phone.user_id, phone.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    for count, device in enumerate((installation, tablet), 1):
+        alarms.async_report(device.user_id, device.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
         await hass.async_block_till_done()
         assert alarm.active == (ended_after is None or count < ended_after)
     if ended_after:
@@ -231,7 +231,7 @@ async def test_ends_on_acknowledgement(
 
 @pytest.mark.parametrize("follow", [True, False])
 @pytest.mark.usefixtures("notify_calls")
-async def test_acknowledging_stops_own_phones(
+async def test_acknowledging_stops_own_devices(
     hass: HomeAssistant,
     alarms: AlarmManager,
     manager: InstallationManager,
@@ -239,7 +239,7 @@ async def test_acknowledging_stops_own_phones(
     hass_admin_user: User,
     follow: bool,
 ) -> None:
-    """The user's other phones stop unless switched off, e.g. a tablet several people use."""
+    """The user's other devices stop unless switched off, e.g. a tablet several people use."""
     hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
     tablet = await pair(hass, manager, hass_admin_user, "Tablet")
     manager.async_set_follow_acknowledgements(tablet.installation_id, follow)
@@ -250,18 +250,18 @@ async def test_acknowledging_stops_own_phones(
     alarms.async_report(hass_admin_user.id, installation.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
     await hass.async_block_till_done()
 
-    phone = manager.device_name(installation)
+    device = manager.device_name(installation)
     pushes = [received(call, tablet.key) for call in tablet_calls]
-    assert pushes == ([{**pushes[0], "data": {"alarm_id": alarm.alarm_id, "device": phone}}] if follow else [])
+    assert pushes == ([{**pushes[0], "data": {"alarm_id": alarm.alarm_id, "device": device}}] if follow else [])
     if follow:
         assert pushes[0]["type"] == "acknowledged"
     assert alarms.acknowledged_elsewhere(alarm, tablet.installation_id) == follow
-    # The user's own phones are named on the tablet, not as a person who acknowledged
+    # The user's own devices are named on the tablet, not as a person who acknowledged
     assert (
         alarms.acknowledged_by(alarm, tablet.installation_id),
         alarms.acknowledged_on(alarm, tablet.installation_id),
     ) == (
         [],
-        [phone],
+        [device],
     )
     assert alarms.acknowledged_by(alarm) == ["Julian"]

@@ -51,7 +51,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 def add_companion_device(hass: HomeAssistant, user: User, name: str, device_id: str) -> dr.DeviceEntry:
-    """A phone registered by the Companion app, without loading mobile_app."""
+    """A device registered by the Companion app, without loading mobile_app."""
     entry = MockConfigEntry(domain=COMPANION_DOMAIN, data={COMPANION_DEVICE_NAME: name, COMPANION_USER_ID: user.id})
     entry.add_to_hass(hass)
     return dr.async_get(hass).async_get_or_create(
@@ -61,19 +61,19 @@ def add_companion_device(hass: HomeAssistant, user: User, name: str, device_id: 
 
 @pytest.fixture
 def companion_device(hass: HomeAssistant, hass_admin_user: User) -> dr.DeviceEntry:
-    """The admin's phone; API tests sign in as the admin."""
-    return add_companion_device(hass, hass_admin_user, DEVICE_NAME, "phone-1")
+    """The admin's device; API tests sign in as the admin."""
+    return add_companion_device(hass, hass_admin_user, DEVICE_NAME, "device-1")
 
 
 @pytest.fixture
 def notify_calls(hass: HomeAssistant) -> list[ServiceCall]:
-    """The Companion notify action of the phone."""
+    """The Companion notify action of the device."""
     return async_mock_service(hass, "notify", NOTIFY_ACTION)
 
 
 @pytest.fixture
 def key(installation: Installation) -> Key:
-    """The installation's key, to decrypt what the phone receives."""
+    """The installation's key, to decrypt what the device receives."""
     return installation.key
 
 
@@ -99,7 +99,7 @@ async def installation(
     companion_device: dr.DeviceEntry,
     notify_calls: list[ServiceCall],
 ) -> Installation:
-    """The phone's installation, registered and paired like the app does it."""
+    """The device's installation, registered and paired like the app does it."""
     installation = register(manager, hass_admin_user.id, DEVICE_NAME, "Pixel 9")
     await manager.async_request_pairing(hass_admin_user.id, installation.installation_id)
     code = received(notify_calls.pop(), installation.key)["data"]["code"]
@@ -109,7 +109,7 @@ async def installation(
 
 
 async def pair(hass: HomeAssistant, manager: InstallationManager, user: User, name: str) -> Installation:
-    """Another phone of the user, registered and paired like the app does it."""
+    """Another device of the user, registered and paired like the app does it."""
     add_companion_device(hass, user, name, f"{name}-id")
     calls = async_mock_service(hass, "notify", slugify(f"mobile_app_{name}"))
     installation = register(manager, user.id, name, name)
@@ -159,7 +159,7 @@ async def add_alarm_type(hass: HomeAssistant, entry: MockConfigEntry, **data) ->
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )
-    defaults = {"name": "Fire", "level": "emergency", "all_people": True, "can_end": True}
+    defaults = {"name": "Fire", "level": "emergency", "all_devices": True, "can_end": True}
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], alarm_type_form(defaults | data))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -200,7 +200,7 @@ def as_client(client: TestClient) -> Api:
 
 @pytest.fixture
 async def alarm_id(hass: HomeAssistant, installation: Installation, hass_admin_user: User) -> str:
-    """An active alarm for the admin's phone; the admin's person is called Julian."""
+    """An active alarm for the admin's device; the admin's person is called Julian."""
     hass.states.async_set("person.julian", "home", {"user_id": hass_admin_user.id, "friendly_name": "Julian"})
     response = await hass.services.async_call(DOMAIN, "trigger", {"title": "Fire"}, blocking=True, return_response=True)
     return response["alarm_id"]

@@ -1,4 +1,4 @@
-"""Per phone: whether it can ring reliably, from its self-test reports and its last contact."""
+"""Per device: whether it can ring reliably, from its self-test reports and its last contact."""
 
 from typing import Any
 
@@ -6,7 +6,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .entity import PhoneEntity, async_setup_phones
+from .entity import DeviceEntity, async_setup_devices
 from .health import problems
 from .runtime import AvertlyConfigEntry
 
@@ -15,11 +15,11 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: AvertlyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     manager = entry.runtime_data.installations
-    async_setup_phones(hass, entry, async_add_entities, lambda i: [ReadinessSensor(manager, i)])
+    async_setup_devices(hass, entry, async_add_entities, lambda i: [ReadinessSensor(manager, i)])
 
 
-class ReadinessSensor(PhoneEntity, BinarySensorEntity):
-    """On (problem) while a check or the silent test fails or is slow, or the phone stopped reporting; the problems
+class ReadinessSensor(DeviceEntity, BinarySensorEntity):
+    """On (problem) while a check or the silent test fails or is slow, or the device stopped reporting; the problems
     as attribute."""
 
     _key = "readiness"

@@ -47,7 +47,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
     var confirmSignOut by remember { mutableStateOf(false) }
     val signOut by viewModel.signOutState.collectAsStateWithLifecycle()
     val installation = remote.installation
-    // Without a login, the phone cannot be removed in HA: only the data here is reset
+    // Without a login, the device cannot be removed in HA: only the data here is reset
     val resetOnly = signedIn == false
     val reset = stringResource(if (resetOnly) R.string.reset_only else R.string.sign_out)
     Page(stringResource(R.string.section_account), onBack) {
@@ -124,7 +124,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
                             else -> "-"
                         },
                 )
-                ValueRow(stringResource(R.string.account_this_phone), installation?.name ?: "-")
+                ValueRow(stringResource(R.string.account_this_device), installation?.name ?: "-")
             }
         }
         OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) {

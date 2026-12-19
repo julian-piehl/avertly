@@ -132,9 +132,9 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
 
         private fun note(facts: StatusFacts) =
             when {
-                // Alarms need internet; checked again by itself once the phone is back online
+                // Alarms need internet; checked again by itself once the device is back online
                 facts.internet == false -> StatusNote.NO_INTERNET
-                // The phone cannot tell whether only its way to HA is broken or HA is down
+                // The device cannot tell whether only its way to HA is broken or HA is down
                 facts.remote.offline && !facts.longUnreachable -> StatusNote.HA_UNREACHABLE
                 else -> null
             }

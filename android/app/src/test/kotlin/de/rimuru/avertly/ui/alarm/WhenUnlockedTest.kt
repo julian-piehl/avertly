@@ -17,13 +17,13 @@ class WhenUnlockedTest {
     private var ran = 0
 
     @Test
-    fun `on an unlocked phone it runs at once`() {
+    fun `on an unlocked device it runs at once`() {
         activity.whenUnlocked { ran++ }
         assertEquals(1, ran)
     }
 
     @Test
-    fun `on a locked phone it waits for unlocking`() {
+    fun `on a locked device it waits for unlocking`() {
         keyguard.setKeyguardLocked(true)
         keyguard.setIsKeyguardSecure(true)
         activity.whenUnlocked { ran++ }

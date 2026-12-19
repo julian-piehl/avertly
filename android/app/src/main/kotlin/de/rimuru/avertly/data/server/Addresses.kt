@@ -224,7 +224,7 @@ fun notReached(e: IOException): Boolean =
         e is javax.net.ssl.SSLPeerUnverifiedException ||
         (e is java.net.SocketTimeoutException && e.message.orEmpty().contains("connect"))
 
-/** Whether the phone is on its home network right now, from what Android reports. */
+/** Whether the device is on its home network right now, from what Android reports. */
 @Singleton
 class HomeMonitor
 @Inject

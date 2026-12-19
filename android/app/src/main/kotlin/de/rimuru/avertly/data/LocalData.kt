@@ -11,7 +11,7 @@ import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.data.state.PushStateStore
 import javax.inject.Inject
 
-/** Everything Avertly keeps on the phone (docs/technical/security.md#android). */
+/** Everything Avertly keeps on the device (docs/technical/security.md#android). */
 class LocalData
 @Inject
 constructor(

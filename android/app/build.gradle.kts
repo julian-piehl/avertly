@@ -92,7 +92,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // The debug key only for testing on a phone, never for publishing
+            // The debug key only for testing on a device, never for publishing
             signingConfig =
                 when {
                     debugSigned -> signingConfigs.getByName("debug")
@@ -153,7 +153,8 @@ android {
 }
 
 // Licenses of all bundled libraries for the About page, from the dependencies. No network: the
-// license texts come from config/licenses, one paragraph per line so they flow on a phone (Apache
+// license texts come from config/licenses, one paragraph per line so they flow on a small screen
+// (Apache
 // 2.0
 // from SPDX's license-list-data, BSD from protobuf with only its line breaks joined); adding one:
 // docs/technical/development.md#licenses-of-bundled-libraries

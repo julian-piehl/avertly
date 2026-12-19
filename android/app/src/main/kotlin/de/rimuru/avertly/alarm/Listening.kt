@@ -18,7 +18,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Where an alarm would reach the user's ears: in a call (phone or VoIP, also a voice message held
+ * Where an alarm would reach the user's ears: in a call (device or VoIP, also a voice message held
  * to the ear) or with headphones and the like connected. See docs/technical/android-app.md#alarms.
  */
 data class Listening(val inCall: Boolean = false, val headphones: Boolean = false) {
@@ -34,7 +34,7 @@ data class Listening(val inCall: Boolean = false, val headphones: Boolean = fals
     enum class Output {
         /** Android's own route. */
         NORMAL,
-        /** Only the phone's speaker; headphones get nothing, their music pauses. */
+        /** Only the device's speaker; headphones get nothing, their music pauses. */
         SPEAKER,
         /** A quiet tone in the call audio and vibration, nothing on the speaker. */
         CALL,
@@ -81,7 +81,7 @@ data class Listening(val inCall: Boolean = false, val headphones: Boolean = fals
                     },
             )
 
-        /** The phone's own speaker, to route an alarm there; null below Android 9, which can't. */
+        /** The device's own speaker, to route an alarm there; null below Android 9, which can't. */
         fun speaker(audio: AudioManager): AudioDeviceInfo? =
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) null
             else

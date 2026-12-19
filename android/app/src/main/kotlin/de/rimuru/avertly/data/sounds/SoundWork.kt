@@ -19,7 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Syncs own sounds once the phone has network: after `sounds_changed`, or a sound found missing.
+ * Syncs own sounds once the device has network: after `sounds_changed`, or a sound found missing.
  */
 @Singleton
 class SoundWork @Inject constructor(@param:ApplicationContext private val context: Context) {

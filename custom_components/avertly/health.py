@@ -1,4 +1,4 @@
-"""Repair issues per phone: failed self-test checks, no report for long, or unusually many new keys."""
+"""Repair issues per device: failed self-test checks, no report for long, or unusually many new keys."""
 
 import time
 
@@ -7,7 +7,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import CHECK_SLOW_AFTER, DOMAIN, KEY_HANDOUTS_HINT, NOT_REPORTING_AFTER, SELF_TEST_CHECKS
 
-# The problem of a phone that stopped talking to HA, next to the failed self-test checks
+# The problem of a device that stopped talking to HA, next to the failed self-test checks
 NOT_REPORTING = "not_reporting"
 # The weekly silent test did not reach the app, or the app did not answer it
 CHECK_FAILED = "check_failed"
@@ -34,7 +34,7 @@ def problems(
     check_slow: bool,
     key_handouts: int = 0,
 ) -> list[str]:
-    """Failed checks, `not_reporting` when the phone dropped out, `check_failed` after a failed silent test,
+    """Failed checks, `not_reporting` when the device dropped out, `check_failed` after a failed silent test,
     `check_slow` after slow ones, `key_renewals` after unusually many new keys a day."""
     return [
         *(failed_checks or []),
@@ -55,8 +55,8 @@ def issued_problems(hass: HomeAssistant, installation_id: str) -> set[str]:
 
 
 @callback
-def async_sync_issues(hass: HomeAssistant, installation_id: str, phone: str, current: list[str]) -> None:
-    """One issue per problem, so each explains its own fix on the phone; solved ones go away."""
+def async_sync_issues(hass: HomeAssistant, installation_id: str, device: str, current: list[str]) -> None:
+    """One issue per problem, so each explains its own fix on the device; solved ones go away."""
     for solved in issued_problems(hass, installation_id) - set(current):
         ir.async_delete_issue(hass, DOMAIN, issue_id(installation_id, solved))
     for problem in current:
@@ -66,11 +66,11 @@ def async_sync_issues(hass: HomeAssistant, installation_id: str, phone: str, cur
             DOMAIN,
             issue_id(installation_id, problem),
             is_fixable=False,
-            # Alarms still ring with many new keys or late; the others can keep a phone from ringing
+            # Alarms still ring with many new keys or late; the others can keep a device from ringing
             severity=ir.IssueSeverity.WARNING if problem in (KEY_RENEWALS, CHECK_SLOW) else ir.IssueSeverity.ERROR,
             translation_key=problem if known else "unknown_check",
             translation_placeholders={
-                "phone": phone,
+                "device": device,
                 "check": problem,
                 "hours": str(NOT_REPORTING_AFTER // 3600),
                 "count": str(KEY_HANDOUTS_HINT),
@@ -80,7 +80,7 @@ def async_sync_issues(hass: HomeAssistant, installation_id: str, phone: str, cur
 
 
 @callback
-def async_crash_issue(hass: HomeAssistant, installation_id: str, phone: str) -> None:
+def async_crash_issue(hass: HomeAssistant, installation_id: str, device: str) -> None:
     """Not stored, so a restart removes it; a crash that is fixed by an update needs no lasting issue."""
     ir.async_create_issue(
         hass,
@@ -90,7 +90,7 @@ def async_crash_issue(hass: HomeAssistant, installation_id: str, phone: str) -> 
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=APP_CRASHED,
-        translation_placeholders={"phone": phone},
+        translation_placeholders={"device": device},
     )
 
 

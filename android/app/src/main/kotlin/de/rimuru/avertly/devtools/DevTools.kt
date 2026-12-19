@@ -31,7 +31,7 @@ interface DevTools {
     /** A push as decrypted, null if it could not be; [receivedAt] is its elapsed realtime. */
     fun push(receivedAt: Long, decision: PushDecision, message: String?)
 
-    /** What the phone did with an alarm, e.g. that it rings. */
+    /** What the device did with an alarm, e.g. that it rings. */
     fun alarmStep(alarmId: String, step: String)
 
     companion object {

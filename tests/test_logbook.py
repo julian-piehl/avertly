@@ -67,8 +67,8 @@ async def test_logbook_entries(
         DOMAIN, "trigger", {"alarm_type": fire, "title": "Smoke"}, blocking=True, return_response=True
     )
     alarm_id = alarms.active[0].alarm_id
-    for phone in (installation, tablet):
-        alarms.async_report(hass_admin_user.id, phone.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
+    for device in (installation, tablet):
+        alarms.async_report(hass_admin_user.id, device.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
     await alarms.async_end_from_app(hass_admin_user.id, installation.installation_id, alarm_id)
     await hass.async_block_till_done()
 

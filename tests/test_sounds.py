@@ -1,4 +1,4 @@
-"""Own sounds: uploaded under Configure, re-encoded by ffmpeg, offered to alarms and loaded by phones.
+"""Own sounds: uploaded under Configure, re-encoded by ffmpeg, offered to alarms and loaded by devices.
 
 These tests run the real ffmpeg (with libopus), as Home Assistant OS and Container ship it.
 """
@@ -95,7 +95,7 @@ async def add_sound(
 async def test_upload_becomes_opus(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
 ) -> None:
-    """Only the integration's own encoding is kept: mono Ogg Opus, with size and hash for the phones."""
+    """Only the integration's own encoding is kept: mono Ogg Opus, with size and hash for the devices."""
     await add_sound(hass, avertly_entry, hass_client)
     (sound,) = sounds(avertly_entry)
     stored = sound_path(hass, sound.sound_id).read_bytes()
@@ -121,7 +121,7 @@ async def test_every_allowed_format(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_metadata_does_not_reach_phones(
+async def test_metadata_does_not_reach_devices(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
 ) -> None:
     """Whatever a file carries besides its audio is dropped, not passed on."""
@@ -199,7 +199,7 @@ async def test_names_are_unique(
 async def test_number_of_sounds_is_limited(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_client: ClientSessionGenerator
 ) -> None:
-    """Every phone keeps every sound, so their number stays small."""
+    """Every device keeps every sound, so their number stays small."""
     full = [{"sound_id": f"{i:022d}", "name": f"Sound {i}", "size": 1, "sha256": "0" * 64} for i in range(MAX_SOUNDS)]
     hass.config_entries.async_update_entry(avertly_entry, options={"sounds": full})
     await hass.async_block_till_done()
@@ -215,7 +215,7 @@ async def test_alarm_plays_own_sound(
     notify_calls: list[ServiceCall],
     key: Key,
 ) -> None:
-    """An alarm type and the action name an own sound by its ID, so the phone finds the file it loaded."""
+    """An alarm type and the action name an own sound by its ID, so the device finds the file it loaded."""
     value = await add_sound(hass, avertly_entry, hass_client)
     await add_alarm_type(hass, avertly_entry, level="alert", sound=value)
     await hass.services.async_call("siren", "turn_on", {"entity_id": SIREN}, blocking=True)
@@ -226,14 +226,14 @@ async def test_alarm_plays_own_sound(
     assert [m["data"]["sound"] for m in alarms] == [value, value]
 
 
-async def test_phones_hear_of_changes(
+async def test_devices_hear_of_changes(
     hass: HomeAssistant,
     avertly_entry: MockConfigEntry,
     hass_client: ClientSessionGenerator,
     notify_calls: list[ServiceCall],
     key: Key,
 ) -> None:
-    """Every change pushes `sounds_changed`, so phones load a new sound before an alarm needs it."""
+    """Every change pushes `sounds_changed`, so devices load a new sound before an alarm needs it."""
     await add_sound(hass, avertly_entry, hass_client)
     form = await options_step(hass, avertly_entry, "sound_0")
     await hass.config_entries.options.async_configure(form["flow_id"], {"name": "Bell"})
@@ -357,7 +357,7 @@ async def test_files_without_a_sound_go(
 
 
 @pytest.mark.usefixtures("installation")
-async def test_phones_load_sounds(
+async def test_devices_load_sounds(
     hass: HomeAssistant,
     avertly_entry: MockConfigEntry,
     hass_client: ClientSessionGenerator,

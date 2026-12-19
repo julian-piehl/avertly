@@ -25,7 +25,7 @@ data:
 - `intent_extras` is a comma-separated list of `name:value:type`. Every extra is typed `String` explicitly; untyped numbers would arrive as integers.
 - All values are base64url, which contains none of the delimiters `,`, `:` and `;`, so no URL encoding is needed.
 - The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts, and of the stopped state ([android-app.md](android-app.md#receiving-and-alarming)).
-- **Delivery:** `priority: high` wakes the phone from Doze. `ttl` is how long Firebase keeps a message for a phone that is offline. The Companion push relay skips a `ttl` of 0, so alarms get Firebase's default of four weeks and still arrive after a phone was offline; the [rules for late alarms](#late-and-stale-alarms) decide whether they ring. Any other value goes to the Firebase Admin SDK in milliseconds; the `check` sets 24 hours. Over the Companion app's persistent connection (local push) HA bypasses Firebase and `ttl` plays no part.
+- **Delivery:** `priority: high` wakes the device from Doze. `ttl` is how long Firebase keeps a message for a device that is offline. The Companion push relay skips a `ttl` of 0, so alarms get Firebase's default of four weeks and still arrive after a device was offline; the [rules for late alarms](#late-and-stale-alarms) decide whether they ring. Any other value goes to the Firebase Admin SDK in milliseconds; the `check` sets 24 hours. Over the Companion app's persistent connection (local push) HA bypasses Firebase and `ttl` plays no part.
 
 ## Envelope
 
@@ -93,7 +93,7 @@ Push (integration → app):
 | `key_rotation`   | `kid` of the new key                                                                                                                                                                                                                                                                           | Version 1 |
 | `pairing`        | `code`: one-time code to confirm through the API                                                                                                                                                                                                                                               | Version 1 |
 | `sounds_changed` | nothing: own sounds changed in HA, the app syncs them through the API                                                                                                                                                                                                                          | Version 1 |
-| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other phone; only to phones that follow it                                                                                                                                                                                                 | Version 1 |
+| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other device; only to devices that follow it                                                                                                                                                                                               | Version 1 |
 | `check`          | `check_id`: silent end-to-end test, [weekly](architecture.md#weekly-silent-test), kept 24 hours (`ttl`); the app shows nothing and answers with its self-test report carrying the `check_id` and `check_age`                                                                                   |
 | `update`         | e.g. "Julian acknowledged"                                                                                                                                                                                                                                                                     | Later     |
 
@@ -127,11 +127,11 @@ API (app → integration), base path `/api/avertly`:
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
 - **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([security.md](security.md#api-integration)).
 - **Relay quota:** the Companion push relay allows 500 notifications per device and day, but notification commands such as `command_broadcast_intent` neither count nor are blocked once the quota is used up (the relay's fixed list of exempt messages, `functions/android.js` in `home-assistant/mobile-apps-fcm-push`); local push over the Companion app's persistent connection does not count either. So Avertly's pushes cost no quota, and alarms still arrive when other notifications used it up. The exemption is a hand-maintained list; see the open checks in [roadmap.md](roadmap.md).
-- **Limits:** pushes the API can cause are limited so that a client cannot flood the user's phones:
+- **Limits:** pushes the API can cause are limited so that a client cannot flood the user's devices:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
   - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation, counted from the sending; an optional `delay` of at most 60 seconds.
   - At most 3 unpaired installations per user; a 4th registration removes the oldest unpaired one. Unpaired installations are removed after 24 hours.
-- **Sounds:** `sound` is a built-in name (`falling_tone`, `glass`, `marimba`, `phone_alarm`, `phone_ringtone`) or `own:<id>` of a sound from `GET /sounds`. The app loads own sounds when it syncs, never at alarm time; an alarm whose sound is unknown or not loaded plays the level's.
+- **Sounds:** `sound` is a built-in name (`falling_tone`, `glass`, `marimba`, `device_alarm`, `device_ringtone`) or `own:<id>` of a sound from `GET /sounds`. The app loads own sounds when it syncs, never at alarm time; an alarm whose sound is unknown or not loaded plays the level's.
 - Errors share one body: `{"error": "<code>", "message": "…"}`.
 - Push messages have no endpoint; the spec defines them under `components/schemas`.
 
@@ -140,17 +140,17 @@ API (app → integration), base path `/api/avertly`:
 - **One key per installation.** Rotation and revocation work per device, and a leaked key affects only that device.
 - Keys are exchanged only through the authenticated API, never through push.
 
-- **Handed out once.** `POST /installations/{id}/key` creates a new key and returns it; no key ever leaves HA a second time, as with the secret of HA's own mobile_app registration. A phone that lost its key (reinstall, a Keystore key gone after a system update) or whose response got lost simply asks for a new one. The state (`GET …/key`: current key ID and whether HA asks for a new key) contains no key material.
+- **Handed out once.** `POST /installations/{id}/key` creates a new key and returns it; no key ever leaves HA a second time, as with the secret of HA's own mobile_app registration. A device that lost its key (reinstall, a Keystore key gone after a system update) or whose response got lost simply asks for a new one. The state (`GET …/key`: current key ID and whether HA asks for a new key) contains no key material.
 
 Getting and renewing keys:
 
 1. After registration the app asks for its first key and confirms it with `POST /installations/{id}/key/confirm`; only then can HA send it pushes, the pairing code included.
-2. HA asks for a new key when the _Renew key_ button of a phone is pressed, or by itself when the current key is 90 days old: it marks the renewal in the key state and sends a Key rotation message, encrypted with the current key. The message carries nothing, so someone holding the current key learns only that a renewal was asked for.
+2. HA asks for a new key when the _Renew key_ button of a device is pressed, or by itself when the current key is 90 days old: it marks the renewal in the key state and sends a Key rotation message, encrypted with the current key. The message carries nothing, so someone holding the current key learns only that a renewal was asked for.
 3. The app then asks for a new key, stores it and confirms it. If the push was lost, the app sees the request at its next key check (app start, daily self-test). A response that got lost costs only another request; HA replaces the unconfirmed key and never sends it again.
 4. Until confirmed, pushes use the current key. On confirmation the integration switches to the new key, deletes the old one and clears the renewal request.
 5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway.
-6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the phone missed still rings, while envelopes with made-up key IDs from other apps cost at most one check per 15 minutes.
-7. **A stolen login** can get a key too, but the phone notices: HA's current `kid` is no longer its own, so at the next push or check it asks for a new key itself and the stolen one stops working. The login alone already reads alarms through the API; the key adds no access, and revoking the login in HA ends both.
+6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the device missed still rings, while envelopes with made-up key IDs from other apps cost at most one check per 15 minutes.
+7. **A stolen login** can get a key too, but the device notices: HA's current `kid` is no longer its own, so at the next push or check it asks for a new key itself and the stolen one stops working. The login alone already reads alarms through the API; the key adds no access, and revoking the login in HA ends both.
 
 ## Shared fixtures
 

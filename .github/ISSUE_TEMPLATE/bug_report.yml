@@ -33,7 +33,7 @@ body:
     id: summary
     attributes:
       label: Summary from the app
-      description: Filled in by the app's "Open the bug form". Filling it in by hand? Then the app and Home Assistant versions and the phone, if you know them.
+      description: Filled in by the app's "Open the bug form". Filling it in by hand? Then the app and Home Assistant versions and the device, if you know them.
       render: text
   - type: upload
     id: report

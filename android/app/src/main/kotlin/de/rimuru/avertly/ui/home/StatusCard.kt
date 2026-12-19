@@ -361,7 +361,7 @@ internal fun StatusCard(
             }
         }
         note?.let { IssueRow(it, CheckState.UNKNOWN) }
-        // Proves the status: a real alarm through HA to this phone
+        // Proves the status: a real alarm through HA to this device
         test()
     }
 }

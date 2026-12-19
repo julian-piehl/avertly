@@ -6,16 +6,18 @@ import de.rimuru.avertly.data.protocol.Level
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** An active alarm on this phone, kept until it ends; see docs/technical/android-app.md#alarms. */
+/** An active alarm on this device, kept until it ends; see docs/technical/android-app.md#alarms. */
 @Serializable
 data class AlarmEntry(
     val content: AlarmContent,
-    /** Unix seconds on this phone's clock. */
+    /** Unix seconds on this device's clock. */
     @SerialName("received_at") val receivedAt: Long,
     @SerialName("delay_seconds") val delaySeconds: Long = 0,
-    /** When this phone acknowledged it, or learned from HA that it had. */
+    /** When this device acknowledged it, or learned from HA that it had. */
     @SerialName("acknowledged_at") val acknowledgedAt: Long? = null,
-    /** The user's other phone it was acknowledged on, which stopped this one; see the HA switch. */
+    /**
+     * The user's other device it was acknowledged on, which stopped this one; see the HA switch.
+     */
     @SerialName("acknowledged_elsewhere") val acknowledgedElsewhere: String? = null,
     /** When the alarm screen first showed it. */
     @SerialName("displayed_at") val displayedAt: Long? = null,
@@ -25,9 +27,9 @@ data class AlarmEntry(
     @SerialName("rang_out") val rangOut: Boolean = false,
     /** Seconds it rang discreetly in calls; they do not count toward its ring time. */
     @SerialName("quiet_seconds") val quietSeconds: Long = 0,
-    /** Since when a call keeps it discreet, on this phone's clock; null outside a call. */
+    /** Since when a call keeps it discreet, on this device's clock; null outside a call. */
     @SerialName("quiet_since") val quietSince: Long? = null,
-    /** Only on this phone, without HA: the app's own test alarm. Nothing is reported. */
+    /** Only on this device, without HA: the app's own test alarm. Nothing is reported. */
     val local: Boolean = false,
     /** From the API; null until fetched or when fetching failed. */
     val details: Alarm? = null,
@@ -42,7 +44,7 @@ data class AlarmEntry(
     val canEnd: Boolean
         get() = local || details?.canEnd == true
 
-    /** When the alarm started, on this phone's clock. */
+    /** When the alarm started, on this device's clock. */
     val startedAt: Long
         get() = receivedAt - delaySeconds
 
@@ -63,15 +65,15 @@ data class AlarmEntry(
     val ringsOnce: Boolean
         get() = content.ringFor == 0
 
-    /** When it ends on its own, on this phone's clock, in case the Ended message gets lost. */
+    /** When it ends on its own, on this device's clock, in case the Ended message gets lost. */
     val autoEndsAt: Long?
         get() = content.autoEndAfter?.let { receivedAt - delaySeconds + it }
 
-    /** On this phone, or on another of the user's phones that this one follows. */
+    /** On this device, or on another of the user's devices that this one follows. */
     val acknowledged: Boolean
         get() = acknowledgedAt != null || acknowledgedElsewhere != null
 
-    /** The user's other phones that acknowledged, from HA if known. */
+    /** The user's other devices that acknowledged, from HA if known. */
     val acknowledgedOn: List<String>
         get() =
             details?.acknowledgedOn?.takeIf { it.isNotEmpty() }

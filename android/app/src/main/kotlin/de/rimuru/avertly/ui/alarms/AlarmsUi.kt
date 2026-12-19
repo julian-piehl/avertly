@@ -35,6 +35,7 @@ import de.rimuru.avertly.R
 import de.rimuru.avertly.alarm.delayHint
 import de.rimuru.avertly.alarm.endedHow
 import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import de.rimuru.avertly.ui.common.AlarmMark
@@ -57,8 +58,7 @@ private fun time(seconds: Long): String =
 
 /** The running alarms on the home screen; a tap opens the alarm screen. Nothing while none run. */
 @Composable
-fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
-    val active by viewModel.activeAlarms.collectAsStateWithLifecycle()
+fun ActiveAlarmsCard(active: List<AlarmEntry>) {
     if (active.isEmpty()) return
     val context = LocalContext.current
     InfoCard(color = MaterialTheme.colorScheme.errorContainer) {
@@ -87,8 +87,7 @@ fun ActiveAlarmsCard(viewModel: AlarmsViewModel) {
  * The last alarms on the home screen; a tap opens the history at that alarm, "show all" at the top.
  */
 @Composable
-fun RecentAlarmsCard(viewModel: AlarmsViewModel, open: (alarmId: String?) -> Unit) {
-    val history by viewModel.historyEntries.collectAsStateWithLifecycle()
+fun RecentAlarmsCard(history: List<HistoryEntry>, open: (alarmId: String?) -> Unit) {
     InfoCard {
         SectionTitle(stringResource(R.string.history_recent))
         if (history.isEmpty()) Text(stringResource(R.string.history_empty))

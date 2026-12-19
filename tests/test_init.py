@@ -22,7 +22,7 @@ async def test_setup(hass: HomeAssistant) -> None:
 async def test_everything_kept_goes_with_the_integration(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, hass_storage: dict[str, Any]
 ) -> None:
-    """Alarms, phones with their keys and own sounds share one folder, which removing the integration deletes."""
+    """Alarms, devices with their keys and own sounds share one folder, which removing the integration deletes."""
     await hass.config_entries.async_unload(avertly_entry.entry_id)
     assert {key for key in hass_storage if key.startswith(f"{STORAGE_FOLDER}/")} >= {
         f"{STORAGE_FOLDER}/alarms",

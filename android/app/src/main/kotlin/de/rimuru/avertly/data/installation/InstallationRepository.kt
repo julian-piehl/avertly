@@ -83,7 +83,7 @@ constructor(
     suspend fun clear() = store.edit { it.clear() }
 
     /**
-     * Removes this phone in HA, so HA stops sending it alarms. True once HA no longer has it, also
+     * Removes this device in HA, so HA stops sending it alarms. True once HA no longer has it, also
      * if it was gone already.
      */
     suspend fun removeInHa(): Boolean {
@@ -120,11 +120,11 @@ constructor(
             api.register(
                 InstallationRegistration(
                     name = deviceName(),
-                    appPackage = ThisPhone.appPackage,
-                    appVersion = ThisPhone.appVersion,
-                    deviceModel = ThisPhone.deviceModel,
-                    androidVersion = ThisPhone.androidVersion,
-                    sdkInt = ThisPhone.sdkInt,
+                    appPackage = ThisDevice.appPackage,
+                    appVersion = ThisDevice.appVersion,
+                    deviceModel = ThisDevice.deviceModel,
+                    androidVersion = ThisDevice.androidVersion,
+                    sdkInt = ThisDevice.sdkInt,
                 )
             )
         store.edit {
@@ -222,7 +222,7 @@ constructor(
         (Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf {
                 it.isNotBlank()
             } ?: Build.MODEL)
-            .take(ThisPhone.MAX_NAME)
+            .take(ThisDevice.MAX_NAME)
 
     private suspend fun <T> call(block: suspend () -> T): T =
         try {

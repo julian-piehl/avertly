@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
+import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { remarkDiagrams } from './src/plugins/diagrams.mjs';
@@ -36,6 +37,8 @@ export default defineConfig({
 				Footer: './src/components/Footer.astro', SiteTitle: './src/components/SiteTitle.astro' },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/julian-piehl/avertly' }],
 			plugins: [
+				// A tap or click shows an image full screen, so small screenshots stay readable
+				starlightImageZoom({ showCaptions: false }),
 				starlightLinksValidator(),
 				starlightSidebarTopics([
 					{
@@ -45,6 +48,7 @@ export default defineConfig({
 						items: [
 							{ label: 'Getting started', items: ['docs/start/installation', 'docs/start/app', 'docs/start/first-alarm'] },
 							{ label: 'How Avertly works', items: ['docs/how-it-works/levels', 'docs/how-it-works/acknowledge-and-end', 'docs/how-it-works/delivery', 'docs/how-it-works/reliability', 'docs/how-it-works/privacy'] },
+							{ label: 'Setup in detail', items: ['docs/setup/alarm-types', 'docs/setup/people-and-devices', 'docs/setup/addresses', 'docs/setup/app'] },
 							{ label: 'Make it yours', items: ['docs/customize/per-alarm', 'docs/customize/colors'] },
 						],
 					},

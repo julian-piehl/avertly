@@ -114,9 +114,9 @@ data class Alarm(
     @SerialName("alarm_type_name") val alarmTypeName: String? = null,
     /** Others who acknowledged; this installation's own user is in [acknowledgedOn]. */
     @SerialName("acknowledged_by") val acknowledgedBy: List<String>,
-    /** The user's other phones that acknowledged. */
+    /** The user's other devices that acknowledged. */
     @SerialName("acknowledged_on") val acknowledgedOn: List<String>,
-    /** One of them acknowledged and this phone follows that: it stops as if acknowledged here. */
+    /** One of them acknowledged and this device follows that: it stops as if acknowledged here. */
     @SerialName("acknowledged_elsewhere") val acknowledgedElsewhere: Boolean,
     @SerialName("end_reason")
     @Serializable(with = EndReasonSerializer::class)

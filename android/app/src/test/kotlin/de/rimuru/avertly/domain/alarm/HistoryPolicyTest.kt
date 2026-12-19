@@ -61,7 +61,7 @@ class HistoryPolicyTest {
                 now,
             )
         assertEquals(listOf("known", "missed"), merged.map { it.alarmId })
-        // The phone's own times stay; how it ended comes from HA
+        // The device's own times stay; how it ended comes from HA
         assertEquals(known.acknowledgedAt, merged[0].acknowledgedAt)
         assertEquals("Anna", merged[0].endedBy)
         assertEquals(null, merged[1].receivedAt)

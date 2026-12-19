@@ -33,7 +33,7 @@ class LocalDataTest : AppTest() {
     @Inject lateinit var keys: KeyStorage
 
     @Test
-    fun `nothing of the previous user stays on the phone`() = test {
+    fun `nothing of the previous user stays on the device`() = test {
         val sound =
             ha.addSound(
                 "Doorbell",

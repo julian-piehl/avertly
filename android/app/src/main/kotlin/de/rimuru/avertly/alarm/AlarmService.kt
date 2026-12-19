@@ -175,7 +175,7 @@ class AlarmService : LifecycleService() {
     private fun startRinging(ring: Ring) {
         this.ring = ring
         val audio = getSystemService(AudioManager::class.java)
-        // With headphones only the speaker plays; a phone that cannot route keeps its volume
+        // With headphones only the speaker plays; a device that cannot route keeps its volume
         val speaker =
             if (ring.output == Listening.Output.SPEAKER) Listening.speaker(audio) else null
         when (ring.level) {
@@ -193,7 +193,7 @@ class AlarmService : LifecycleService() {
                 }
                 startVibration(alarm = true, once = ring.once)
             }
-            // Follows the phone profile: ringer volume, vibrate, silent, Do Not Disturb
+            // Follows the device profile: ringer volume, vibrate, silent, Do Not Disturb
             Level.ALERT -> {
                 val dnd =
                     getSystemService(NotificationManager::class.java).currentInterruptionFilter >

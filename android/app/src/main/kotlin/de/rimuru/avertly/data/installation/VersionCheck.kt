@@ -87,7 +87,7 @@ constructor(
     }
 
     private fun compatibility(prefs: Preferences) =
-        Compatibility.of(ThisPhone.appVersion, prefs[INTEGRATION], prefs[MIN_APP])
+        Compatibility.of(ThisDevice.appVersion, prefs[INTEGRATION], prefs[MIN_APP])
 
     private companion object {
         val INTEGRATION = stringPreferencesKey("integration_version")

@@ -81,7 +81,7 @@ internal fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (S
 
 /**
  * The app's language (Android 13+). The choice goes to Android's per-app language setting, which
- * shows the same choice; older Android has none, so the app follows the phone there.
+ * shows the same choice; older Android has none, so the app follows the device there.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
@@ -95,7 +95,7 @@ private fun LanguageRow() {
     NavigationRow(
         R.drawable.ic_translate,
         stringResource(R.string.section_language),
-        if (chosen != null) name else stringResource(R.string.language_like_phone, name),
+        if (chosen != null) name else stringResource(R.string.language_like_device, name),
     ) {
         choosing = true
     }
@@ -113,11 +113,13 @@ private fun LanguageRow() {
                         ?: LocaleList.getEmptyLocaleList()
             }
             val languages = BuildConfig.LANGUAGES.split(",")
-            // The phone's language if the app has it, otherwise the default, English
-            val phone = locales.systemLocales[0]?.language
+            // The device's language if the app has it, otherwise the default, English
+            val device = locales.systemLocales[0]?.language
             ChoiceRow(
-                stringResource(R.string.language_phone),
-                nativeName(Locale.forLanguageTag(phone.takeIf { it in languages } ?: languages[0])),
+                stringResource(R.string.language_device),
+                nativeName(
+                    Locale.forLanguageTag(device.takeIf { it in languages } ?: languages[0])
+                ),
                 chosen == null,
             ) {
                 choose(null)

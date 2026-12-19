@@ -91,8 +91,8 @@ function rewrite(href, from) {
 // GitHub's markers for an image shown only in its light or dark mode, and the class each becomes
 const THEME_ONLY = { 'gh-light-mode-only': 'light-only', 'gh-dark-mode-only': 'dark-only' };
 
-/** Whether an image is a screenshot of one phone screen: a PNG taller than 1.5 times its width. */
-function phoneScreen(path) {
+/** Whether an image is a screenshot of one device screen: a PNG taller than 1.5 times its width. */
+function portraitScreen(path) {
 	if (!path.endsWith('.png') || !existsSync(path)) return false;
 	const header = readFileSync(path).subarray(16, 24);
 	return header.readUInt32BE(4) > 1.5 * header.readUInt32BE(0);
@@ -100,7 +100,7 @@ function phoneScreen(path) {
 
 /**
  * Turns GitHub's `#gh-light-mode-only` and `#gh-dark-mode-only` on an image into a class the site's theme
- * shows or hides; screenshots of one phone screen get the class `phone`, which frames them like a phone.
+ * shows or hides; screenshots of one device screen get the class `portrait`, which frames them like a phone.
  */
 export function remarkImages() {
 	return (tree, file) => {
@@ -112,7 +112,7 @@ export function remarkImages() {
 					node.url = url;
 					classes.push(THEME_ONLY[marker]);
 				}
-				if (file.path && phoneScreen(resolve(dirname(file.path), url))) classes.push('phone');
+				if (file.path && portraitScreen(resolve(dirname(file.path), url))) classes.push('portrait');
 				if (classes.length) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, className: classes } };
 			}
 			node.children?.forEach(visit);

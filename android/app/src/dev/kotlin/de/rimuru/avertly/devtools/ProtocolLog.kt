@@ -86,7 +86,9 @@ class ProtocolLog @Inject constructor() {
         }
     }
 
-    /** Adds a step to the trace of [key] if there is one, e.g. what the phone did with an alarm. */
+    /**
+     * Adds a step to the trace of [key] if there is one, e.g. what the device did with an alarm.
+     */
     fun step(key: String, label: String) {
         if (entries.value.none { it.key == key }) return
         add(TraceKind.ALARM, key, label)

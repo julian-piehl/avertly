@@ -146,7 +146,7 @@ def cmd_doze(args: argparse.Namespace) -> None:
 
 def cmd_offline(args: argparse.Namespace) -> None:
     if args.state == "on":
-        # A debugging firewall chain, off on normal phones; only Avertly loses its network, pushes still arrive
+        # A debugging firewall chain, off on normal devices; only Avertly loses its network, pushes still arrive
         adb("shell", "cmd", "connectivity", "set-chain3-enabled", "true")
         adb("shell", "cmd", "connectivity", "set-package-networking-enabled", "false", PACKAGE)
     elif args.state == "off":

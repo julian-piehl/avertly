@@ -138,7 +138,7 @@ class AlarmDeliveryTest : AppTest() {
     }
 
     @Test
-    fun `acknowledged on the user's other phone, this one stops without reporting it`() = test {
+    fun `acknowledged on the user's other device, this one stops without reporting it`() = test {
         val push = ha.alarm()
         receive(push)
 

@@ -27,7 +27,7 @@ trigger:
     recipients:
       collapsed: true
       fields:
-        all_people:
+        all_devices:
           selector:
             constant:
               value: true
@@ -38,7 +38,7 @@ trigger:
               filter:
                 domain: person
               multiple: true
-        phones:
+        devices:
           selector:
             device:
               filter:
@@ -90,8 +90,8 @@ trigger:
                 - falling_tone
                 - glass
                 - marimba
-                - phone_alarm
-                - phone_ringtone
+                - device_alarm
+                - device_ringtone
         ring_for:
           selector:
             number:

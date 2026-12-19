@@ -39,7 +39,7 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
 
     /**
      * Whether an envelope with an unknown key may start a key check: at most one per
-     * [KEY_CHECK_COOLDOWN], since any app on the phone can send such envelopes. Real key rotations
+     * [KEY_CHECK_COOLDOWN], since any app on the device can send such envelopes. Real key rotations
      * are announced by a push that decrypts and are not limited.
      */
     suspend fun allowKeyCheck(now: Long): Boolean {

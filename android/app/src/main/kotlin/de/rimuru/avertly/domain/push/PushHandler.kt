@@ -18,17 +18,17 @@ sealed interface PushDecision {
 
     data class End(val alarmId: String) : PushDecision
 
-    /** The user acknowledged on another of their phones; [device] names it. */
+    /** The user acknowledged on another of their devices; [device] names it. */
     class AcknowledgedElsewhere(val alarmId: String, val device: String) : PushDecision {
         override fun toString() = "AcknowledgedElsewhere(<redacted>)"
     }
 
-    /** The one-time code sent to this phone's Companion app after a pairing request. */
+    /** The one-time code sent to this device's Companion app after a pairing request. */
     class PairingCode(val code: String) : PushDecision {
         override fun toString() = "PairingCode(<redacted>)"
     }
 
-    /** HA has a new key for this phone: fetch and confirm it. */
+    /** HA has a new key for this device: fetch and confirm it. */
     data object KeyRotation : PushDecision
 
     /** Own sounds changed in HA: load them before an alarm needs one. */
@@ -38,7 +38,7 @@ sealed interface PushDecision {
     data class Check(val checkId: String) : PushDecision
 
     data class Ignore(val reason: String) : PushDecision {
-        /** Maybe a key this phone missed: worth checking with HA. */
+        /** Maybe a key this device missed: worth checking with HA. */
         val unknownKey: Boolean
             get() = reason == EnvelopeError.UNKNOWN_KID.code
     }

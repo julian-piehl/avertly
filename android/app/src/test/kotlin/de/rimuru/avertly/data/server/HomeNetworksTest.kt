@@ -14,12 +14,12 @@ class HomeNetworksTest {
     private val config = ServerConfig(homeSsids = setOf("Home"))
 
     @Test
-    fun `a home Wi-Fi counts while the phone uses it`() {
+    fun `a home Wi-Fi counts while the device uses it`() {
         assertTrue(HomeNetworks.isHome(config, wifi, home))
         assertFalse(HomeNetworks.isHome(config, wifi, WifiName("Cafe", null)))
         // Android hides the name without location access
         assertFalse(HomeNetworks.isHome(config, wifi, null))
-        // Still connected, but the phone uses mobile data, e.g. the Wi-Fi has no internet
+        // Still connected, but the device uses mobile data, e.g. the Wi-Fi has no internet
         assertFalse(HomeNetworks.isHome(config, mobile, home))
         assertFalse(HomeNetworks.isHome(config, null, home))
     }

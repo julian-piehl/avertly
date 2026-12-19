@@ -34,7 +34,7 @@ class InstallationRepositoryTest : AppTest() {
     }
 
     @Test
-    fun `signing out removes the phone in HA`() = test {
+    fun `signing out removes the device in HA`() = test {
         installation.refresh()
 
         assertTrue(installation.removeInHa())
@@ -42,7 +42,7 @@ class InstallationRepositoryTest : AppTest() {
     }
 
     @Test
-    fun `a phone HA cannot be told about is reported, so the user can remove it there`() = test {
+    fun `a device HA cannot be told about is reported, so the user can remove it there`() = test {
         installation.refresh()
         ha.reachable = false
 

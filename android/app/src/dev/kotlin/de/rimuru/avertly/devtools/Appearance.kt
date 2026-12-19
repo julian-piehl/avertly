@@ -11,9 +11,9 @@ import de.rimuru.avertly.R
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Light or dark for this app only, whatever the phone is set to. */
+/** Light or dark for this app only, whatever the device is set to. */
 enum class ThemeChoice(@param:StringRes val title: Int, val nightMode: Int) {
-    PHONE(R.string.theme_phone, UiModeManager.MODE_NIGHT_AUTO),
+    DEVICE(R.string.theme_device, UiModeManager.MODE_NIGHT_AUTO),
     LIGHT(R.string.theme_light, UiModeManager.MODE_NIGHT_NO),
     DARK(R.string.theme_dark, UiModeManager.MODE_NIGHT_YES),
 }
@@ -31,7 +31,7 @@ class Appearance @Inject constructor(@param:ApplicationContext private val conte
     val theme: ThemeChoice
         get() =
             ThemeChoice.entries.find { it.name == prefs.getString(THEME, null) }
-                ?: ThemeChoice.PHONE
+                ?: ThemeChoice.DEVICE
 
     @RequiresApi(Build.VERSION_CODES.S)
     fun set(theme: ThemeChoice) {

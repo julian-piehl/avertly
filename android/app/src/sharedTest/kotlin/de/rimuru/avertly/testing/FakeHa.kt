@@ -6,7 +6,7 @@ import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.HaConfig
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.crypto.EnvelopeCrypto
-import de.rimuru.avertly.data.installation.ThisPhone
+import de.rimuru.avertly.data.installation.ThisDevice
 import de.rimuru.avertly.data.protocol.Alarm
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.AlarmList
@@ -72,13 +72,13 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     /** HA asks for a new key, as after the renew button. */
     var renew = false
 
-    /** The confirmation is lost on the way, as when the phone switches networks. */
+    /** The confirmation is lost on the way, as when the device switches networks. */
     var confirmationLost = false
 
     /** HA takes the confirmation, but its answer is lost on the way back. */
     var confirmationAnswerLost = false
 
-    /** Alarms HA keeps for this phone, by ID. */
+    /** Alarms HA keeps for this device, by ID. */
     val alarms = mutableMapOf<String, Alarm>()
 
     /** What the app reported, in order. */
@@ -268,7 +268,7 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     }
 
     /** What HA answers about its version; the app's own by default. */
-    var versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
+    var versions = Versions(ThisDevice.appVersion, ThisDevice.appVersion)
 
     /** Own sounds as HA lists them, with the files it serves. */
     val sounds = mutableMapOf<String, Pair<Sound, ByteArray>>()

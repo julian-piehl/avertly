@@ -25,7 +25,7 @@ class LockScreenTest : DeviceTest() {
     @Test
     fun anEmergencyTurnsTheScreenOnAndShowsOverTheLockScreen() {
         device.sleep()
-        waitFor("the locked phone") { keyguard.isKeyguardLocked && !power.isInteractive }
+        waitFor("the locked device") { keyguard.isKeyguardLocked && !power.isInteractive }
 
         receive(ha.alarm("Fire in the kitchen"))
 

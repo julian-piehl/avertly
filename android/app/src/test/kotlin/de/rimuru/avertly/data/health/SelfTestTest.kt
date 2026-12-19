@@ -12,7 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.alarm.AlarmNotifications
 import de.rimuru.avertly.data.crypto.StorageEncryption
-import de.rimuru.avertly.data.installation.ThisPhone
+import de.rimuru.avertly.data.installation.ThisDevice
 import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.Versions
@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The daily check whether this phone can ring: docs/technical/android-app.md#self-test. */
+/** The daily check whether this device can ring: docs/technical/android-app.md#self-test. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 // Robolectric's system service never grants full-screen alarms, which Android 14 made a check
@@ -51,10 +51,10 @@ class SelfTestTest : AppTest() {
                 }
 
     @Before
-    fun readyPhone() {
+    fun readyDevice() {
         power.setIgnoringBatteryOptimizations(context.packageName, true)
         power.setIgnoringBatteryOptimizations(COMPANION, true)
-        // Google Play services, which deliver its pushes, as on phones with Google
+        // Google Play services, which deliver its pushes, as on devices with Google
         shadowOf(context.packageManager)
             .installPackage(PackageInfo().apply { packageName = PLAY_SERVICES })
         power.setIgnoringBatteryOptimizations(PLAY_SERVICES, true)
@@ -163,7 +163,7 @@ class SelfTestTest : AppTest() {
 
     @Test
     fun `a newer version in HA is announced once`() = test {
-        ha.versions = Versions("99.0.0", ThisPhone.appVersion)
+        ha.versions = Versions("99.0.0", ThisDevice.appVersion)
         selfTest()
         assertNotNull(posted(AlarmNotifications.CHANNEL_UPDATES))
 
@@ -187,7 +187,7 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertNotNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
 
-        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
+        ha.versions = Versions(ThisDevice.appVersion, ThisDevice.appVersion)
         selfTest()
         assertNull(posted(AlarmNotifications.CHANNEL_COMPATIBILITY))
         assertEquals(emptyList<String>(), failed())
@@ -195,12 +195,12 @@ class SelfTestTest : AppTest() {
 
     @Test
     fun `HA's own version is kept for the bug report`() = test {
-        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion, "2026.12.1")
+        ha.versions = Versions(ThisDevice.appVersion, ThisDevice.appVersion, "2026.12.1")
         selfTest()
         assertEquals("2026.12.1", versionCheck.haVersion())
 
         // An integration from before the field
-        ha.versions = Versions(ThisPhone.appVersion, ThisPhone.appVersion)
+        ha.versions = Versions(ThisDevice.appVersion, ThisDevice.appVersion)
         selfTest()
         assertNull(versionCheck.haVersion())
     }

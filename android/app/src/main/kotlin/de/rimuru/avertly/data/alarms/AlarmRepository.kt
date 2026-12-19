@@ -62,7 +62,7 @@ constructor(
 
     suspend fun end(alarmId: String): AlarmCall<Unit> = call { api.end(alarmId, EndRequest(it)) }
 
-    /** Asks HA to ring this phone through the normal path; returns the alarm's ID. */
+    /** Asks HA to ring this device through the normal path; returns the alarm's ID. */
     suspend fun test(title: String, text: String, delay: Int = 0): AlarmCall<String> = call {
         api.testAlarm(it, TestAlarmRequest(title, text, delay)).alarmId
     }
@@ -88,8 +88,8 @@ constructor(
     }
 
     /**
-     * Asks for a new key when HA wants one or uses a key this phone does not hold: stored first,
-     * then confirmed, so HA switches only once this phone can decrypt with it
+     * Asks for a new key when HA wants one or uses a key this device does not hold: stored first,
+     * then confirmed, so HA switches only once this device can decrypt with it
      * (docs/technical/protocol.md#keys). The check itself never carries key material, so stray
      * broadcasts with made-up key IDs cost only the check.
      */
@@ -106,7 +106,7 @@ constructor(
         api.confirmKey(id, KeyConfirmation(key.kid))
         keys.confirmed()
         AppLog.i(TAG, "Key renewed: ${key.kid}")
-        // HA used a key this phone did not hold (lost, or taken with this login elsewhere): alarms
+        // HA used a key this device did not hold (lost, or taken with this login elsewhere): alarms
         // sent with it only come through the sync
         if (stored != state.kid) work.sync()
     }
@@ -122,7 +122,7 @@ constructor(
         } catch (_: InvalidGrantException) {
             AlarmCall.SignedOut
         } catch (_: IOException) {
-            // Includes NoAddress: the phone may reach HA again on another network
+            // Includes NoAddress: the device may reach HA again on another network
             AlarmCall.Retry
         }
     }

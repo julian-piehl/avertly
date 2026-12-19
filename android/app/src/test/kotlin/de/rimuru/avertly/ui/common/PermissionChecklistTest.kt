@@ -34,7 +34,7 @@ class PermissionChecklistTest {
     private fun text(id: Int) = compose.activity.getString(id)
 
     @Before
-    fun readyPhone() {
+    fun readyDevice() {
         shadowOf(compose.activity.getSystemService(PowerManager::class.java))
             .setIgnoringBatteryOptimizations(compose.activity.packageName, true)
     }

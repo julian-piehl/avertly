@@ -42,7 +42,7 @@ import de.rimuru.avertly.devtools.DevToolsEntryPoint
 
 /**
  * Follows the system's dark mode, with Avertly's own palette ([LightColors], [DarkColors]) rather
- * than the wallpaper's: screens look like the docs on every phone, and no wallpaper turns a state
+ * than the wallpaper's: screens look like the docs on every device, and no wallpaper turns a state
  * red. `alarm` frames the alarm screen in the development build.
  */
 @Composable

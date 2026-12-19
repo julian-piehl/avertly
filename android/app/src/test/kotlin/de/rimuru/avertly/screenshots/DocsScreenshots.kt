@@ -14,17 +14,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import de.rimuru.avertly.R
+import de.rimuru.avertly.data.alarms.TestState
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
+import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmScreen
 import de.rimuru.avertly.ui.common.ALARM_COLORS
+import de.rimuru.avertly.ui.home.MainContent
 import de.rimuru.avertly.ui.theme.DarkColors
 import de.rimuru.avertly.ui.theme.LightColors
+import java.time.Instant
 import java.util.SimpleTimeZone
 import java.util.TimeZone
 import org.junit.After
@@ -159,6 +165,85 @@ class DocsScreenshots {
             )
         }
 
+    /**
+     * The home screen ready for alarms, with the last alarms of a week, for the app's page; at
+     * fixed dates in UTC, so a new recording only differs where the screen did.
+     */
+    @Test
+    fun home() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        fun ended(
+            id: String,
+            level: Level,
+            title: String,
+            icon: String,
+            color: String,
+            at: String,
+        ) =
+            Instant.parse(at).epochSecond.let { started ->
+                HistoryEntry(
+                    AlarmContent(id, id, level, title, null, started, icon = icon, color = color),
+                    receivedAt = started,
+                    endedAt = started + 60,
+                )
+            }
+        val history =
+            listOf(
+                ended(
+                    "door",
+                    Level.ALERT,
+                    "Someone at the door",
+                    "mdi:doorbell",
+                    "amber",
+                    "2026-12-17T09:00:00Z",
+                ),
+                ended(
+                    "washer",
+                    Level.INFO,
+                    "Washing machine done",
+                    "mdi:washing-machine",
+                    "blue",
+                    "2026-12-16T15:37:00Z",
+                ),
+                ended(
+                    "freezer",
+                    Level.ALERT,
+                    "Freezer too warm",
+                    "mdi:fridge-alert",
+                    "cyan",
+                    "2026-12-14T17:00:00Z",
+                ),
+            )
+        capture("home") {
+            // Room for a status bar, so the frame's rounded corners don't touch the top bar
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(top = 32.dp)) {
+                MainContent(
+                    issues = emptyList(),
+                    note = null,
+                    checking = false,
+                    address =
+                        stringResource(R.string.address_reason_home, "http://192.168.1.2:8123"),
+                    testState = TestState(),
+                    onTest = {},
+                    onTestLocked = {},
+                    onTestLocally = {},
+                    crash = null,
+                    onReport = {},
+                    onCloseCrash = {},
+                    update = null,
+                    onOpenUpdate = {},
+                    onCloseUpdate = {},
+                    onOpenHomeAssistant = {},
+                    active = emptyList(),
+                    history = history,
+                    openHistory = {},
+                    openSettings = {},
+                    title = "Avertly",
+                )
+            }
+        }
+    }
+
     /** Every alarm color, named as in Home Assistant's dropdown, for the colors page. */
     @Test
     @Config(qualifiers = "en-w2432dp-h1896dp-mdpi")
@@ -171,7 +256,7 @@ class DocsScreenshots {
                 ALARM_COLORS.keys.chunked(7).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         row.forEach { color ->
-                            Phone(
+                            Device(
                                 entry(color, Level.EMERGENCY, color, null, "mdi:bell-ring", color),
                                 320.dp,
                                 600.dp,
@@ -183,7 +268,7 @@ class DocsScreenshots {
         }
 
     @Composable
-    private fun Phone(entry: AlarmEntry, width: Dp, height: Dp) =
+    private fun Device(entry: AlarmEntry, width: Dp, height: Dp) =
         Box(
             Modifier.size(width, height)
                 .clip(RoundedCornerShape(40.dp))

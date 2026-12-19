@@ -17,7 +17,7 @@ An alarm in Avertly usually belongs to an **alarm type**: a template for a recur
 The three levels, in short ([more](../how-it-works/levels.md)):
 
 - **Emergency:** full screen, rings also on silent and in Do Not Disturb.
-- **Alert:** full screen, rings as the phone is set: with sound, only vibrating, or silent.
+- **Alert:** full screen, rings as the device is set: with sound, only vibrating, or silent.
 - **Info:** a normal notification, no alarm screen.
 
 Alarms of this type are sent with the action **Avertly: Trigger alarm**, from automations, scripts or a dashboard button.
@@ -28,14 +28,14 @@ Alarms of this type are sent with the action **Avertly: Trigger alarm**, from au
 2. Under **Alarm type**, choose your alarm type.
 3. Select **Perform action**.
 
-Every phone with Avertly rings and shows the alarm screen:
+Every device with Avertly rings and shows the alarm screen:
 
 ![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-light.png#gh-light-mode-only)
 ![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-dark.png#gh-dark-mode-only)
 
-On the phone, slide to acknowledge: the alarm stops ringing there and Home Assistant learns that you saw it. Then end it on every phone: open it again from its notification and select **End for everyone**. What else ends an alarm: [Acknowledge and end](../how-it-works/acknowledge-and-end.md).
+On the device, slide to acknowledge: the alarm stops ringing there and Home Assistant learns that you saw it. Then end it on every device: open it again from its notification and select **End for everyone**. What else ends an alarm: [Acknowledge and end](../how-it-works/acknowledge-and-end.md).
 
-To test a single phone instead, select **Test alarm** on that phone's device in Home Assistant, or in the app.
+To test a single device instead, select **Test alarm** on that device's page in Home Assistant, or in the app.
 
 ## Let a smoke detector set it off
 

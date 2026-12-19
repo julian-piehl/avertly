@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Konfiguracja Avertly",
-        "description": "Avertly zamienia alarmy z Home Assistant w alarmy pełnoekranowe na Androidzie. Telefony dodaje się w aplikacji Avertly po zalogowaniu."
+        "description": "Avertly zamienia alarmy z Home Assistant w alarmy pełnoekranowe na Androidzie. Urządzenia dodaje się w aplikacji Avertly po zalogowaniu."
       }
     },
     "abort": {
@@ -29,23 +29,23 @@
           },
           "data_description": {
             "name": "Widoczna w Home Assistant i w historii aplikacji, np. Pożar.",
-            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem.",
+            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku urządzenia, informacja jest zwykłym powiadomieniem.",
             "title": "Wyświetlany dużym tekstem na ekranie alarmu; jeśli pusty, używana jest nazwa.",
             "text": "Szczegóły pod tytułem."
           },
           "sections": {
             "recipients": {
               "name": "Odbiorcy",
-              "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony.",
+              "description": "Albo wszystkie urządzenia, albo urządzenia wybranych osób, wybrane urządzenia albo jedno i drugie.",
               "data": {
-                "all_people": "Wszystkie osoby",
+                "all_devices": "Wszystkie urządzenia",
                 "people": "Osoby",
-                "phones": "Telefony"
+                "devices": "Urządzenia"
               },
               "data_description": {
-                "all_people": "Każdy telefon z Avertly, także dodany później. Nie razem z osobami ani telefonami.",
-                "people": "Wszystkie telefony tych osób.",
-                "phones": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+                "all_devices": "Każde urządzenie z Avertly, także dodane później i urządzenia użytkowników bez przypisanej osoby. Nie razem z osobami ani urządzeniami.",
+                "people": "Wszystkie urządzenia tych osób.",
+                "devices": "Te urządzenia, same albo dodatkowo do urządzeń osób, np. tablet nieprzypisany do żadnej osoby."
               }
             },
             "look": {
@@ -62,14 +62,14 @@
             },
             "ringing": {
               "name": "Dźwięk",
-              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu.",
+              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne odtwarzają raz swój dźwięk powiadomienia, który można zmienić w ustawieniach powiadomień urządzenia.",
               "data": {
                 "sound": "Dźwięk",
                 "ring_for": "Czas dzwonienia"
               },
               "data_description": {
                 "sound": "Odtwarzany przy zagrożeniach i ostrzeżeniach; dźwięk poziomu, jeśli pusty: ton opadający dla zagrożenia, szkło dla ostrzeżenia.",
-                "ring_for": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
+                "ring_for": "Ile sekund dzwoni urządzenie, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
               }
             },
             "ending": {
@@ -98,23 +98,23 @@
           },
           "data_description": {
             "name": "Widoczna w Home Assistant i w historii aplikacji, np. Pożar.",
-            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem.",
+            "level": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku urządzenia, informacja jest zwykłym powiadomieniem.",
             "title": "Wyświetlany dużym tekstem na ekranie alarmu; jeśli pusty, używana jest nazwa.",
             "text": "Szczegóły pod tytułem."
           },
           "sections": {
             "recipients": {
               "name": "Odbiorcy",
-              "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony.",
+              "description": "Albo wszystkie urządzenia, albo urządzenia wybranych osób, wybrane urządzenia albo jedno i drugie.",
               "data": {
-                "all_people": "Wszystkie osoby",
+                "all_devices": "Wszystkie urządzenia",
                 "people": "Osoby",
-                "phones": "Telefony"
+                "devices": "Urządzenia"
               },
               "data_description": {
-                "all_people": "Każdy telefon z Avertly, także dodany później. Nie razem z osobami ani telefonami.",
-                "people": "Wszystkie telefony tych osób.",
-                "phones": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+                "all_devices": "Każde urządzenie z Avertly, także dodane później i urządzenia użytkowników bez przypisanej osoby. Nie razem z osobami ani urządzeniami.",
+                "people": "Wszystkie urządzenia tych osób.",
+                "devices": "Te urządzenia, same albo dodatkowo do urządzeń osób, np. tablet nieprzypisany do żadnej osoby."
               }
             },
             "look": {
@@ -131,14 +131,14 @@
             },
             "ringing": {
               "name": "Dźwięk",
-              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu.",
+              "description": "Jak dzwonią zagrożenia i ostrzeżenia; alarmy informacyjne odtwarzają raz swój dźwięk powiadomienia, który można zmienić w ustawieniach powiadomień urządzenia.",
               "data": {
                 "sound": "Dźwięk",
                 "ring_for": "Czas dzwonienia"
               },
               "data_description": {
                 "sound": "Odtwarzany przy zagrożeniach i ostrzeżeniach; dźwięk poziomu, jeśli pusty: ton opadający dla zagrożenia, szkło dla ostrzeżenia.",
-                "ring_for": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
+                "ring_for": "Ile sekund dzwoni urządzenie, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli puste. Alarm pozostaje potem wyświetlony."
               }
             },
             "ending": {
@@ -159,25 +159,25 @@
         }
       },
       "error": {
-        "all_people_or_selection": "Wybierz albo wszystkie osoby, albo osoby i telefony.",
-        "no_recipients": "Wybierz, kto otrzyma alarm: wszystkie osoby albo co najmniej jedną osobę lub jeden telefon.",
+        "all_devices_or_selection": "Wybierz albo wszystkie urządzenia, albo osoby i urządzenia.",
+        "no_recipients": "Wybierz, kto otrzyma alarm: wszystkie urządzenia albo co najmniej jedną osobę lub jedno urządzenie.",
         "icon_not_mdi": "Aplikacja pokazuje tylko Material Design Icons (mdi:…).",
-        "sound_not_for_info": "Alarmy informacyjne dzwonią raz dźwiękiem powiadomień telefonu; wybierz zagrożenie albo ostrzeżenie, żeby ustawić dźwięk lub czas dzwonienia.",
+        "sound_not_for_info": "Alarmy informacyjne odtwarzają raz swój dźwięk powiadomienia, który można zmienić w ustawieniach powiadomień urządzenia; wybierz zagrożenie albo ostrzeżenie, żeby ustawić dźwięk lub czas dzwonienia.",
         "title_too_long": "Najwyżej 100 znaków.",
         "text_too_long": "Najwyżej 500 znaków."
       }
     },
-    "phone": {
-      "entry_type": "Telefon",
+    "device": {
+      "entry_type": "Urządzenie",
       "initiate_flow": {
-        "user": "Dodaj telefon"
+        "user": "Dodaj urządzenie"
       },
       "abort": {
-        "add_in_app": "Telefony dodaje się w aplikacji Avertly: zainstaluj ją na telefonie, zaloguj się do tego Home Assistant i przejdź konfigurację. Telefon pojawi się wtedy tutaj."
+        "add_in_app": "Urządzenia dodaje się w aplikacji Avertly: zainstaluj ją na urządzeniu, zaloguj się do tego Home Assistant i przejdź konfigurację. Urządzenie pojawi się wtedy tutaj."
       },
       "step": {
         "user": {
-          "title": "Dodaj telefon"
+          "title": "Dodaj urządzenie"
         }
       }
     }
@@ -192,7 +192,7 @@
       },
       "sounds": {
         "title": "Dźwięki",
-        "description": "Własne dźwięki dla zagrożeń i ostrzeżeń. Telefony pobierają je z wyprzedzeniem, więc działają bez sieci. Wybierz dźwięk, żeby zmienić jego nazwę albo go usunąć.",
+        "description": "Własne dźwięki dla zagrożeń i ostrzeżeń. Urządzenia pobierają je z wyprzedzeniem, więc działają bez sieci. Wybierz dźwięk, żeby zmienić jego nazwę albo go usunąć.",
         "menu_options": {
           "add_sound": "Dodaj dźwięk",
           "sound_0": "{sound_0}",
@@ -238,7 +238,7 @@
           "remove": "Usuń dźwięk"
         },
         "data_description": {
-          "remove": "Telefony usuną go przy następnej synchronizacji. Niemożliwe, dopóki używa go jakiś typ alarmu."
+          "remove": "Urządzenia usuną go przy następnej synchronizacji. Niemożliwe, dopóki używa go jakiś typ alarmu."
         }
       }
     },
@@ -446,8 +446,8 @@
         "falling_tone": "Ton opadający (DIN 33404)",
         "glass": "Szkło",
         "marimba": "Marimba",
-        "phone_alarm": "Dźwięk alarmu telefonu",
-        "phone_ringtone": "Dzwonek telefonu"
+        "device_alarm": "Dźwięk alarmu urządzenia",
+        "device_ringtone": "Dzwonek urządzenia"
       }
     },
     "status": {
@@ -498,19 +498,19 @@
         },
         "level": {
           "name": "Poziom",
-          "description": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku telefonu, informacja jest zwykłym powiadomieniem. Nie ustawiono: poziom typu alarmu, bez typu alarmu zagrożenie."
+          "description": "Zagrożenie dzwoni mimo trybu cichego, ostrzeżenie stosuje się do profilu dźwięku urządzenia, informacja jest zwykłym powiadomieniem. Nie ustawiono: poziom typu alarmu, bez typu alarmu zagrożenie."
         },
-        "all_people": {
-          "name": "Wszystkie osoby",
-          "description": "Każdy telefon z Avertly. Nie razem z osobami ani telefonami."
+        "all_devices": {
+          "name": "Wszystkie urządzenia",
+          "description": "Każde urządzenie z Avertly, także urządzenia użytkowników bez przypisanej osoby. Nie razem z osobami ani urządzeniami."
         },
         "people": {
           "name": "Osoby",
-          "description": "Wszystkie telefony tych osób."
+          "description": "Wszystkie urządzenia tych osób."
         },
-        "phones": {
-          "name": "Telefony",
-          "description": "Dodatkowo te telefony, np. tablet nieprzypisany do żadnej osoby."
+        "devices": {
+          "name": "Urządzenia",
+          "description": "Te urządzenia, same albo dodatkowo do urządzeń osób, np. tablet nieprzypisany do żadnej osoby."
         },
         "icon": {
           "name": "Ikona",
@@ -526,7 +526,7 @@
         },
         "ring_for": {
           "name": "Czas dzwonienia",
-          "description": "Ile sekund dzwoni telefon, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. Zastępuje ustawienie typu alarmu; 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli żadne go nie ustawia."
+          "description": "Ile sekund dzwoni urządzenie, najwyżej 30 minut; 0 odtwarza dźwięk tylko raz, bez powtarzania. Zastępuje ustawienie typu alarmu; 5 minut dla zagrożenia i 1 minuta dla ostrzeżenia, jeśli żadne go nie ustawia."
         },
         "auto_end_after": {
           "name": "Zakończ automatycznie po",
@@ -552,7 +552,7 @@
       "sections": {
         "recipients": {
           "name": "Odbiorcy",
-          "description": "Albo wszystkie osoby, albo telefony wybranych osób oraz pojedynczo wybrane telefony. Nie ustawiono: odbiorcy typu alarmu, bez typu alarmu wszystkie osoby."
+          "description": "Albo wszystkie urządzenia, albo urządzenia wybranych osób, wybrane urządzenia albo jedno i drugie. Nie ustawiono: odbiorcy typu alarmu, bez typu alarmu wszystkie urządzenia."
         },
         "look": {
           "name": "Wygląd"
@@ -588,11 +588,11 @@
     }
   },
   "exceptions": {
-    "all_people_or_selection": {
-      "message": "Wybierz albo wszystkie osoby, albo osoby i telefony."
+    "all_devices_or_selection": {
+      "message": "Wybierz albo wszystkie urządzenia, albo osoby i urządzenia."
     },
     "no_recipients": {
-      "message": "Alarm nie dociera do żadnego telefonu z Avertly."
+      "message": "Alarm nie dociera do żadnego urządzenia z Avertly."
     },
     "title_required": {
       "message": "Alarm bez typu alarmu wymaga tytułu."
@@ -627,8 +627,8 @@
     "too_many_alarms": {
       "message": "Za dużo alarmów: najwyżej {limit} w ciągu {seconds} sekund dla użytkowników, którzy nie są administratorami."
     },
-    "not_your_phone": {
-      "message": "Tylko właściciel telefonu albo administrator może zmienić to ustawienie."
+    "not_your_device": {
+      "message": "Tylko właściciel urządzenia albo administrator może zmienić to ustawienie."
     }
   },
   "triggers": {
@@ -644,7 +644,7 @@
     },
     "alarm_acknowledged": {
       "name": "Alarm potwierdzony",
-      "description": "Wyzwala, gdy ktoś potwierdzi na swoim telefonie alarm jednego z wybranych typów.",
+      "description": "Wyzwala, gdy ktoś potwierdzi na swoim urządzeniu alarm jednego z wybranych typów.",
       "fields": {
         "alarm_types": {
           "name": "Typy alarmów",
@@ -658,7 +658,7 @@
     },
     "alarm_status": {
       "name": "Zmiana stanu alarmu",
-      "description": "Wyzwala, gdy telefon zgłosi, że alarm jednego z wybranych typów został dostarczony albo wyświetlony.",
+      "description": "Wyzwala, gdy urządzenie zgłosi, że alarm jednego z wybranych typów został dostarczony albo wyświetlony.",
       "fields": {
         "alarm_types": {
           "name": "Typy alarmów",
@@ -690,7 +690,7 @@
     },
     "alarm_not_acknowledged": {
       "name": "Alarm niepotwierdzony",
-      "description": "Wyzwala, gdy alarm jednego z wybranych typów jest nadal aktywny jakiś czas po wyzwoleniu i żadna z wybranych osób go nie potwierdziła. Dane wyzwalacza zawierają listę osób, które potwierdziły, i telefonów, do których alarm nie dotarł.",
+      "description": "Wyzwala, gdy alarm jednego z wybranych typów jest nadal aktywny jakiś czas po wyzwoleniu i żadna z wybranych osób go nie potwierdziła. Dane wyzwalacza zawierają listę osób, które potwierdziły, i urządzeń, do których alarm nie dotarł.",
       "fields": {
         "alarm_types": {
           "name": "Typy alarmów",
@@ -708,7 +708,7 @@
     },
     "alarm_not_delivered": {
       "name": "Alarm niedostarczony",
-      "description": "Wyzwala, gdy alarm jednego z wybranych typów o poziomie „Zagrożenie” albo „Ostrzeżenie” nie dotarł do telefonu w ciągu minuty. Telefon dostaje wtedy przez aplikację Companion powiadomienie, które otwiera Avertly.",
+      "description": "Wyzwala, gdy alarm jednego z wybranych typów o poziomie „Zagrożenie” albo „Ostrzeżenie” nie dotarł do urządzenia w ciągu minuty. Urządzenie dostaje wtedy przez aplikację Companion powiadomienie, które otwiera Avertly.",
       "fields": {
         "alarm_types": {
           "name": "Typy alarmów",
@@ -716,7 +716,7 @@
         },
         "people": {
           "name": "Osoby",
-          "description": "Tylko telefony tych osób. Nie ustawiono: każdy telefon."
+          "description": "Tylko urządzenia tych osób. Nie ustawiono: każde urządzenie."
         }
       }
     }
@@ -749,76 +749,76 @@
   },
   "issues": {
     "notifications": {
-      "title": "{phone}: powiadomienia są wyłączone",
-      "description": "Avertly nie ma uprawnienia do pokazywania powiadomień na telefonie {phone}, więc alarmy nie mogą ani dzwonić, ani się wyświetlać. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+      "title": "{device}: powiadomienia są wyłączone",
+      "description": "Avertly nie ma uprawnienia do pokazywania powiadomień na urządzeniu {device}, więc alarmy nie mogą ani dzwonić, ani się wyświetlać. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
     "alarm_channels": {
-      "title": "{phone}: powiadomienia alarmowe są wyciszone",
-      "description": "Kategoria powiadomień alarmowych Avertly jest wyłączona albo wyciszona na telefonie {phone}, więc alarmy mogą pozostać ciche. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+      "title": "{device}: powiadomienia alarmowe są wyciszone",
+      "description": "Kategoria powiadomień alarmowych Avertly jest wyłączona albo wyciszona na urządzeniu {device}, więc alarmy mogą pozostać ciche. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
     "alarm_sound": {
-      "title": "{phone}: Nie przeszkadzać blokuje alarmy",
-      "description": "Tryb Nie przeszkadzać na telefonie {phone} jest ustawiony tak, że wycisza alarmy, np. Całkowita cisza albo tryb bez wyjątku dla alarmów; zagrożenia pozostają wtedy ciche, dopóki jest włączony. Na tym telefonie zezwól na alarmy w ustawieniach trybu Nie przeszkadzać; aplikacja Avertly ma przycisk, który je otwiera."
+      "title": "{device}: Nie przeszkadzać blokuje alarmy",
+      "description": "Tryb Nie przeszkadzać na urządzeniu {device} jest ustawiony tak, że wycisza alarmy, np. Całkowita cisza albo tryb bez wyjątku dla alarmów; zagrożenia pozostają wtedy ciche, dopóki jest włączony. Na tym urządzeniu zezwól na alarmy w ustawieniach trybu Nie przeszkadzać; aplikacja Avertly ma przycisk, który je otwiera."
     },
     "full_screen_intent": {
-      "title": "{phone}: alarmy pełnoekranowe niedozwolone",
-      "description": "Avertly nie ma uprawnienia do pokazywania alarmów pełnoekranowych na telefonie {phone}; zablokowany telefon pokazuje wtedy tylko powiadomienie. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+      "title": "{device}: alarmy pełnoekranowe niedozwolone",
+      "description": "Avertly nie ma uprawnienia do pokazywania alarmów pełnoekranowych na urządzeniu {device}; zablokowane urządzenie pokazuje wtedy tylko powiadomienie. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
     "battery_optimization": {
-      "title": "{phone}: optymalizacja baterii jest włączona",
-      "description": "Android może wstrzymywać Avertly na telefonie {phone}, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+      "title": "{device}: optymalizacja baterii jest włączona",
+      "description": "Android może wstrzymywać Avertly na urządzeniu {device}, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
     "companion_app": {
-      "title": "{phone}: brak aplikacji Companion",
-      "description": "Alarmy docierają do Avertly na telefonie {phone} przez aplikację Home Assistant Companion, która nie jest już zainstalowana. Zainstaluj ją ponownie i zaloguj się."
+      "title": "{device}: brak aplikacji Companion",
+      "description": "Alarmy docierają do Avertly na urządzeniu {device} przez aplikację Home Assistant Companion, która nie jest już zainstalowana. Zainstaluj ją ponownie i zaloguj się."
     },
     "companion_running": {
-      "title": "{phone}: aplikacja Companion zatrzymana",
-      "description": "Aplikacja Home Assistant Companion na telefonie {phone} została zatrzymana na siłę, np. przez „Wymuś zatrzymanie” albo aplikację czyszczącą. Dopóki nie zostanie ponownie uruchomiona, żaden alarm nie dotrze do telefonu {phone}: Android je odrzuca, nie dotrą też później. Otwórz raz aplikację Companion na telefonie {phone}; aplikacja Avertly pokazuje do tego przycisk."
+      "title": "{device}: aplikacja Companion zatrzymana",
+      "description": "Aplikacja Home Assistant Companion na urządzeniu {device} została zatrzymana na siłę, np. przez „Wymuś zatrzymanie” albo aplikację czyszczącą. Dopóki nie zostanie ponownie uruchomiona, żaden alarm nie dotrze do urządzenia {device}: Android je odrzuca, nie dotrą też później. Otwórz raz aplikację Companion na urządzeniu {device}; aplikacja Avertly pokazuje do tego przycisk."
     },
     "companion_battery": {
-      "title": "{phone}: optymalizacja baterii włączona dla aplikacji Companion",
-      "description": "Alarmy docierają do Avertly na telefonie {phone} przez aplikację Home Assistant Companion, a Android może ją wstrzymywać, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na telefonie {phone}: pokazuje przycisk do ustawień aplikacji Companion, gdzie użycie baterii ustawia się na „Bez ograniczeń”."
+      "title": "{device}: optymalizacja baterii włączona dla aplikacji Companion",
+      "description": "Alarmy docierają do Avertly na urządzeniu {device} przez aplikację Home Assistant Companion, a Android może ją wstrzymywać, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na urządzeniu {device}: pokazuje przycisk do ustawień aplikacji Companion, gdzie użycie baterii ustawia się na „Bez ograniczeń”."
     },
     "play_services": {
-      "title": "{phone}: usługi Google Play niedostępne lub ograniczone",
-      "description": "Aplikacja Home Assistant Companion na telefonie {phone} odbiera alarmy przez usługi Google Play, których brakuje albo które są wstrzymywane przez optymalizację baterii, np. na GrapheneOS bez Sandboxed Google Play. Alarmy przychodzą wtedy z opóźnieniem albo wcale. Otwórz aplikację Avertly na telefonie {phone}: pokazuje, czego brakuje."
+      "title": "{device}: usługi Google Play niedostępne lub ograniczone",
+      "description": "Aplikacja Home Assistant Companion na urządzeniu {device} odbiera alarmy przez usługi Google Play, których brakuje albo które są wstrzymywane przez optymalizację baterii, np. na GrapheneOS bez Sandboxed Google Play. Alarmy przychodzą wtedy z opóźnieniem albo wcale. Otwórz aplikację Avertly na urządzeniu {device}: pokazuje, czego brakuje."
     },
     "sounds": {
-      "title": "{phone}: własne dźwięki niezaładowane",
-      "description": "Telefon {phone} nie mógł jeszcze załadować wszystkich własnych dźwięków alarmów, więc alarm z brakującym dźwiękiem odtwarza zamiast niego dźwięk swojego poziomu. Telefon sam próbuje ponownie; jeśli to się utrzymuje, sprawdź, czy telefon {phone} może połączyć się z Home Assistant."
+      "title": "{device}: własne dźwięki niezaładowane",
+      "description": "Urządzenie {device} nie mogło jeszcze załadować wszystkich własnych dźwięków alarmów, więc alarm z brakującym dźwiękiem odtwarza zamiast niego dźwięk swojego poziomu. Urządzenie samo próbuje ponownie; jeśli to się utrzymuje, sprawdź, czy urządzenie {device} może połączyć się z Home Assistant."
     },
     "not_reporting": {
-      "title": "Telefon {phone} przestał się zgłaszać",
-      "description": "Aplikacja Avertly na telefonie {phone} nie kontaktowała się z Home Assistant od ponad {hours} godz., więc może już nie otrzymywać alarmów. Telefon może być wyłączony albo offline, aplikacja została zatrzymana na siłę lub odinstalowana albo jej logowanie wygasło. Otwórz aplikację Avertly na telefonie; jeśli telefon nie będzie już używany, usuń go w integracji Avertly."
+      "title": "Urządzenie {device} przestało się zgłaszać",
+      "description": "Aplikacja Avertly na urządzeniu {device} nie kontaktowała się z Home Assistant od ponad {hours} godz., więc może już nie otrzymywać alarmów. Urządzenie może być wyłączone albo offline, aplikacja została zatrzymana na siłę lub odinstalowana albo jej logowanie wygasło. Otwórz aplikację Avertly na urządzeniu; jeśli urządzenie nie będzie już używane, usuń je w integracji Avertly."
     },
     "key_renewals": {
-      "title": "Telefon {phone} poprosił o nietypowo dużo nowych kluczy",
-      "description": "Aplikacja Avertly na telefonie {phone} dostała w ciągu doby więcej niż {count} nowych kluczy. Aplikacja prosi o nowy klucz, gdy straci swój, np. po ponownej instalacji. Jeśli nie to jest przyczyną, ktoś inny może używać twoich danych logowania Home Assistant do aplikacji Avertly. W sekcji [Profil › Bezpieczeństwo](/profile/security) usuń logowania Avertly, których nie rozpoznajesz. Alarmy działają dalej: telefon zastępuje klucz, który ktoś inny przejął. Ta wskazówka znika w ciągu doby od ostatniego nowego klucza."
+      "title": "Urządzenie {device} poprosiło o nietypowo dużo nowych kluczy",
+      "description": "Aplikacja Avertly na urządzeniu {device} dostała w ciągu doby więcej niż {count} nowych kluczy. Aplikacja prosi o nowy klucz, gdy straci swój, np. po ponownej instalacji. Jeśli nie to jest przyczyną, ktoś inny może używać twoich danych logowania Home Assistant do aplikacji Avertly. W sekcji [Profil › Bezpieczeństwo](/profile/security) usuń logowania Avertly, których nie rozpoznajesz. Alarmy działają dalej: urządzenie zastępuje klucz, który ktoś inny przejął. Ta wskazówka znika w ciągu doby od ostatniego nowego klucza."
     },
     "app_crashed": {
-      "title": "Aplikacja Avertly uległa awarii na telefonie {phone}",
-      "description": "Aplikacja Avertly na telefonie {phone} nieoczekiwanie się zatrzymała. Android uruchomi ją ponownie przy następnym alarmie, ale jeśli awarie będą się powtarzać, alarmy mogą nie dzwonić. Zgłoś to, proszę: w aplikacji Avertly na telefonie {phone} otwórz Informacje › Zgłoś problem; raport opisuje, co się stało, bez treści alarmów i nazw. Ta wskazówka znika po ponownym uruchomieniu Home Assistant albo gdy ją zignorujesz."
+      "title": "Aplikacja Avertly uległa awarii na urządzeniu {device}",
+      "description": "Aplikacja Avertly na urządzeniu {device} nieoczekiwanie się zatrzymała. Android uruchomi ją ponownie przy następnym alarmie, ale jeśli awarie będą się powtarzać, alarmy mogą nie dzwonić. Zgłoś to, proszę: w aplikacji Avertly na urządzeniu {device} otwórz Informacje › Zgłoś problem; raport opisuje, co się stało, bez treści alarmów i nazw. Ta wskazówka znika po ponownym uruchomieniu Home Assistant albo gdy ją zignorujesz."
     },
     "unknown_check": {
-      "title": "{phone}: sprawdzenie „{check}” nie powiodło się",
-      "description": "Aplikacja Avertly na telefonie {phone} zgłasza problem z „{check}”. Otwórz aplikację Avertly na telefonie {phone}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+      "title": "{device}: sprawdzenie „{check}” nie powiodło się",
+      "description": "Aplikacja Avertly na urządzeniu {device} zgłasza problem z „{check}”. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
     "keystore": {
-      "title": "{phone}: bezpieczny magazyn kluczy niedostępny",
-      "description": "Bezpieczny magazyn kluczy Androida (Keystore) nie działa na telefonie {phone}, więc Avertly przechowuje swoje logowanie do Home Assistant i swój klucz bez tej ochrony. To problem telefonu; może pomóc aktualizacja Androida albo ponowna instalacja Avertly."
+      "title": "{device}: bezpieczny magazyn kluczy niedostępny",
+      "description": "Bezpieczny magazyn kluczy Androida (Keystore) nie działa na urządzeniu {device}, więc Avertly przechowuje swoje logowanie do Home Assistant i swój klucz bez tej ochrony. To problem urządzenia; może pomóc aktualizacja Androida albo ponowna instalacja Avertly."
     },
     "compatible": {
-      "title": "{phone}: aplikacja i integracja do siebie nie pasują",
-      "description": "Aplikacja Avertly na telefonie {phone} i ta integracja mają zbyt różne wersje, więc alarmy mogą tam nie docierać albo być niekompletne. Zaktualizuj starszą z nich: integrację w Marketplace Home Assistant albo aplikację z jej strony wydania. Aplikacja na telefonie {phone} pokazuje, którą, i prowadzi do niej."
+      "title": "{device}: aplikacja i integracja do siebie nie pasują",
+      "description": "Aplikacja Avertly na urządzeniu {device} i ta integracja mają zbyt różne wersje, więc alarmy mogą tam nie docierać albo być niekompletne. Zaktualizuj starszą z nich: integrację w Marketplace Home Assistant albo aplikację z jej strony wydania. Aplikacja na urządzeniu {device} pokazuje, którą, i prowadzi do niej."
     },
     "check_failed": {
-      "title": "Telefon {phone} nie przeszedł cichego testu",
-      "description": "Avertly raz w tygodniu testuje każdy telefon, nic przy tym nie pokazując. Telefon {phone} nie dostał ostatniego testu albo aplikacja Avertly na niego nie odpowiedziała, choć potem kontaktowała się z Home Assistant: alarmy mogą tam nie docierać. Sprawdź na telefonie, czy aplikacja Home Assistant Companion jest zalogowana i odbiera powiadomienia, potem otwórz aplikację Avertly; alarm testowy ze strony urządzenia telefonu pokaże, czy dzwoni. Po naprawie „Wyślij cichy test” na stronie urządzenia telefonu sprawdzi to od razu; ten komunikat zniknie, gdy telefon przejdzie test."
+      "title": "Urządzenie {device} nie przeszło cichego testu",
+      "description": "Avertly raz w tygodniu testuje każde urządzenie, nic przy tym nie pokazując. Urządzenie {device} nie dostało ostatniego testu albo aplikacja Avertly na niego nie odpowiedziała, choć potem kontaktowała się z Home Assistant: alarmy mogą tam nie docierać. Sprawdź na urządzeniu, czy aplikacja Home Assistant Companion jest zalogowana i odbiera powiadomienia, potem otwórz aplikację Avertly; alarm testowy ze strony urządzenia urządzenia pokaże, czy dzwoni. Po naprawie „Wyślij cichy test” na stronie urządzenia urządzenia sprawdzi to od razu; ten komunikat zniknie, gdy urządzenie przejdzie test."
     },
     "check_slow": {
-      "title": "Telefon {phone} otrzymuje cichy test z opóźnieniem",
-      "description": "Ostatnie ciche testy potrzebowały ponad {seconds} sekund, żeby dotrzeć do telefonu {phone}, więc alarmy też mogą tam przychodzić z opóźnieniem. Zwykle telefon był przez jakiś czas offline albo oszczędzanie baterii wstrzymało wiadomość. Alarm testowy ze strony urządzenia telefonu pokaże, czy alarmy przychodzą na czas. Dopóki test znów nie dotrze na czas, telefon {phone} jest testowany codziennie; ten komunikat wtedy zniknie."
+      "title": "Urządzenie {device} otrzymuje cichy test z opóźnieniem",
+      "description": "Ostatnie ciche testy potrzebowały ponad {seconds} sekund, żeby dotrzeć do urządzenia {device}, więc alarmy też mogą tam przychodzić z opóźnieniem. Zwykle urządzenie było przez jakiś czas offline albo oszczędzanie baterii wstrzymało wiadomość. Alarm testowy ze strony tego urządzenia pokaże, czy alarmy przychodzą na czas. Dopóki test znów nie dotrze na czas, urządzenie {device} jest testowane codziennie; ten komunikat wtedy zniknie."
     }
   },
   "common": {
@@ -829,7 +829,7 @@
     "logbook_ended_siren": "zakończony wyłączeniem syreny",
     "logbook_ended_auto_end": "zakończony automatycznie",
     "logbook_ended_acknowledged": "zakończony po potwierdzeniu",
-    "logbook_not_delivered": "niedostarczony do telefonu {phone} w ciągu minuty",
+    "logbook_not_delivered": "niedostarczony do urządzenia {device} w ciągu minuty",
     "test_alarm_title": "Alarm testowy",
     "test_alarm_text": "Wysłany z Home Assistant. Jeśli to słyszysz i widzisz, alarmy działają.",
     "fallback_title": "Avertly: możliwy alarm",
