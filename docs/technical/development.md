@@ -57,6 +57,10 @@ Tapping the band opens the dev menu, on every screen including the alarm screen.
 3. Call hooks in `src/main` only behind `if (BuildConfig.DEV_APP)`, so R8 also removes what the call builds, e.g. a label. Never name a class from `src/dev` in `src/main`: the app is built without it; the menu is started by its class name (`DevTools.MENU_ACTIVITY`).
 4. Its tests go in `src/testDebug`. Then build the release APK and search its code, resources and manifest for the tool's names and texts: none may be there.
 
+#### Light or dark
+
+"Like the phone", "Light" or "Dark" for the app alone, to check a screen in both without changing the phone's setting. It uses Android's own night mode per app (Android 12+): it applies at once, to system bars and resources too, and stays across restarts until set back. Older Android versions keep the phone's setting.
+
 #### Faults
 
 Switches that make things go wrong on purpose, to test the fallbacks. They stay on, across restarts too, until switched off (one by one or "Turn all off"), so a test can include restarting the app:

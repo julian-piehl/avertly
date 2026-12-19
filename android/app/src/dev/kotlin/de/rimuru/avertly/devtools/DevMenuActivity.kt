@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +52,7 @@ class DevMenuActivity : ComponentActivity() {
     @Inject lateinit var selfTest: SelfTestWork
     @Inject lateinit var sounds: SoundWork
     @Inject lateinit var session: Session
+    @Inject lateinit var appearance: Appearance
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -109,6 +113,7 @@ class DevMenuActivity : ComponentActivity() {
                     ) {
                         tool = Tool.PROTOCOL
                     }
+                    ThemeRow()
                     FaultRows()
                     SectionTitle(stringResource(R.string.dev_section_run))
                     Action.entries.forEach { action ->
@@ -119,6 +124,32 @@ class DevMenuActivity : ComponentActivity() {
                         }
                     }
                 }
+        }
+    }
+
+    /** Switching recreates this screen too, which then shows the new choice. */
+    @Composable
+    private fun ThemeRow() {
+        SectionTitle(stringResource(R.string.dev_section_theme))
+        if (!appearance.supported) {
+            Text(
+                stringResource(R.string.theme_unsupported),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return
+        }
+        val current = appearance.theme
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ThemeChoice.entries.forEachIndexed { index, theme ->
+                SegmentedButton(
+                    selected = theme == current,
+                    onClick = { appearance.set(theme) },
+                    shape = SegmentedButtonDefaults.itemShape(index, ThemeChoice.entries.size),
+                ) {
+                    Text(stringResource(theme.title))
+                }
+            }
         }
     }
 
