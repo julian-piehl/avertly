@@ -42,8 +42,8 @@ const template = '{{ trigger.to_state.name }}';
 <div class="home">
 	<section class="hero wrap">
 		<div class="hero-copy">
-			<p class="stamp"><span class="stamp-time">03:12:04 · </span><span class="nowrap">binary_sensor.smoke_kitchen → on</span></p>
-			<h1 id={PAGE_TITLE_ID} data-page-title>03:12. Smoke in the kitchen. You're asleep upstairs.</h1>
+			<p class="stamp"><span class="stamp-time">03:12:04 · </span>binary_sensor.smoke_kitchen → on</p>
+			<h1 id={PAGE_TITLE_ID} data-page-title>Smoke in the kitchen. You're asleep upstairs.</h1>
 			<p class="lead">
 				Avertly turns Home Assistant alarms into real alarms on Android: full screen above the lock screen, through
 				silent mode, until someone answers. And Home Assistant knows who did.
@@ -357,12 +357,15 @@ const template = '{{ trigger.to_state.name }}';
 		line-height: 1.25rem;
 		color: var(--md-primary);
 		margin-bottom: var(--s4);
-	}
-	/* The state change stays one piece; where the line is short, the time goes, the heading says it */
-	.nowrap {
+		/* One line: where it is too short for the time, the time goes */
 		white-space: nowrap;
 	}
 	@media (max-width: 30rem) {
+		.stamp {
+			font-size: 0.8125rem;
+		}
+	}
+	@media (max-width: 24.5rem) {
 		.stamp-time {
 			display: none;
 		}
