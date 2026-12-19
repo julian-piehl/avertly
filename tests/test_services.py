@@ -1,6 +1,7 @@
 """Actions avertly.trigger and avertly.end, including the broadcast sent to the Companion app."""
 
 import asyncio
+from pathlib import Path
 
 import probatio
 import pytest
@@ -9,8 +10,10 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
+from homeassistant.util.yaml import load_yaml_dict
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
+from custom_components import avertly
 from custom_components.avertly.const import (
     DOMAIN,
     EVENT_ENDED,
@@ -70,6 +73,19 @@ async def test_ad_hoc_alarm(
         "devices": [avertly_entry.runtime_data.installations.device_id(installation)],
         "people": ["person.julian"],
     }
+
+
+def test_actions_leave_every_field_unset_in_the_editor() -> None:
+    """The automation editor fills in a field's default, which would override the alarm type's setting."""
+    actions = load_yaml_dict(str(Path(avertly.__file__).parent / "services.yaml"))
+
+    def defaults(fields: dict) -> list[str]:
+        found = []
+        for name, field in fields.items():
+            found += defaults(field["fields"]) if "fields" in field else ([name] if "default" in field else [])
+        return found
+
+    assert {action: defaults(a["fields"]) for action, a in actions.items()} == {"trigger": [], "end": []}
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
