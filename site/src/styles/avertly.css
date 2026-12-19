@@ -1,0 +1,91 @@
+/* Avertly's red from the logo, warm neutrals instead of Starlight's default blue-grey */
+:root {
+	--sl-color-accent-low: #3b0f0f;
+	--sl-color-accent: #e0453f;
+	--sl-color-accent-high: #ffd3cf;
+	--sl-color-black: #141010;
+	--sl-color-gray-6: #241d1c;
+	--sl-color-gray-5: #3a2f2d;
+	--sl-font: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #fbdcd9;
+	--sl-color-accent: #c62828;
+	--sl-color-accent-high: #6d1212;
+	--sl-color-white: #1c1414;
+	--sl-color-gray-7: #f7f2f1;
+	--sl-color-gray-6: #efe7e5;
+}
+
+/* Home: a glow behind the hero and the phone */
+[data-has-hero] .page {
+	background:
+		radial-gradient(60rem 30rem at 85% -5rem, color-mix(in srgb, var(--sl-color-accent) 22%, transparent), transparent 70%),
+		var(--sl-color-black);
+}
+[data-has-hero] .hero h1 {
+	font-size: clamp(2.6rem, 6vw, 4.2rem);
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+}
+
+/* The phone in the hero: an alarm as the app shows it */
+.phone {
+	width: 16rem;
+	aspect-ratio: 9 / 19.5;
+	margin-inline: auto;
+	border-radius: 2.4rem;
+	padding: 0.55rem;
+	background: #0b0b0b;
+	box-shadow:
+		0 0 0 2px #3a3a3a,
+		0 2rem 4rem -1rem color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+	transform: rotate(4deg);
+	animation: ring 2.4s ease-in-out infinite;
+}
+.phone .screen {
+	height: 100%;
+	border-radius: 1.9rem;
+	background: linear-gradient(180deg, #d32f2f, #a31b1b);
+	color: #fff;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 2.2rem 1.2rem 1.4rem;
+	text-align: center;
+	font-family: system-ui, sans-serif;
+}
+.phone .time { font-size: 0.8rem; opacity: 0.85; }
+.phone .icon {
+	font-size: 2.6rem;
+	margin-top: 2.2rem;
+	width: 4.6rem;
+	height: 4.6rem;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: rgb(255 255 255 / 0.16);
+	box-shadow: 0 0 0 0.8rem rgb(255 255 255 / 0.07);
+}
+.phone .title { font-size: 1.45rem; font-weight: 700; margin-top: 1.4rem; line-height: 1.15; }
+.phone .text { font-size: 0.85rem; opacity: 0.9; margin-top: 0.5rem; }
+.phone .actions { margin-top: auto; width: 100%; display: grid; gap: 0.5rem; }
+.phone .actions span { border-radius: 999px; padding: 0.6rem; font-size: 0.85rem; font-weight: 600; }
+.phone .ack { background: #fff; color: #a31b1b; }
+.phone .end { border: 1.5px solid rgb(255 255 255 / 0.7); }
+@keyframes ring {
+	0%, 78%, 100% { transform: rotate(4deg); }
+	82% { transform: rotate(1deg); }
+	86% { transform: rotate(7deg); }
+	90% { transform: rotate(2deg); }
+	94% { transform: rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
+@media (max-width: 50rem) {
+	.phone { width: 10.5rem; border-radius: 1.7rem; padding: 0.4rem; }
+	.phone .screen { border-radius: 1.35rem; padding: 1.4rem 0.8rem 0.9rem; }
+	.phone .icon { font-size: 1.7rem; width: 3rem; height: 3rem; margin-top: 1.2rem; }
+	.phone .title { font-size: 1rem; margin-top: 0.9rem; }
+	.phone .text, .phone .actions span { font-size: 0.65rem; }
+	.phone .actions span { padding: 0.4rem; }
+}

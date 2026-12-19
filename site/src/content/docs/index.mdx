@@ -1,0 +1,46 @@
+---
+title: Avertly
+description: Real full-screen alarms for Home Assistant on Android.
+template: splash
+hero:
+  title: Alarms that wake you. Not notifications you miss.
+  tagline: Avertly shows Home Assistant alarms above the lock screen like an incoming call, rings through silent mode when it matters, and tells Home Assistant who saw it.
+  image:
+    html: |
+      <div class="phone" aria-label="An Avertly alarm on a phone"><div class="screen">
+        <div class="time">03:12</div>
+        <div class="icon">🔥</div>
+        <div class="title">Smoke in the kitchen</div>
+        <div class="text">Kitchen smoke detector</div>
+        <div class="actions"><span class="ack">Acknowledge</span><span class="end">End for everyone</span></div>
+      </div></div>
+  actions:
+    - text: Get started
+      link: /docs/start/installation/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/julian-piehl/avertly
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+	<Card title="Rings when it matters" icon="warning">
+		Emergencies ring through silent mode and Do Not Disturb, full screen above the lock screen, until someone
+		acknowledges.
+	</Card>
+	<Card title="Knows it arrived" icon="approve-check">
+		Every phone reports delivered, displayed and acknowledged. If an alarm does not arrive, Home Assistant knows
+		within a minute and can pass it on.
+	</Card>
+	<Card title="Tests itself" icon="rocket">
+		A silent test travels the real path every week, and the app checks its permissions every day, so a broken
+		phone shows up before the fire does.
+	</Card>
+	<Card title="Yours, end to end" icon="seti:lock">
+		Encrypted from Home Assistant to the phone, through the official Companion app. No cloud of ours, no account,
+		open source.
+	</Card>
+</CardGrid>
