@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rimuru.avertly.MainActivity
@@ -76,7 +75,7 @@ class AlarmNotificationsTest {
                 )
             )
         assertEquals(R.drawable.ic_info, notification.smallIcon.resId)
-        assertEquals(ContextCompat.getColor(context, R.color.level_info), notification.color)
+        assertEquals(alarmPalette("blue")!!.light.mark.toArgb(), notification.color)
     }
 
     @Test

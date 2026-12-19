@@ -4,8 +4,9 @@
 Run `python3 dev/alarm_colors.py`; it writes AlarmColors.kt, which pre-commit's ktfmt formats and which is
 committed. Standard library only.
 
-Each color keeps its hue in OKLCH (perceptually even) and gets a fixed lightness per role; every pair is
-checked for WCAG contrast, so a color that cannot be read fails here instead of on a phone. See
+The alarm screen is the HA color itself, a little darker in dark mode, with its hue kept in OKLCH (perceptually
+even); text and slider are light or dark, whichever is readable. Every pair is checked for WCAG contrast, so a
+color that cannot be read fails here instead of on a phone. See
 docs/technical/architecture.md#alarm-look.
 """
 
@@ -38,9 +39,20 @@ HA_COLORS = {
     "grey": "#9e9e9e",
 }
 
-# OKLCH lightness per role, and the most chroma a role may have (screens calm, accents vivid)
-LIGHT = {"container": (0.93, 0.07), "on_container": (0.25, 0.08), "accent": (0.47, 0.20), "on_accent": (1.0, 0.0)}
-DARK = {"container": (0.31, 0.08), "on_container": (0.94, 0.04), "accent": (0.82, 0.14), "on_accent": (0.22, 0.05)}
+# The screen is the HA color itself, darkened by up to this much OKLCH lightness per mode, but only while it keeps
+# MIN_CHROMA of its chroma: an alarm looks like one in both modes, dark mode only takes the edge off
+DARKEN = {"light": 0.08, "dark": 0.14}
+MIN_CHROMA = 0.9
+MAX_CHROMA = 0.25
+# Darker yellows look green (Bezold-Brücke), so they darken half as much and turn this far towards orange; amber
+# and lime are left alone
+YELLOW_HUES = (95.0, 110.0)
+YELLOW_TURN = 6.0
+# Text and slider on the screen: light or dark, whichever is readable on it
+LIGHT_TEXT = {"on_container": (0.97, 0.03), "accent": (0.90, 0.10), "on_accent": (0.25, 0.08)}
+DARK_TEXT = {"on_container": (0.17, 0.05), "accent": (0.24, 0.07), "on_accent": (0.96, 0.03)}
+# The mark outside the screen (history, notification): a vivid shade readable on the mode's surfaces
+MARK = {"light": (0.47, 0.20), "dark": (0.82, 0.14)}
 
 # Where the accent marks an alarm outside its screen (history, notification): extremes of dynamic color surfaces
 SURFACES = {"light": ["#ffffff", "#e6e0e9"], "dark": ["#101014", "#36343b"]}
@@ -107,10 +119,39 @@ def contrast(first: str, second: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def palette(value: str, roles: dict[str, tuple[float, float]]) -> dict[str, str]:
-    _, chroma, hue = rgb_to_oklch(hex_to_rgb(value))
-    colors = {role: tone(hue, chroma, lightness, max_chroma) for role, (lightness, max_chroma) in roles.items()}
-    colors["mark"] = colors["accent"]
+def reachable_chroma(lightness: float, hue: float, limit: float) -> float:
+    chroma = 0.0
+    while chroma < limit and in_gamut(oklch_to_linear(lightness, chroma + 0.002, hue)):
+        chroma += 0.002
+    return chroma
+
+
+def palette(value: str, mode: str) -> dict[str, str]:
+    lightness, chroma, hue = rgb_to_oklch(hex_to_rgb(value))
+    yellow = YELLOW_HUES[0] <= math.degrees(hue) <= YELLOW_HUES[1]
+    darken = DARKEN[mode] / 2 if yellow else DARKEN[mode]
+    if yellow:
+        hue -= math.radians(YELLOW_TURN)
+    wanted = min(chroma, MAX_CHROMA)
+    screen = lightness
+    # Yellows gain chroma as they darken towards orange, so they always darken their half
+    while screen - 0.01 >= lightness - darken - 1e-9 and (
+        yellow or reachable_chroma(screen - 0.01, hue, wanted) >= MIN_CHROMA * wanted
+    ):
+        screen -= 0.01
+    light_text = tone(hue, chroma, *LIGHT_TEXT["on_container"])
+    dark_text = tone(hue, chroma, *DARK_TEXT["on_container"])
+
+    def readable(text: str) -> bool:
+        return contrast(text, tone(hue, chroma, screen, MAX_CHROMA)) >= TEXT_CONTRAST
+
+    # Neither text readable, as on mid blues: darker until light text is
+    while not readable(light_text) and not readable(dark_text):
+        screen -= 0.01
+    colors = {"container": tone(hue, chroma, screen, MAX_CHROMA)}
+    text = LIGHT_TEXT if readable(light_text) else DARK_TEXT
+    colors.update({role: tone(hue, chroma, light, limit) for role, (light, limit) in text.items()})
+    colors["mark"] = tone(hue, chroma, *MARK[mode])
     return colors
 
 
@@ -157,7 +198,7 @@ def kotlin_colors(colors: dict[str, str]) -> str:
 
 
 def main() -> None:
-    palettes = {name: {"light": palette(v, LIGHT), "dark": palette(v, DARK)} for name, v in HA_COLORS.items()}
+    palettes = {name: {mode: palette(v, mode) for mode in ("light", "dark")} for name, v in HA_COLORS.items()}
     palettes["black"] = BLACK
     lines = []
     for name, modes in palettes.items():

@@ -31,7 +31,6 @@ import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.alarm.AlarmActivity
 import de.rimuru.avertly.ui.common.alarmIcon
 import de.rimuru.avertly.ui.common.alarmPalette
-import de.rimuru.avertly.ui.common.levelColor
 import de.rimuru.avertly.ui.common.levelIcon
 import io.github.timoptr.mdiicons.toBitmap
 import javax.inject.Inject
@@ -328,9 +327,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         } ?: IconCompat.createWithResource(context, levelIcon(alarm.level))
 
     /** Light mode's mark: notifications are tinted by the system for its own mode. */
-    private fun color(alarm: AlarmContent): Int =
-        alarmPalette(alarm.color)?.light?.mark?.toArgb()
-            ?: ContextCompat.getColor(context, levelColor(alarm.level))
+    private fun color(alarm: AlarmContent): Int = alarmPalette(alarm).light.mark.toArgb()
 
     private fun alarmScreen(
         alarmId: String?,

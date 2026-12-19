@@ -11,18 +11,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFEE0DB),
+                        Color(0xFFD71F19),
+                        Color(0xFFFFF2F0),
+                        Color(0xFFFFD2CB),
                         Color(0xFF400D09),
-                        Color(0xFFAD0104),
-                        Color(0xFFFFFFFF),
                         Color(0xFFAD0104),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF521D17),
-                        Color(0xFFFFE4E0),
-                        Color(0xFFFEAB9F),
-                        Color(0xFF2E100D),
+                        Color(0xFFBD0205),
+                        Color(0xFFFFF2F0),
+                        Color(0xFFFFD2CB),
+                        Color(0xFF400D09),
                         Color(0xFFFEAB9F),
                     ),
             ),
@@ -30,18 +30,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFFDFE2),
+                        Color(0xFFC5024F),
+                        Color(0xFFFEF1F3),
+                        Color(0xFFFED1D6),
                         Color(0xFF3F0B19),
-                        Color(0xFFA80443),
-                        Color(0xFFFFFFFF),
                         Color(0xFFA80443),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF511C27),
-                        Color(0xFFFEE3E7),
-                        Color(0xFFFEA8B5),
-                        Color(0xFF2D0F15),
+                        Color(0xFFC5024F),
+                        Color(0xFFFEF1F3),
+                        Color(0xFFFED1D6),
+                        Color(0xFF3F0B19),
                         Color(0xFFFEA8B5),
                     ),
             ),
@@ -49,18 +49,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFECE2FF),
+                        Color(0xFF7A53AD),
+                        Color(0xFFF7F3FE),
+                        Color(0xFFE5D6FF),
                         Color(0xFF291541),
-                        Color(0xFF6A439B),
-                        Color(0xFFFFFFFF),
                         Color(0xFF6A439B),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF382551),
-                        Color(0xFFEFE6FF),
-                        Color(0xFFD1B4FF),
-                        Color(0xFF1F142E),
+                        Color(0xFF69429A),
+                        Color(0xFFF7F3FE),
+                        Color(0xFFE5D6FF),
+                        Color(0xFF291541),
                         Color(0xFFD1B4FF),
                     ),
             ),
@@ -68,18 +68,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFEBE3FE),
+                        Color(0xFF582891),
+                        Color(0xFFF6F3FF),
+                        Color(0xFFE3D6FF),
                         Color(0xFF281642),
-                        Color(0xFF6A3DA7),
-                        Color(0xFFFFFFFF),
                         Color(0xFF6A3DA7),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF372552),
-                        Color(0xFFEEE7FE),
-                        Color(0xFFCEB5FE),
-                        Color(0xFF1E142E),
+                        Color(0xFF48127E),
+                        Color(0xFFF6F3FF),
+                        Color(0xFFE3D6FF),
+                        Color(0xFF281642),
                         Color(0xFFCEB5FE),
                     ),
             ),
@@ -87,18 +87,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFE0E7FE),
+                        Color(0xFF2C399B),
+                        Color(0xFFF1F5FF),
+                        Color(0xFFD2DDFF),
                         Color(0xFF151D47),
-                        Color(0xFF3D4FB2),
-                        Color(0xFFFFFFFF),
                         Color(0xFF3D4FB2),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF222C58),
-                        Color(0xFFE4EBFF),
-                        Color(0xFFAFC1FE),
-                        Color(0xFF121832),
+                        Color(0xFF1F2687),
+                        Color(0xFFF1F5FF),
+                        Color(0xFFD2DDFF),
+                        Color(0xFF151D47),
                         Color(0xFFAFC1FE),
                     ),
             ),
@@ -106,18 +106,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFD7EAFE),
+                        Color(0xFF0271BE),
+                        Color(0xFFEEF6FE),
+                        Color(0xFFC5E2FE),
                         Color(0xFF002340),
-                        Color(0xFF005D9F),
-                        Color(0xFFFFFFFF),
                         Color(0xFF005D9F),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF053256),
-                        Color(0xFFDCEDFF),
-                        Color(0xFF94CAFF),
-                        Color(0xFF051C31),
+                        Color(0xFF0271BE),
+                        Color(0xFFEEF6FE),
+                        Color(0xFFC5E2FE),
+                        Color(0xFF002340),
                         Color(0xFF94CAFF),
                     ),
             ),
@@ -125,18 +125,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFD3ECFE),
-                        Color(0xFF002539),
-                        Color(0xFF02618F),
-                        Color(0xFFFFFFFF),
+                        Color(0xFF0596D8),
+                        Color(0xFF00111E),
+                        Color(0xFF002236),
+                        Color(0xFFE6F4FE),
                         Color(0xFF02618F),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF02344F),
-                        Color(0xFFD9EFFF),
-                        Color(0xFF85CDFE),
-                        Color(0xFF011D2E),
+                        Color(0xFF0596D8),
+                        Color(0xFF00111E),
+                        Color(0xFF002236),
+                        Color(0xFFE6F4FE),
                         Color(0xFF85CDFE),
                     ),
             ),
@@ -144,18 +144,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFBAF3FF),
-                        Color(0xFF01272D),
-                        Color(0xFF046774),
-                        Color(0xFFFFFFFF),
+                        Color(0xFF0EA4B9),
+                        Color(0xFF011316),
+                        Color(0xFF02242A),
+                        Color(0xFFDCF8FD),
                         Color(0xFF046774),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF03373F),
-                        Color(0xFFCEF3FA),
-                        Color(0xFF43DAF2),
-                        Color(0xFF001F24),
+                        Color(0xFF0EA4B9),
+                        Color(0xFF011316),
+                        Color(0xFF02242A),
+                        Color(0xFFDCF8FD),
                         Color(0xFF43DAF2),
                     ),
             ),
@@ -163,18 +163,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFB3F8EC),
+                        Color(0xFF087E73),
+                        Color(0xFFE0FCF7),
+                        Color(0xFF8CF4E5),
                         Color(0xFF002824),
-                        Color(0xFF006A5F),
-                        Color(0xFFFFFFFF),
                         Color(0xFF006A5F),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF023933),
-                        Color(0xFFCFF4EE),
-                        Color(0xFF68DBCB),
-                        Color(0xFF01201C),
+                        Color(0xFF087E73),
+                        Color(0xFFE0FCF7),
+                        Color(0xFF8CF4E5),
+                        Color(0xFF002824),
                         Color(0xFF68DBCB),
                     ),
             ),
@@ -182,18 +182,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFCCF5CB),
-                        Color(0xFF002B04),
-                        Color(0xFF026F16),
-                        Color(0xFFFFFFFF),
+                        Color(0xFF309637),
+                        Color(0xFF011502),
+                        Color(0xFF042706),
+                        Color(0xFFE6F8E5),
                         Color(0xFF026F16),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF113A13),
-                        Color(0xFFDCF3DB),
-                        Color(0xFF89DC89),
-                        Color(0xFF0A200A),
+                        Color(0xFF158323),
+                        Color(0xFFEAFBE9),
+                        Color(0xFFB6F0B4),
+                        Color(0xFF002B04),
                         Color(0xFF89DC89),
                     ),
             ),
@@ -201,18 +201,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFD8F2C1),
-                        Color(0xFF162701),
-                        Color(0xFF416802),
-                        Color(0xFFFFFFFF),
+                        Color(0xFF73A92C),
+                        Color(0xFF081300),
+                        Color(0xFF142501),
+                        Color(0xFFEBF6E1),
                         Color(0xFF416802),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF223804),
-                        Color(0xFFE2F1D5),
-                        Color(0xFFA5D672),
-                        Color(0xFF121F04),
+                        Color(0xFF61960D),
+                        Color(0xFF081300),
+                        Color(0xFF142501),
+                        Color(0xFFEBF6E1),
                         Color(0xFFA5D672),
                     ),
             ),
@@ -220,18 +220,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFE6EEB9),
-                        Color(0xFF212400),
-                        Color(0xFF5A6104),
-                        Color(0xFFFFFFFF),
+                        Color(0xFFB4C206),
+                        Color(0xFF0F1100),
+                        Color(0xFF1F2200),
+                        Color(0xFFF1F5DE),
                         Color(0xFF5A6104),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF303400),
-                        Color(0xFFEAEFD1),
-                        Color(0xFFC2CE5C),
-                        Color(0xFF1A1D01),
+                        Color(0xFFA1AE07),
+                        Color(0xFF0F1100),
+                        Color(0xFF1F2200),
+                        Color(0xFFF1F5DE),
                         Color(0xFFC2CE5C),
                     ),
             ),
@@ -239,37 +239,37 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFF0EAB4),
-                        Color(0xFF272200),
-                        Color(0xFF665C01),
-                        Color(0xFFFFFFFF),
-                        Color(0xFF665C01),
+                        Color(0xFFFDD915),
+                        Color(0xFF140F00),
+                        Color(0xFF261F01),
+                        Color(0xFFF7F2DC),
+                        Color(0xFF6B5A01),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF373101),
-                        Color(0xFFF0EDCE),
-                        Color(0xFFD6C74F),
-                        Color(0xFF1F1B00),
-                        Color(0xFFD6C74F),
+                        Color(0xFFF2CF04),
+                        Color(0xFF140F00),
+                        Color(0xFF261F01),
+                        Color(0xFFF7F2DC),
+                        Color(0xFFDEC44B),
                     ),
             ),
         "amber" to
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFEE5B3),
-                        Color(0xFF2D1F01),
-                        Color(0xFF735600),
-                        Color(0xFFFFFFFF),
+                        Color(0xFFE0A903),
+                        Color(0xFF160E00),
+                        Color(0xFF2A1D01),
+                        Color(0xFFFBF1DC),
                         Color(0xFF735600),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF3F2D02),
-                        Color(0xFFF8EACE),
-                        Color(0xFFEEBC4A),
-                        Color(0xFF241901),
+                        Color(0xFFE0A903),
+                        Color(0xFF160E00),
+                        Color(0xFF2A1D01),
+                        Color(0xFFFBF1DC),
                         Color(0xFFEEBC4A),
                     ),
             ),
@@ -277,18 +277,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFFE2C9),
-                        Color(0xFF341B00),
-                        Color(0xFF834C00),
-                        Color(0xFFFFFFFF),
+                        Color(0xFFE18501),
+                        Color(0xFF1B0B00),
+                        Color(0xFF311900),
+                        Color(0xFFFFEFE0),
                         Color(0xFF834C00),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF482700),
-                        Color(0xFFFEE6D2),
-                        Color(0xFFFFB164),
-                        Color(0xFF2A1501),
+                        Color(0xFFE18501),
+                        Color(0xFF1B0B00),
+                        Color(0xFF311900),
+                        Color(0xFFFFEFE0),
                         Color(0xFFFFB164),
                     ),
             ),
@@ -296,18 +296,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFEE1D5),
-                        Color(0xFF3C1300),
-                        Color(0xFF963A03),
-                        Color(0xFFFFFFFF),
+                        Color(0xFFDE5900),
+                        Color(0xFF200700),
+                        Color(0xFF391100),
+                        Color(0xFFFEEEE7),
                         Color(0xFF963A03),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF502008),
-                        Color(0xFFFFE5DA),
-                        Color(0xFFFEAE8C),
-                        Color(0xFF2D1206),
+                        Color(0xFFD55501),
+                        Color(0xFF200700),
+                        Color(0xFF391100),
+                        Color(0xFFFEEEE7),
                         Color(0xFFFEAE8C),
                     ),
             ),
@@ -315,18 +315,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFFFE0D6),
+                        Color(0xFF613F33),
+                        Color(0xFFFEF2EE),
+                        Color(0xFFFED3C4),
                         Color(0xFF36180D),
-                        Color(0xFF755144),
-                        Color(0xFFFFFFFF),
                         Color(0xFF755144),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF47271B),
-                        Color(0xFFFEE5DC),
-                        Color(0xFFE3B9AB),
-                        Color(0xFF2D1107),
+                        Color(0xFF502F23),
+                        Color(0xFFFEF2EE),
+                        Color(0xFFFED3C4),
+                        Color(0xFF36180D),
                         Color(0xFFE3B9AB),
                     ),
             ),
@@ -334,18 +334,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFCEEEFD),
+                        Color(0xFF496673),
+                        Color(0xFFE9F8FF),
+                        Color(0xFFC4E4F3),
                         Color(0xFF092531),
-                        Color(0xFF435F6D),
-                        Color(0xFFFFFFFF),
                         Color(0xFF435F6D),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF193440),
-                        Color(0xFFD4F0FF),
-                        Color(0xFFABCAD9),
-                        Color(0xFF031E29),
+                        Color(0xFF395562),
+                        Color(0xFFE9F8FF),
+                        Color(0xFFC4E4F3),
+                        Color(0xFF092531),
                         Color(0xFFABCAD9),
                     ),
             ),
@@ -353,18 +353,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFE8E8E8),
+                        Color(0xFF4A4A4A),
+                        Color(0xFFF5F5F5),
+                        Color(0xFFDEDEDE),
                         Color(0xFF222222),
-                        Color(0xFF5B5B5B),
-                        Color(0xFFFFFFFF),
                         Color(0xFF5B5B5B),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF303030),
-                        Color(0xFFEBEBEB),
-                        Color(0xFFC4C4C4),
-                        Color(0xFF1B1B1B),
+                        Color(0xFF3A3A3A),
+                        Color(0xFFF5F5F5),
+                        Color(0xFFDEDEDE),
+                        Color(0xFF222222),
                         Color(0xFFC4C4C4),
                     ),
             ),
@@ -372,18 +372,18 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
             AlarmPalette(
                 light =
                     AlarmColors(
-                        Color(0xFFE8E8E8),
-                        Color(0xFF222222),
-                        Color(0xFF5B5B5B),
-                        Color(0xFFFFFFFF),
+                        Color(0xFF868686),
+                        Color(0xFF0F0F0F),
+                        Color(0xFF1F1F1F),
+                        Color(0xFFF2F2F2),
                         Color(0xFF5B5B5B),
                     ),
                 dark =
                     AlarmColors(
-                        Color(0xFF303030),
-                        Color(0xFFEBEBEB),
-                        Color(0xFFC4C4C4),
-                        Color(0xFF1B1B1B),
+                        Color(0xFF6E6E6E),
+                        Color(0xFFF5F5F5),
+                        Color(0xFFDEDEDE),
+                        Color(0xFF222222),
                         Color(0xFFC4C4C4),
                     ),
             ),

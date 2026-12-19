@@ -1,5 +1,7 @@
 package de.rimuru.avertly.ui.common
 
+import de.rimuru.avertly.data.protocol.AlarmContent
+import de.rimuru.avertly.data.protocol.Level
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -24,5 +26,15 @@ class AlarmLookTest {
         assertNotNull(alarmPalette("black"))
         // Left out on purpose, or newer than this app
         listOf("white", "primary", "ultraviolet", null).forEach { assertNull(it, alarmPalette(it)) }
+    }
+
+    @Test
+    fun `an alarm without its own color shows its level's, from the same colors`() {
+        fun alarm(level: Level, color: String?) =
+            AlarmContent("a", "t", level, "Test", started = 0, color = color)
+        assertEquals(alarmPalette("red"), alarmPalette(alarm(Level.EMERGENCY, null)))
+        assertEquals(alarmPalette("deep-orange"), alarmPalette(alarm(Level.ALERT, "ultraviolet")))
+        assertEquals(alarmPalette("blue"), alarmPalette(alarm(Level.INFO, null)))
+        assertEquals(alarmPalette("teal"), alarmPalette(alarm(Level.EMERGENCY, "teal")))
     }
 }

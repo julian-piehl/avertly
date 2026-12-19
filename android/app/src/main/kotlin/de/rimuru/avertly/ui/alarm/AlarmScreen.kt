@@ -48,11 +48,9 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarms.runningFor
-import de.rimuru.avertly.ui.common.AlarmColors
 import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.alarmColors
 import de.rimuru.avertly.ui.common.alarmIcon
-import de.rimuru.avertly.ui.common.alarmPalette
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import io.github.timoptr.mdiicons.rememberImageVector
 import java.util.Date
@@ -100,7 +98,7 @@ fun AlarmScreen(
     val current = pages.getOrNull(pager.currentPage) ?: pages.first()
     LaunchedEffect(current.alarmId) { onDisplayed(current.alarmId) }
     val unacknowledged = pages.count { !it.acknowledged }
-    val colors = screenColors(current.content)
+    val colors = alarmColors(current.content)
 
     Scaffold(
         containerColor = colors.container,
@@ -116,7 +114,7 @@ fun AlarmScreen(
                 )
             }
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
-                AlarmPage(pages[index], screenColors(pages[index].content).accent)
+                AlarmPage(pages[index], alarmColors(pages[index].content).accent)
             }
             // Sliders, not buttons: safe against touches while taking the phone out of a pocket
             if (!current.acknowledged) {
@@ -158,10 +156,8 @@ fun AlarmScreen(
                     onClick = { confirmEnd = current.alarmId },
                     colors =
                         ButtonDefaults.textButtonColors(
-                            // The error color can vanish on an alarm's own color, e.g. on black
-                            contentColor =
-                                if (alarmPalette(current.content.color) != null) colors.onContainer
-                                else MaterialTheme.colorScheme.error
+                            // The error color can vanish on the alarm's color, e.g. on red or black
+                            contentColor = colors.onContainer
                         ),
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) {
@@ -186,31 +182,6 @@ fun AlarmScreen(
             }
         }
 }
-
-/** The alarm's own colors, else its level's from the theme. */
-@Composable
-private fun screenColors(alarm: AlarmContent): AlarmColors =
-    alarmColors(alarm.color)
-        ?: when (alarm.level) {
-            Level.EMERGENCY ->
-                with(MaterialTheme.colorScheme) {
-                    AlarmColors(errorContainer, onErrorContainer, error, onError, error)
-                }
-            Level.ALERT ->
-                with(MaterialTheme.colorScheme) {
-                    AlarmColors(
-                        secondaryContainer,
-                        onSecondaryContainer,
-                        secondary,
-                        onSecondary,
-                        secondary,
-                    )
-                }
-            Level.INFO ->
-                with(MaterialTheme.colorScheme) {
-                    AlarmColors(surface, onSurface, primary, onPrimary, primary)
-                }
-        }
 
 @Composable
 private fun AlarmPage(entry: AlarmEntry, iconTint: Color) {
