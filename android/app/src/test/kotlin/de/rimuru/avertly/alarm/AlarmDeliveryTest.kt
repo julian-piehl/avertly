@@ -125,6 +125,35 @@ class AlarmDeliveryTest : AppTest() {
     }
 
     @Test
+    fun `waiting reports go out at once when HA may be reachable again`() = test {
+        ha.reachable = false
+        val push = ha.alarm()
+        receive(push)
+        ha.reachable = true
+
+        work.retryWaiting()
+        settle()
+
+        assertEquals(listOf(push.data.alarmId to DELIVERED), ha.reports)
+    }
+
+    @Test
+    fun `a report that gets through takes the waiting ones along`() = test {
+        ha.reachable = false
+        val first = ha.alarm("Fire")
+        receive(first)
+        ha.reachable = true
+
+        val second = ha.alarm("Water")
+        receive(second)
+
+        assertEquals(
+            setOf(first.data.alarmId to DELIVERED, second.data.alarmId to DELIVERED),
+            ha.reports.toSet(),
+        )
+    }
+
+    @Test
     fun `an alarm ended in HA leaves a note how it ended`() = test {
         val push = ha.alarm("Fire")
         receive(push)

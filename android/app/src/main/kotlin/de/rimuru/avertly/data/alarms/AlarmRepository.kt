@@ -36,6 +36,10 @@ sealed interface AlarmCall<out T> {
 
     /** No login any more, or not registered: retrying will not help. */
     data object SignedOut : AlarmCall<Nothing>
+
+    /** HA was reached, whatever it said. */
+    val answered
+        get() = this is Done || this is Refused
 }
 
 /** The integration's endpoints for this installation's alarms and health. */

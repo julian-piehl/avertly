@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Alarms may have started or ended while the app was not running
         work.sync()
+        // HA may be reachable again: what waits for it goes now, not after its backoff
+        lifecycleScope.launch { work.retryWaiting() }
         // Also on return from the settings, where a problem may just have been fixed: the
         // notification follows at once, HA once online
         lifecycleScope.launch { selfTestChecks.check() }
