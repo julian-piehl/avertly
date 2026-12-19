@@ -1,0 +1,67 @@
+---
+// Starlight's footer (edit link, previous and next), then the site's own on every page
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const GITHUB = 'https://github.com/julian-piehl/avertly';
+---
+
+<Default><slot /></Default>
+<div class="site-footer">
+	<p>Avertly: Home Assistant alarms as real alarms on Android.</p>
+	<ul>
+		<li><a href={GITHUB}>GitHub <Icon name="external" class="external" /></a></li>
+		<li><a href={`${GITHUB}/blob/main/LICENSE`}>GPL-3.0 license <Icon name="external" class="external" /></a></li>
+	</ul>
+	<p class="disclaimer">An independent project, not affiliated with Home Assistant or the Open Home Foundation.</p>
+</div>
+
+<style>
+	/* As wide as the home page's content at most: the text flows, the links at its end */
+	.site-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem 2rem;
+		max-width: 70rem;
+		margin: 3rem auto 0;
+		padding-block: 1.5rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--sl-color-gray-3);
+	}
+	.site-footer p {
+		flex: 1 1 20rem;
+		margin: 0;
+	}
+	/* A line of its own, quieter: it says what Avertly is not */
+	.site-footer .disclaimer {
+		flex-basis: 100%;
+		font-size: 0.75rem;
+		line-height: 1rem;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li {
+		margin: 0;
+	}
+	a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	a:hover {
+		color: var(--sl-color-white);
+		text-decoration: underline;
+	}
+	.external {
+		vertical-align: -0.125em;
+	}
+</style>

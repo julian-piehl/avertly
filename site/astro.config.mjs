@@ -25,8 +25,15 @@ export default defineConfig({
 			description: 'Real full-screen alarms for Home Assistant on Android',
 			logo: { src: './src/assets/logo.svg' },
 			favicon: '/favicon.svg',
-			customCss: ['./src/styles/palette.css', './src/styles/avertly.css'],
-			components: { Hero: './src/components/Hero.astro', SiteTitle: './src/components/SiteTitle.astro' },
+			customCss: [
+				'@fontsource-variable/inter',
+				'@fontsource-variable/jetbrains-mono',
+				'@fontsource-variable/schibsted-grotesk',
+				'./src/styles/palette.css',
+				'./src/styles/avertly.css',
+			],
+			components: { Hero: './src/components/Home.astro',
+				Footer: './src/components/Footer.astro', SiteTitle: './src/components/SiteTitle.astro' },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/julian-piehl/avertly' }],
 			plugins: [
 				starlightLinksValidator(),

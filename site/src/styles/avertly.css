@@ -14,7 +14,8 @@
 	--sl-color-gray-7: var(--md-surface-container-low);
 	--sl-color-black: var(--md-surface);
 	--sl-color-text-accent: var(--md-primary);
-	--sl-font: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+	--sl-font: 'Inter Variable', system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
 /* Diagrams fit the column */
@@ -27,58 +28,7 @@
 	height: auto;
 }
 
-/* Home: a glow behind the hero and the phone */
-[data-has-hero] .page {
-	background:
-		radial-gradient(60rem 30rem at 85% -5rem, color-mix(in srgb, var(--sl-color-accent) 22%, transparent), transparent 70%),
-		var(--sl-color-black);
-}
-[data-has-hero] .hero h1 {
-	font-size: clamp(2.6rem, 6vw, 4.2rem);
-	letter-spacing: -0.03em;
-	line-height: 1.05;
-}
-
-/* The hero's screenshot in a phone */
-.hero > img {
-	/* Never taller than the window, so it also fits a laptop's or a phone held sideways */
-	width: auto;
-	height: min(34rem, 80vh);
-	border-radius: 2.4rem;
-	border: 0.55rem solid #0b0b0b;
-	outline: 2px solid #3a3a3a;
-	box-shadow: 0 2rem 4rem -1rem color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-	transform: rotate(4deg);
-	animation: ring 2.4s ease-in-out infinite;
-}
-@keyframes ring {
-	0%,
-	78%,
-	100% {
-		transform: rotate(4deg);
-	}
-	82% {
-		transform: rotate(1deg);
-	}
-	86% {
-		transform: rotate(7deg);
-	}
-	90% {
-		transform: rotate(2deg);
-	}
-	94% {
-		transform: rotate(5deg);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.hero > img {
-		animation: none;
-	}
-}
-@media (max-width: 50rem) {
-	.hero > img {
-		height: min(22rem, 60vh);
-		border-radius: 1.7rem;
-		border-width: 0.4rem;
-	}
+/* Home: its own layout over the full width (Home.astro) */
+[data-has-hero] .content-panel .sl-container {
+	max-width: none;
 }

@@ -1,0 +1,1190 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { Picture } from 'astro:assets';
+// Recorded by `dev/dev.py screenshots`
+import ackDark from '../../../docs/user/screenshots/app/alarm-acknowledged-dark.png';
+import ackLight from '../../../docs/user/screenshots/app/alarm-acknowledged-light.png';
+import alarmDark from '../../../docs/user/screenshots/app/alarm-dark.png';
+import alarmLight from '../../../docs/user/screenshots/app/alarm-light.png';
+import doorDark from '../../../docs/user/screenshots/app/alarm-door-dark.png';
+import doorLight from '../../../docs/user/screenshots/app/alarm-door-light.png';
+import freezerDark from '../../../docs/user/screenshots/app/alarm-freezer-dark.png';
+import freezerLight from '../../../docs/user/screenshots/app/alarm-freezer-light.png';
+import waterDark from '../../../docs/user/screenshots/app/alarm-water-dark.png';
+import waterLight from '../../../docs/user/screenshots/app/alarm-water-light.png';
+
+// The home page, in place of Starlight's hero: only the home page has one. One night with Avertly, told beside a
+// phone that lives through it, then the week around it; spacing on an 8 px grid, motion only where it tells the story.
+const START = '/docs/start/installation/';
+const GITHUB = 'https://github.com/julian-piehl/avertly';
+const PAGE_TITLE_ID = '_top';
+
+const phone = {
+	widths: [272, 544, 816],
+	sizes: '(max-width: 48rem) 13rem, 17rem',
+	alt: 'An Avertly alarm: Smoke in the kitchen, with a slider to acknowledge',
+	formats: ['avif', 'webp'],
+	quality: 85,
+};
+// The alarm types, one phone each: the smoke alarm is the hero's
+const typePhone = { widths: [224, 448, 672], sizes: '(max-width: 48rem) 45vw, 14rem', formats: ['avif', 'webp'], quality: 85 };
+const types = [
+	{ title: 'Smoke in the kitchen', level: 'Emergency', color: 'red', dark: alarmDark, light: alarmLight },
+	{ title: 'Water in the basement', level: 'Emergency', color: 'blue', dark: waterDark, light: waterLight },
+	{ title: 'Freezer too warm', level: 'Alert', color: 'cyan', dark: freezerDark, light: freezerLight },
+	{ title: 'Back door opened', level: 'Alert', color: 'deep orange', dark: doorDark, light: doorLight },
+];
+// The phone on the night's stage, smaller than the hero's
+const stagePhone = { widths: [208, 416, 624], sizes: '(max-width: 64rem) 6rem, 13rem', formats: ['avif', 'webp'], quality: 85, alt: '' };
+const template = '{{ trigger.to_state.name }}';
+---
+
+<div class="home">
+	<section class="hero wrap">
+		<div class="hero-copy">
+			<p class="stamp"><span class="stamp-time">03:12:04 · </span><span class="nowrap">binary_sensor.smoke_kitchen → on</span></p>
+			<h1 id={PAGE_TITLE_ID} data-page-title>03:12. Smoke in the kitchen. You're asleep upstairs.</h1>
+			<p class="lead">
+				Avertly turns Home Assistant alarms into real alarms on Android: full screen above the lock screen, through
+				silent mode, until someone answers. And Home Assistant knows who did.
+			</p>
+			<div class="actions">
+				<a class="button" href={START}>Get started</a>
+				<a class="link" href={GITHUB}>Open source on GitHub <Icon name="external" class="external" /></a>
+			</div>
+		</div>
+		<div class="hero-phone">
+			<div class="light:sl-hidden"><Picture src={alarmDark} {...phone} loading="eager" fetchpriority="high" /></div>
+			<div class="dark:sl-hidden"><Picture src={alarmLight} {...phone} loading="eager" /></div>
+		</div>
+	</section>
+
+	<section class="band night-band">
+		<div class="wrap">
+			<h2 class="h2">One night with Avertly</h2>
+			<div class="scene" data-step="1">
+				<div class="pin">
+				<div class="told">
+				<ol class="progress" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+				<ol class="night">
+					<li data-step="1">
+						<time>23:40</time>
+						<div class="step">
+							<h3>Phone on silent. Good night.</h3>
+							<p>Do Not Disturb is on. Messages wait until morning.</p>
+						</div>
+					</li>
+					<li data-step="2" class="alarm">
+						<time>03:12:04</time>
+						<div class="step">
+							<h3>The kitchen smoke detector goes off</h3>
+							<p>
+								Your automation makes one call. The alarm type brings the look and the sound; the title comes from a
+								template.
+							</p>
+							<pre class="yaml"><span>action:</span> avertly.trigger
+<span>data:</span>
+  <span>alarm_type:</span> siren.smoke
+  <span>title:</span> "{template} went off"</pre>
+						</div>
+					</li>
+					<li data-step="3" class="alarm">
+						<time>03:12:05</time>
+						<div class="step">
+							<h3>Every phone rings, at home or away</h3>
+							<p>
+								Full screen above the lock screen like an incoming call, and loud even on silent, wherever the phone
+								is.
+								Sealed for each phone on the way: only Avertly on the phone can read it.
+							</p>
+						</div>
+					</li>
+					<li data-step="4" class="alarm">
+						<time>03:12:31</time>
+						<div class="step">
+							<h3>Alex slides to acknowledge</h3>
+							<p>Home Assistant sees where the alarm is on every phone, and who answered.</p>
+							<ul class="log short">
+								<li><time>03:12:04</time><span class="muted">delivered to Alex's phone</span></li>
+								<li><time>03:12:05</time><span class="muted">displayed</span></li>
+								<li><time>03:12:31</time><strong>acknowledged by Alex</strong></li>
+							</ul>
+						</div>
+					</li>
+					<li data-step="5">
+						<time>03:13:04</time>
+						<div class="step">
+							<h3>Sam's phone was off. Home Assistant noticed.</h3>
+							<p>
+								Not delivered within a minute: the trigger "Alarm not delivered" lets your automation pass the alarm on,
+								e.g. to Jo next door.
+							</p>
+						</div>
+					</li>
+				</ol>
+				<!-- What the steps say, shown on two phones; the text alone tells it all -->
+				</div>
+				<div class="stage" aria-hidden="true">
+					<div class="phones">
+						<figure class="alex">
+							<div class="device">
+								<div class="screen lock">
+									<span class="clock">23:40</span>
+									<span class="dnd"><span class="dnd-icon"></span>Do Not Disturb</span>
+								</div>
+								<div class="screen ringing">
+									<div class="light:sl-hidden"><Picture src={alarmDark} {...stagePhone} /></div>
+									<div class="dark:sl-hidden"><Picture src={alarmLight} {...stagePhone} /></div>
+									<span class="slider"><span class="slider-label">Acknowledge</span><span class="thumb"></span></span>
+								</div>
+								<div class="screen acknowledged">
+									<div class="light:sl-hidden"><Picture src={ackDark} {...stagePhone} /></div>
+									<div class="dark:sl-hidden"><Picture src={ackLight} {...stagePhone} /></div>
+								</div>
+							</div>
+							<figcaption>Alex</figcaption>
+						</figure>
+						<figure class="sam">
+							<div class="device"><div class="screen off"></div></div>
+							<figcaption>Sam · off</figcaption>
+						</figure>
+					</div>
+					<p class="escalation"><time>03:13:04</time> Alarm not delivered to Sam's phone → Jo's phone rings</p>
+				</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="wrap types">
+		<h2 class="h2 big">A leak shouldn't sound like a fire.</h2>
+		<p class="lead">
+			Each alarm type gets its own icon, color, sound and texts, so you know what's wrong before you're awake. Any
+			automation can change them for one alarm, from templates.
+		</p>
+		<ul class="type-list">
+			{
+				types.map((type) => (
+					<li>
+						<div class="light:sl-hidden">
+							<Picture src={type.dark} {...typePhone} alt={`Avertly alarm: ${type.title}`} />
+						</div>
+						<div class="dark:sl-hidden">
+							<Picture src={type.light} {...typePhone} alt={`Avertly alarm: ${type.title}`} />
+						</div>
+						<p>
+							{type.level} <span class="muted">· {type.color}</span>
+						</p>
+					</li>
+				))
+			}
+		</ul>
+		<p class="levels">
+			<strong>Emergency</strong> rings through silent mode and Do Not Disturb. <strong>Alert</strong> is full screen too,
+			following the phone's sound mode. <span class="muted">For what can wait, like the doorbell, there's also
+			<strong>info</strong>: a plain notification in the type's look.</span>{' '}
+			<a href="/docs/customize/colors/">All alarm colors</a>
+		</p>
+	</section>
+
+	<section class="band">
+		<div class="wrap week">
+			<div>
+				<h2 class="h2">The rest of the week</h2>
+				<p class="lead">
+					A silent alarm is worse than none. So while nothing happens, Avertly keeps checking the way an alarm would
+					take, and a problem shows up on a Thursday evening, not at 3 a.m.
+				</p>
+			</div>
+			<div>
+				<p class="label">This week</p>
+				<ul class="log">
+					<li>
+						<time>Mon 09:16</time>
+						<span><strong>Daily self-test</strong> <span class="muted">on every phone: all permissions an alarm needs are in place.</span></span>
+					</li>
+					<li class="problem">
+						<time>Thu 19:02</time>
+						<span><strong>Self-test on Alex's phone: Do Not Disturb blocks alarms</strong> <span class="muted">A repair issue in Home Assistant, a fix button in the app.</span></span>
+					</li>
+					<li>
+						<time>Thu 19:04</time>
+						<span><strong>Fixed</strong> <span class="muted">with the app's fix button.</span></span>
+					</li>
+					<li class="passed">
+						<time>Sun 14:27</time>
+						<span><strong>Silent test</strong> <span class="muted">reached every phone and came back. Nobody heard a thing.</span></span>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</section>
+
+	<section class="wrap privacy">
+		<p>
+			<strong>No cloud of ours, no account.</strong> <span class="muted">Alarms are sealed for each phone and carried by the Companion app
+			you already have. Integration and app are open source, installed through the Home Assistant Marketplace.</span>
+		</p>
+	</section>
+
+	<section class="morning">
+		<p class="stamp">07:00</p>
+		<h2 class="h2 big">Sleep through the night. Except when you shouldn't.</h2>
+		<a class="button" href={START}>Set it up today</a>
+	</section>
+</div>
+
+<script>
+	// The night holds still while it is told: each slice of scrolling, a step; the text and the phone show it (CSS)
+	const scene = document.querySelector<HTMLElement>('.scene');
+	if (scene) {
+		const steps = [...scene.querySelectorAll<HTMLElement>('.night > li')];
+		let shown = -1;
+		// Held only where every step fits beside or below the phone; elsewhere a plain list
+		const fits = () => {
+			scene.dataset.live = '';
+			const pin = scene.querySelector<HTMLElement>('.pin')!;
+			const night = scene.querySelector<HTMLElement>('.night')!;
+			const room = pin.getBoundingClientRect();
+			const top = night.getBoundingClientRect().top - room.top;
+			const tallest = Math.max(...steps.map((step) => step.offsetHeight));
+			const bottom = parseFloat(getComputedStyle(pin).paddingBottom);
+			if (top >= 0 && top + tallest <= room.height - bottom) return true;
+			delete scene.dataset.live;
+			return false;
+		};
+		const show = () => {
+			if (!('live' in scene.dataset)) return;
+			const pin = scene.querySelector<HTMLElement>('.pin')!;
+			const slice = (scene.offsetHeight - pin.offsetHeight) / steps.length || 1;
+			const pinned = pin.getBoundingClientRect().top - scene.getBoundingClientRect().top;
+			const index = Math.min(steps.length - 1, Math.max(0, Math.floor(pinned / slice)));
+			if (index === shown) return;
+			shown = index;
+			scene.dataset.step = String(index + 1);
+			steps.forEach((step, i) => (step.dataset.state = i < index ? 'past' : i === index ? 'now' : 'next'));
+		};
+		let queued = false;
+		const queue = () => {
+			if (!queued) {
+				queued = true;
+				requestAnimationFrame(() => {
+					queued = false;
+					show();
+				});
+			}
+		};
+		addEventListener('scroll', queue, { passive: true });
+		const fit = () => {
+			if (fits()) {
+				shown = -1;
+				show();
+			}
+		};
+		addEventListener('resize', fit);
+		// Steps grow once the fonts are in
+		document.fonts.ready.then(fit);
+		fit();
+	}
+
+	// The week's log writes itself once, when it comes into view
+	const week = document.querySelector<HTMLElement>('.week .log');
+	if (week) {
+		week.dataset.waiting = '';
+		const seen = new IntersectionObserver(
+			([entry]) => {
+				if (entry.isIntersecting) {
+					delete week.dataset.waiting;
+					seen.disconnect();
+				}
+			},
+			// Once its top is a third into the window: seen arriving, done before it is read, even when scrolling fast
+			{ rootMargin: '0px 0px -30% 0px' },
+		);
+		seen.observe(week);
+	}
+</script>
+
+<style>
+	/* Spacing on an 8 px grid (4 for fine steps), line heights on a 4 px baseline */
+	.home {
+		--s1: 0.25rem;
+		--s2: 0.5rem;
+		--s3: 1rem;
+		--s4: 1.5rem;
+		--s5: 2rem;
+		--s6: 3rem;
+		--s7: 4rem;
+		--s8: 6rem;
+		--s9: 8rem;
+		--display: 'Schibsted Grotesk Variable', var(--sl-font);
+		--mono: 'JetBrains Mono Variable', var(--sl-font-mono);
+		--muted: var(--md-on-surface-variant);
+		--ease: cubic-bezier(0.4, 0, 0.2, 1);
+		font-size: 1rem;
+		line-height: 1.5rem;
+		color: var(--md-on-surface);
+		/* Full width below the header, out of Starlight's content column */
+		margin-inline: calc(-1 * var(--sl-content-pad-x));
+		margin-block: -1.5rem;
+	}
+	:global(:root:not([data-theme='light'])) .home {
+		/* Dark: muted text further from the text, so label and description part */
+		--muted: color-mix(in oklab, var(--md-on-surface-variant) 82%, var(--md-surface));
+	}
+	.home :is(h1, h2, h3, p, ol, ul, pre) {
+		margin: 0;
+	}
+	.wrap {
+		max-width: 72rem;
+		margin-inline: auto;
+		padding-inline: var(--s4);
+	}
+	.band {
+		background: var(--md-surface-container-low);
+		padding-block: var(--s7);
+	}
+	.muted {
+		color: var(--muted);
+	}
+	.stamp,
+	.home time {
+		font-family: var(--mono);
+		font-variant-numeric: tabular-nums;
+	}
+	.stamp {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--md-primary);
+		margin-bottom: var(--s4);
+	}
+	/* The state change stays one piece; where the line is short, the time goes, the heading says it */
+	.nowrap {
+		white-space: nowrap;
+	}
+	@media (max-width: 30rem) {
+		.stamp-time {
+			display: none;
+		}
+	}
+	h1,
+	.h2 {
+		font-family: var(--display);
+		font-weight: 800;
+		color: var(--md-on-surface);
+	}
+	h1 {
+		font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+		line-height: 1;
+		letter-spacing: -0.035em;
+	}
+	.h2 {
+		font-size: 2.5rem;
+		line-height: 3rem;
+		letter-spacing: -0.02em;
+		margin-bottom: var(--s3);
+	}
+	.h2.big {
+		font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem);
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	h3 {
+		font-size: 1.5rem;
+		line-height: 2rem;
+		font-weight: 600;
+		margin-bottom: var(--s2);
+		color: var(--md-on-surface);
+	}
+	.lead {
+		font-size: 1.25rem;
+		line-height: 2rem;
+		color: var(--muted);
+		max-width: 40rem;
+	}
+	a {
+		color: var(--md-primary);
+		text-underline-offset: 0.25rem;
+	}
+	a:focus-visible {
+		outline: 2px solid var(--md-primary);
+		outline-offset: 0.25rem;
+		border-radius: 999px;
+	}
+	.button {
+		display: inline-block;
+		background: var(--md-primary);
+		color: var(--md-on-primary);
+		padding: var(--s3) var(--s4);
+		border-radius: 999px;
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color 150ms var(--ease);
+	}
+	.button:hover {
+		background: color-mix(in oklab, var(--md-primary) 86%, var(--md-on-surface));
+	}
+	.link {
+		color: var(--md-on-surface);
+		font-weight: 600;
+		text-decoration: none;
+		padding: var(--s3) var(--s2);
+	}
+	.link:hover {
+		text-decoration: underline;
+	}
+
+	.external {
+		vertical-align: -0.125em;
+	}
+
+	/* Hero: copy and the real alarm screen */
+	.hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s7);
+		padding-block: var(--s6) var(--s7);
+	}
+	.hero-copy {
+		flex: 999 1 35rem;
+		min-width: 0;
+	}
+	.hero .lead {
+		margin-block: var(--s5);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s3);
+	}
+	.hero-phone {
+		flex: 1 1 17rem;
+		display: flex;
+		justify-content: center;
+	}
+	.hero-phone :global(img) {
+		width: 17rem;
+		height: auto;
+		border-radius: 2.5rem;
+		border: 0.5rem solid #0b0b0b;
+	}
+
+	/* One night. Without the script, a plain list of the steps. With it, the scene holds still (sticky) for one
+	   slice of scrolling per step: the step's text comes in from below, the last one leaves upwards, the phone
+	   beside it shows the same moment */
+	.scene {
+		--pin: calc(100svh - var(--sl-nav-height));
+		--slice: 30svh;
+		margin-top: var(--s6);
+	}
+	.night {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		/* One column as wide as the space, not as the longest line */
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s6);
+	}
+	.night > li > time {
+		display: block;
+		font-size: 1.25rem;
+		line-height: 2rem;
+		color: var(--muted);
+		margin-bottom: var(--s2);
+	}
+	.night > li.alarm > time {
+		color: var(--md-primary);
+		font-weight: 600;
+	}
+	.scene:not([data-live]) .stage {
+		display: none;
+	}
+	.scene[data-live] {
+		height: calc(var(--pin) + 5 * var(--slice));
+		margin-top: 0;
+	}
+	.scene[data-live] .pin {
+		position: sticky;
+		top: var(--sl-nav-height);
+		height: var(--pin);
+		display: grid;
+		grid-template-columns: minmax(0, 34rem) auto;
+		justify-content: center;
+		align-items: center;
+		gap: var(--s8);
+	}
+	/* How far the night is, as bars like a story's: the scene holds the page, so it shows for how long */
+	.progress {
+		display: none;
+	}
+	.scene[data-live] .progress {
+		display: flex;
+		gap: var(--s1);
+		width: 10rem;
+		list-style: none;
+		padding: 0;
+		margin-bottom: var(--s5);
+	}
+	.progress > li {
+		flex: 1;
+		height: 0.25rem;
+		margin: 0;
+		border-radius: 999px;
+		background: var(--md-outline-variant);
+		transition: background-color 300ms var(--ease);
+	}
+	.scene[data-step='1'] .progress > li:nth-child(-n + 1),
+	.scene[data-step='2'] .progress > li:nth-child(-n + 2),
+	.scene[data-step='3'] .progress > li:nth-child(-n + 3),
+	.scene[data-step='4'] .progress > li:nth-child(-n + 4),
+	.scene[data-step='5'] .progress > li {
+		background: var(--md-primary);
+	}
+	.scene[data-live] .night {
+		gap: 0;
+	}
+	.scene[data-live] .night > li {
+		grid-area: 1 / 1;
+		opacity: 0;
+		transform: translateY(3rem);
+		visibility: hidden;
+		transition:
+			opacity 400ms var(--ease),
+			transform 400ms var(--ease),
+			visibility 0s 400ms;
+	}
+	/* Alone on the screen, a step is told large */
+	.scene[data-live] h3 {
+		font-family: var(--display);
+		font-size: 2.5rem;
+		line-height: 3rem;
+		margin-bottom: var(--s3);
+	}
+	.scene[data-live] .step p {
+		font-size: 1.25rem;
+		line-height: 2rem;
+	}
+	.scene[data-live] .night > li[data-state='past'] {
+		transform: translateY(-3rem);
+	}
+	.scene[data-live] .night > li[data-state='now'] {
+		opacity: 1;
+		transform: none;
+		visibility: visible;
+		transition-delay: 0s;
+	}
+	.step p {
+		color: var(--muted);
+		max-width: 36rem;
+	}
+	.yaml {
+		margin-top: var(--s4) !important;
+		max-width: 28rem;
+		background: var(--md-surface);
+		border-radius: 1rem;
+		padding: var(--s3) var(--s4);
+		font-family: var(--mono);
+		font-size: 0.875rem;
+		line-height: 1.5rem;
+		color: var(--muted);
+		overflow-x: auto;
+	}
+	.yaml span {
+		color: var(--md-primary);
+	}
+
+	/* The stage has room for both phones. Alone, Alex's phone stands in its middle; when Sam's comes, it moves aside
+	   and the two stand in the middle together */
+	.scene {
+		--alex-h: min(32rem, calc(var(--pin) - 8rem));
+		--sam-h: min(22rem, calc(0.7 * (var(--pin) - 8rem)));
+	}
+	.stage {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s3);
+	}
+	.phones {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s4);
+	}
+	.alex {
+		transform: translateX(calc((var(--s4) + var(--sam-h) * 411 / 891) / 2));
+		transition: transform 400ms var(--ease);
+	}
+	.scene[data-step='5'] .alex {
+		transform: none;
+	}
+	.device {
+		position: relative;
+		height: var(--alex-h);
+		/* The screen inside the frame has the screenshots' shape, so they fill it unscaled and uncropped */
+		box-sizing: content-box;
+		aspect-ratio: 411 / 891;
+		border-radius: 2rem;
+		border: 0.375rem solid #0b0b0b;
+		background: #0b0b0b;
+		overflow: hidden;
+	}
+	.screen {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity 300ms var(--ease);
+	}
+	.screen > div,
+	.screen :global(picture) {
+		height: 100%;
+	}
+	.screen :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top;
+	}
+	/* The lock screen at night is dark in both modes */
+	.lock {
+		opacity: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: 22%;
+		gap: var(--s2);
+		/* Night blue, from the palette's dark primary container */
+		background: #1c2a4a;
+		color: #e2e2e9;
+	}
+	.clock {
+		font-size: 3rem;
+		line-height: 3rem;
+		font-weight: 300;
+		font-variant-numeric: tabular-nums;
+	}
+	.dnd {
+		display: flex;
+		align-items: center;
+		gap: var(--s1);
+		font-size: 0.75rem;
+		line-height: 1rem;
+		color: #c5c6d0;
+	}
+	/* Do Not Disturb's sign: a bar in a circle */
+	.dnd-icon {
+		width: 0.75rem;
+		height: 0.75rem;
+		border-radius: 999px;
+		background: linear-gradient(#c5c6d0, #c5c6d0) center / 60% 2px no-repeat;
+		border: 1.5px solid #c5c6d0;
+	}
+	figure {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s2);
+		margin: 0;
+	}
+	figcaption {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--muted);
+	}
+	.sam .device {
+		height: var(--sam-h);
+	}
+	.sam {
+		opacity: 0;
+		transform: translateX(-1rem);
+		transition:
+			opacity 300ms var(--ease),
+			transform 300ms var(--ease);
+	}
+	.off {
+		opacity: 1;
+		background: #0b0b0b;
+	}
+	.escalation {
+		max-width: 26rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--md-on-surface);
+		opacity: 0;
+		transition: opacity 300ms var(--ease);
+	}
+	.escalation time {
+		color: var(--md-error);
+	}
+
+	/* Acknowledging, as on the phone: the app's slider (SlideToConfirm: track 64 dp, thumb 56 dp, 4 dp apart, its
+	   label fading as the thumb covers it) drawn over the screenshot's own, in its place and colors (the same in
+	   both themes), in units of the 411 dp wide screen */
+	.ringing {
+		container-type: inline-size;
+	}
+	.slider {
+		position: absolute;
+		left: 5.84%;
+		top: 90.12%;
+		width: 88.32%;
+		height: calc(64 / 411 * 100cqw);
+		border-radius: 999px;
+		background: #ffd2cb;
+	}
+	.slider-label {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-family: Roboto, var(--sl-font);
+		font-size: calc(16 / 411 * 100cqw);
+		font-weight: 500;
+		letter-spacing: 0.01em;
+		color: #400d09;
+	}
+	.thumb {
+		position: absolute;
+		left: calc(4 / 411 * 100cqw);
+		top: calc(4 / 411 * 100cqw);
+		width: calc(56 / 411 * 100cqw);
+		aspect-ratio: 1;
+		border-radius: 999px;
+		background: #400d09
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 6.5 15 12l-5.5 5.5' fill='none' stroke='%23ffd2cb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+			center / 45% no-repeat;
+	}
+	/* The app switches to the acknowledged screen the moment the thumb is at the end */
+	.scene[data-step='4'] .acknowledged {
+		transition: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.scene[data-step='4'] .acknowledged {
+			animation: arrive 1000ms step-end both;
+		}
+		.scene[data-step='4'] .thumb {
+			animation: slide 1000ms both;
+		}
+		.scene[data-step='4'] .slider-label {
+			animation: fade 1000ms both;
+		}
+	}
+	@keyframes arrive {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	/* Held a moment, then dragged to the end: the track's inner width less the thumb, 299 dp */
+	@keyframes slide {
+		0%,
+		25% {
+			transform: none;
+			animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		}
+		95%,
+		100% {
+			transform: translateX(calc(299 / 411 * 100cqw));
+		}
+	}
+	@keyframes fade {
+		0%,
+		25% {
+			opacity: 1;
+			animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		}
+		95%,
+		100% {
+			opacity: 0;
+		}
+	}
+
+	/* The phones show the step the text tells */
+	.scene:is([data-step='2'], [data-step='3'], [data-step='4'], [data-step='5']) .ringing,
+	.scene:is([data-step='4'], [data-step='5']) .acknowledged,
+	.scene[data-step='5'] :is(.sam, .escalation) {
+		opacity: 1;
+	}
+	.scene[data-step='5'] .sam {
+		transform: none;
+	}
+	/* While it rings, the room is lit red by the phone, as a bedroom at night; calm again once acknowledged */
+	/* The pinned scene's lower half already leaves room below it */
+	.night-band:has(.scene[data-live]) {
+		padding-bottom: 0;
+	}
+	.night-band {
+		transition: background-color 600ms var(--ease);
+	}
+	.night-band:has(.scene:is([data-step='2'], [data-step='3'])) {
+		/* The smoke alarm's own red in each theme (dev/alarm_colors.py), as its light falls on the room */
+		background: color-mix(in oklab, #d71f19 14%, var(--md-surface-container-low));
+	}
+	:global(:root:not([data-theme='light'])) .night-band:has(.scene:is([data-step='2'], [data-step='3'])) {
+		background: color-mix(in oklab, #bd0205 30%, var(--md-surface-container-low));
+	}
+
+	/* Logs: one look for everything that happened at a time */
+	.log {
+		list-style: none;
+		padding: 0;
+	}
+	.log > li {
+		display: grid;
+		grid-template-columns: 6rem minmax(0, 1fr);
+		gap: var(--s3);
+		padding-block: var(--s3);
+		border-top: 1px solid var(--md-outline-variant);
+		margin: 0 !important;
+	}
+	.log > li:last-child {
+		border-bottom: 1px solid var(--md-outline-variant);
+	}
+	.log time {
+		font-size: 0.875rem;
+		line-height: 1.5rem;
+		color: var(--muted);
+	}
+	.log.short {
+		max-width: 28rem;
+		margin-top: var(--s3);
+	}
+	.log.short > li {
+		padding-block: var(--s2);
+	}
+	.log .problem,
+	.log .problem time {
+		color: var(--md-error);
+	}
+	.log .passed time {
+		color: var(--md-primary);
+	}
+	.label {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		font-weight: 600;
+		color: var(--muted);
+		margin-bottom: var(--s2) !important;
+	}
+
+	/* Alarm types */
+	.types {
+		padding-block: var(--s7);
+	}
+	.types .lead {
+		margin-bottom: var(--s6);
+	}
+	/* Four phones in a row, two on phones, each named below */
+	.type-list {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 14rem));
+		gap: var(--s5) var(--s4);
+		list-style: none;
+		padding: 0;
+	}
+	.type-list > li {
+		margin: 0;
+	}
+	.type-list :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 1.5rem;
+		border: 0.3125rem solid #0b0b0b;
+	}
+	.type-list p {
+		margin-top: var(--s2);
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		font-weight: 600;
+	}
+	.type-list .muted {
+		font-weight: 400;
+	}
+	.levels {
+		max-width: 44rem;
+		margin-top: var(--s5) !important;
+	}
+
+	/* The week: its log writes itself row by row, the problem first in red, then fixed */
+	.week {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s6) var(--s7);
+		align-items: flex-start;
+	}
+	.week > div:first-child {
+		flex: 1 1 22rem;
+	}
+	.week > div:last-child {
+		flex: 999 1 34rem;
+	}
+	.week .log > li {
+		transition:
+			opacity 200ms var(--ease),
+			transform 200ms var(--ease);
+	}
+	.week .log > li:nth-child(2) {
+		transition-delay: 100ms;
+	}
+	.week .log > li:nth-child(3) {
+		transition-delay: 250ms;
+	}
+	.week .log > li:nth-child(4) {
+		transition-delay: 350ms;
+	}
+	.week .log[data-waiting] > li {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+
+	.privacy {
+		padding-block: var(--s7);
+	}
+	/* Across the content's width, like the sections around it */
+	.privacy p {
+		font-size: 1.25rem;
+		line-height: 2rem;
+	}
+	.privacy strong {
+		font-family: var(--display);
+		font-weight: 700;
+	}
+
+	/* 07:00: the page's night turns to morning as this comes in */
+	.morning {
+		background: var(--md-primary-container);
+		color: var(--md-on-primary-container);
+		padding: var(--s8) var(--s4);
+		text-align: center;
+	}
+	.morning .stamp {
+		color: var(--md-on-primary-container);
+		margin-bottom: var(--s3);
+	}
+	.morning .h2 {
+		color: var(--md-on-primary-container);
+		max-width: 49rem;
+		margin: 0 auto var(--s5);
+	}
+
+	/* Narrow windows: the phone above, the step's text below it */
+	@media (max-width: 64rem) {
+		.scene[data-live] .pin {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto minmax(0, 1fr);
+			align-items: start;
+			gap: var(--s4);
+			padding-block: var(--s4);
+		}
+		.stage {
+			order: -1;
+		}
+		.scene {
+			--alex-h: calc(0.34 * var(--pin));
+			--sam-h: calc(0.24 * var(--pin));
+		}
+		.device {
+			border-radius: 1.25rem;
+			border-width: 0.25rem;
+		}
+		figcaption {
+			font-size: 0.75rem;
+			line-height: 1rem;
+		}
+		.clock {
+			font-size: 1.5rem;
+			line-height: 2rem;
+		}
+		.dnd {
+			font-size: 0.625rem;
+			line-height: 0.75rem;
+		}
+		.escalation {
+			font-size: 0.75rem;
+			line-height: 1rem;
+		}
+		.scene[data-live] h3 {
+			font-size: 1.25rem;
+			line-height: 1.75rem;
+			margin-bottom: var(--s2);
+		}
+		.scene[data-live] .step p {
+			font-size: 1rem;
+			line-height: 1.5rem;
+		}
+		.scene[data-live] .progress {
+			margin-bottom: var(--s3);
+		}
+		.yaml {
+			margin-top: var(--s3) !important;
+			padding: var(--s2) var(--s3);
+			font-size: 0.75rem;
+			line-height: 1.25rem;
+		}
+	}
+	@media (max-width: 48rem) {
+		/* The night's stage shows the same phone right below */
+		.hero-phone {
+			display: none;
+		}
+		.hero {
+			gap: var(--s6);
+			padding-block: var(--s6) var(--s7);
+		}
+		.hero-phone :global(img) {
+			width: 13rem;
+			border-radius: 2rem;
+			border-width: 0.375rem;
+		}
+		.type-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.h2 {
+			font-size: 2rem;
+			line-height: 2.5rem;
+		}
+		.privacy p {
+			font-size: 1.125rem;
+			line-height: 1.75rem;
+		}
+		.band,
+		.types {
+			padding-block: var(--s7);
+		}
+	}
+
+	/* Motion tells the story: the phones buzz while the alarm rings. With a wish for less motion, states switch
+	   without moving, and the week's log is simply there. */
+	@media (prefers-reduced-motion: no-preference) {
+		.hero-phone :global(picture) {
+			animation: buzz 1.6s linear 0.8s 2;
+		}
+		.scene:is([data-step='2'], [data-step='3']) .alex .device {
+			animation: buzz 1.6s linear infinite;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.home *,
+		.home *::before {
+			transition: none !important;
+			transition-delay: 0s !important;
+		}
+		.week .log[data-waiting] > li {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	/* A phone buzzing on a table: two short bursts of small, fast sideways steps, then rest */
+	@keyframes buzz {
+		0% {
+			transform: translateX(0px);
+		}
+		2% {
+			transform: translateX(2.5px);
+		}
+		4% {
+			transform: translateX(-2.5px);
+		}
+		6% {
+			transform: translateX(2.5px);
+		}
+		8% {
+			transform: translateX(-2.5px);
+		}
+		10% {
+			transform: translateX(2.5px);
+		}
+		12% {
+			transform: translateX(-2.5px);
+		}
+		14% {
+			transform: translateX(2.5px);
+		}
+		16% {
+			transform: translateX(-2.5px);
+		}
+		18% {
+			transform: translateX(2.5px);
+		}
+		20% {
+			transform: translateX(-2.5px);
+		}
+		22% {
+			transform: translateX(2.5px);
+		}
+		24% {
+			transform: translateX(0px);
+		}
+		30% {
+			transform: translateX(0px);
+		}
+		32% {
+			transform: translateX(2.5px);
+		}
+		34% {
+			transform: translateX(-2.5px);
+		}
+		36% {
+			transform: translateX(2.5px);
+		}
+		38% {
+			transform: translateX(-2.5px);
+		}
+		40% {
+			transform: translateX(2.5px);
+		}
+		42% {
+			transform: translateX(-2.5px);
+		}
+		44% {
+			transform: translateX(2.5px);
+		}
+		46% {
+			transform: translateX(-2.5px);
+		}
+		48% {
+			transform: translateX(2.5px);
+		}
+		50% {
+			transform: translateX(-2.5px);
+		}
+		52% {
+			transform: translateX(2.5px);
+		}
+		54% {
+			transform: translateX(0px);
+		}
+		100% {
+			transform: translateX(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			.morning {
+				animation-name: dawn;
+				animation-duration: auto;
+				animation-timing-function: linear;
+				animation-fill-mode: both;
+			}
+		}
+	}
+	@supports (animation-timeline: view()) {
+		.morning {
+			animation-timeline: view();
+			animation-range: entry 0% entry 100%;
+		}
+	}
+	@keyframes dawn {
+		from {
+			background: var(--md-surface-container-low);
+		}
+	}
+</style>

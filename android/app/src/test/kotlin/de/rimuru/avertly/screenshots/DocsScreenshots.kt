@@ -106,48 +106,57 @@ class DocsScreenshots {
 
     @Test fun alarm() = capture("alarm") { Alarm(smoke) }
 
-    /**
-     * Alarm types side by side, emergencies and alerts (`info` has no alarm screen), in phone
-     * frames, on the page's background: one picture instead of four.
-     */
+    /** The same alarm after sliding to acknowledge, 27 seconds in: the home page's 03:12:31. */
     @Test
-    @Config(qualifiers = "en-w1648dp-h844dp-xhdpi")
-    fun alarmTypes() =
-        capture("alarm-types") {
-            val types =
-                listOf(
-                    smoke,
-                    entry(
-                        "water",
-                        Level.EMERGENCY,
-                        "Water in the basement",
-                        "Water sensor basement",
-                        "mdi:water-alert",
-                        "blue",
-                    ),
-                    entry(
-                        "freezer",
-                        Level.ALERT,
-                        "Freezer too warm",
-                        "Basement freezer at -8 °C",
-                        "mdi:fridge-alert",
-                        "cyan",
-                    ),
-                    entry(
-                        "burglary",
-                        Level.ALERT,
-                        "Back door opened",
-                        "Nobody is home",
-                        "mdi:shield-alert",
-                        "deep-orange",
-                    ),
+    fun alarmAcknowledged() =
+        capture("alarm-acknowledged") { Alarm(smoke.copy(acknowledgedAt = started + 27)) }
+
+    /** An emergency in blue, one of the home page's alarm types beside [alarm]. */
+    @Test
+    fun alarmWater() =
+        capture("alarm-water") {
+            Alarm(
+                entry(
+                    "water",
+                    Level.EMERGENCY,
+                    "Water in the basement",
+                    "Water sensor basement",
+                    "mdi:water-alert",
+                    "blue",
                 )
-            Row(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(24.dp),
-                horizontalArrangement = Arrangement.spacedBy(32.dp),
-            ) {
-                types.forEach { Phone(it, 376.dp, 796.dp) }
-            }
+            )
+        }
+
+    /** An alert in cyan, for the home page's alarm types (`info` has no alarm screen). */
+    @Test
+    fun alarmFreezer() =
+        capture("alarm-freezer") {
+            Alarm(
+                entry(
+                    "freezer",
+                    Level.ALERT,
+                    "Freezer too warm",
+                    "Basement freezer at -8 °C",
+                    "mdi:fridge-alert",
+                    "cyan",
+                )
+            )
+        }
+
+    /** An alert in deep orange, for the home page's alarm types. */
+    @Test
+    fun alarmDoor() =
+        capture("alarm-door") {
+            Alarm(
+                entry(
+                    "burglary",
+                    Level.ALERT,
+                    "Back door opened",
+                    "Nobody is home",
+                    "mdi:shield-alert",
+                    "deep-orange",
+                )
+            )
         }
 
     /** Every alarm color, named as in Home Assistant's dropdown, for the colors page. */
