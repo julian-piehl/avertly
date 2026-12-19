@@ -1,6 +1,7 @@
 """The documentation site in site/."""
 
 import argparse
+import hashlib
 
 from .common import SITE, add, run
 
@@ -8,6 +9,8 @@ from .common import SITE, add, run
 INSTALLED = SITE / "node_modules/.package-lock.json"
 # Astro's stores of rendered pages, for the dev server and the build; they only notice changed pages and config
 RENDERED = (SITE / ".astro/data-store.json", SITE / "node_modules/.astro/data-store.json")
+# The fingerprint of the plugins those pages were rendered with
+PLUGINS_RENDERED = SITE / ".astro/plugins.sha256"
 
 
 def dependencies() -> None:
@@ -18,11 +21,19 @@ def dependencies() -> None:
 
 
 def forget_stale_pages() -> None:
-    """Deletes Astro's rendered pages when a plugin in site/src/plugins/ changed since, which Astro misses."""
-    changed = max(path.stat().st_mtime for path in (SITE / "src/plugins").iterdir())
+    """Deletes Astro's rendered pages when the plugins in site/src/plugins/ changed since they were rendered, which
+    Astro misses. Goes by the plugins' contents, not times: a server still running with the old plugins keeps writing
+    pages after they changed.
+    """
+    digest = hashlib.sha256()
+    for path in sorted((SITE / "src/plugins").iterdir()):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+    if PLUGINS_RENDERED.exists() and PLUGINS_RENDERED.read_text() == digest.hexdigest():
+        return
     for store in RENDERED:
-        if store.exists() and store.stat().st_mtime < changed:
-            store.unlink()
+        store.unlink(missing_ok=True)
+    PLUGINS_RENDERED.parent.mkdir(exist_ok=True)
+    PLUGINS_RENDERED.write_text(digest.hexdigest())
 
 
 def build() -> None:
