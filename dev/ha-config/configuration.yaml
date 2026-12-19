@@ -1,5 +1,9 @@
 default_config:
 
+homeassistant:
+  # Empty but for dev/dev.py ha-reset --demo
+  packages: !include_dir_named packages
+
 # Like a fresh installation, so the UI editors can save
 automation: !include automations.yaml
 script: !include scripts.yaml

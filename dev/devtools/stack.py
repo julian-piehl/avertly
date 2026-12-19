@@ -18,10 +18,12 @@ UI_FILES = ("automations.yaml", "scripts.yaml", "scenes.yaml")
 
 
 def prepare_ha_config() -> None:
-    """The files configuration.yaml includes, HA fails to start without them; and the integration."""
+    """The files and folder configuration.yaml includes, HA fails to start without them; and the integration."""
     for name in UI_FILES:
         if not (path := HA_CONFIG / name).exists():
             path.write_text("[]\n")
+    # configuration.yaml includes it; dev/dev.py ha-reset --demo puts its package there
+    (HA_CONFIG / "packages").mkdir(exist_ok=True)
     copy_integration()
 
 

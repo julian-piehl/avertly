@@ -9,11 +9,11 @@ import argparse
 import os
 import sys
 
-from devtools import android, checks, ha, push, stack
+from devtools import android, checks, ha, ha_states, push, stack
 from devtools.android import select_device
 from devtools.common import DevError, load_env
 
-AREAS = (android, stack, ha, push, checks)
+AREAS = (android, stack, ha_states, ha, push, checks)
 
 
 def parser() -> argparse.ArgumentParser:

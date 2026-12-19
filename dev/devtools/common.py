@@ -30,7 +30,8 @@ def load_env() -> None:
 
 
 def setting(name: str, default: str | None = None) -> str:
-    value = os.environ.get(name, default)
+    # An empty value, as dev/.env.example leaves them, counts as not set
+    value = os.environ.get(name) or default
     if not value:
         raise DevError(f"{name} is not set; add it to dev/.env (see dev/.env.example)")
     return value

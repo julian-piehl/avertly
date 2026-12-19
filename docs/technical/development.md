@@ -78,8 +78,18 @@ What passes between app and integration, newest first, to see what the app does 
 
 - **Recorded:** every push as decrypted (also ignored ones, with the reason), and every call of the API client (method, path, status, duration, JSON bodies; other content such as sound files only by type and size). Pushes and calls on one alarm form one entry with the offset of each step since the push arrived, together with what the phone did: ringing (with sound, call tone, vibration only or silently) and the alarm screen shown. A silent check's push and the self-test answering it form one too; everything else is an entry of its own. Filters: alarms, checks, other.
 - **Kept:** in memory only, the last 200 entries, an alarm's first and latest 100 steps (the alarm screen fetches the details every 15 seconds); gone when the app restarts. Each entry can be copied as text.
-- **Secrets:** every `key` and `code` field is hidden as it is recorded, and the login and token calls use another client, so they are not recorded ([security.md](security.md#logging-and-debug-mode)).
+- **Secrets:** every `key` and `code` field is hidden as it is recorded, and the login and token calls use another client, so they are not recorded ([security.md](security.md#logging)).
 - **Reading:** entries open on a tap and stay open until tapped again, so opening one does not move the list. An open entry's header stays pinned at the top while its steps scroll by, so it closes from anywhere in them.
+
+## Dev Home Assistant
+
+The dev stack's Home Assistant (`dev/compose.yaml`) can be put into known states, so testing never starts from whatever was clicked together before:
+
+- **`ha-reset --empty`:** a fresh instance, onboarded with the dev login `admin` / `admin` (local only, nothing about it is secret), Avertly not set up: for the integration's setup and the app's path without it.
+- **`ha-reset --demo`:** the same with Avertly set up: four alarm types (one per level, the doorbell ending at the first acknowledgement), a second person, `input_boolean` switches standing in for sensors, and an automation with a template. The HA screenshots of the docs use it.
+- **Built through HA's own APIs** (onboarding, config and subentry flows, automation config), never by writing HA's internal files, so a new HA version does not break it; people and switches come as a YAML package in `packages/`, which `configuration.yaml` includes.
+- **`ha-save` / `ha-restore`** keep a whole instance in `dev/ha-states/` (git-ignored). HA is stopped meanwhile, so its database is consistent; the archive is made in a container of HA's image, as its files belong to root. Every reset first saves the instance before as `before-reset-<time>`, never overwriting an earlier one.
+- **Phones are not part of a state:** pairing needs the app, and made-up phones with test keys would make tests misleading. After a reset the app has to be set up again.
 
 ## Licenses of bundled libraries
 

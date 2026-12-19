@@ -32,3 +32,4 @@ dev/ha-integration/
 # dev/dev.py settings and state
 dev/.env
 dev/.last-alarm-id
+dev/ha-states/

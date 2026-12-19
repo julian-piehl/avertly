@@ -13,6 +13,10 @@ from collections.abc import Iterator
 
 from .common import DevError, add, setting
 
+# The login of the instances dev/dev.py ha-reset sets up; local only, nothing about them is secret
+DEV_USER = "admin"
+DEV_PASSWORD = "admin"
+
 
 def ha_url() -> str:
     return setting("AVERTLY_HA_URL", "http://localhost:8123").rstrip("/")
@@ -54,7 +58,7 @@ def ha_request(
 @contextlib.contextmanager
 def app_login() -> Iterator[str]:
     """An access token issued like the app's, since the Avertly API answers only those: HA's login flow
-    with the app's client ID and PKCE, user and password from `dev/.env`. Revoked afterwards, so no
+    with the app's client ID and PKCE, user and password from `dev/.env` or the dev login. Revoked afterwards, so no
     login is left behind in HA.
     """
     client_id, redirect_uri = f"{ha_url()}/api/avertly/client", f"{ha_url()}/api/avertly/auth-callback"
@@ -79,8 +83,8 @@ def app_login() -> Iterator[str]:
         f"/auth/login_flow/{flow['flow_id']}",
         {
             "client_id": client_id,
-            "username": setting("AVERTLY_HA_USER"),
-            "password": setting("AVERTLY_HA_PASSWORD"),
+            "username": setting("AVERTLY_HA_USER", DEV_USER),
+            "password": setting("AVERTLY_HA_PASSWORD", DEV_PASSWORD),
         },
         anonymous=True,
     )
