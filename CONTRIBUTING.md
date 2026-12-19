@@ -41,7 +41,7 @@ cp dev/.env.example dev/.env   # settings for dev/dev.py, git-ignored
 
 ## Everyday commands
 
-`dev/dev.py` wraps the repeated steps; run it from the repository root. `dev/dev.py --help` lists everything, `dev/dev.py <command> --help` explains a command.
+`dev/dev.py` wraps the repeated steps; run it from the repository root. `dev/dev.py --help` lists everything, `dev/dev.py <command> --help` explains a command. A new command goes into the module of its area in `dev/devtools/` and is registered in its `register` function.
 
 | Task                                                                    | Command                                                                                                                                                                   |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
