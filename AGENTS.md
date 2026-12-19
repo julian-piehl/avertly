@@ -35,9 +35,24 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 - **English only** in the repository: code, comments, docs, commit messages.
 - **Stay consistent.** Reuse constants, prefixes and helpers instead of writing values out again.
 - **Spec first.** Change `spec/openapi.yaml` before changing API code on either side.
-- **Docs are the source of truth.** Update `docs/technical/` in the same commit as the decision or code it describes. Tick off roadmap items when done.
+- **Docs are the source of truth** and must never fall behind: see [Documentation](#documentation) below. Tick off roadmap items when done.
 - **Dev-only code** goes in `android/app/src/dev`, never in the app: see [development.md](docs/technical/development.md#dev-tools) for how a dev tool is added.
 - **Security.** Follow [docs/technical/security.md](docs/technical/security.md) for every change; it is binding. Never log or expose keys or tokens.
+
+## Documentation
+
+Users act on what the docs say: a stale page silently sends them the wrong way, and with this many pages a mismatch can go unnoticed for a long time. Keeping **all** documentation true is part of every change, never a follow-up:
+
+- **Scope:** everything that describes the project: `docs/user/` (including Reference, Help and the blueprint pages), `docs/technical/`, `README.md`, `CONTRIBUTING.md`, this file, the blueprints' own descriptions in `blueprints/`, UI texts and translations (app `strings.xml`, integration `strings.json`/`translations/`), code comments, examples and screenshots.
+- **Search, don't remember.** Before finishing a change, search the whole repository for every name it touches: YAML key, UI label, entity, translation key, setting, file, command (`git grep -n -i "<name>"`). Check every hit. If unsure whether a page is affected, open it and read it.
+- **Same commit.** Docs change together with the code, decision or UI text they describe, never "later".
+- **Reference pages are complete lists:** a new, renamed or removed field, trigger, condition, event, entity, repair issue, error message or setting changes `docs/user/reference/` too, and every page that mentions it.
+- **Names match the UI exactly:** check against the app's strings, the integration's translations and Home Assistant's real UI in a throwaway instance (the `ha-screenshots` service in `dev/compose.yaml`, see [development.md](docs/technical/development.md#documentation-site)), never from memory.
+- **Examples work:** YAML is validated against a running Home Assistant (that throwaway instance) before it goes into a page; blueprints are covered by `tests/test_blueprints.py`.
+- **Screenshots follow the UI:** when a shown screen changes, re-record them with `dev/dev.py screenshots`.
+- **Docs describe the current state:** removed behavior disappears from them completely; what changed between versions belongs in the changelog, not in the docs.
+- **Mismatches found on the way** are fixed in the same change, or reported to the maintainer at once, never left alone.
+- **Say what was checked:** the summary of a change names the docs that were updated and those searched and found still true.
 
 ## Code style
 

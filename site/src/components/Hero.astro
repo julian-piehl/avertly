@@ -1,0 +1,26 @@
+---
+import Default from '@astrojs/starlight/components/Hero.astro';
+import Home from './Home.astro';
+
+// Only the home page has its own hero; other splash pages with a hero, such as the 404 page, keep Starlight's
+const { id } = Astro.locals.starlightRoute;
+---
+
+{
+	id === '' ? (
+		<Home />
+	) : (
+		<div class="page-hero">
+			<Default />
+		</div>
+	)
+}
+
+<style>
+	/* As wide as the home page's content, so a splash page lines up with it */
+	.page-hero {
+		max-width: 72rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+</style>

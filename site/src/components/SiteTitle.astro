@@ -4,7 +4,7 @@ import Default from '@astrojs/starlight/components/SiteTitle.astro';
 // Home and the user docs side by side; the technical docs are switched to in the sidebar
 const links = [
 	{ label: 'Home', href: '/', current: (path: string) => path === '/' },
-	{ label: 'Docs', href: '/docs/start/installation/', current: (path: string) => path.startsWith('/docs/') },
+	{ label: 'Docs', href: '/docs/', current: (path: string) => path.startsWith('/docs/') },
 ];
 const path = Astro.url.pathname;
 ---

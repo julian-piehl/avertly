@@ -33,8 +33,9 @@ export default defineConfig({
 				'./src/styles/palette.css',
 				'./src/styles/avertly.css',
 			],
-			components: { Hero: './src/components/Home.astro',
-				Footer: './src/components/Footer.astro', SiteTitle: './src/components/SiteTitle.astro' },
+			components: { Hero: './src/components/Hero.astro',
+				Footer: './src/components/Footer.astro', SiteTitle: './src/components/SiteTitle.astro',
+				PageTitle: './src/components/PageTitle.astro', MarkdownContent: './src/components/MarkdownContent.astro' },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/julian-piehl/avertly' }],
 			plugins: [
 				// A tap or click shows an image full screen, so small screenshots stay readable
@@ -43,22 +44,24 @@ export default defineConfig({
 				starlightSidebarTopics([
 					{
 						label: 'Docs',
-						link: '/docs/start/installation/',
+						link: '/docs/',
 						icon: 'open-book',
+						// Collapsed but Getting started; Starlight opens the group of the current page itself
 						items: [
+							{ slug: 'docs', label: 'Overview' },
 							{ label: 'Getting started', items: ['docs/start/installation', 'docs/start/app', 'docs/start/first-alarm'] },
-							{ label: 'How Avertly works', items: ['docs/how-it-works/levels', 'docs/how-it-works/acknowledge-and-end', 'docs/how-it-works/delivery', 'docs/how-it-works/reliability', 'docs/how-it-works/privacy'] },
-							{ label: 'Setup in detail', items: ['docs/setup/alarm-types', 'docs/setup/people-and-devices', 'docs/setup/addresses', 'docs/setup/app'] },
-							{ label: 'Make it yours', items: [
+							{ label: 'How Avertly works', collapsed: true, items: ['docs/how-it-works/levels', 'docs/how-it-works/acknowledge-and-end', 'docs/how-it-works/delivery', 'docs/how-it-works/reliability', 'docs/how-it-works/privacy'] },
+							{ label: 'Setup in detail', collapsed: true, items: ['docs/setup/alarm-types', 'docs/setup/people-and-devices', 'docs/setup/addresses', 'docs/setup/app'] },
+							{ label: 'Make it yours', collapsed: true, items: [
 									'docs/customize/icons-and-texts',
 									'docs/customize/colors',
 									'docs/customize/sounds',
 									'docs/customize/per-alarm',
 								] },
-							{ label: 'Automations', items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
-							{ label: 'Blueprints', items: [{ slug: 'docs/blueprints', label: 'Overview' }, 'docs/blueprints/escalation'] },
-							{ label: 'Reference', items: ['docs/reference/actions', 'docs/reference/triggers', 'docs/reference/entities', 'docs/reference/repairs'] },
-							{ label: 'Help', items: ['docs/help/troubleshooting', 'docs/help/manufacturers', 'docs/help/faq', 'docs/help/report'] },
+							{ label: 'Automations', collapsed: true, items: ['docs/automations/trigger-and-end', 'docs/automations/react', 'docs/automations/wait'] },
+							{ label: 'Blueprints', collapsed: true, items: [{ slug: 'docs/blueprints', label: 'Overview' }, 'docs/blueprints/escalation'] },
+							{ label: 'Reference', collapsed: true, items: ['docs/reference/actions', 'docs/reference/triggers', 'docs/reference/entities', 'docs/reference/repairs'] },
+							{ label: 'Help', collapsed: true, items: ['docs/help/troubleshooting', 'docs/help/manufacturers', 'docs/help/faq', 'docs/help/report'] },
 						],
 					},
 					{

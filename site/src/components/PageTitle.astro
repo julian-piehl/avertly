@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { searchWeight } from './searchWeight';
+
+const weight = searchWeight(Astro.locals.starlightRoute.id);
+---
+
+{weight ? <div data-pagefind-weight={weight}><Default /></div> : <Default />}
