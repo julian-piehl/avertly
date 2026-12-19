@@ -42,6 +42,8 @@ Test alarms from a device page don't count anywhere here: they test a device, th
 | **Last key renewal**          | when the device got its current key                                                                                                                                     | no               |
 | **Next key renewal**          | when it renews by itself                                                                                                                                                | no               |
 
+Only the device's own user and administrators may press its buttons and change **Sync acknowledgements**; anyone else gets "Only the device's own user or an administrator may change this setting."
+
 To show one that's hidden by default, open it on the device page and turn on **Enabled** in its settings.
 
 ## Statistics

@@ -89,15 +89,18 @@ Every alarm type has a siren entity, e.g. `siren.smoke`, so it also works from d
 
 ## Error messages
 
-| Message                                                     | What to do                                                                                                                  |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The alarm reaches no device with Avertly.                   | Check the recipients: the people need a device with Avertly, signed in with their user.                                     |
-| An alarm without an alarm type needs a title.               | Set **Title**, or choose an alarm type.                                                                                     |
-| The title is too long for a push message.                   | Shorten the title; long details go into **Text**.                                                                           |
-| Choose either all devices, or people and devices.           | Use **All devices** alone, or **People** and **Devices**.                                                                   |
-| Waiting needs a timeout.                                    | Set **Wait at most** together with **Wait for**.                                                                            |
-| Unknown sound.                                              | The own sound was removed under **Avertly › Configure**: choose another.                                                    |
-| Choose alarm types, an alarm ID or all active alarms.       | **Avertly: End alarm** needs one of its fields.                                                                             |
-| Only an administrator or an automation may end these alarms | The alarm type doesn't let everyone end it: [Acknowledge and end](../how-it-works/acknowledge-and-end.md#end-for-everyone). |
-| Too many alarms                                             | Users who aren't administrators may send only a few alarms in a short time.                                                 |
-| The Companion app of … cannot be reached                    | That device's Companion app has no notify action in Home Assistant: open it and sign in again.                              |
+| Message                                                                  | What to do                                                                                                                                                                 |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The alarm reaches no device with Avertly.                                | Check the recipients: the people need a device with Avertly, signed in with their user.                                                                                    |
+| An alarm without an alarm type needs a title.                            | Set **Title**, or choose an alarm type.                                                                                                                                    |
+| The title is too long for a push message.                                | Shorten the title; long details go into **Text**.                                                                                                                          |
+| Choose either all devices, or people and devices.                        | Use **All devices** alone, or **People** and **Devices**.                                                                                                                  |
+| Waiting needs a timeout.                                                 | Set **Wait at most** together with **Wait for**.                                                                                                                           |
+| Unknown sound.                                                           | The own sound was removed under **Avertly › Configure**: choose another.                                                                                                   |
+| Choose alarm types, an alarm ID or all active alarms.                    | **Avertly: End alarm** needs one of its fields.                                                                                                                            |
+| Only an administrator or an automation may end these alarms for everyone | The alarm type doesn't let everyone end it: [Acknowledge and end](../how-it-works/acknowledge-and-end.md#end-for-everyone).                                                |
+| Too many alarms                                                          | Users who aren't administrators may send only a few alarms in a short time.                                                                                                |
+| The Companion app of … cannot be reached through a notify action.        | That device's Companion app has no notify action in Home Assistant: open it and sign in again.                                                                             |
+| Unknown alarm.                                                           | **Alarm ID** matches no alarm Avertly knows: use the ID that the alarm's trigger or event carries.                                                                         |
+| Only Avertly alarm types can be chosen.                                  | **Alarm type** and **Alarm types** take only the sirens of Avertly's alarm types.                                                                                          |
+| Avertly is not set up.                                                   | The integration isn't loaded: check under **Settings › Devices & services › Avertly** why. An action waiting for an answer gets it too when Avertly is reloaded meanwhile. |

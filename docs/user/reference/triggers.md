@@ -4,7 +4,7 @@ Avertly's triggers and conditions are in the automation editor under **By type â
 
 ## Triggers
 
-Every trigger has **Alarm types**: only alarms of these types; not set, every alarm, also those without alarm type.
+Every trigger has **Alarm types** (`alarm_types`): only alarms of these types; not set, every alarm, also those without alarm type.
 
 | Trigger                                                        | Triggers when                                                             | Further fields                                                                                                                                    |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -57,10 +57,12 @@ People are person entities; a device whose user has no person is left out of `pe
 
 ## Conditions
 
-| Condition                                              | True while                                                                                       |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| **Alarm active**<br>`avertly.alarm_active`             | an alarm of the chosen **Alarm types** is active; not set, any alarm                             |
-| **Alarm acknowledged**<br>`avertly.alarm_acknowledged` | an active alarm of the chosen types has been acknowledged, by anyone or by the chosen **People** |
+Both conditions have **Alarm types** (`alarm_types`): only alarms of these types; not set, every alarm, also those without alarm type.
+
+| Condition                                              | True while                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Alarm active**<br>`avertly.alarm_active`             | an alarm of the chosen types is active                                                                                                     |
+| **Alarm acknowledged**<br>`avertly.alarm_acknowledged` | an active alarm of the chosen types has been acknowledged; **People** (`people`): only acknowledgements of these people; not set, anyone's |
 
 ```yaml
 conditions:

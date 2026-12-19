@@ -1,4 +1,4 @@
-# Avertly documentation
+# Documentation
 
 Avertly shows Home Assistant alarms as real alarms on Android: full screen above the lock screen, through silent mode, until someone answers, and Home Assistant learns who did.
 

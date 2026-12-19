@@ -1,13 +1,18 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { markdownUrl, ogImageKey, summary } from './plugins/agents.mjs';
 
+const SITE_TITLE = 'Avertly';
+
 /**
- * Per page: its preview image for shared links, its first sentence as description where the page sets none, and a
+ * Per page: its title without the site's name after it when it already has it ("Avertly", not "Avertly | Avertly"),
+ * its preview image for shared links, its first sentence as description where the page sets none, and a
  * link to its Markdown version for AI tools.
  */
 export const onRequest = defineRouteMiddleware(({ locals, site }) => {
 	const route = locals.starlightRoute;
 	const { entry, head } = route;
+	const title = head.find((tag) => tag.tag === 'title');
+	if (title && entry.data.title.includes(SITE_TITLE)) title.content = entry.data.title;
 	if (entry.id === '404') return;
 	const image = new URL(`/og/${ogImageKey(entry.id)}.png`, site).href;
 	head.push(
