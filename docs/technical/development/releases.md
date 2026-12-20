@@ -100,7 +100,7 @@ Development and all CI run on a private Gitea instance with its own runner (act_
 
 The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimuru.de, served by Cloudflare as a Worker with static files only.
 
-- **`site-deploy.yaml`** ("Deploy site") only builds the site and publishes it, with Wrangler (`site/wrangler.jsonc`). Two ways start it:
+- **`site-deploy.yaml`** ("Site deploy") only builds the site and publishes it, with Wrangler (`site/wrangler.jsonc`). Two ways start it:
   - **After a final release:** `release.yaml` starts it for the new tag. Betas don't: their docs would describe features most users don't have.
   - **By hand:** **Run workflow** publishes the newest final release. For edge cases, its field takes a tag, branch or commit instead.
 - **Shows a release:** the docs change in the same commit as the feature, so `main` describes the next version; the site shows the one users can install. A docs fix after a release waits for the next one, or is published by hand. Before the first final release, a run by hand needs a branch or commit.
