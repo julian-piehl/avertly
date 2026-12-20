@@ -109,7 +109,7 @@ The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimu
 - **Configuration** in `site/wrangler.jsonc`:
   - unknown addresses get the site's own 404 page with status 404 (`not_found_handling`);
   - the custom domain `avertly.rimuru.de`, whose DNS record and certificate Cloudflare creates; no copy at `workers.dev` and no preview addresses;
-  - `site/public/_headers` lets browsers keep Astro's built files, whose names change with their content, for a year.
+  - `site/public/_headers` lets browsers keep the built files in `/assets/` (Astro's `build.assets`), whose names change with their content, for a year.
 - **Limits** of the free plan: 20,000 files per deployment (the site has about 500), 25 MiB per file, 100 Workers per account.
 - **Access:** the secret `CLOUDFLARE_API_TOKEN`, an account API token from the template "Edit Cloudflare Workers", limited to the account and the `rimuru.de` zone, and `CLOUDFLARE_ACCOUNT_ID`. Wrangler is pinned in `site/package.json`, updated by Renovate.
 

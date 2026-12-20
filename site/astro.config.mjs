@@ -19,6 +19,9 @@ const CONSOLE_CAT = [
 
 export default defineConfig({
 	site: 'https://avertly.rimuru.de',
+	// Built files (scripts, styles, images, fonts) in /assets/ instead of /_astro/; public/_headers
+	// caches that folder
+	build: { assets: 'assets' },
 	// The docs are read from the repository's docs/, outside the site
 	vite: { server: { fs: { allow: ['..'] } } },
 	// Our Markdown plugins; Starlight adds its own to the same processor
