@@ -24,7 +24,7 @@ How to work with `dev/dev.py` day to day: which command serves which task, what 
 The dev stack's Home Assistant can be put into known states, so testing never starts from whatever was clicked together before.
 
 - **`dev/dev.py ha-reset --empty`:** a fresh instance, onboarded with the dev login `admin` / `admin` (local only, nothing about it is secret), Avertly not set up: for the integration's setup and the app's path without it.
-- **`dev/dev.py ha-reset --demo`:** the same with Avertly set up: four alarm types (one per level, the doorbell ending at the first acknowledgement), a second person, `input_boolean` switches standing in for sensors, and an automation with a template. The HA screenshots of the docs use the same setup in an instance of their own.
+- **`dev/dev.py ha-reset --demo`:** the same with Avertly set up: five alarm types (every level, including a cat whose needs count as an emergency; the cat and the doorbell end at the first acknowledgement), a second person, `input_boolean` switches standing in for sensors, and an automation with a template. The HA screenshots of the docs use the same setup in an instance of their own.
 - **Built through HA's own APIs** (onboarding, config and subentry flows, automation config), never by writing HA's internal files, so a new HA version doesn't break it. People and switches come as a YAML package in `packages/`, which `configuration.yaml` includes.
 - **`ha-save <name>` / `ha-restore <name>`** keep a whole instance in `dev/ha-states/` (git-ignored). HA is stopped meanwhile, so its database is consistent; the archive is made in a container of HA's image, as its files belong to root.
 - **Nothing is lost:** every reset first saves the instance before as `before-reset-<time>`, never overwriting an earlier one.
@@ -69,6 +69,7 @@ The whole way, as users get it: HA, Companion app, push, app. The device must be
   | Kind          | Sends                             | Expected                                                                                |
   | ------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
   | `alarm`       | an emergency alarm                | rings                                                                                   |
+  | `cat`         | an emergency alarm from the cat   | rings, purple with a cat icon                                                           |
   | `info`        | an info alarm                     | a normal notification                                                                   |
   | `delayed`     | an alarm sent 10 minutes ago      | rings and shows the delay                                                               |
   | `old`         | an alarm sent 2 hours ago         | only a notification                                                                     |

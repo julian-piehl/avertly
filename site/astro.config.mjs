@@ -11,6 +11,12 @@ import { remarkDiagrams } from './src/plugins/diagrams.mjs';
 import { remarkPageSlug } from './src/plugins/pages.mjs';
 import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts, remarkImages } from './src/plugins/markdown.mjs';
 
+const CONSOLE_CAT = [
+	' /\\_/\\',
+	'( o.o )  Did the cat walk across the keyboard again?',
+	' > ^ <   If not: found a bug? Issues are welcome: https://github.com/julian-piehl/avertly/issues',
+].join('\n');
+
 export default defineConfig({
 	site: 'https://avertly.rimuru.de',
 	// The docs are read from the repository's docs/, outside the site
@@ -32,6 +38,13 @@ export default defineConfig({
 			// Preview images, descriptions and Markdown links per page
 			routeMiddleware: './src/routeData.ts',
 			favicon: '/favicon.svg',
+			// For whoever opens the developer tools: F12 or Ctrl+Shift+I, which a cat walking across the keyboard hits too
+			head: [
+				{
+					tag: 'script',
+					content: `console.log(${JSON.stringify(CONSOLE_CAT)})`,
+				},
+			],
 			customCss: [
 				'@fontsource-variable/inter',
 				'@fontsource-variable/jetbrains-mono',

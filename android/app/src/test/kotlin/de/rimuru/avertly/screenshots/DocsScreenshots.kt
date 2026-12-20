@@ -133,21 +133,40 @@ class DocsScreenshots {
             )
         }
 
-    /** An alert in cyan, for the home page's alarm types (`info` has no alarm screen). */
+    /** An emergency in purple, by the cat's standards, for the home page's alarm types. */
     @Test
-    fun alarmFreezer() =
-        capture("alarm-freezer") {
+    fun alarmCat() =
+        capture("alarm-cat") {
             Alarm(
                 entry(
-                    "freezer",
-                    Level.ALERT,
-                    "Freezer too warm",
-                    "Basement freezer at -8 °C",
-                    "mdi:fridge-alert",
-                    "cyan",
+                    "cat",
+                    Level.EMERGENCY,
+                    "Cat needs attention",
+                    "Food bowl only half full",
+                    "mdi:cat",
+                    "purple",
                 )
             )
         }
+
+    /** The site's page-not-found as an alert, started at 4:04 by moving the clock 52 minutes on. */
+    @Test
+    fun alarmNotFound() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(SimpleTimeZone(zone.rawOffset + 52 * 60 * 1000, "Screenshots"))
+        capture("alarm-not-found") {
+            Alarm(
+                entry(
+                    "not-found",
+                    Level.ALERT,
+                    "Page not found",
+                    "This page doesn't exist, or it moved",
+                    "mdi:map-marker-question",
+                    "blue-grey",
+                )
+            )
+        }
+    }
 
     /** An alert in deep orange, for the home page's alarm types. */
     @Test

@@ -59,6 +59,15 @@ DEMO_ALARM_TYPES = [
         "ending": {"end_when_acknowledged": "never", "can_end": True},
     },
     {
+        "name": "Cat",
+        "level": "emergency",
+        "title": "Cat needs attention",
+        "recipients": {"all_devices": True},
+        "look": {"icon": "mdi:cat", "color": "purple"},
+        "ringing": {},
+        "ending": {"end_when_acknowledged": "first", "can_end": True},
+    },
+    {
         "name": "Burglary",
         "level": "alert",
         "title": "Door opened",

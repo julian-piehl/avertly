@@ -1,9 +1,13 @@
 ---
 import Default from '@astrojs/starlight/components/Hero.astro';
+import { Image } from 'astro:assets';
 import Home from './Home.astro';
+import notFoundDark from '../../../docs/user/screenshots/app/alarm-not-found-dark.png';
+import notFoundLight from '../../../docs/user/screenshots/app/alarm-not-found-light.png';
 
-// Only the home page has its own hero; other splash pages with a hero, such as the 404 page, keep Starlight's
+// The home page has its own hero; the 404 page shows its alarm screen beside Starlight's, whose image would be cropped square
 const { id } = Astro.locals.starlightRoute;
+const alt = "Avertly's alarm screen as an alert in blue-grey: Page not found, started at 4:04 AM";
 ---
 
 {
@@ -11,7 +15,15 @@ const { id } = Astro.locals.starlightRoute;
 		<Home />
 	) : (
 		<div class="page-hero">
-			<Default />
+			<div class="text">
+				<Default />
+			</div>
+			{id === '404' && (
+				<div class="screen">
+					<Image src={notFoundDark} width={320} alt={alt} class="light:sl-hidden" loading="eager" />
+					<Image src={notFoundLight} width={320} alt={alt} class="dark:sl-hidden" loading="eager" />
+				</div>
+			)}
 		</div>
 	)
 }
@@ -19,8 +31,23 @@ const { id } = Astro.locals.starlightRoute;
 <style>
 	/* As wide as the home page's content, so a splash page lines up with it */
 	.page-hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 2rem 4rem;
 		max-width: 72rem;
 		margin-inline: auto;
 		padding-inline: 1.5rem;
+	}
+	.text {
+		flex: 1 1 24rem;
+	}
+	/* The alarm screen in the home page's phone frame */
+	.screen img {
+		width: min(16rem, 45vw);
+		height: auto;
+		border: 0.5rem solid #0b0b0b;
+		border-radius: 2.5rem;
 	}
 </style>

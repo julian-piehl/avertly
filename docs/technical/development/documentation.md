@@ -113,11 +113,13 @@ Two checks catch what can be caught automatically:
 - **Colors** come from the app's palette (`site/src/styles/palette.css`, generated with the app's, [colors](../app/README.md#colors)); Starlight's color variables point to it.
 - **Fonts** are served by the site itself (Fontsource packages, no font service): Inter for text, JetBrains Mono for code and for times, entity IDs and YAML on the home page, Schibsted Grotesk only for the home page's headings.
 - **Diagrams** are Mermaid blocks drawn into SVG at build time (beautiful-mermaid, `site/src/plugins/diagrams.mjs`), so pages need no script and show no code first. The renderer drops what it doesn't understand without an error, so the build reads each diagram's texts from its source and fails when one is missing from the SVG; a diagram type without such a check fails too.
+- **404 page** (`site/src/content/home/404.mdx`): Starlight's hero with the search hint and a way to the docs, beside it the app's alarm screen as an alert, "Page not found", started at 4:04 AM. `Hero.astro` shows that screenshot itself, since Starlight's hero crops its image square.
+- **Console:** every page greets whoever opens the browser's developer tools with an ASCII cat that asks whether it walked across the keyboard again (F12 and Ctrl+Shift+I open them), and points to the issues (`head` in `site/astro.config.mjs`).
 - **Footer** (`site/src/components/Footer.astro`, after Starlight's): what Avertly is with GitHub and the license, and on a quieter line that it is not affiliated with Home Assistant, at most as wide as the home page's content.
 
 ### Home page
 
-`site/src/components/Home.astro`, shown in place of Starlight's hero by `Hero.astro`, which keeps Starlight's hero for every other splash page such as the 404 page (`site/src/content/home/404.mdx`). It tells one night as a timeline, with real screenshots and real texts of the app and Home Assistant instead of claims.
+`site/src/components/Home.astro`, shown in place of Starlight's hero by `Hero.astro`, which keeps Starlight's hero for every other splash page. It tells one night as a timeline, with real screenshots and real texts of the app and Home Assistant instead of claims. Among the alarm types, a cat needs attention as an emergency.
 
 - **Spacing** on an 8 px grid (4 px for fine steps, the `--s1` to `--s9` variables), line heights on a 4 px baseline; sections vary their spacing.
 - **No generated look:** no gradients, glows, cards in a row or icons above headings; boxes only where something really is one, never inside each other; red only for alarms and problems.

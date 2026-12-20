@@ -12,6 +12,7 @@ from .ha import add_look, look
 
 PUSH_KINDS = {
     "alarm": "emergency alarm, rings",
+    "cat": "emergency alarm, by the cat's standards: rings",
     "info": "info alarm, normal notification",
     "delayed": "alarm sent 10 minutes ago, rings and shows the delay",
     "old": "alarm sent 2 hours ago, only a notification",
@@ -66,14 +67,15 @@ def cmd_push(args: argparse.Namespace) -> None:
 
     def alarm(level: Level = Level.EMERGENCY, age: int = 0, alarm_id: str | None = None) -> PushMessage:
         ts = now - age
+        cat = kind == "cat"
         content = AlarmContent(
             alarm_id=alarm_id or new_id(),
             alarm_type="dev",
             level=level,
-            title=args.title or f"Test: {kind}",
-            text=PUSH_KINDS[kind],
+            title=args.title or ("Cat needs attention" if cat else f"Test: {kind}"),
+            text="Food bowl only half full" if cat else PUSH_KINDS[kind],
             started=ts,
-            **look(args),
+            **({"icon": "mdi:cat", "color": "purple"} if cat else {}) | look(args),
         )
         return alarm_message(content, ts=ts)
 
@@ -90,6 +92,8 @@ def cmd_push(args: argparse.Namespace) -> None:
             message = alarm()
             LAST_ALARM_FILE.write_text(message.data["alarm_id"], encoding="utf-8")
             send(message)
+        case "cat":
+            send(alarm())
         case "info":
             send(alarm(Level.INFO))
         case "delayed":
