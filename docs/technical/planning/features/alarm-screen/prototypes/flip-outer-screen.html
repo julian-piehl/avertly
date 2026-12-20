@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flip phone, outer screen (340 × 340)</title>
+
+</head>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#e8e4e4">
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+/* every animation has a fixed phase: screenshots freeze all frames at the same moment */
+@keyframes breathe{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes ring{0%{transform:scale(1);opacity:0}10%{opacity:.5}100%{transform:scale(1.6);opacity:0}}
+@keyframes nudge{0%,12%,24%,100%{transform:translateX(0)}18%{transform:translateX(12px)}}
+.breathe{animation:breathe 4s ease-in-out infinite}
+.ring{animation:ring 3s ease-out infinite}
+.ring2{animation-delay:1.5s}
+.nudge{animation:nudge 6s cubic-bezier(.2,0,0,1) infinite}
+@media (prefers-reduced-motion: reduce){.breathe,.ring,.nudge{animation:none}.ring{opacity:0}}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+
+<div style="position:relative;width:340px;height:340px;box-sizing:border-box;overflow:hidden;font-family:Roboto,system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#810303,#2e0101)">
+<div class="breathe" style="position:absolute;inset:-40px;background:radial-gradient(closest-side,#e4322766,#e4322700)"></div>
+<div style="position:relative;height:100%;box-sizing:border-box;padding:16px 16px 16px;display:flex;flex-direction:column;text-align:center">
+<p style="margin:0;font-size:14px;line-height:20px;font-weight:500;color:#fbdcd7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Emergency · Fire</p>
+<div style="position:relative;flex:1;min-height:0;display:flex;gap:4px;margin-top:8px">
+<div class="scroll" style="flex:1;min-height:0;overflow:auto;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 32px),transparent);display:flex;flex-direction:column;gap:4px;padding:0 32px">
+<h1 style="margin:0;font-size:24px;line-height:32px;font-weight:700">Smoke in the kitchen</h1>
+<p style="margin:0;font-size:16px;line-height:24px;color:#fbdcd7">Kitchen smoke detector. The stove was turned on 40 minutes ago, and nobody has been in the kitchen since.</p>
+<p style="margin:0;font-size:14px;line-height:20px;color:#fbdcd7">Since 3:12 AM · 2 min</p>
+</div>
+<div aria-hidden="true" style="flex:none;width:4px;border-radius:2px;background:rgba(255,255,255,.14);margin:0 -8px 44px 0"><div style="height:60%;border-radius:2px;background:rgba(255,255,255,.6)"></div></div>
+<div style="position:absolute;right:-12px;bottom:-4px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;margin-top:8px"><div style="position:relative;width:100%;min-height:64px;box-sizing:border-box;border-radius:32px;background:#fee9e6;color:#b20305;font:500 18px Roboto,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 64px;line-height:24px">
+<span class="nudge" style="position:absolute;left:8px;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:50%;background:#b20305;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+<span>Slide to acknowledge</span></div><div style="width:100%;min-height:48px;box-sizing:border-box;border-radius:24px;border:1px solid rgba(255,255,255,.6);color:#fff;font:500 16px Roboto,sans-serif;line-height:24px;display:flex;align-items:center;justify-content:center;padding:12px 24px;text-align:center">End for everyone</div></div>
+</div></div>
+
+</body>
+</html>

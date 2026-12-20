@@ -63,7 +63,7 @@ Two checks catch what can be caught automatically:
 - **Each fact lives once:** other pages link to it. Integration pages link the user Reference instead of repeating its lists.
 - **Checked against the code,** naming the class, constant or file a fact comes from where that helps finding it.
 - **Current state only:** what changed between versions belongs in the changelog; plans belong in `planning/`.
-- **Planned features** get a page of their own in `planning/features/<feature>.md` while designed: goal, the user's view, the design on both sides, rejected options, open questions and steps. It is deleted once built, when its content has moved into the pages above. Short ideas stay in `planning/ideas.md`.
+- **Planned features** get a page of their own in `planning/features/<feature>.md` (or a folder with its images, `<feature>/README.md`) while designed: goal, the user's view, the design on both sides, rejected options, open questions and steps. It is deleted once built, when its content has moved into the pages above. Short ideas stay in `planning/ideas.md`.
 - **Planning is unlisted on the site:** its pages are built but reachable only by link from the technical README ([Navigation](#navigation)).
 
 ## Screenshots

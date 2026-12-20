@@ -6,7 +6,7 @@ What is left before version 1.0, the checks still open, what may come later, and
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
 
-- [ ] Redesign the alarm screen (next): the hand-drawn mockup of the site's first draft looked better than the real screen. Ideas from it: a strong alarm color filling the screen (a gradient), the icon large in a soft circle, a bold title, actions as clear pill shapes; pocket protection and the slider stay. Design it first, then the site's hero shows the new screen.
+- [ ] Redesign the alarm screen (next): [design](features/alarm-screen/README.md). Then the site's hero shows the new screen.
 - [ ] Rework the README after the redesign: it says too little. What Avertly does and for whom, a few screenshots (the alarm screen, the app, the integration in HA) so users see what they choose, and a link to the site at avertly.rimuru.de.
 - [ ] End-to-end test on the Samsung before daily use: battery management after days of use, a device call, a restart without opening the app, the power button turning the screen on during an alarm while the proximity sensor is covered. Other devices only once problems are reported there.
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does (the weekly upstream watch reports it).
@@ -30,7 +30,7 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
 - **Live updates on the alarm screen** ("Alex acknowledged") through an Avertly websocket command while an alarm is shown, replacing polling.
 - **Admin rules for the API,** e.g. who may end alarms or register devices.
 - **Recipients:** labels as recipients; per-person settings.
-- **On the alarm screen:** answer buttons with a trigger "Alarm answered" (e.g. "Open door"); custom details such as sensor values, a camera image and quick actions; an own sound for `info` alarms.
+- **Details on the alarm screen:** instructions, sensor values, actions and a timeline below the alarm ([collected ideas and sketches](features/alarm-details/README.md)).
 - **Elsewhere:** display on a TV; HA discovery; several HA instances in one app.
 - **Adding devices from HA** with a code or QR code through "Add device" (devices are already subentries for it), also devices without an HA login through an own FCM project: each device then needs its own credentials instead of an HA login, and messages go to Avertly, which shows a notification for every alarm, instead of passing as the Companion app's silent messages, so Firebase would not deprioritize them.
 - **An own relay** as a second channel.
@@ -39,7 +39,7 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
 
 ## Planned features
 
-A feature is designed on a page of its own before it is built (AI assistants: the `plan-feature` and `build-feature` skills): `planning/features/<feature>.md`, linked here. The page is deleted once the feature is built and its content has moved into the pages that describe Avertly ([technical docs](../development/documentation.md#technical-docs)).
+A feature is designed on a page of its own before it is built (AI assistants: the `plan-feature` and `build-feature` skills): `planning/features/<feature>.md`, or `planning/features/<feature>/README.md` with its images beside it, linked here. Ideas for a larger feature that is not due yet may get such a page early, marked as collected ideas and linked from [Later](#later). The page is deleted once the feature is built and its content has moved into the pages that describe Avertly ([technical docs](../development/documentation.md#technical-docs)).
 
 ```markdown
 # <Feature>
@@ -75,4 +75,4 @@ Other ways considered, and why not.
 - [ ] One step per commit or batch, each verifiable.
 ```
 
-No feature is being designed right now.
+- [Alarm screen redesign](features/alarm-screen/README.md): being designed.
