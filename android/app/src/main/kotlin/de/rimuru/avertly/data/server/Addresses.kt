@@ -224,7 +224,11 @@ fun notReached(e: IOException): Boolean =
         e is javax.net.ssl.SSLPeerUnverifiedException ||
         (e is java.net.SocketTimeoutException && e.message.orEmpty().contains("connect"))
 
-/** Whether the device is on its home network right now, from what Android reports. */
+/**
+ * Whether the device is on its home network right now, from what Android reports. During setup the
+ * network on which the connection test reached HA counts too, so setup needs no home network
+ * (docs/technical/system/login.md#setup-flow).
+ */
 @Singleton
 class HomeMonitor
 @Inject
@@ -232,11 +236,23 @@ constructor(private val network: NetworkMonitor, private val wifi: WifiMonitor) 
     val wifiName: StateFlow<WifiName?>
         get() = wifi.current
 
+    /** Android's ID of the network setup reached HA on; in memory only, so a restart ends it. */
+    private val setupNetwork = MutableStateFlow<String?>(null)
+
     fun isHome(config: ServerConfig) =
-        HomeNetworks.isHome(config, network.current.value, wifi.current.value)
+        HomeNetworks.isHome(config, network.current.value, wifi.current.value, setupNetwork.value)
 
     fun home(config: Flow<ServerConfig>): Flow<Boolean> =
-        combine(config, network.current, wifi.current, HomeNetworks::isHome)
+        combine(config, network.current, wifi.current, setupNetwork, HomeNetworks::isHome)
+
+    /** The network the device is on now counts as home until [endSetup] or another network. */
+    fun trustForSetup() {
+        setupNetwork.value = network.current.value?.id
+    }
+
+    fun endSetup() {
+        setupNetwork.value = null
+    }
 
     /** Re-reads the Wi-Fi after the location permission was granted. */
     fun wifiPermissionGranted() = wifi.restart()

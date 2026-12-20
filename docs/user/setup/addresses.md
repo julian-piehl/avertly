@@ -12,7 +12,7 @@ Avertly takes the addresses from your Home Assistant's settings (**Settings › 
 
 You can change an address for one device in the app under **Settings › Connection**; **Use Home Assistant's address** goes back.
 
-Without an internet address, alarms still arrive away from home, but whether you acknowledged them only reaches Home Assistant once you're home again.
+Without an internet address, alarms still arrive away from home, but whether you acknowledged them only reaches Home Assistant once you're home again, and automations that wait for it wait until then. The setup and the home screen point this out, with a button to Home Assistant's network settings. Set an internet address there, or use Home Assistant Cloud.
 
 ## Home network
 
@@ -22,11 +22,13 @@ Avertly uses the local address only on networks you mark as home, so your login 
 - **Ethernet connected:** counts as home, e.g. for a wall tablet on a cable.
 - **VPN connected:** counts as home. Android doesn't tell which VPN is active, so any VPN counts, also one that doesn't lead home.
 
+Without any home network, Avertly uses the local address only during the setup, on the network where it just reached Home Assistant.
+
 Only add networks that are yours: on a public Wi-Fi with the same name, Avertly would use the local address there.
 
 ## Unencrypted http
 
-An address starting with `http://` is used only on your home network: anyone on another network could read your alarms and your login. If your only address is `http://`, Avertly therefore needs a home network to reach Home Assistant. With an `http://` address, **Settings › Connection** offers **Unencrypted connection (http)**: **Everywhere (not recommended)** uses it away from home too, after a warning. An `https://` address is the better way.
+An address starting with `http://` is used only on your home network: anyone on another network could read your alarms and your login. With an `http://` internet address, **Settings › Connection** offers **Unencrypted connection (http)**: **Everywhere (not recommended)** uses it away from home too, after a warning. The local address stays on your home network either way. An `https://` address is the better way.
 
 ## When Home Assistant reports new addresses
 

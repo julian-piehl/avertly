@@ -68,6 +68,7 @@ fun SetupScreen(
         Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back, repair != null, onDone)
         Step.LOGIN -> Login(ui, viewModel, progress, back)
         Step.ADDRESSES -> Addresses(viewModel, progress)
+        Step.WAY_BACK -> WayBack(viewModel)
         Step.PAIRING -> Pairing(ui.pairing, viewModel, progress, back)
         Step.PERMISSIONS ->
             StepLayout(

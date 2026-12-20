@@ -6,7 +6,8 @@ data class WifiName(val ssid: String?, val bssid: String?)
 /**
  * What counts as home, like the Companion app: Ethernet or a VPN if switched on, or a home Wi-Fi by
  * name or access point (`BSSID:` entry). Only the network Android routes through counts, so a Wi-Fi
- * kept in the background does not. See docs/technical/system/login.md#login.
+ * kept in the background does not. During setup also the network setup reached HA on. See
+ * docs/technical/system/login.md#home-network.
  */
 object HomeNetworks {
     /**
@@ -14,8 +15,15 @@ object HomeNetworks {
      */
     const val BSSID_PREFIX = "BSSID:"
 
-    fun isHome(config: ServerConfig, network: DefaultNetwork?, wifi: WifiName?): Boolean {
+    /** @param setupNetwork Android's ID of the network setup reached HA on, while setup runs. */
+    fun isHome(
+        config: ServerConfig,
+        network: DefaultNetwork?,
+        wifi: WifiName?,
+        setupNetwork: String? = null,
+    ): Boolean {
         if (network == null) return false
+        if (network.id == setupNetwork) return true
         if (config.homeEthernet && network.ethernet) return true
         if (config.homeVpn && network.vpn) return true
         return network.wifi && wifi != null && config.homeSsids.any { matches(it, wifi) }

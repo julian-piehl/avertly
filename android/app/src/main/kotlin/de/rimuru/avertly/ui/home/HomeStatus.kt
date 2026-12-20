@@ -30,11 +30,13 @@ enum class Problem {
 }
 
 /**
- * No address because the only ones use http and no home network is set: setting one is the fix, not
- * another address.
+ * No address because the only ones use http or are local and no home network is set: setting one is
+ * the fix, not another address.
  */
 internal fun needsHomeNetwork(choice: AddressChoice?, config: ServerConfig) =
-    (choice as? AddressChoice.None)?.reason is NoAddress.HttpBlocked && !config.hasHomeNetwork
+    (choice as? AddressChoice.None)?.reason.let {
+        it is NoAddress.HttpBlocked || it is NoAddress.AwayFromHome
+    } && !config.hasHomeNetwork
 
 /**
  * Worth knowing while alarms still work: shown neutral, and only without problems, except new
@@ -44,6 +46,8 @@ enum class StatusNote {
     ADDRESS_PROPOSAL,
     NO_INTERNET,
     HA_UNREACHABLE,
+    /** HA has only a local address: acknowledgements wait until the device is home again. */
+    NO_WAY_BACK,
 }
 
 /** Everything the home screen's status depends on. */
@@ -71,11 +75,14 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
     companion object {
         fun of(facts: StatusFacts): HomeStatus {
             val problems = problems(facts)
+            // Stays even with problems: alarms work, but automations may wait for an answer
+            val wayBack =
+                StatusNote.NO_WAY_BACK.takeIf { facts.signedIn == true && facts.config.noWayBack }
             val note =
                 when {
                     facts.config.proposed != null -> StatusNote.ADDRESS_PROPOSAL
-                    problems.isEmpty() -> note(facts)
-                    else -> null
+                    problems.isEmpty() -> note(facts) ?: wayBack
+                    else -> wayBack
                 }
             return HomeStatus(problems, note)
         }
@@ -103,10 +110,13 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                             !(locationAccess == LocationAccess.ALWAYS && locationOn)
                     if (signedIn == true) {
                         val none = choice as? AddressChoice.None
-                        if (
-                            none != null &&
-                                !(none.reason is NoAddress.HttpBlocked && homeNotRecognized)
-                        )
+                        val needsHome =
+                            none?.reason is NoAddress.HttpBlocked ||
+                                none?.reason is NoAddress.AwayFromHome
+                        // Away from home with only the local address is normal: pushes still
+                        // arrive, and the note says the rest
+                        val away = none?.reason is NoAddress.AwayFromHome && config.hasHomeNetwork
+                        if (none != null && !(needsHome && homeNotRecognized) && !away)
                             add(Problem.NO_ADDRESS)
                         // No connection for a while is normal, e.g. on the go: pushes still arrive
                         if (

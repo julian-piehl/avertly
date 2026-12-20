@@ -41,7 +41,7 @@ The alarm type doesn't allow it: with **Anyone may end it for everyone** off, on
 
 ## Home Assistant doesn't show who acknowledged
 
-The device reports when it can reach Home Assistant. While it can't, the reports wait on the device and go out as soon as it can, e.g. when it's back on the home network. The alarm itself still arrives meanwhile. If the app says **Home Assistant not reachable** for long, check its addresses ([Home network and addresses](../setup/addresses.md)).
+The device reports when it can reach Home Assistant. While it can't, the reports wait on the device and go out as soon as it can, e.g. when it's back on the home network. The alarm itself still arrives meanwhile. If the app says **Home Assistant not reachable** for long, check its addresses ([Home network and addresses](../setup/addresses.md)). **Only reachable at home** means Home Assistant has no internet address, so the reports wait until you're home again.
 
 ## The app says app or integration is too old
 

@@ -63,6 +63,8 @@
     <string name="save">Zapisz</string>
     <string name="fix">Napraw</string>
     <string name="retry">Spróbuj ponownie</string>
+    <string name="check_again">Sprawdź ponownie</string>
+    <string name="open_network_settings">Ustawienia sieci</string>
     <string name="change">Zmień</string>
     <string name="remove">Usuń</string>
     <string name="not_set">Nie ustawiono</string>
@@ -109,10 +111,15 @@
     <string name="setup_login_button">Zaloguj się</string>
     <string name="setup_login_finishing">Kończenie logowania…</string>
     <string name="setup_login_http_blocked">Ten adres używa http, a nie jesteś w swojej sieci domowej. Połącz się z nią albo wróć i użyj adresu https.</string>
+    <string name="setup_login_away_from_home">To jest adres lokalny, a nie jesteś w swojej sieci domowej. Połącz się z siecią, w której jest Home Assistant, albo wróć i użyj adresu internetowego.</string>
     <string name="setup_login_cancelled">Logowanie zostało anulowane.</string>
     <string name="setup_login_failed">Logowanie nie powiodło się. Spróbuj ponownie.</string>
     <string name="setup_addresses_title">Adresy</string>
     <string name="setup_addresses_text">Avertly pobiera adresy z ustawień Home Assistant (Ustawienia › System › Sieć) i aktualizuje je, gdy się tam zmienią. Możesz je zmienić w ustawieniach.</string>
+    <string name="setup_way_back_title">Dostęp do Home Assistant poza domem</string>
+    <string name="setup_way_back_text">Home Assistant nie ma adresu internetowego, więc Avertly łączy się z nim tylko w twojej sieci domowej. Alarmy docierają wszędzie, ale poza domem potwierdzenia docierają do Home Assistant dopiero po powrocie, a automatyzacje, które na nie czekają, czekają do tego czasu. Ustaw adres internetowy w Home Assistant albo użyj Home Assistant Cloud.</string>
+    <string name="setup_way_back_without">Kontynuuj bez</string>
+    <string name="setup_way_back_home">Nie ustawiono też sieci domowej: bez niej Avertly po konfiguracji nigdzie nie używa adresu lokalnego, nawet w domu.</string>
     <string name="address_internal">Sieć lokalna</string>
     <string name="address_external">Internet</string>
     <string name="address_external_none">Nie ustawiono: poza domem potwierdzenia docierają do Home Assistant dopiero po powrocie</string>
@@ -136,7 +143,9 @@
     <string name="error_network">Nie można teraz połączyć się z Home Assistant.</string>
     <string name="error_no_address">Brak adresu, którego można użyć: sprawdź adresy i sieć domową.</string>
     <string name="error_http_blocked">Adres używa http, które jest używane tylko w sieci domowej.</string>
+    <string name="error_away_from_home">Adres lokalny jest używany tylko w sieci domowej.</string>
     <string name="error_http_no_home_network">Nie ustawiono sieci domowej, więc nie można użyć adresu http.</string>
+    <string name="error_local_no_home_network">Nie ustawiono sieci domowej, więc nie można użyć adresu lokalnego.</string>
     <string name="error_signed_out">Nie zalogowano. Zaloguj się ponownie.</string>
     <string name="error_no_companion">Twój użytkownik Home Assistant nie ma urządzenia z aplikacją Companion. Najpierw skonfiguruj aplikację Companion na tym urządzeniu z tym samym użytkownikiem.</string>
     <string name="error_rate_limited">Za dużo prób. Poczekaj chwilę.</string>
@@ -203,7 +212,7 @@
     <string name="home_network_location">Potrzebny do rozpoznawania sieci Wi-Fi, także w tle. Ethernet i VPN działają bez niego.</string>
     <string name="home_network_no_suggestion">Z dostępem do lokalizacji pojawi się tu propozycja bieżącej sieci Wi-Fi</string>
     <string name="http_always">Połączenie nieszyfrowane (http)</string>
-    <string name="http_always_warning">Avertly używałby wtedy twojego adresu http także poza domem. Każdy w tej samej sieci mógłby odczytać twoje alarmy i dane logowania, które są ważne, dopóki się nie wylogujesz, a w cudzej sieci urządzenie o tym samym adresie lokalnym otrzymałoby twoje dane logowania. Jeśli łączysz się z domem przez VPN, zamiast tego włącz „VPN połączony” w ustawieniach sieci domowej.</string>
+    <string name="http_always_warning">Avertly używałby wtedy twojego internetowego adresu http także poza domem. Każdy w tej samej sieci lub po drodze mógłby odczytać twoje alarmy i dane logowania, które są ważne, dopóki się nie wylogujesz. Adres lokalny pozostaje ograniczony do sieci domowej. Jeśli łączysz się z domem przez VPN, zamiast tego włącz „VPN połączony” w ustawieniach sieci domowej.</string>
     <string name="sign_out">Wyloguj i zresetuj</string>
     <string name="sign_out_text">Avertly usuwa to urządzenie z Home Assistant, więc alarmy nie będą już do niego wysyłane, i wylogowuje się.</string>
     <string name="sign_out_not_removed">Nie można połączyć się z Home Assistant, więc to urządzenie zostaje tam zapisane i alarmy wciąż są do niego wysyłane, ale nie będzie mogło ich pokazać. Spróbuj ponownie, gdy Home Assistant będzie osiągalny, albo wyloguj się mimo to i usuń urządzenie w Home Assistant (Ustawienia › Urządzenia oraz usługi › Avertly).</string>
@@ -274,6 +283,8 @@
     <string name="issue_no_internet">Brak połączenia z internetem</string>
     <string name="status_no_internet_note">Alarmy dotrą, gdy urządzenie znów będzie online.</string>
     <string name="status_offline_note">Alarmy nadal docierają, chyba że sam Home Assistant nie działa.</string>
+    <string name="status_no_way_back">Dostępny tylko w domu</string>
+    <string name="status_no_way_back_note">Home Assistant nie ma adresu internetowego: poza domem potwierdzenia docierają do niego dopiero po powrocie.</string>
     <string name="status_ready">Gotowy na alarmy</string>
     <string name="home_network_explanation">Avertly używa lokalnego adresu sieciowego, gdy urządzenie jest połączone z siecią domową przez Wi-Fi, Ethernet albo VPN.</string>
     <string name="home_ethernet">Ethernet połączony</string>

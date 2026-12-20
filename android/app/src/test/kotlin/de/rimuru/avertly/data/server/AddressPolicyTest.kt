@@ -28,15 +28,37 @@ class AddressPolicyTest {
     }
 
     @Test
+    fun `the local address only on the home network, also when it is the only one`() {
+        // Away a stranger's device may have the same local IP, so it would get the token, even
+        // over https
+        val internalOnly =
+            ServerConfig(internal = AddressSetting(own = "https://homeassistant.local:8123"))
+        assertEquals(
+            Address("https://homeassistant.local:8123", AddressReason.ONLY_ADDRESS),
+            AddressPolicy.choose(internalOnly, home = true),
+        )
+        assertThrows(NoAddress.AwayFromHome::class.java) {
+            AddressPolicy.choose(internalOnly, home = false)
+        }
+        // "http everywhere" does not change that
+        val http =
+            ServerConfig(
+                internal = AddressSetting(own = "http://192.168.1.2:8123"),
+                allowHttpAlways = true,
+            )
+        assertThrows(NoAddress.AwayFromHome::class.java) { AddressPolicy.choose(http, false) }
+    }
+
+    @Test
     fun `http only on the home network unless always allowed`() {
-        val internalOnly = ServerConfig(internal = AddressSetting(own = "http://192.168.1.2:8123"))
-        assertEquals("http://192.168.1.2:8123", AddressPolicy.choose(internalOnly, true).base)
+        val externalOnly = ServerConfig(external = AddressSetting(own = "http://ha.example"))
+        assertEquals("http://ha.example", AddressPolicy.choose(externalOnly, true).base)
         assertThrows(NoAddress.HttpBlocked::class.java) {
-            AddressPolicy.choose(internalOnly, false)
+            AddressPolicy.choose(externalOnly, false)
         }
         assertEquals(
-            "http://192.168.1.2:8123",
-            AddressPolicy.choose(internalOnly.copy(allowHttpAlways = true), false).base,
+            "http://ha.example",
+            AddressPolicy.choose(externalOnly.copy(allowHttpAlways = true), false).base,
         )
     }
 
@@ -52,6 +74,11 @@ class AddressPolicyTest {
             )
         )
         assertFalse(AddressPolicy.httpAllowed(both, false, "http://192.168.1.2:8123"))
+        // "http everywhere" covers the Internet address, never the local one
+        val httpBoth =
+            both.copy(external = AddressSetting(ha = "http://ha.example"), allowHttpAlways = true)
+        assertTrue(AddressPolicy.httpAllowed(httpBoth, false, "http://ha.example"))
+        assertFalse(AddressPolicy.httpAllowed(httpBoth, false, "http://192.168.1.2:8123"))
     }
 
     @Test

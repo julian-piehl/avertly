@@ -55,6 +55,8 @@ internal fun Login(
             Text(
                 when (it) {
                     SetupViewModel.HTTP_BLOCKED -> stringResource(R.string.setup_login_http_blocked)
+                    SetupViewModel.AWAY_FROM_HOME ->
+                        stringResource(R.string.setup_login_away_from_home)
                     "access_denied" -> stringResource(R.string.setup_login_cancelled)
                     else -> stringResource(R.string.setup_login_failed)
                 },

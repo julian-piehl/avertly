@@ -61,6 +61,8 @@
     <string name="save">Speichern</string>
     <string name="fix">Beheben</string>
     <string name="retry">Erneut versuchen</string>
+    <string name="check_again">Erneut prüfen</string>
+    <string name="open_network_settings">Netzwerkeinstellungen</string>
     <string name="change">Ändern</string>
     <string name="remove">Entfernen</string>
     <string name="not_set">Nicht festgelegt</string>
@@ -107,10 +109,15 @@
     <string name="setup_login_button">Anmelden</string>
     <string name="setup_login_finishing">Anmeldung wird abgeschlossen …</string>
     <string name="setup_login_http_blocked">Diese Adresse nutzt http und du bist nicht in deinem Heimnetz. Verbinde dich damit oder gehe zurück und nutze eine https-Adresse.</string>
+    <string name="setup_login_away_from_home">Das ist eine lokale Adresse und du bist nicht in deinem Heimnetz. Verbinde dich mit dem Netz, in dem Home Assistant ist, oder gehe zurück und nutze eine Internetadresse.</string>
     <string name="setup_login_cancelled">Die Anmeldung wurde abgebrochen.</string>
     <string name="setup_login_failed">Die Anmeldung ist fehlgeschlagen. Versuche es erneut.</string>
     <string name="setup_addresses_title">Adressen</string>
     <string name="setup_addresses_text">Avertly übernimmt die Adressen aus deinen Home-Assistant-Einstellungen (Einstellungen › System › Netzwerk) und folgt ihnen, wenn sie sich dort ändern. Ändern kannst du sie in den Einstellungen.</string>
+    <string name="setup_way_back_title">Home Assistant unterwegs erreichen</string>
+    <string name="setup_way_back_text">Home Assistant hat keine Internetadresse, daher erreicht Avertly es nur in deinem Heimnetz. Alarme kommen überall an, aber unterwegs erreichen Bestätigungen Home Assistant erst, wenn du zurück bist, und Automationen, die darauf warten, warten bis dahin. Lege in Home Assistant eine Internetadresse fest oder nutze Home Assistant Cloud.</string>
+    <string name="setup_way_back_without">Ohne fortfahren</string>
+    <string name="setup_way_back_home">Auch ein Heimnetz ist nicht festgelegt: Ohne eines verwendet Avertly die lokale Adresse nach der Einrichtung nirgends, auch nicht zu Hause.</string>
     <string name="address_internal">Lokales Netzwerk</string>
     <string name="address_external">Internet</string>
     <string name="address_external_none">Nicht festgelegt: Unterwegs erreichen Bestätigungen Home Assistant erst, wenn du zurück bist</string>
@@ -134,7 +141,9 @@
     <string name="error_network">Home Assistant ist gerade nicht erreichbar.</string>
     <string name="error_no_address">Keine nutzbare Adresse: Prüfe Adressen und Heimnetz.</string>
     <string name="error_http_blocked">Die Adresse nutzt http, das nur im Heimnetz verwendet wird.</string>
+    <string name="error_away_from_home">Die lokale Adresse wird nur im Heimnetz verwendet.</string>
     <string name="error_http_no_home_network">Kein Heimnetz festgelegt, daher ist die http-Adresse nicht nutzbar.</string>
+    <string name="error_local_no_home_network">Kein Heimnetz festgelegt, daher ist die lokale Adresse nicht nutzbar.</string>
     <string name="error_signed_out">Nicht angemeldet. Melde dich erneut an.</string>
     <string name="error_no_companion">Dein Home-Assistant-Benutzer hat kein Companion-App-Gerät. Richte zuerst die Companion App auf diesem Gerät mit demselben Benutzer ein.</string>
     <string name="error_rate_limited">Zu viele Versuche. Warte einen Moment.</string>
@@ -201,7 +210,7 @@
     <string name="home_network_location">Nötig, um WLANs zu erkennen, auch im Hintergrund. Ethernet und VPN funktionieren ohne.</string>
     <string name="home_network_no_suggestion">Mit Standortzugriff wird hier das aktuelle WLAN vorgeschlagen</string>
     <string name="http_always">Unverschlüsselte Verbindung (http)</string>
-    <string name="http_always_warning">Avertly würde deine http-Adresse dann auch unterwegs verwenden. Jeder im selben Netz könnte deine Alarme mitlesen und deine Anmeldung, die bis zum Abmelden gültig bleibt, und in einem fremden Netz würde ein Gerät mit derselben lokalen Adresse deine Anmeldung erhalten. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
+    <string name="http_always_warning">Avertly würde deine http-Internetadresse dann auch unterwegs verwenden. Jeder im selben Netz oder auf dem Weg könnte deine Alarme mitlesen und deine Anmeldung, die bis zum Abmelden gültig bleibt. Die lokale Adresse bleibt aufs Heimnetz beschränkt. Wenn du per VPN nach Hause kommst, schalte stattdessen unter Heimnetz „VPN verbunden“ ein.</string>
     <string name="sign_out">Abmelden und zurücksetzen</string>
     <string name="sign_out_text">Avertly entfernt dieses Gerät aus Home Assistant, damit keine Alarme mehr dorthin gehen, und meldet sich ab.</string>
     <string name="sign_out_not_removed">Home Assistant ist nicht erreichbar, daher bleibt dieses Gerät dort und bekommt weiter Alarme, die es dann nicht anzeigen kann. Versuche es erneut, sobald Home Assistant erreichbar ist, oder melde dich trotzdem ab und lösche das Gerät in Home Assistant unter Einstellungen › Geräte &amp; Dienste › Avertly.</string>
@@ -272,6 +281,8 @@
     <string name="issue_no_internet">Keine Internetverbindung</string>
     <string name="status_no_internet_note">Alarme kommen an, sobald das Gerät wieder online ist.</string>
     <string name="status_offline_note">Alarme kommen trotzdem an, außer Home Assistant selbst ist ausgefallen.</string>
+    <string name="status_no_way_back">Nur zu Hause erreichbar</string>
+    <string name="status_no_way_back_note">Home Assistant hat keine Internetadresse: Unterwegs erreichen Bestätigungen es erst, wenn du zurück bist.</string>
     <string name="status_ready">Bereit für Alarme</string>
     <string name="home_network_explanation">Avertly verwendet die Adresse im lokalen Netzwerk, wenn du mit deinem Heimnetz verbunden bist, erkannt über WLAN, Ethernet oder VPN.</string>
     <string name="home_ethernet">Ethernet verbunden</string>

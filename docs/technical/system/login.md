@@ -4,9 +4,11 @@ How the app gets to Home Assistant: the setup flow, the OAuth login, which addre
 
 ## Setup flow
 
-After the Companion app's own onboarding: welcome, address with a connection test, home network, login, addresses from HA, pairing, permission checklist, test alarm.
+After the Companion app's own onboarding: welcome, address with a connection test, home network, login, addresses from HA, pairing, the way back (only while HA has no Internet address), permission checklist, test alarm.
 
-- **The home network comes before the login**, for everyone. It is optional for an https address; an http address, which may only be used on the home network, goes on without one only by allowing http everywhere after its warning.
+- **The home network comes before the login** and is optional. Only an http Internet address goes on without one by allowing http everywhere after its warning.
+- **No home network needed:** during setup, the network on which the connection test just reached HA counts as home (`HomeMonitor.trustForSetup`), until setup ends or the device changes networks. **Why** that is safe: the login is the user's own act at an address they just tested; the app never tries the local address away from home by itself. A resumed setup or a new login tests the local address again first.
+- **The way back:** after pairing, when HA has neither an Internet address nor Home Assistant Link, a step says that acknowledgements then reach HA only at home, and automations waiting for them wait until then. It opens HA's network settings (`_my_redirect/network`), checks again on return to the app, and offers the home network when none is set. "Continue without" goes on, so nothing is forced. **Why** after pairing: only then is Home Assistant Link known.
 - **An interrupted setup** resumes at login or pairing. The settings show the same checklist, with a fix for every failing item.
 - **Integration missing:** when HA answers but the integration's client page does not, the address step shows how to install it, with buttons that open the user's own HA through HA's built-in redirects (`<address>/_my_redirect/…`, no detour over my.home-assistant.io): "Install from the Marketplace" (`marketplace_repository`; installing opens the setup right away when HA can load the integration without restart), "Add integration" (`config_flow_start`) for an installed one, and the installation guide in the README. **Why** both: the app cannot tell "not installed" from "installed, not added", since the API only exists once added. Repository and domain come from `SOURCE_URL` and `IntegrationLinks`.
 
@@ -28,8 +30,8 @@ Two, named as in HA's own settings (**Settings › System › Network**): "Local
 - **Entered by you:** an address entered in the settings is checked first with the setup's connection test, in a sheet that can be cancelled; if HA with Avertly doesn't answer, the sheet says why and offers "Save anyway", since a local address cannot answer away from home. It keeps the user's value until the restore button next to its pencil ("Use Home Assistant's address") reverts just that one; HA's value is still remembered meanwhile. Only then does the row show HA's address too ("Entered by you. Home Assistant has …"), so a second address appears only where there is a choice.
 - **Where each comes from** shows in the settings and the setup summary: "From Home Assistant", "Home Assistant Link" or "Entered by you", with "not set in Home Assistant" when HA has none.
 - **Home Assistant Link:** the integration hands out Nabu Casa's remote address with the installation ([integration data](../integration/data.md#installations)). Like HA itself, it stands in for the Internet address while HA has none of its own; an Internet address set in HA wins. No switch for it as in the Companion app: following HA already picks the Link where HA would.
-- **Order** (`AddressPolicy.candidates`), like the Companion app: at home the local address, then the Internet address; away only the Internet address; with only one address set, that one everywhere; Home Assistant Link last. Addresses http may not go to right now are left out.
-- **Why the local address is never tried away from home** while an Internet address is set, even over https: no token goes to a stranger's device that happens to have the same local IP. The Companion app's "Prioritize internal" is not taken over for that reason.
+- **Order** (`AddressPolicy.candidates`), like the Companion app: at home the local address, then the Internet address; away only the Internet address, never the local one, also when it is the only address; Home Assistant Link last. Addresses http may not go to right now are left out.
+- **Why the local address is never tried away from home,** even over https and even as the only address: no token goes to a stranger's device that happens to have the same local IP. The Companion app's "Prioritize internal" is not taken over for that reason.
 - **Moving on to the next address** only when a request cannot have reached HA (unknown host, refused, TLS refused, connect timeout), or for a GET, which changes nothing; so nothing is ever done twice. Token refresh, sign-out and the login do the same.
 - **The status** shows the address HA last answered on, not just the first one to try, and names those tried before it in vain ("https://ha.example (home network). http://10.0.0.99:8123 didn't answer."). This is kept in memory only, and an answer from an address no longer to try does not count.
 
@@ -44,7 +46,7 @@ Like the Companion app (`HomeNetworks`): Wi-Fi networks by name, or one access p
 
 ## Plain http
 
-Like the Companion app, a choice between "Only on the home network (recommended)" and "Everywhere (not recommended)", each with what it means; the latter only after its warning is confirmed. It sits in Connection right below the addresses, and only while an address uses http, as it is about where that address may be used.
+Like the Companion app, a choice between "Only on the home network (recommended)" and "Everywhere (not recommended)", each with what it means; the latter only after its warning is confirmed. It sits in Connection right below the addresses, and only while the Internet address uses http, as it is about where that address may be used away from home. The local address stays on the home network either way.
 
 ## Pairing
 

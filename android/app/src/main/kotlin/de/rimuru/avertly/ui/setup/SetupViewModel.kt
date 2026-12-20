@@ -19,6 +19,7 @@ import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.HomeMonitor
+import de.rimuru.avertly.data.server.IntegrationLinks
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.data.server.ServerSettings
@@ -53,6 +54,8 @@ enum class Step {
     PAIRING,
     PERMISSIONS,
     TEST,
+    /** Only shown after pairing while HA has no Internet address; not counted as a step. */
+    WAY_BACK,
 }
 
 enum class PairingPhase {
@@ -139,6 +142,7 @@ constructor(
                 pairingJob?.cancel()
                 state.value = SetupUi(step = repairStep)
                 if (repairStep == Step.PAIRING) startPairing()
+                if (repairStep == Step.LOGIN) trustSetupNetwork()
             }
         }
     }
@@ -164,14 +168,15 @@ constructor(
         return when {
             !session.signedIn.first() -> {
                 val config = settings.config.first()
-                val address = config.internalUrl ?: config.externalUrl
                 when {
-                    address == null -> Step.WELCOME
-                    // The login over http needs the home network or "http everywhere" first
-                    AddressPolicy.isHttp(address) &&
+                    config.internalUrl == null && config.externalUrl == null -> Step.WELCOME
+                    // The login over an http Internet address needs the home network or "http
+                    // everywhere" first
+                    config.internalUrl == null &&
+                        config.externalUsesHttp &&
                         !config.hasHomeNetwork &&
                         !config.allowHttpAlways -> Step.HOME_NETWORK
-                    else -> Step.LOGIN
+                    else -> Step.LOGIN.also { viewModelScope.launch { trustSetupNetwork() } }
                 }
             }
             !local.paired -> Step.PAIRING.also { startPairing() }
@@ -183,6 +188,19 @@ constructor(
         state.update { it.copy(step = step, connection = null, loginError = null) }
         if (step == Step.PAIRING) startPairing()
     }
+
+    /**
+     * Lets setup use the local address on the network where it reaches HA right now, so setup needs
+     * no home network (docs/technical/system/login.md#setup-flow). Only this view model's lifetime.
+     */
+    private suspend fun trustSetupNetwork() {
+        val config = settings.config.first()
+        val local = config.internalUrl ?: return
+        if (home.isHome(config)) return
+        if (connectionTest.check(local) == ConnectionResult.OK) home.trustForSetup()
+    }
+
+    override fun onCleared() = home.endSetup()
 
     /** Server step: tests the address and stores it as internal or external. */
     fun editServer(input: String) = state.update { it.editServer(input) }
@@ -196,6 +214,7 @@ constructor(
             state.update { it.copy(busy = false).tested(tested, result) }
             if (result != ConnectionResult.OK || state.value.serverInput != tested) return@launch
             settings.update { AddressPolicy.entered(base) }
+            if (settings.config.first().internalUrl == base) home.trustForSetup()
             go(Step.HOME_NETWORK)
         }
     }
@@ -221,11 +240,12 @@ constructor(
     }
 
     /**
-     * Without a home network an http address needs "http everywhere", confirmed after a warning.
+     * Without a home network an http Internet address needs "http everywhere", confirmed after a
+     * warning.
      */
     fun continueWithoutHomeNetwork() {
         viewModelScope.launch {
-            if (config.value.usesHttp) {
+            if (config.value.externalUsesHttp) {
                 settings.update { it.copy(allowHttpAlways = true) }
             }
             advance(Step.LOGIN)
@@ -243,6 +263,9 @@ constructor(
                 return null
             } catch (_: NoAddress.HttpBlocked) {
                 state.update { it.copy(loginError = HTTP_BLOCKED) }
+                return null
+            } catch (_: NoAddress.AwayFromHome) {
+                state.update { it.copy(loginError = AWAY_FROM_HOME) }
                 return null
             }
         state.update { it.copy(loginError = null) }
@@ -302,7 +325,7 @@ constructor(
                     keys.kid() ?: installation.fetchKey(id)
                     phase(PairingPhase.DONE)
                     delay(DONE_PAUSE_MS)
-                    return@launch advance(Step.PERMISSIONS)
+                    return@launch afterPairing()
                 }
                 phase(PairingPhase.FETCHING_KEY)
                 installation.fetchKey(id)
@@ -334,7 +357,7 @@ constructor(
                 installation.confirmPairing(id, code)
                 phase(PairingPhase.DONE)
                 delay(DONE_PAUSE_MS)
-                advance(Step.PERMISSIONS)
+                afterPairing()
             } catch (e: SetupError) {
                 val retryAt = (e as? SetupError.Api)?.retryAfter?.let { clock.now() + it } ?: 0
                 state.update {
@@ -357,12 +380,35 @@ constructor(
     /** On this device only: sound and screen, without HA or a network. */
     fun testLocally(title: String, text: String) = ringTest(controller, clock, title, text)
 
+    /** Only after pairing is Home Assistant Link known, which can be the way back too. */
+    private suspend fun afterPairing() {
+        if (repair == null && settings.config.first().noWayBack) go(Step.WAY_BACK)
+        else advance(Step.PERMISSIONS)
+    }
+
+    /** Reads HA's addresses and Home Assistant Link again, e.g. after the user set one in HA. */
+    fun checkWayBack() {
+        viewModelScope.launch {
+            syncAddresses()
+            runCatching { installation.refresh() }
+        }
+    }
+
+    /** HA's network settings on the address in use; null if none can be used right now. */
+    fun networkSettingsUrl(): String? {
+        val config = config.value
+        return runCatching { AddressPolicy.choose(config, home.isHome(config)).base }
+            .map(IntegrationLinks::networkSettings)
+            .getOrNull()
+    }
+
     fun finish() {
         viewModelScope.launch { installation.setSetupDone(true) }
     }
 
     companion object {
         const val HTTP_BLOCKED = "http_blocked"
+        const val AWAY_FROM_HOME = "away_from_home"
         // The code usually arrives within seconds; HA allows a new one after 30 s
         // (PAIRING_COOLDOWN)
         private const val SLOW_AFTER_MS = 10_000L

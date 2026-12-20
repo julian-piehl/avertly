@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.data.server.IntegrationLinks
+import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CHECK_ROW_INDENT
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
@@ -169,9 +171,12 @@ internal fun status(
                     Issue(
                         stringResource(R.string.issue_no_address),
                         (choice as? AddressChoice.None)?.let {
-                            if (needsHomeNetwork(choice, config))
-                                stringResource(R.string.error_http_no_home_network)
-                            else noAddressText(it.reason)
+                            when {
+                                !needsHomeNetwork(choice, config) -> noAddressText(it.reason)
+                                it.reason is NoAddress.AwayFromHome ->
+                                    stringResource(R.string.error_local_no_home_network)
+                                else -> stringResource(R.string.error_http_no_home_network)
+                            }
                         },
                         fix,
                     ) {
@@ -273,6 +278,16 @@ internal fun status(
                     stringResource(R.string.retry),
                     onFix = viewModel::refresh,
                 )
+            StatusNote.NO_WAY_BACK ->
+                Issue(
+                    stringResource(R.string.status_no_way_back),
+                    stringResource(R.string.status_no_way_back_note),
+                    stringResource(R.string.open_network_settings),
+                    opensElsewhere = true,
+                ) {
+                    val base = (choice as? AddressChoice.Using)?.address?.base ?: config.internalUrl
+                    base?.let { openUrl(context, IntegrationLinks.networkSettings(it)) }
+                }
             null -> null
         }
     return issues to note

@@ -63,6 +63,8 @@
     <string name="save">Save</string>
     <string name="fix">Fix</string>
     <string name="retry">Try again</string>
+    <string name="check_again">Check again</string>
+    <string name="open_network_settings">Network settings</string>
     <string name="change">Change</string>
     <string name="remove">Remove</string>
     <string name="not_set">Not set</string>
@@ -109,10 +111,15 @@
     <string name="setup_login_button">Sign in</string>
     <string name="setup_login_finishing">Finishing sign-in…</string>
     <string name="setup_login_http_blocked">This address uses http and you aren\'t on your home network. Connect to it, or go back and use an https address.</string>
+    <string name="setup_login_away_from_home">This is a local address and you aren\'t on your home network. Connect to the network Home Assistant is in, or go back and use an Internet address.</string>
     <string name="setup_login_cancelled">Sign-in was cancelled.</string>
     <string name="setup_login_failed">Sign-in failed. Try again.</string>
     <string name="setup_addresses_title">Addresses</string>
     <string name="setup_addresses_text">Avertly takes the addresses from your Home Assistant settings (Settings › System › Network) and follows them when they change there. You can change them in the settings.</string>
+    <string name="setup_way_back_title">Reaching Home Assistant on the go</string>
+    <string name="setup_way_back_text">Home Assistant has no Internet address, so Avertly reaches it only on your home network. Alarms arrive everywhere, but away from home acknowledgements reach Home Assistant only once you\'re back, and automations that wait for them wait until then. Set an Internet address in Home Assistant, or use Home Assistant Cloud.</string>
+    <string name="setup_way_back_without">Continue without</string>
+    <string name="setup_way_back_home">No home network is set either: without one, Avertly uses the local address nowhere after setup, not even at home.</string>
     <string name="address_internal">Local network</string>
     <string name="address_external">Internet</string>
     <string name="address_external_none">Not set: away from home, acknowledgements reach Home Assistant only once you\'re back</string>
@@ -136,7 +143,9 @@
     <string name="error_network">Home Assistant can\'t be reached right now.</string>
     <string name="error_no_address">No usable address: check the addresses and the home network.</string>
     <string name="error_http_blocked">The address uses http, which is only used on the home network.</string>
+    <string name="error_away_from_home">The local address is only used on the home network.</string>
     <string name="error_http_no_home_network">No home network is set, so the http address can\'t be used.</string>
+    <string name="error_local_no_home_network">No home network is set, so the local address can\'t be used.</string>
     <string name="error_signed_out">Not signed in. Sign in again.</string>
     <string name="error_no_companion">Your Home Assistant user has no Companion app device. Set up the Companion app on this device with the same user first.</string>
     <string name="error_rate_limited">Too many attempts. Wait a moment.</string>
@@ -203,7 +212,7 @@
     <string name="home_network_location">Needed to recognize Wi-Fi networks, also in the background. Ethernet and VPN work without it.</string>
     <string name="home_network_no_suggestion">With location access, the current Wi-Fi is suggested here</string>
     <string name="http_always">Unencrypted connection (http)</string>
-    <string name="http_always_warning">Avertly would then also use your http address away from home. Anyone on the same network could read your alarms and your login, which stays valid until you sign out, and in someone else\'s network a device with the same local address would receive your login. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
+    <string name="http_always_warning">Avertly would then also use your http Internet address away from home. Anyone on the same network or along the way could read your alarms and your login, which stays valid until you sign out. The local address stays limited to the home network. If you reach home through a VPN, turn on \"VPN connected\" under Home network instead.</string>
     <string name="sign_out">Sign out and reset</string>
     <string name="sign_out_text">Avertly removes this device from Home Assistant, so alarms are no longer sent to it, and signs out.</string>
     <string name="sign_out_not_removed">Home Assistant can\'t be reached, so this device stays there and alarms are still sent to it, which it then can\'t show. Try again once Home Assistant is reachable, or sign out anyway and delete the device in Home Assistant under Settings › Devices &amp; services › Avertly.</string>
@@ -274,6 +283,8 @@
     <string name="issue_no_internet">No internet connection</string>
     <string name="status_no_internet_note">Alarms arrive once the device is back online.</string>
     <string name="status_offline_note">Alarms still arrive, unless Home Assistant itself is down.</string>
+    <string name="status_no_way_back">Only reachable at home</string>
+    <string name="status_no_way_back_note">Home Assistant has no Internet address: away from home, acknowledgements reach it only once you\'re back.</string>
     <string name="status_ready">Ready for alarms</string>
     <string name="home_network_explanation">Avertly uses the local network address when you\'re connected to your home network, based on Wi-Fi, Ethernet or VPN.</string>
     <string name="home_ethernet">Ethernet connected</string>

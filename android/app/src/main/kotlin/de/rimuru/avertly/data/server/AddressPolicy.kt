@@ -92,6 +92,14 @@ data class ServerConfig(
     val usesHttp: Boolean
         get() = listOfNotNull(internalUrl, externalUrl).any(AddressPolicy::isHttp)
 
+    /** The Internet address is http: the only one "http everywhere" can allow away from home. */
+    val externalUsesHttp: Boolean
+        get() = externalUrl?.let(AddressPolicy::isHttp) == true
+
+    /** Only the local address: away from home Avertly cannot reach HA, so nothing gets back. */
+    val noWayBack: Boolean
+        get() = internalUrl != null && externalUrl == null
+
     /** The name to select the server with in the Companion app. */
     val serverName: String?
         get() = companionServerName ?: haName
@@ -116,13 +124,16 @@ sealed class NoAddress(message: String) : java.io.IOException(message) {
 
     /** The address to use is http, and http is only allowed on the home network. */
     data object HttpBlocked : NoAddress("http only on the home network")
+
+    /** Away from home with only a local address, which is never used there. */
+    data object AwayFromHome : NoAddress("local address only on the home network")
 }
 
 /**
  * Chooses the address like the Companion app (docs/technical/security.md#transport): the internal
- * one only on the home network ([HomeNetworks]), otherwise the external one; plain http only on the
- * home network unless always allowed. A stranger's device with the same local IP never gets a
- * token.
+ * one only on the home network ([HomeNetworks]), also when it is the only one, otherwise the
+ * external one; plain http only on the home network unless always allowed. A stranger's device with
+ * the same local IP never gets a token.
  */
 object AddressPolicy {
     /** The address to use first; see [candidates]. */
@@ -130,8 +141,8 @@ object AddressPolicy {
 
     /**
      * The addresses to try in this order, like the Companion app: at home the local one, then the
-     * Internet one; away only the Internet one, or the only address set. Home Assistant Link comes
-     * last as a fallback when known. Addresses http may not go to right now are left out.
+     * Internet one; away only the Internet one, never the local one. Home Assistant Link comes last
+     * as a fallback when known. Addresses http may not go to right now are left out.
      *
      * @throws NoAddress if none is left
      */
@@ -147,10 +158,12 @@ object AddressPolicy {
                             Address(external, AddressReason.HOME),
                         )
                     else listOf(Address(external, AddressReason.AWAY))
-                internal != null -> listOf(Address(internal, AddressReason.ONLY_ADDRESS))
+                internal != null ->
+                    if (home) listOf(Address(internal, AddressReason.ONLY_ADDRESS)) else emptyList()
                 external != null -> listOf(Address(external, AddressReason.ONLY_ADDRESS))
                 else -> throw NoAddress.NotConfigured
             } + listOfNotNull(config.linkUrl?.let { Address(it, AddressReason.LINK) })
+        if (wanted.isEmpty()) throw NoAddress.AwayFromHome
         val usable =
             wanted
                 .map { it.copy(base = it.base.trimEnd('/')) }
@@ -162,12 +175,14 @@ object AddressPolicy {
     fun isHttp(url: String) = url.startsWith("http://", ignoreCase = true)
 
     /**
-     * Plain http only to a configured address, and only on the home network unless always allowed.
+     * Plain http only to a configured address, and only on the home network; "http everywhere"
+     * allows the Internet address away from home too, never the local one.
      */
     fun httpAllowed(config: ServerConfig, home: Boolean, base: String): Boolean {
-        val configured =
-            listOfNotNull(config.internalUrl, config.externalUrl).map { it.trimEnd('/') }
-        return base.trimEnd('/') in configured && (home || config.allowHttpAlways)
+        val allowed =
+            if (home) listOfNotNull(config.internalUrl, config.externalUrl)
+            else listOfNotNull(config.externalUrl.takeIf { config.allowHttpAlways })
+        return base.trimEnd('/') in allowed.map { it.trimEnd('/') }
     }
 
     /**

@@ -15,6 +15,7 @@ import de.rimuru.avertly.ui.common.HomeNetworkEditor
 import de.rimuru.avertly.ui.common.HomeNetworkSwitches
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.LocationAccess
+import de.rimuru.avertly.ui.common.LocationRequest
 import de.rimuru.avertly.ui.common.LocationRows
 import de.rimuru.avertly.ui.common.StepLayout
 import de.rimuru.avertly.ui.common.StepProgress
@@ -29,10 +30,9 @@ internal fun HomeNetwork(
     onDone: () -> Unit,
 ) {
     val config by viewModel.config.collectAsStateWithLifecycle()
-    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     var httpWarning by rememberSaveable { mutableStateOf(false) }
-    val http = config.usesHttp
+    val http = config.externalUsesHttp
     // Wi-Fi names need location access; Ethernet and VPN do not
     val done =
         config.hasHomeNetwork &&
@@ -57,23 +57,7 @@ internal fun HomeNetwork(
             },
         onSecondary = { if (http) httpWarning = true else viewModel.continueWithoutHomeNetwork() },
     ) {
-        InfoCard { LocationRows(location) }
-        InfoCard {
-            Text(
-                stringResource(R.string.setup_home_networks),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            HomeNetworkEditor(
-                config.homeSsids,
-                wifi,
-                viewModel::addHomeNetwork,
-                viewModel::removeHomeNetwork,
-                canSuggest = location.canNameWifi,
-            )
-        }
-        InfoCard {
-            HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn)
-        }
+        HomeNetworkCards(viewModel, location)
     }
     if (httpWarning) {
         ConfirmSheet(
@@ -86,4 +70,26 @@ internal fun HomeNetwork(
             viewModel.continueWithoutHomeNetwork()
         }
     }
+}
+
+/** Location access, home Wi-Fi networks, Ethernet and VPN, as cards in a step. */
+@Composable
+internal fun HomeNetworkCards(viewModel: SetupViewModel, location: LocationRequest) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val wifi by viewModel.wifi.collectAsStateWithLifecycle()
+    InfoCard { LocationRows(location) }
+    InfoCard {
+        Text(
+            stringResource(R.string.setup_home_networks),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        HomeNetworkEditor(
+            config.homeSsids,
+            wifi,
+            viewModel::addHomeNetwork,
+            viewModel::removeHomeNetwork,
+            canSuggest = location.canNameWifi,
+        )
+    }
+    InfoCard { HomeNetworkSwitches(config, viewModel::setHomeEthernet, viewModel::setHomeVpn) }
 }

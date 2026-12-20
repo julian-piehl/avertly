@@ -25,6 +25,16 @@ class HomeNetworksTest {
     }
 
     @Test
+    fun `during setup the network it reached HA on counts, without a home network`() {
+        val none = ServerConfig()
+        assertTrue(HomeNetworks.isHome(none, wifi, null, setupNetwork = "wifi"))
+        // Another network, e.g. mobile data after leaving the Wi-Fi, is not home
+        assertFalse(HomeNetworks.isHome(none, mobile, null, setupNetwork = "wifi"))
+        assertFalse(HomeNetworks.isHome(none, null, null, setupNetwork = "wifi"))
+        assertFalse(HomeNetworks.isHome(none, wifi, null))
+    }
+
+    @Test
     fun `a BSSID entry names one access point, in any case`() {
         val accessPoint = ServerConfig(homeSsids = setOf("BSSID:AA:BB:CC:DD:EE:FF"))
         assertTrue(HomeNetworks.isHome(accessPoint, wifi, home))

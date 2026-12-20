@@ -4,9 +4,8 @@ import de.rimuru.avertly.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * Links that help install the integration, opened on the user's own Home Assistant through its
- * built-in redirects (`/_my_redirect/…`, the "my" integration), so no detour over
- * my.home-assistant.io is needed.
+ * Links into the user's own Home Assistant through its built-in redirects (`/_my_redirect/…`, the
+ * "my" integration), so no detour over my.home-assistant.io is needed.
  */
 object IntegrationLinks {
     /** The integration's domain in Home Assistant. */
@@ -25,6 +24,9 @@ object IntegrationLinks {
     /** Adds the integration once installed: HA's "Add integration" for this domain. */
     fun addIntegration(base: String): String =
         redirect(base, "config_flow_start").addQueryParameter("domain", DOMAIN).toString()
+
+    /** HA's network settings, where its Internet address is set. */
+    fun networkSettings(base: String): String = redirect(base, "network").toString()
 
     /** The installation guide in the README. */
     fun guide(source: String = BuildConfig.SOURCE_URL) = "$source#installation"

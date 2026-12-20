@@ -162,8 +162,8 @@ internal fun ConnectionPage(
             )
         }
 
-        // Only matters for an http address; still shown while allowed, so it can be undone
-        if (config.usesHttp || config.allowHttpAlways) {
+        // Only matters for an http Internet address; still shown while allowed, so it can be undone
+        if (config.externalUsesHttp || config.allowHttpAlways) {
             InfoCard { HttpSetting(config.allowHttpAlways, viewModel::setAllowHttpAlways) }
         }
 
@@ -220,8 +220,11 @@ internal fun addressText(choice: AddressChoice?): String? =
 @Composable
 internal fun noAddressText(reason: NoAddress) =
     stringResource(
-        if (reason is NoAddress.HttpBlocked) R.string.error_http_blocked
-        else R.string.error_no_address
+        when (reason) {
+            NoAddress.HttpBlocked -> R.string.error_http_blocked
+            NoAddress.AwayFromHome -> R.string.error_away_from_home
+            NoAddress.NotConfigured -> R.string.error_no_address
+        }
     )
 
 private const val FOCUS_DELAY_MS = 150L

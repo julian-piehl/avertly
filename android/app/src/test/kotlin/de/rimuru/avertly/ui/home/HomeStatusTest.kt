@@ -249,6 +249,44 @@ class HomeStatusTest {
     }
 
     @Test
+    fun `only a local address without a home network needs the home network`() {
+        val away = AddressChoice.None(NoAddress.AwayFromHome)
+        val local = ServerConfig(internal = AddressSetting(ha = "https://homeassistant.local:8123"))
+
+        assertTrue(needsHomeNetwork(away, local))
+        val facts = ready.copy(config = local, choice = away)
+        assertEquals(listOf(Problem.NO_ADDRESS), status(facts).problems)
+    }
+
+    @Test
+    fun `only a local address is a lasting note, since nothing gets back on the go`() {
+        val local =
+            ServerConfig(
+                internal = AddressSetting(ha = "https://homeassistant.local:8123"),
+                homeSsids = setOf("Home"),
+            )
+        // Away from home that is no problem, pushes still arrive
+        val away = ready.copy(config = local, choice = AddressChoice.None(NoAddress.AwayFromHome))
+        assertEquals(HomeStatus(emptyList(), StatusNote.NO_WAY_BACK), status(away))
+        val home =
+            ready.copy(
+                config = local,
+                choice =
+                    AddressChoice.Using(
+                        Address("https://homeassistant.local:8123", AddressReason.ONLY_ADDRESS)
+                    ),
+            )
+        assertEquals(HomeStatus(emptyList(), StatusNote.NO_WAY_BACK), status(home))
+        // It stays next to problems, unlike the other notes
+        val withProblem =
+            status(home.copy(permissions = home.permissions.copy(notifications = false)))
+        assertEquals(StatusNote.NO_WAY_BACK, withProblem.note)
+        // Home Assistant Link is a way back too
+        val linked = home.copy(config = local.copy(linkUrl = "https://abc.ui.nabu.casa"))
+        assertEquals(null, status(linked).note)
+    }
+
+    @Test
     fun `an app or integration too old for the other is a problem, an update is not`() {
         assertEquals(
             listOf(Problem.APP_TOO_OLD),
