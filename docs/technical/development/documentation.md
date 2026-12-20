@@ -6,21 +6,22 @@ How Avertly's docs are organized, written and kept true, and how the site at ave
 
 All docs are plain Markdown in `docs/` that also reads on GitHub. `site/` holds only the site that shows them (Starlight): configuration, design, the home page and plugins. It reads the docs where they are, nothing is copied: `site/src/plugins/pages.mjs` maps `docs/user/` to `/docs/` and `docs/technical/` to `/technical/`, and `CONTRIBUTING.md`, which stays in the root where GitHub looks for it, to `/technical/contributing/` (`FILES`).
 
-| Where               | Audience      | Content                                                            |
-| ------------------- | ------------- | ------------------------------------------------------------------ |
-| `README.md`         | Everyone      | What Avertly is, installation, getting started                     |
-| `docs/user/`        | Users         | Setup, usage, automations, reference, help; English only           |
-| `docs/technical/`   | Developers    | How Avertly is built and why; its README is a page map             |
-| `CONTRIBUTING.md`   | Developers    | Getting started: setup, the everyday commands, testing on a device |
-| `AGENTS.md`         | AI assistants | What to know before opening anything, with links here              |
-| `spec/openapi.yaml` | Developers    | API and message schemas, written first                             |
-| Code comments       | Developers    | Only what the code doesn't show itself                             |
+| Where               | Audience      | Content                                                                                               |
+| ------------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| `README.md`         | Everyone      | What Avertly is, installation, getting started                                                        |
+| `docs/user/`        | Users         | Setup, usage, automations, reference, help; English only                                              |
+| `docs/technical/`   | Developers    | How Avertly is built and why; its README is a page map                                                |
+| `CONTRIBUTING.md`   | Developers    | Getting started: setup, the everyday commands, testing on a device                                    |
+| `AGENTS.md`         | AI assistants | What to know before opening anything, with links here                                                 |
+| `.agents/skills/`   | AI assistants | Step-by-step workflows: planning and building a feature, the docs check; `.claude/skills` links to it |
+| `spec/openapi.yaml` | Developers    | API and message schemas, written first                                                                |
+| Code comments       | Developers    | Only what the code doesn't show itself                                                                |
 
 ## Keeping docs true
 
 Users act on what the docs say: a stale page silently sends them the wrong way, and with this many pages a mismatch can go unnoticed for a long time. Keeping all docs true is part of every change, never a follow-up.
 
-- **Scope:** everything that describes the project: `docs/user/` (Reference, Help and the blueprint pages included), `docs/technical/`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the blueprints' own descriptions in `blueprints/`, UI texts and translations (the app's `strings.xml`, the integration's `strings.json` and `translations/`), code comments, examples and screenshots.
+- **Scope:** everything that describes the project: `docs/user/` (Reference, Help and the blueprint pages included), `docs/technical/`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the skills in `.agents/skills/`, the blueprints' own descriptions in `blueprints/`, UI texts and translations (the app's `strings.xml`, the integration's `strings.json` and `translations/`), code comments, examples and screenshots.
 - **Same commit:** docs change together with the code, decision or UI text they describe, never later. A renamed or removed name changes every page that mentions it.
 - **Reference pages are complete lists:** a new, renamed or removed field, trigger, condition, event, entity, repair issue, error message or setting changes `docs/user/reference/` too, and every page that mentions it.
 - **Names match the UI exactly:** checked against the app's strings, the integration's translations and Home Assistant's real UI in a throwaway instance (the `ha-screenshots` service in `dev/compose.yaml`), never from memory.

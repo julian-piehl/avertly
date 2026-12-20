@@ -2,7 +2,7 @@
 
 Avertly shows Home Assistant alarms as real full-screen alarms on Android: a Home Assistant integration (`custom_components/avertly/`), an Android app (`android/`), the API spec they share (`spec/`) and the docs (`docs/`, shown by the site in `site/`). This file is short on purpose: the rules live in the docs, and it links them.
 
-**Before anything else, read [principles.md](docs/technical/principles.md) and [security.md](docs/technical/security.md): both are binding.** Before changing an area, read the pages [docs/technical/README.md](docs/technical/README.md) lists for it. Current state and next steps: [planning/README.md](docs/technical/planning/README.md).
+**Before anything else, read [principles.md](docs/technical/principles.md) and [security.md](docs/technical/security.md): both are binding.** Before changing an area, read the pages [docs/technical/README.md](docs/technical/README.md) lists for it. Current state and next steps: [planning/README.md](docs/technical/planning/README.md). Workflows for planning and building a feature and for the docs check are skills in `.agents/skills/` (also `.claude/skills`); if your tool does not load skills, read their `SKILL.md` when the task matches.
 
 ## Commands
 

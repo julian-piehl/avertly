@@ -27,6 +27,7 @@ avertly/
 │  ├─ ha_screenshots.py         # Home Assistant's screens for the docs, with Playwright
 │  └─ devtools/                 # their code, one module per area, each registering its commands
 ├─ .gitea/workflows/           # CI
+├─ .agents/skills/              # workflows for AI assistants; .claude/skills links here for Claude Code
 ├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
 └─ pyproject.toml, uv.lock, .editorconfig hacs.json
 ```

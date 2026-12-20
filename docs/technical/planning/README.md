@@ -40,7 +40,7 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
 
 ## Planned features
 
-A feature is designed on a page of its own before it is built: `planning/features/<feature>.md`, linked here. The page is deleted once the feature is built and its content has moved into the pages that describe Avertly ([technical docs](../development/documentation.md#technical-docs)).
+A feature is designed on a page of its own before it is built (AI assistants: the `plan-feature` and `build-feature` skills): `planning/features/<feature>.md`, linked here. The page is deleted once the feature is built and its content has moved into the pages that describe Avertly ([technical docs](../development/documentation.md#technical-docs)).
 
 ```markdown
 # <Feature>
