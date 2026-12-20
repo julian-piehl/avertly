@@ -1,5 +1,11 @@
 # Conventions
 
+The rules all code and texts follow: language, formatting, commits, code comments, UI texts and the logo. How docs are written is in [Documentation](documentation.md).
+
+## Language
+
+Everything in the repository is written in English: code, comments, docs and commit messages. The app and the integration are translated into German and Polish; the dev tools are not.
+
 ## Formatting
 
 pre-commit hooks plus format-on-save in VS Code (recommended extensions in `.vscode/extensions.json`). Kotlin is the exception: the Kotlin by JetBrains extension (language server, imports `android/` via `intellij.projects`) formats differently than ktfmt, so format-on-save is off for Kotlin.
@@ -68,4 +74,4 @@ A siren in a house, in the emergency red and white `#C62828`: an alarm at home, 
 
 **Themed icons** (Android 13+): when the user turns them on, the launcher ignores the red background and draws only the icon's monochrome layer, tinted in colors taken from the wallpaper, like every other themed icon. Avertly's monochrome layer is the same foreground, so the house with the cut-out siren stays.
 
-Alarm notifications keep the alarm's own icon (see [../app/README.md](../app/README.md)), so the status bar shows what happened; the logo marks the app's other notifications.
+Alarm notifications keep the alarm's own icon ([notifications](../app/alarming.md#notifications)), so the status bar shows what happened; the logo marks the app's other notifications.

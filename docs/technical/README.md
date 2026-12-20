@@ -42,14 +42,14 @@ How Avertly is designed and built, and why: for contributors and AI assistants. 
 
 ## Development
 
-| Page                                                    | Read it when you                                                       |
-| ------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [Overview](development/README.md)                       | start: repository layout and build                                     |
-| [Development build](development/dev-app.md)             | work on the app: the development build and its dev tools               |
-| [Dev Home Assistant](development/dev-home-assistant.md) | test against Home Assistant: the dev instance and its states           |
-| [Conventions](development/conventions.md)               | write code, commits or UI texts: formatting, commits, comments, logo   |
-| [Documentation](development/documentation.md)           | write docs or work on the site                                         |
-| [Releases and versions](development/releases.md)        | release, change CI, or touch compatibility between app and integration |
+| Page                                             | Read it when you                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| [Overview](development/README.md)                | start: repository layout and build                                             |
+| [Dev commands](development/dev-commands.md)      | use `dev/dev.py`: which command for which task, what it needs and changes      |
+| [Development build](development/dev-app.md)      | work on the app: the development build and its dev tools                       |
+| [Conventions](development/conventions.md)        | write code, commits or UI texts: language, formatting, commits, comments, logo |
+| [Documentation](development/documentation.md)    | write docs or work on the site: where docs live, how to write and check them   |
+| [Releases and versions](development/releases.md) | release, change CI, or touch compatibility between app and integration         |
 
 ## Planning
 

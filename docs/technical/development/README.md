@@ -1,5 +1,7 @@
 # Development
 
+How the repository is laid out and how its parts are built. Setup and the list of commands are in [CONTRIBUTING.md](../../../CONTRIBUTING.md); how to use them day to day is in [Dev commands](dev-commands.md).
+
 ## Repository layout
 
 ```text
@@ -29,14 +31,11 @@ avertly/
 └─ pyproject.toml, uv.lock, .editorconfig hacs.json
 ```
 
-Everything in the repository is written in English: code, comments, docs.
-
 ## Build
 
-Setup and everyday commands are in [CONTRIBUTING.md](../../../CONTRIBUTING.md).
-
-- Python dependencies are managed with uv; test dependencies are in the `test` dependency group, locked in `uv.lock`.
-- Android uses AGP 9 with built-in Kotlin; versions live in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
-- Updates are deliberate `chore(deps)` commits (the wrapper through `./gradlew wrapper` with Gradle's published checksum). Lint treats warnings as errors, so its checks for newer versions are off: a release upstream never breaks a build.
-- Incremental KSP is off (`ksp.incremental=false`): it failed now and then with "Number of loaded files in snapshots differs", and Hilt is fast enough without.
-- Builds run in WSL, not on Windows: the Windows SDK ships Windows binaries, and Gradle over `\\wsl.localhost` is slow. Android Studio on Windows is only used for the emulator, device connection and Compose previews.
+- **Python:** dependencies managed with uv; test dependencies in the `test` dependency group, locked in `uv.lock`.
+- **Android:** AGP 9 with built-in Kotlin; versions live in `android/gradle/libs.versions.toml`. Gradle wrapper files are generated and excluded from formatting.
+- **Updates** are deliberate `chore(deps)` commits, the wrapper through `./gradlew wrapper` with Gradle's published checksum.
+- **Lint treats warnings as errors,** so its checks for newer versions are off: a release upstream never breaks a build.
+- **Incremental KSP is off** (`ksp.incremental=false`): it failed now and then with "Number of loaded files in snapshots differs", and Hilt is fast enough without.
+- **Builds run in WSL,** not on Windows: the Windows SDK ships Windows binaries, and Gradle over `\\wsl.localhost` is slow. Android Studio on Windows is only used for the emulator, device connection and Compose previews.

@@ -11,8 +11,12 @@ export const SOURCES = [
 	{ folder: 'docs/technical', pattern: '**/*.md', id: 'technical/' },
 ];
 
+/** Single files outside docs/ that are pages too: CONTRIBUTING.md stays where GitHub looks for it. */
+export const FILES = { 'CONTRIBUTING.md': 'technical/contributing' };
+
 /** The page id of a file, from the repository root; README.md is a folder's start page, as on GitHub. */
 export function pageId(path) {
+	if (path in FILES) return FILES[path];
 	const source = SOURCES.find(({ folder }) => path.startsWith(folder + '/'));
 	if (!source) return undefined;
 	const name = path.slice(source.folder.length + 1).replace(/\.mdx?$/, '').toLowerCase();

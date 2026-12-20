@@ -1,11 +1,14 @@
 # Development build
 
-Every build but the published release is the development build "Avertly Dev", package `de.rimuru.avertly.dev`: the debug build and the minified test build of the release (`-Pavertly.debugSigned`, used by `dev/dev.py install --release` and `check --device`). It installs next to the app, so the app can carry real alarms from a productive Home Assistant while the development build is tested against a test instance. Only the release workflow builds `de.rimuru.avertly`.
+How the development build "Avertly Dev" is told apart from the app, and the dev tools only it has.
+
+- **Every build but the release** is the development build, package `de.rimuru.avertly.dev`: the debug build, and the release build shrunk with R8 for testing (`-Pavertly.debugSigned`, used by `dev/dev.py install --release`). Only a release build without that flag is `de.rimuru.avertly`: the release workflow's, and `dev/dev.py check`'s, which only proves that R8 works.
+- **Next to the app:** it installs beside it, so the app can carry real alarms from a productive Home Assistant while the development build is tested against a test instance.
 
 - **Never taken for the app:** a purple icon with a DEV band (`src/dev/res`, added to those builds), the name "Avertly Dev", a "Development version" band across the top of every screen (`AvertlyTheme`), on the alarm screen continued by a frame of purple and white stripes around it, so a test alarm shows at a glance whatever its color (no alarm color looks like stripes), every notification title starting with "DEV ·", and in HA the device's software version ending in "(Avertly Dev)". Channels need no own names: Android lists them under the app's name.
 - **Its own pushes and login:** the app names its package (`BuildConfig.APPLICATION_ID`) when it registers; the integration accepts only these two packages and sends pushes and the fallback notification there ([../security.md](../security.md#push)). Its login callback is its package as scheme, through `/api/avertly/auth-callback/dev`.
 - **One per device and Home Assistant:** pairing works per Companion device as before, so pairing one build with a Home Assistant replaces the other on that device; each alarm rings once.
-- **Dev scripts:** `dev/dev.py` only works with the development build and never touches the app. Unit and device tests run on it too, so they see its marks (`AppTest.marked`).
+- **Dev commands:** `dev/dev.py` only works with the development build and never touches the app ([Dev commands](dev-commands.md)). Unit and device tests run on it too, so they see its marks (`AppTest.marked`).
 
 ## Dev tools
 

@@ -182,10 +182,10 @@ def register(commands: argparse._SubParsersAction) -> None:
         help="uninstall first: removes the key, data and all permissions, like a first install",
     )
     add(commands, "logs", cmd_logs, "app logs: pushes, failures and crashes", uses_device=True, parents=[FOLLOW])
-    add(commands, "pair", cmd_pair, "pair with a phone for wireless debugging", uses_env=True).add_argument(
+    add(commands, "pair", cmd_pair, "pair with a device for wireless debugging", uses_env=True).add_argument(
         "address", help="ip:pairing-port"
     )
-    add(commands, "connect", cmd_connect, "connect to a paired phone", uses_env=True).add_argument(
+    add(commands, "connect", cmd_connect, "connect to a paired device", uses_env=True).add_argument(
         "address", help="ip:port"
     )
     add(commands, "devices", cmd_devices, "list connected devices", uses_env=True)

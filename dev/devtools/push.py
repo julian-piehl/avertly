@@ -130,5 +130,6 @@ def register(commands: argparse._SubParsersAction) -> None:
     push.add_argument("--title")
     add_look(push)
     push.add_argument(
-        "--installation", help="installation ID from the app's debug screen (default: AVERTLY_INSTALLATION)"
+        "--installation",
+        help="installation ID from the app's bug report, under About, Report a problem (default: AVERTLY_INSTALLATION)",
     )

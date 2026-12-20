@@ -21,6 +21,7 @@ export const DOCS_SIDEBAR = [
 // here, as the docs are outside src/content/docs/. planning/ is left out: those pages are reachable by link only.
 export const TECHNICAL_SIDEBAR = [
 	{ slug: 'technical', label: 'Overview' },
+	'technical/contributing',
 	'technical/principles',
 	'technical/security',
 	'technical/architecture',

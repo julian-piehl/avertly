@@ -3,14 +3,14 @@ import { resolve } from 'node:path';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
-import { pageId, SOURCES } from './plugins/pages.mjs';
+import { FILES, pageId, SOURCES } from './plugins/pages.mjs';
 
 /**
  * Astro's glob loader, but a page without a `title` in its frontmatter takes its first `# ` heading: the docs
  * are plain Markdown that also has to read well on GitHub.
  */
 function docsLoader(): ReturnType<typeof glob> {
-	const loader = glob({ base: '..', pattern: SOURCES.map(({ folder, pattern }) => `${folder}/${pattern}`), generateId: ({ entry }) => pageId(entry)! });
+	const loader = glob({ base: '..', pattern: [...SOURCES.map(({ folder, pattern }) => `${folder}/${pattern}`), ...Object.keys(FILES)], generateId: ({ entry }) => pageId(entry)! });
 	return {
 		...loader,
 		load: (context) =>

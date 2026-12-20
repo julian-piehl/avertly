@@ -3,7 +3,7 @@
 // become Starlight's asides.
 import { dirname, relative, resolve } from 'node:path';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { pageId } from './pages.mjs';
+import { FILES, pageId } from './pages.mjs';
 
 const REPOSITORY = 'https://github.com/julian-piehl/avertly/blob/main/';
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -62,12 +62,12 @@ export function remarkGitHubAlerts() {
 	};
 }
 
-/** Rewrites relative links of the docs. */
+/** Rewrites relative links of the docs and of the single files shown as pages. */
 export function rehypeRepositoryLinks() {
 	return (tree, file) => {
 		if (!file.path) return;
 		const source = realpathSync(file.path);
-		if (!source.startsWith(DOCS)) return;
+		if (!source.startsWith(DOCS) && !(relative(ROOT, source) in FILES)) return;
 		const visit = (node) => {
 			if (node.tagName === 'a' && typeof node.properties?.href === 'string') {
 				node.properties.href = rewrite(node.properties.href, dirname(source));
