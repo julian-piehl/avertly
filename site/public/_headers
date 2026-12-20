@@ -1,0 +1,4 @@
+# Astro's built files carry a hash in their name, so a changed file gets a new name: browsers may
+# keep them for a year. Everything else is checked again on every visit (Cloudflare's default).
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

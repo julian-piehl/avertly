@@ -115,7 +115,7 @@ Two checks catch what can be caught automatically:
 - **Diagrams** are Mermaid blocks drawn into SVG at build time (beautiful-mermaid, `site/src/plugins/diagrams.mjs`), so pages need no script and show no code first. The renderer drops what it doesn't understand without an error, so the build reads each diagram's texts from its source and fails when one is missing from the SVG; a diagram type without such a check fails too.
 - **404 page** (`site/src/content/home/404.mdx`): Starlight's hero with the search hint and a way to the docs, beside it the app's alarm screen as an alert, "Page not found", started at 4:04 AM. `Hero.astro` shows that screenshot itself, since Starlight's hero crops its image square.
 - **Console:** every page greets whoever opens the browser's developer tools with an ASCII cat that asks whether it walked across the keyboard again (F12 and Ctrl+Shift+I open them), and points to the issues (`head` in `site/astro.config.mjs`).
-- **Footer** (`site/src/components/Footer.astro`, after Starlight's): what Avertly is with GitHub and the license, and on a quieter line that it is not affiliated with Home Assistant, at most as wide as the home page's content.
+- **Footer** (`site/src/components/Footer.astro`, after Starlight's): what Avertly is with the docs' version ([where it comes from](releases.md#documentation-site)), GitHub and the license, and on a quieter line that it is not affiliated with Home Assistant, at most as wide as the home page's content.
 
 ### Home page
 

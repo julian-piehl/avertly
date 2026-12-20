@@ -160,3 +160,13 @@ jobs:
           gh release view "v$VERSION" --repo "$PUBLIC_REPO" >/dev/null 2>&1 ||
             gh release create "v$VERSION" "$RUNNER_TEMP"/dist/* --repo "$PUBLIC_REPO" --verify-tag \
               --title "Avertly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" $prerelease
+
+  # The documentation site, for final releases only: a beta's docs would describe features most
+  # users don't have
+  site:
+    needs: [version, release]
+    if: ${{ !contains(needs.version.outputs.version, '-') }}
+    uses: ./.gitea/workflows/site-deploy.yaml
+    with:
+      ref: v${{ needs.version.outputs.version }}
+    secrets: inherit

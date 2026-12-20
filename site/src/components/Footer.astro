@@ -4,12 +4,26 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 import { Icon } from '@astrojs/starlight/components';
 
 const GITHUB = 'https://github.com/julian-piehl/avertly';
+// The release these docs belong to, set by the deploy workflow when it builds a release tag; any
+// other build, e.g. a branch or the local server, shows the docs of the development version
+const VERSION = process.env.AVERTLY_VERSION;
 ---
 
 <Default><slot /></Default>
 <div class="site-footer">
 	<p>Avertly: Home Assistant alarms as real alarms on Android.</p>
 	<ul>
+		<li>
+			{
+				VERSION ? (
+					<a href={`${GITHUB}/releases/tag/v${VERSION}`}>
+						Version {VERSION} <Icon name="external" class="external" />
+					</a>
+				) : (
+					'Development version'
+				)
+			}
+		</li>
 		<li><a href={GITHUB}>GitHub <Icon name="external" class="external" /></a></li>
 		<li><a href={`${GITHUB}/blob/main/LICENSE`}>GPL-3.0 license <Icon name="external" class="external" /></a></li>
 	</ul>

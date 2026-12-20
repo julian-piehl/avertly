@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The documentation site: only static files, no Worker code, so every request is a free static
+  // asset request (docs/technical/development/releases.md#documentation-site)
+  "name": "avertly-docs",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist/",
+    // Unknown addresses get the site's own 404 page, with status 404
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "avertly.rimuru.de", "custom_domain": true }],
+  // Only at its own domain: no copy at workers.dev and no preview addresses
+  "workers_dev": false,
+  "preview_urls": false
+}

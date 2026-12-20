@@ -51,6 +51,7 @@ flowchart LR
   C --> M["Merge into main"]
   M --> W["release.yaml"]
   W --> G["Gitea and GitHub releases"]
+  W --> S["Documentation site"]
 ```
 
 1. **Prepare:** `dev/release.py <version>`, e.g. `1.1.0` or `1.1.0-beta.1`. It refuses unless `main` is clean and up to date with Gitea and the version is higher than the last one, then runs `dev/dev.py check --device emulator`. It commits `chore: release <version>` on the branch `release/<version>`, signed like every commit, with:
@@ -61,7 +62,7 @@ flowchart LR
    It pushes the branch and opens the pull request with Gitea's CLI `gt`, the changelog section as its description; without `gt` it prints the link to open it.
 
 2. **Review:** CI runs as on every pull request. Wording in `CHANGELOG.md` can still be changed on the branch.
-3. **Publish:** after the merge, `release.yaml` sees a version in `manifest.json` without a GitHub release yet and finds its release commit. It builds the APK signed with the release key and the integration ZIP, tags `v<version>`, creates the Gitea release, pushes `main` and the tag to GitHub and creates the GitHub release. Versions with a suffix are marked as pre-releases.
+3. **Publish:** after the merge, `release.yaml` sees a version in `manifest.json` without a GitHub release yet and finds its release commit. It builds the APK signed with the release key and the integration ZIP, tags `v<version>`, creates the Gitea release, pushes `main` and the tag to GitHub and creates the GitHub release. Versions with a suffix are marked as pre-releases. For final versions it then publishes the [documentation site](#documentation-site).
 
 ### Release details
 
@@ -83,16 +84,34 @@ Development and all CI run on a private Gitea instance with its own runner (act_
   | ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
   | `lint.yaml`        | pre-commit                                                                       | anything                                               |
   | `integration.yaml` | the Python tests, and hassfest through `dev/dev.py hassfest` (needs Docker)      | the integration, its tests, the spec, the Python setup |
-  | `site.yaml`        | the documentation site's build, which fails on broken links and diagrams         | `site/`, `docs/`                                       |
+  | `site-check.yaml`  | the documentation site's build, which fails on broken links and diagrams         | `site/`, `docs/`                                       |
   | `android.yaml`     | Android lint and unit tests, with one worker and tight JVM limits (about 3.3 GB) | `android/`, `spec/`                                    |
 
 - **A check, not a build,** for Android, to spare the runner: APKs are built by the release workflow, and `dev/dev.py check` builds both locally. JDK and SDK are installed per job.
 - **Android lint fails on warnings too;** intentional ones are suppressed in place with the reason.
 - **Branch protection on `main`:** changes only through pull requests that are up to date with `main`, merged by fast-forward, so `main` gets the commits already checked. Required jobs: `lint`, `pytest`, `hassfest`, `android` and `site`; a workflow that didn't run because of its paths reports them as skipped (Gitea 1.27+), which doesn't block the merge.
 - **`release.yaml`** runs on pushes to `main` and only continues for a version without a GitHub release, asked with `GH_RELEASE_TOKEN`, so a private test repository works too; any answer but found or not found stops it. It is safe to run again by hand; done steps are skipped.
-  - Needs the repository variable `PUBLIC_REPO` (`julian-piehl/avertly`; Gitea refuses names starting with `GITHUB_` or `GITEA_`) and the secrets `ANDROID_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `GH_RELEASE_TOKEN` (fine-grained, "Contents: read and write" on the GitHub repository only).
+  - Needs the repository variable `PUBLIC_REPO` (`julian-piehl/avertly`; Gitea refuses names starting with `GITHUB_` or `GITEA_`) and the secrets `ANDROID_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GH_RELEASE_TOKEN` (fine-grained, "Contents: read and write" on the GitHub repository only), and `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, which it passes on to the site's deployment.
   - Uses `gt` from the runner image and installs `gh` in a pinned version, checked against the release's checksums.
+- **`site-deploy.yaml`** publishes the [documentation site](#documentation-site), after a final release and by hand.
 - **`upstream.yaml`** runs weekly and checks what may change without a change here: hassfest against HA's newest development state, and `dev/upstream.py` with one function per check. A failed run opens a Gitea issue assigned to `peace`, or comments on the open one, so every failure notifies.
+
+## Documentation site
+
+The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimuru.de, served by Cloudflare as a Worker with static files only.
+
+- **`site-deploy.yaml`** ("Deploy site") only builds the site and publishes it, with Wrangler (`site/wrangler.jsonc`). Two ways start it:
+  - **After a final release:** `release.yaml` starts it for the new tag. Betas don't: their docs would describe features most users don't have.
+  - **By hand:** **Run workflow** publishes the newest final release. For edge cases, its field takes a tag, branch or commit instead.
+- **Shows a release:** the docs change in the same commit as the feature, so `main` describes the next version; the site shows the one users can install. A docs fix after a release waits for the next one, or is published by hand. Before the first final release, a run by hand needs a branch or commit.
+- **The version in the footer** links to its release, so app, integration and docs show they belong together. The workflow sets it (`AVERTLY_VERSION`) only when it publishes a release tag; any other build, including the local server, shows "Development version".
+- **Static files only, no Worker code:** Cloudflare doesn't count requests for static files against the free plan's daily limit, so visits are free and unlimited. Code in the Worker, or `run_worker_first`, would end that, as would Workers Caching.
+- **Configuration** in `site/wrangler.jsonc`:
+  - unknown addresses get the site's own 404 page with status 404 (`not_found_handling`);
+  - the custom domain `avertly.rimuru.de`, whose DNS record and certificate Cloudflare creates; no copy at `workers.dev` and no preview addresses;
+  - `site/public/_headers` lets browsers keep Astro's built files, whose names change with their content, for a year.
+- **Limits** of the free plan: 20,000 files per deployment (the site has about 500), 25 MiB per file, 100 Workers per account.
+- **Access:** the secret `CLOUDFLARE_API_TOKEN`, an account API token from the template "Edit Cloudflare Workers", limited to the account and the `rimuru.de` zone, and `CLOUDFLARE_ACCOUNT_ID`. Wrangler is pinned in `site/package.json`, updated by Renovate.
 
 ## Distribution
 
