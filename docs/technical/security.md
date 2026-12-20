@@ -1,6 +1,6 @@
 # Security
 
-Binding rules for the app and the integration. Every change follows them; every rule that can be tested has a test. Before a release, the whole code is reviewed against this list (phase 6).
+The binding security rules for the app and the integration: what they protect against and how each part handles logins, tokens, keys, pushes, addresses, the API, logs and bug reports. Every change follows them, every rule that can be tested has a test, and before a release the whole code is reviewed against them.
 
 ## Threats
 
@@ -108,9 +108,8 @@ HA itself checks actions on entities (siren, buttons, switches): read-only users
 Users send bug reports to a public GitHub issue, so a report holds nothing personal or secret, and nobody has to judge what is safe to share:
 
 - **The app's report** ([system/bug-reports.md](system/bug-reports.md#in-the-app)) holds identifiers, states, times and versions. Hosts and IPs become placeholders by kind (`<local IP A>`, `<domain A>`, `<Nabu Casa A>`), the same one wherever they appear, and Wi-Fi names numbered ones (`<network 1>`), so the report still shows which address is which and whether the Wi-Fi is a home network. Calls appear with method, path, status and duration, never host, query or body; pushes by their decision, never their contents; crashes by type and frames, never messages. The user sees all of it on the page before saving or sharing, and the app sends it nowhere by itself.
-- **On the device** the history is a file in the app's private storage (the last 1000 entries of at most 7 days), crashes another (the last 5); _Reset app_ deletes both.
-
-- **HA's side** ([system/bug-reports.md](system/bug-reports.md#in-the-integration)): a history per device and the integration's errors, in memory. Alarms appear by ID and type, never with title, text or people; log messages as their templates without values; exceptions as type and translation key without message. The diagnostics redact as before.
+- **On the device** the history is a file in the app's private storage (the last 1000 entries of at most 7 days), crashes another (the last 5); **Sign out and reset**, or **Reset** without a login, deletes both.
+- **HA's side** ([system/bug-reports.md](system/bug-reports.md#in-the-integration)): a history per device and the integration's errors, in memory. Alarms appear by ID and type, never with title, text or people; log messages as their templates without values; exceptions as type and translation key without message. The diagnostics redact titles, texts and people ([diagnostics](integration/data.md#diagnostics)).
 - **The endpoint** `GET /installations/{id}/report` answers only the app of that installation, like the other installation endpoints (`404` for everyone else), and only with that installation's entries: not those of other devices, also not of the same user, and not the integration's other errors. An admin's app gets no more than any other; the full picture is in the diagnostics, which only admins can download.
 - **Crash reports** (`POST …/crash`) carry the error's type and frames, nothing typed by a user; lengths are limited, and a crash loop is stored once a minute.
 

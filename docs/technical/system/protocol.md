@@ -1,9 +1,9 @@
 # Protocol
 
-App and integration talk over two channels:
+How app and integration talk: the encrypted push through the Companion app, its envelope and messages, the HTTP API, the keys, and the fixtures that keep both sides in step.
 
-- **Push** (integration → app): broadcast intents through the HA Companion app. Always encrypted.
-- **HTTP API** (app → integration): authenticated with HA tokens. Specified in [`spec/openapi.yaml`](../../../spec/openapi.yaml), which is written first. Models and API calls are written by hand on both sides and checked against the spec through [shared fixtures](#shared-fixtures).
+- **Push** (integration → app): broadcast intents through the HA Companion app, always encrypted.
+- **HTTP API** (app → integration): authenticated with HA tokens, specified in [`spec/openapi.yaml`](../../../spec/openapi.yaml), which is written first. Models and API calls are written by hand on both sides and checked against the spec through [shared fixtures](#shared-fixtures).
 
 ## Broadcast
 
@@ -86,16 +86,15 @@ Seen IDs outlive the oldest accepted message, so a replayed message is always ei
 
 Push (integration → app):
 
-| `type`           | `data`                                                                                                                                                                                                                                                          | From      |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `alarm`          | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](alarms.md#look)), optional `sound` and `ring_for` (seconds, `0` for one pass; [alarm sounds](sounds.md)) | Prototype |
-| `ended`          | `alarm_id`                                                                                                                                                                                                                                                      | Prototype |
-| `key_rotation`   | `kid` of the new key                                                                                                                                                                                                                                            | Version 1 |
-| `pairing`        | `code`: one-time code to confirm through the API                                                                                                                                                                                                                | Version 1 |
-| `sounds_changed` | nothing: own sounds changed in HA, the app syncs them through the API                                                                                                                                                                                           | Version 1 |
-| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other device; only to devices that follow it                                                                                                                                                                | Version 1 |
+| `type`           | `data`                                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alarm`          | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](alarms.md#look)), optional `sound` and `ring_for` (seconds, `0` for one pass; [alarm sounds](sounds.md)) |
+| `ended`          | `alarm_id`                                                                                                                                                                                                                                                      |
+| `key_rotation`   | nothing: HA asks for a new key, which the app fetches through the API                                                                                                                                                                                           |
+| `pairing`        | `code`: one-time code to confirm through the API                                                                                                                                                                                                                |
+| `sounds_changed` | nothing: own sounds changed in HA, the app syncs them through the API                                                                                                                                                                                           |
+| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other device; only to devices that follow it                                                                                                                                                                |
 | `check`          | `check_id`: silent end-to-end test, [weekly](reliability.md#weekly-silent-test), kept 24 hours (`ttl`); the app shows nothing and answers with its self-test report carrying the `check_id` and `check_age`                                                     |
-| `update`         | e.g. "Julian acknowledged"                                                                                                                                                                                                                                      | Later     |
 
 An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.
 
@@ -111,7 +110,8 @@ API (app → integration), base path `/api/avertly`:
 | `DELETE /installations/{id}`               | Remove the installation with its key (signing out)                                    |
 | `POST /installations/{id}/pairing`         | Send a new pairing code to the user's Companion devices                               |
 | `POST /installations/{id}/pairing/confirm` | Confirm the pairing code; links the Companion device                                  |
-| `GET /installations/{id}/key`              | Current key, and the pending one during a rotation                                    |
+| `GET /installations/{id}/key`              | The key ID pushes use, and whether HA asks for a new key; no key material             |
+| `POST /installations/{id}/key`             | Hand out a new key, exactly once                                                      |
 | `POST /installations/{id}/key/confirm`     | Confirm the new key                                                                   |
 | `POST /installations/{id}/self-test`       | Report the self-test result with app and Android version; answered with HA's versions |
 | `POST /installations/{id}/test`            | Test alarm to this installation through the normal path                               |
@@ -138,11 +138,10 @@ API (app → integration), base path `/api/avertly`:
 ## Keys
 
 - **One key per installation.** Rotation and revocation work per device, and a leaked key affects only that device.
-- Keys are exchanged only through the authenticated API, never through push.
-
+- **Only through the API:** keys are exchanged only through the authenticated API, never through push.
 - **Handed out once.** `POST /installations/{id}/key` creates a new key and returns it; no key ever leaves HA a second time, as with the secret of HA's own mobile_app registration. A device that lost its key (reinstall, a Keystore key gone after a system update) or whose response got lost simply asks for a new one. The state (`GET …/key`: current key ID and whether HA asks for a new key) contains no key material.
 
-Getting and renewing keys:
+### Getting and renewing keys
 
 1. After registration the app asks for its first key and confirms it with `POST /installations/{id}/key/confirm`; only then can HA send it pushes, the pairing code included.
 2. HA asks for a new key when the _Renew key_ button of a device is pressed, or by itself when the current key is 90 days old: it marks the renewal in the key state and sends a Key rotation message, encrypted with the current key. The message carries nothing, so someone holding the current key learns only that a renewal was asked for.
@@ -151,6 +150,13 @@ Getting and renewing keys:
 5. The app keeps the old key for decrypting only: until HA confirmed the switch, since HA encrypts with it until then, and one more hour, since a push sent just before the switch may arrive late and alarms older than an hour do not ring anyway.
 6. A push with an unknown `kid` starts the key check. The app asks for a new key only if HA's current `kid` is not the one it holds, and syncs the active alarms after confirming it, so an alarm encrypted with a key the device missed still rings, while envelopes with made-up key IDs from other apps cost at most one check per 15 minutes.
 7. **A stolen login** can get a key too, but the device notices: HA's current `kid` is no longer its own, so at the next push or check it asks for a new key itself and the stolen one stops working. The login alone already reads alarms through the API; the key adds no access, and revoking the login in HA ends both.
+
+### In the app
+
+- **A key check** starts at once on a `key_rotation` push or an envelope with an unknown `kid` (WorkManager, needs network); a waiting check absorbs further ones, since the push receiver is exported. Every self-test checks too, so a lost push is caught at app start or within a day.
+- **Unknown `kid`s** start at most one check every 15 minutes, since any app on the device, or any HA user through the Companion app, can send such envelopes; a `key_rotation` push decrypts, so it is not limited.
+- **Stored first, then confirmed,** so HA switches only once this device can decrypt with the new key. A lost answer is no problem: the retry finds HA already on the stored key, or asks for another one.
+- **Setup** gets the first key the same way, before pairing.
 
 ## Shared fixtures
 
@@ -167,12 +173,9 @@ Getting and renewing keys:
 
 ## Debugging
 
-Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's bug report shows only key IDs ([../integration/data.md](../integration/data.md#diagnostics), [../security.md](../security.md#bug-reports)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([../security.md](../security.md#bug-reports)).
+- **Without weakening security:** HA's diagnostics leave keys out, the app's bug report shows only key IDs ([diagnostics](../integration/data.md#diagnostics), [security](../security.md#bug-reports)).
+- **Both sides in one file:** the app's bug report adds HA's history of its own installation (`GET …/report`), so it shows what HA sent and what the app made of it ([bug reports](bug-reports.md)).
 
 ## Versioning
 
-App and integration share one version and stay compatible in both directions: the protocol only grows, and unknown fields, message types and values are tolerated. Rules, the tolerated values and what happens when it breaks anyway: [../development/releases.md](../development/releases.md). Protocol changes are listed in their own changelog section.
-
-## Key rotation in the app
-
-As in [protocol.md](#keys): a `key_rotation` push, or an envelope with an unknown `kid`, starts a key check right away (WorkManager, needs network; a waiting check absorbs further ones, since the push receiver is exported). An unknown `kid` starts at most one every 15 minutes, as any app on the device, or any HA user through the Companion app, can send such envelopes; a `key_rotation` push decrypts, so it is not limited. Every self-test checks too, so a lost push is caught at app start or within a day. The check reads HA's key state, which holds no key material. Only if HA asks for a new key, or uses one this device does not hold, does the app ask for a new key: stored first, then confirmed, so HA switches only once this device can decrypt with it. A lost answer is no problem: the retry finds HA already on the stored key, or asks for another one. The old key stays for decrypting only until HA confirmed the switch and one more hour, then it is gone. If HA used a key this device did not hold, the active alarms are synced after the switch, so the alarm behind an unknown `kid` still rings; made-up key IDs cost only the state check. Setup gets the first key the same way, before pairing.
+The protocol only grows, and unknown fields, message types and values are tolerated, so app and integration stay compatible in both directions ([releases](../development/releases.md#compatible-in-both-directions)). Protocol changes have their own changelog section.

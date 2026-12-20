@@ -1,5 +1,7 @@
 # Ideas
 
+Smaller or vaguer ideas that may come later, not yet planned; larger features are on the [roadmap](README.md#later).
+
 - A cue in the headphones during an alarm: on the Samsung (Jabra Elite 85h over A2DP) any second sound on the headphones while the speaker plays, as alarm or as media sound, made the speaker siren stutter on some passes; find out why (a full audio log, Samsung's audio processing) before trying again.
 - Deleting alarms from the history, in HA so they are gone on every device; who may delete (admins, or per alarm type like ending).
 - Post-quantum app signing: Android 17 verifies a hybrid signature (classic key plus ML-DSA, scheme v3.2), older versions ignore it. Self-signed APKs cannot use it yet: neither `apksigner` nor the Android Gradle Plugin documents it, Google rolls it out through Play App Signing first. Once the tools support it, add the hybrid keys; the release key stays in the signing lineage, so installed apps keep updating. A check in `dev/upstream.py` could watch for the tool support.

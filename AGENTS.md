@@ -35,7 +35,7 @@ Shells that skip `~/.bashrc` lack Java: prefix `PATH=~/.local/jdks/jdk-21*/bin:$
 - **English only** in the repository: code, comments, docs, commit messages.
 - **Stay consistent.** Reuse constants, prefixes and helpers instead of writing values out again.
 - **Spec first.** Change `spec/openapi.yaml` before changing API code on either side.
-- **Docs are the source of truth** and must never fall behind: see [Documentation](#documentation) below. Tick off roadmap items when done.
+- **Docs are the source of truth** and must never fall behind: see [Documentation](#documentation) below. A finished roadmap item is removed; what it built is described on the pages it changed.
 - **Dev-only code** goes in `android/app/src/dev`, never in the app: see [development/dev-app.md](docs/technical/development/dev-app.md#dev-tools) for how a dev tool is added.
 - **Security.** Follow [docs/technical/security.md](docs/technical/security.md) for every change; it is binding. Never log or expose keys or tokens.
 
