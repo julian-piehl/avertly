@@ -1,8 +1,12 @@
 ---
+// Starlight's page content, with a search weight for some pages, and the image zoom: the zoom plugin
+// only adds its own when no one else replaces this component
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import ImageZoom from 'starlight-image-zoom/components/ImageZoom.astro';
 import { searchWeight } from './searchWeight';
 
 const weight = searchWeight(Astro.locals.starlightRoute.id);
 ---
 
+<ImageZoom />
 {weight ? <div data-pagefind-weight={weight}><Default><slot /></Default></div> : <Default><slot /></Default>}

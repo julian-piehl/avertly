@@ -1,62 +1,100 @@
 ---
-// Starlight's footer (edit link, previous and next), then the site's own on every page
+// Starlight's footer (edit link, previous and next), then the site's own on every page: the name
+// with the docs' version and what Avertly is, a few links, and the legal line
 import Default from '@astrojs/starlight/components/Footer.astro';
 import { Icon } from '@astrojs/starlight/components';
+import logo from '../assets/logo.svg';
 
 const GITHUB = 'https://github.com/julian-piehl/avertly';
 // The release these docs belong to, set by the deploy workflow when it builds a release tag; any
 // other build, e.g. a branch or the local server, shows the docs of the development version
 const VERSION = process.env.AVERTLY_VERSION;
+// The home page ends with its own full-width section, which the footer follows closely
+const splash = Astro.locals.starlightRoute.entry.data.template === 'splash';
 ---
 
 <Default><slot /></Default>
-<div class="site-footer">
-	<p>Avertly: Home Assistant alarms as real alarms on Android.</p>
-	<ul>
-		<li>
+<footer class:list={['site-footer', { splash }]}>
+	<div class="brand">
+		<p class="name">
+			<img src={logo.src} alt="" width="24" height="24" />
+			Avertly
 			{
 				VERSION ? (
-					<a href={`${GITHUB}/releases/tag/v${VERSION}`}>
-						Version {VERSION} <Icon name="external" class="external" />
+					<a class="version" href={`${GITHUB}/releases/tag/v${VERSION}`} title="This version's release">
+						{VERSION}
 					</a>
 				) : (
-					'Development version'
+					<span class="version">Development version</span>
 				)
 			}
-		</li>
+		</p>
+		<p>Home Assistant alarms as real alarms on Android.</p>
+	</div>
+	<ul class="links">
+		<li><a href={`${GITHUB}/issues/new/choose`}>Report a problem <Icon name="external" class="external" /></a></li>
 		<li><a href={GITHUB}>GitHub <Icon name="external" class="external" /></a></li>
-		<li><a href={`${GITHUB}/blob/main/LICENSE`}>GPL-3.0 license <Icon name="external" class="external" /></a></li>
 	</ul>
-	<p class="disclaimer">An independent project, not affiliated with Home Assistant or the Open Home Foundation.</p>
-</div>
+	<p class="legal">
+		<a href={`${GITHUB}/blob/main/LICENSE`}>GPL-3.0 license</a> · An independent project, not affiliated with Home
+		Assistant or the Open Home Foundation.
+	</p>
+</footer>
 
 <style>
-	/* As wide as the home page's content at most: the text flows, the links at its end */
+	/* As wide as the home page's content at most: name and links side by side, the legal line below */
 	.site-footer {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: flex-start;
 		justify-content: space-between;
-		gap: 0.75rem 2rem;
+		gap: 1.25rem 2rem;
 		max-width: 70rem;
 		margin: 3rem auto 0;
-		padding-block: 1.5rem;
+		padding-top: 2rem;
 		border-top: 1px solid var(--sl-color-hairline);
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 		color: var(--sl-color-gray-3);
 	}
-	.site-footer p {
-		flex: 1 1 20rem;
+	/* Right below the home page's last section, whose edge already separates it: no line, and up
+	   into Starlight's empty space for previous and next */
+	.site-footer.splash {
+		margin-top: -3rem;
+		border-top: 0;
+	}
+	p {
 		margin: 0;
 	}
-	/* A line of its own, quieter: it says what Avertly is not */
-	.site-footer .disclaimer {
-		flex-basis: 100%;
-		font-size: 0.75rem;
-		line-height: 1rem;
+	.brand {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
 	}
-	ul {
+	.name {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 600;
+		font-size: 1rem;
+		color: var(--sl-color-white);
+	}
+	/* A label beside the name, not one of the links */
+	.version {
+		padding: 0.0625rem 0.5rem;
+		border: 1px solid var(--sl-color-hairline-light);
+		border-radius: 999px;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: var(--sl-color-gray-3);
+		text-decoration: none;
+	}
+	a.version:hover {
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-gray-4);
+	}
+	.links {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
@@ -64,16 +102,26 @@ const VERSION = process.env.AVERTLY_VERSION;
 		margin: 0;
 		padding: 0;
 	}
-	li {
+	.links li {
 		margin: 0;
 	}
-	a {
+	.links a,
+	.legal a {
 		color: var(--sl-color-gray-2);
 		text-decoration: none;
 	}
-	a:hover {
+	.links a:hover,
+	.legal a:hover {
 		color: var(--sl-color-white);
 		text-decoration: underline;
+	}
+	/* A line of its own at the bottom, quieter */
+	.legal {
+		flex-basis: 100%;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		font-size: 0.75rem;
+		line-height: 1rem;
 	}
 	.external {
 		vertical-align: -0.125em;
