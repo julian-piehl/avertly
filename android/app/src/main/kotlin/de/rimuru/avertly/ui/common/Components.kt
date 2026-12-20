@@ -132,9 +132,14 @@ fun ChoiceRow(title: String, detail: String?, selected: Boolean, onSelect: () ->
 
 /** A label with its value, e.g. an address. */
 @Composable
-fun ValueRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+fun ValueRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     Column(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }
     ) {
         Text(
             label,

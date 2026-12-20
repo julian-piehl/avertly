@@ -73,3 +73,8 @@ A card below the status card while HA runs a newer Avertly, with the release pag
 - **While HA is asked** the sheet stays open with progress. If HA can't be reached, it explains that the device stays in HA, still getting alarms it can't show, and offers "Sign out anyway" with where to delete it in HA.
 - **Without a login** (ended in HA or expired) the account page shows it as a problem, like the status card, with "Sign in", and the button becomes **Reset**: the device can't be removed in HA then, which its sheet says up front, with where to delete it there.
 - **Signing in again** keeps key and pairing, which belong to the installation, not the login. Only if HA no longer knows the device as paired (deleted there, which also ends the login) does the sign-in go straight on to pairing with a new key, instead of leaving a second problem on the status card.
+
+## About
+
+- **What it shows:** the version, Report a problem, the source code, the license, the bundled libraries' licenses, and the GPL's notices (copyright, no warranty).
+- **Seven quick taps on the version** bring a black cat from behind the right edge: it pats the version row twice, looks at you, knocks the row off the screen, blinks slowly and purrs (a soft vibration), then leaves and the row drops back (`CatPeek`, after Android's taps on the build number). An easter egg: nothing else changes, and no text gives it away. While the cat has the row, it draws a recorded copy of it above everything, so the card doesn't clip it; with animations turned off in the system, it only purrs.

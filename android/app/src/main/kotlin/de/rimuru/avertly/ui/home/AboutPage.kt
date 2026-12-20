@@ -22,54 +22,62 @@ import de.rimuru.avertly.ui.common.openUrl
 @Composable
 internal fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
-    Page(stringResource(R.string.section_about), onBack) {
-        InfoCard {
-            ValueRow(
-                stringResource(R.string.about_version),
-                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            )
-            HorizontalDivider()
-            NavigationRow(
-                R.drawable.ic_bug_report,
-                stringResource(R.string.report_title),
-                stringResource(R.string.report_row),
-            ) {
-                open(Screen.REPORT)
+    CatPeek { onVersionTap, cat ->
+        Page(stringResource(R.string.section_about), onBack) {
+            InfoCard {
+                ValueRow(
+                    stringResource(R.string.about_version),
+                    "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    cat,
+                    onClick = onVersionTap,
+                )
+                HorizontalDivider()
+                NavigationRow(
+                    R.drawable.ic_bug_report,
+                    stringResource(R.string.report_title),
+                    stringResource(R.string.report_row),
+                ) {
+                    open(Screen.REPORT)
+                }
             }
-        }
-        InfoCard {
-            NavigationRow(
-                R.drawable.ic_code,
-                stringResource(R.string.about_source),
-                BuildConfig.SOURCE_URL.substringAfter("://"),
-            ) {
-                openUrl(context, BuildConfig.SOURCE_URL)
+            InfoCard {
+                NavigationRow(
+                    R.drawable.ic_code,
+                    stringResource(R.string.about_source),
+                    BuildConfig.SOURCE_URL.substringAfter("://"),
+                ) {
+                    openUrl(context, BuildConfig.SOURCE_URL)
+                }
+                HorizontalDivider()
+                NavigationRow(
+                    R.drawable.ic_license,
+                    stringResource(R.string.about_license),
+                    GPL_NAME,
+                ) {
+                    openUrl(context, "${BuildConfig.SOURCE_URL}/blob/HEAD/LICENSE")
+                }
+                HorizontalDivider()
+                NavigationRow(
+                    R.drawable.ic_info,
+                    stringResource(R.string.about_libraries),
+                    stringResource(R.string.about_libraries_text),
+                ) {
+                    open(Screen.LICENSES)
+                }
             }
-            HorizontalDivider()
-            NavigationRow(R.drawable.ic_license, stringResource(R.string.about_license), GPL_NAME) {
-                openUrl(context, "${BuildConfig.SOURCE_URL}/blob/HEAD/LICENSE")
+            // The GPL's "Appropriate Legal Notices": copyright, no warranty, the license
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.about_copyright),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.about_license_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            HorizontalDivider()
-            NavigationRow(
-                R.drawable.ic_info,
-                stringResource(R.string.about_libraries),
-                stringResource(R.string.about_libraries_text),
-            ) {
-                open(Screen.LICENSES)
-            }
-        }
-        // The GPL's "Appropriate Legal Notices": copyright, no warranty, the license
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.about_copyright),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.about_license_text),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
