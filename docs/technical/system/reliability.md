@@ -4,7 +4,7 @@ What keeps an alarm from staying silent: layers that check each other, from the 
 
 ## The layers
 
-1. **In the app:** if the foreground service that rings cannot start, a notification channel with a looping sound takes over ([app/alarming.md](../app/alarming.md#receiving)).
+1. **In the app:** if the foreground service that rings cannot start, a notification channel with a looping sound takes over ([app/alarming.md](../app/alarming.md#ringing)).
 2. **Self-test:** the app checks what ringing needs from Android at every start and once a day, and reports the result to HA.
 3. **Health in HA:** repair issues and an _Alarm readiness_ sensor per device, also for what the app cannot report itself, such as a device that stopped reporting.
 4. **Fallback notification:** per alarm, for a device that has not reported delivered within a minute; automations hear of it too.

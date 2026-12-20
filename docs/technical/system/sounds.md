@@ -17,7 +17,7 @@ Each level has a sound of its own, so an alarm is recognizable by ear and sounds
 - **Choices:** `default` (the level's sound, decided by the app), a built-in sound, the device's alarm sound or ringtone (`device_alarm`, `device_ringtone`), or an own sound (`own:<id>`). Set per alarm type, overridable per alarm (`sound`), and on the siren through HA's `tone`.
 - **Only for `emergency` and `alert`:** `info` rings once through its notification channel, so it follows the device's notification settings and can be changed there. An own sound for `info` would need the app to play it next to a silent notification; left for later. An `info` alarm's sound and ring time are dropped, not sent, since the device would ignore them.
 - **Ring for** (`ring_for`): the level's ring time when not set, a number of seconds up to 30 minutes for any level, or `0` for once through the sound. The alarm stays shown, silent, after the sound stops.
-- **A sound that cannot play** (a deleted ringtone, an unknown name, an own sound not loaded yet) is replaced by the level's sound, then by the device's first alarm sound; without any, vibration and the alarm screen remain ([app/alarming.md](../app/alarming.md#receiving)).
+- **A sound that cannot play** (a deleted ringtone, an unknown name, an own sound not loaded yet) is replaced by the level's sound, then by the device's first alarm sound; without any, vibration and the alarm screen remain ([app/alarming.md](../app/alarming.md#ringing)).
 
 ## Own sounds
 

@@ -1,35 +1,55 @@
 # Home Assistant integration
 
-Domain: `avertly`. Everything should feel native in HA.
+How the integration (domain `avertly`) maps Avertly onto Home Assistant's building blocks, and the rules it follows to feel native there. What each action, trigger, entity and repair issue does is listed in the user [Reference](../../user/reference/actions.md); these pages say how and why.
 
-The minimum Home Assistant version is 2026.11 (`hacs.json`): the Marketplace is built in from then on, so installing has one way, and the device rule below needs 2026.8. Since HA 2026.8 a device belongs to exactly one config entry and at most one subentry. The layout below follows from that rule; attaching entities to the Companion app's device is no longer allowed.
+## Building blocks
 
-| Building block                          | In HA                                                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Avertly                                 | A single config entry (`single_config_entry`)                                                                                        |
-| Alarm type (fire, burglary, doorbell …) | Config subentry "Alarm type" with its own service device and a siren entity: turning on triggers, turning off ends for everyone      |
-| App installation                        | Config subentry "Device", created by the integration once paired, with its own device: test button, settings and status              |
-| Trigger with extras or without a type   | Action `avertly.trigger`: an alarm type with overrides, or an alarm without type                                                     |
-| Alarm progress                          | Avertly triggers in the automation editor, built on events on the HA bus                                                             |
-| State and statistics                    | Sensors, counters and event entities (see [Devices and entities](entities.md)), logbook entries (see [Logbook](entities.md#logbook)) |
-| Problems                                | Repair issues                                                                                                                        |
-| Support                                 | Diagnostics, safe to share (see [Diagnostics](data.md#diagnostics))                                                                  |
+| Avertly                  | In Home Assistant                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Avertly itself           | One config entry (`single_config_entry`) with a service device "Avertly"                                              |
+| Alarm type               | Config subentry "Alarm type" with its own service device and a siren ([Alarm types](alarm-types.md))                  |
+| Device with the app      | Config subentry "Device", added by the integration once paired, with its own device ([Entities](entities.md#devices)) |
+| Alarm with extras        | Action `avertly.trigger`, ended with `avertly.end` ([Automations](automations.md#actions))                            |
+| What happens to an alarm | Triggers, conditions and events ([Automations](automations.md#triggers-and-conditions)), logbook entries              |
+| State and statistics     | Sensors, counters and event entities ([Entities](entities.md))                                                        |
+| Problems                 | Repair issues ([reliability](../system/reliability.md#health-in-home-assistant))                                      |
+| Support                  | Diagnostics, safe to share ([Data](data.md#diagnostics))                                                              |
+| The app's API            | HTTP views under `/api/avertly`, authenticated with HA tokens ([protocol](../system/protocol.md))                     |
 
-- **Recipients:** either "all devices", or people (person → HA user → their paired installations) and individual installations, combined and without duplicates; HA labels later. "All devices" together with people or devices is refused in the form and the action, since it is unclear whether the choice should narrow it. An alarm that reaches nobody fails with a clear error.
-- **Installations** are created by the app through registration, not by a flow. Once paired, the integration adds a subentry "Device" for it (`async_add_subentry`), named like its Companion app device, so each device is its own section of the integration page, apart from the Avertly device. "Add device" only explains that devices are added in the app, until adding by code exists. Deleting the subentry removes the device, the installation and its key; the device cannot be deleted on its own. Signing out in the app does the same through the API (`DELETE /installations/{id}`, only for the user's own device), so HA stops sending alarms to a device that can no longer show them. Unpaired installations have no subentry and no device. Device subentries change without reloading the entry; only alarm type changes reload it.
-- **Siren:** `turn_on` triggers the alarm type exactly as configured (texts, level, recipients); `duration` becomes `auto_end_after`; it shows the alarm type's icon, or its own without one; `tone` picks the sound for this alarm, among the built-in sounds (by key or English name, since HA cannot translate tones) and the own sounds (by name or `own:<id>`), only for `emergency` and `alert` types. `turn_off` ends all active alarms of the type for everyone. The siren is on while an alarm of its type is active, also one triggered through `avertly.trigger`; its attributes show the newest active alarm (ID, title, text, level, start, who acknowledged) and how many of its alarms are active, for dashboards.
-- **Permissions:** every HA user may register their own installations, report status for alarms addressed to them and end alarms unless the alarm type forbids it. Admin rules may follow later.
-- **Configuration per alarm type:** level, texts, actions and behavior are set when creating the alarm type. Some of it can be overridden when triggering, but not everything. The configuration decides which actions the alarm screen may trigger.
-- **Alarm screen in the long run:** details such as the triggering sensor, quick actions, a link to a detail page or dashboard, later a camera image.
-- **Translations:** English, German and Polish. HA reads `translations/<language>.json` as they are: custom integrations get no `strings.json` and no `[%key:…%]` references, so a text used in several places is written out in each (HA's own advice). A test checks every language against English, and that the alarm type's add and change forms stay the same.
-- **Field texts** follow [../development/conventions.md](../development/conventions.md#ui-texts).
-- **HTTP API:** served by the integration, authenticated with HA tokens (see [../system/protocol.md](../system/protocol.md)).
+## Home Assistant version
+
+- **Minimum 2026.11** (`hacs.json`): the Marketplace is built in from then on, so installing has a single way.
+- **One device, one subentry:** since HA 2026.8 a device belongs to exactly one config entry and at most one subentry. That is why every alarm type and every device has its own device, and why nothing is attached to the Companion app's device.
+
+## Recipients
+
+- **Who:** either "all devices", or people (person → HA user → their paired devices) and single devices, combined and without duplicates.
+- **"All devices" with people or devices is refused**, in the form and in the action: it would be unclear whether the choice should narrow it.
+- **An alarm that reaches nobody fails** with a clear error instead of being sent to no one.
+
+## Devices with the app
+
+- **Added by pairing, not by a flow:** the app registers itself; once paired, the integration adds a "Device" subentry (`async_add_subentry`) named like its Companion device. Each device is then its own section on the integration page. "Add device" only explains that devices are added in the app (`add_in_app`).
+- **Deleting** the subentry removes the device, the installation and its key; the device can't be deleted on its own. Signing out in the app does the same through `DELETE /installations/{id}`, so HA stops sending alarms to a device that can no longer show them.
+- **Unpaired installations** have no subentry and no device.
+- **No reload:** device subentries change without reloading the entry; only alarm type changes reload it.
 
 ## Sending
 
-- The target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. Renaming the device therefore breaks nothing, and `mobile_app` internals are not imported.
-- Push payloads are built from dataclasses, checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the size limit; an alarm whose title alone does not fit is refused before anything is sent or stored.
+- **Through the Companion app:** the target is stored as the Companion **device**, not as a notify action. When sending, the action is derived from the device's `mobile_app` config entry as `notify.mobile_app_<slug of the device name>`, the naming the Companion docs describe, and checked to exist. **Why:** renaming the device breaks nothing, and no `mobile_app` internals are imported.
+- **Payloads** are built from dataclasses and checked against `spec/fixtures/examples.json`. Too long a `text` is shortened to fit the push size limit; an alarm whose title alone doesn't fit is refused before anything is sent or stored.
+- **All devices at once:** what happens after sending is in [Data](data.md#alarms).
+
+## Permissions
+
+Every HA user may register their own devices, report status for alarms addressed to them and end alarms unless the alarm type forbids it. Who may call the actions and end which alarms: [security](../security.md#actions-and-entities-integration).
+
+## Texts
+
+- **Translations:** English, German and Polish. HA reads `translations/<language>.json` as they are: custom integrations get no `strings.json` and no `[%key:…%]` references, so a text used in several places is written out in each, as HA advises.
+- **Checked by a test:** every language has the keys English has, and the alarm type's add and change forms stay the same.
+- **Field texts** follow the [conventions](../development/conventions.md#ui-texts).
 
 ## Brand
 
-`brand/icon.png` (256×256) and `icon@2x.png` (512×512), which HA serves for custom integrations from their own folder (checked by hassfest's `brand_images`): the [logo](../development/conventions.md#logo), a red house (`#C62828`) with a white siren, the same on HA's light and dark theme, transparent and trimmed, generated by `dev/logo.py`. Logo and dark variants fall back to the icon.
+`brand/icon.png` (256×256) and `icon@2x.png` (512×512), which HA serves for custom integrations from their own folder (checked by hassfest's `brand_images`). They show the [logo](../development/conventions.md#logo), generated by `dev/logo.py`, the same on HA's light and dark theme; logo and dark variants fall back to the icon.

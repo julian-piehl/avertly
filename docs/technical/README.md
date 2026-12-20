@@ -23,22 +23,22 @@ How Avertly is designed and built, and why: for contributors and AI assistants. 
 
 ## Home Assistant integration
 
-| Page                                                       | Read it when you change                                          |
-| ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| [Overview](integration/README.md)                          | the integration at all: entry, subentries, recipients, sending   |
-| [Alarm types](integration/alarm-types.md)                  | the alarm type subentry and its form                             |
-| [Actions, triggers and events](integration/automations.md) | actions, triggers, conditions or events                          |
-| [Devices and entities](integration/entities.md)            | devices, entities or the logbook                                 |
-| [Data](integration/data.md)                                | stored alarms and installations, diagnostics, the storage folder |
+| Page                                                       | Read it when you change                                                            |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Overview](integration/README.md)                          | the integration at all: building blocks, recipients, devices with the app, sending |
+| [Alarm types](integration/alarm-types.md)                  | the alarm type subentry, its form and its siren                                    |
+| [Actions, triggers and events](integration/automations.md) | actions, triggers, conditions or events                                            |
+| [Devices and entities](integration/entities.md)            | devices, entities or the logbook                                                   |
+| [Data](integration/data.md)                                | stored alarms and installations, diagnostics, the storage folder                   |
 
 ## Android app
 
-| Page                                      | Read it when you change                                     |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| [Overview](app/README.md)                 | the app at all: stack, languages, colors, licenses          |
-| [Receiving and alarming](app/alarming.md) | the push receiver, ringing, the alarm screen, notifications |
-| [Screens](app/screens.md)                 | the home screen, settings, fixes, confirmations             |
-| [Tests](app/tests.md)                     | the app's tests                                             |
+| Page                                      | Read it when you change                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| [Overview](app/README.md)                 | the app at all: stack, languages, colors, licenses                         |
+| [Receiving and alarming](app/alarming.md) | the push receiver, ringing, the alarm screen, notifications, reports to HA |
+| [Screens](app/screens.md)                 | the home screen and status card, history, settings, fixes, the account     |
+| [Tests](app/tests.md)                     | the app's tests                                                            |
 
 ## Development
 

@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * An active alarm on this device, kept until it ends; see docs/technical/app/alarming.md#alarms.
+ * An active alarm on this device, kept until it ends; see docs/technical/app/alarming.md#storage.
  */
 @Serializable
 data class AlarmEntry(

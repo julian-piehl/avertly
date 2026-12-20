@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.util.DataSource
 
-/** Listening to the sounds alarms can play: docs/technical/app/alarming.md#alarms. */
+/** Listening to the sounds alarms can play: docs/technical/system/sounds.md#the-sounds-page. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class SoundsPageTest : AppTest() {

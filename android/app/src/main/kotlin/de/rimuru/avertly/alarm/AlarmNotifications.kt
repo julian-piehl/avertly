@@ -38,7 +38,7 @@ import javax.inject.Singleton
 
 /**
  * Notification channels and the notification of every active alarm: grouped, the most important
- * first, colored by level. See docs/technical/app/alarming.md#alarms.
+ * first, colored by level. See docs/technical/app/alarming.md#notifications.
  */
 @Singleton
 class AlarmNotifications

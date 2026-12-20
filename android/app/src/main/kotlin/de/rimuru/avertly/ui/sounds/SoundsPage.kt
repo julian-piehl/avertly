@@ -35,7 +35,10 @@ import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
 
-/** The sounds alarms can choose in HA, to listen to: docs/technical/app/alarming.md#alarms. */
+/**
+ * The sounds alarms can choose in HA, to listen to:
+ * docs/technical/system/sounds.md#the-sounds-page.
+ */
 @Composable
 fun SoundsPage(viewModel: SoundsViewModel, onBack: () -> Unit) {
     val own by viewModel.ownSounds.collectAsStateWithLifecycle()

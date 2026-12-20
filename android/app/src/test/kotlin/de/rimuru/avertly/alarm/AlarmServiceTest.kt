@@ -33,7 +33,7 @@ import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowToneGenerator
 import org.robolectric.shadows.util.DataSource
 
-/** Sound, vibration and the full-screen alarm: docs/technical/app/alarming.md#alarms. */
+/** Sound, vibration and the full-screen alarm: docs/technical/app/alarming.md#ringing. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class AlarmServiceTest : AppTest() {

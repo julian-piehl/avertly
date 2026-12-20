@@ -14,11 +14,11 @@ The level decides how far an alarm may go to reach someone. Icon, color and soun
 
 ## Ringing
 
-- **The app plays** sound and vibration itself, in a short-lived foreground service, so it controls the stream, the volume and how long; `emergency` on the alarm stream, `alert` on the ring stream. Starting it from the background is allowed because the app is exempt from battery optimization. If the service cannot start, a notification channel with a looping sound takes over ([app/alarming.md](../app/alarming.md#receiving)).
+- **The app plays** sound and vibration itself, in a short-lived foreground service, so it controls the stream, the volume and how long; `emergency` on the alarm stream, `alert` on the ring stream. Starting it from the background is allowed because the app is exempt from battery optimization. If the service cannot start, a notification channel with a looping sound takes over ([app/alarming.md](../app/alarming.md#ringing)).
 - **Full volume from the start**, and vibration always runs. **Why** no slow ramp as in wake-up alarms: it would leave a sound played once, or a short ring time, quiet; and an `alert` already follows the ringer volume.
 - **Ring time:** `emergency` rings 5 minutes, `alert` 1 minute; whoever has not heard it by then will not later. An alarm type or a single alarm can choose another, up to 30 minutes, or once through ([sounds](sounds.md)). `info` rings once through its notification channel. After the ring time the alarm stays on screen and in its notification, silent, until it is acknowledged or ended.
-- **Never at full volume at the ear:** during a call the alarm is a discreet tone in the call and the time does not count; with headphones it plays on the device's speaker only, and music pauses ([app/alarming.md](../app/alarming.md#alarms)).
-- **Safe in a pocket:** the screen turns off while the proximity sensor is covered, acknowledging takes a slide, and the volume buttons do nothing while it rings ([app/alarming.md](../app/alarming.md#alarms)).
+- **Never at full volume at the ear:** during a call the alarm is a discreet tone in the call and the time does not count; with headphones it plays on the device's speaker only, and music pauses ([app/alarming.md](../app/alarming.md#safe-for-the-ears)).
+- **Safe in a pocket:** the screen turns off while the proximity sensor is covered, acknowledging takes a slide, and the volume buttons do nothing while it rings ([app/alarming.md](../app/alarming.md#alarm-screen)).
 
 ## Several alarms
 

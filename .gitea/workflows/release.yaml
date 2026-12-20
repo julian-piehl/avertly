@@ -123,7 +123,7 @@ jobs:
           print(section.group(1).strip().removesuffix("---").strip())
           EOF
 
-      # R8's mapping, for the rare stack trace with merged frames (docs/technical/system/bug-reports.md#issues-and-stack-traces); on
+      # R8's mapping, for the rare stack trace with merged frames (docs/technical/system/bug-reports.md#stack-traces); on
       # the Gitea release only, as users have no use for it
       - name: Mapping
         run: gzip -c android/app/build/outputs/mapping/release/mapping.txt > "$RUNNER_TEMP/avertly-$VERSION-mapping.txt.gz"

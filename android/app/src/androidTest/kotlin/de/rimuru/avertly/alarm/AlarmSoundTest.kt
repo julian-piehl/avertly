@@ -12,7 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What Robolectric only simulates: docs/technical/app/alarming.md#alarms. */
+/** What Robolectric only simulates: docs/technical/app/alarming.md#ringing. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class AlarmSoundTest : DeviceTest() {

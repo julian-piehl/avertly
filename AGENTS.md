@@ -58,7 +58,7 @@ Users act on what the docs say: a stale page silently sends them the wrong way, 
 
 - Formatting is enforced by pre-commit (Ruff, Prettier, Tombi, shfmt) and `.editorconfig`. Run `pre-commit run --all-files` before committing.
 - UI texts say what happens, name the default of every optional field and explain how fields combine ([development/conventions.md](docs/technical/development/conventions.md#ui-texts)).
-- Buttons that leave the app for another app or a web page show the arrow icon (`OpensElsewhere`); Android's permission and settings screens a fix opens do not ([app/screens.md](docs/technical/app/screens.md#account-and-fixes)).
+- Buttons that leave the app for another app or a web page show the arrow icon (`OpensElsewhere`); Android's permission and settings screens a fix opens do not ([app/screens.md](docs/technical/app/screens.md#buttons-and-confirmations)).
 - Comments are short and only say what the code does not show. Doc comments say what the code does, not who calls it, and sit directly on what they describe ([development/conventions.md](docs/technical/development/conventions.md#code-comments)).
 - Python targets the newest version officially supported by Home Assistant (`requires-python` in HA Core).
 

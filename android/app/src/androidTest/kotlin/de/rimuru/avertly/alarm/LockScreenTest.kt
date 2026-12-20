@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What Robolectric only simulates: docs/technical/app/alarming.md#receiving. */
+/** What Robolectric only simulates: docs/technical/app/alarming.md#full-screen. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class LockScreenTest : DeviceTest() {

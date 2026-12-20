@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Pocket safety of the acknowledge slider: docs/technical/app/alarming.md#alarms. */
+/** Pocket safety of the acknowledge slider: docs/technical/app/alarming.md#alarm-screen. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class SlideToConfirmTest {

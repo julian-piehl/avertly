@@ -26,7 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** docs/technical/app/alarming.md#alarms, docs/technical/security.md */
+/** docs/technical/app/alarming.md#storage, docs/technical/security.md */
 // Robolectric for android.util.Log
 @RunWith(AndroidJUnit4::class)
 class ActiveAlarmsTest {
