@@ -1,39 +1,45 @@
 # Alarms
 
+How an alarm behaves on both sides: its level, how it rings, several at once, how it is acknowledged and ended, and how it looks. The user's view of the same is in [How Avertly works](../../user/how-it-works/levels.md); how the app does it is in [app/alarming.md](../app/alarming.md).
+
 ## Levels
 
-Levels are configurable sets of properties and can be extended later. Three levels ship first:
+The level decides how far an alarm may go to reach someone. Icon, color and sound are separate choices.
 
-| Level       | Purpose                                        | Silent / Do Not Disturb                              | Display                       |
-| ----------- | ---------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| `emergency` | Alert everyone immediately, e.g. fire          | Bypassed, except Total silence                       | Full screen, sound, vibration |
-| `alert`     | Needs interaction, carries info, e.g. doorbell | Follows the device profile: sound, vibrate or silent | Full screen anyway            |
-| `info`      | Notice without urgency                         | Follows the device profile                           | Normal notification           |
+| Level       | For                                       | Silent mode and Do Not Disturb                            | Shows as                      |
+| ----------- | ----------------------------------------- | --------------------------------------------------------- | ----------------------------- |
+| `emergency` | everyone has to react at once, e.g. smoke | rings through both, except Total silence                  | full screen, sound, vibration |
+| `alert`     | someone should answer, e.g. the doorbell  | follows the device's sound profile: ring, vibrate, silent | full screen                   |
+| `info`      | a notice without urgency                  | follows the device's sound profile                        | a normal notification         |
 
-Sound and vibration:
+## Ringing
 
-- The app plays sound and vibration itself through a short-lived foreground service. Starting it from the background is allowed because the app holds the battery optimization exemption.
-- Fallback if the service cannot start: a notification on a channel with a looping sound, one per level, so an `alert` still follows the device profile.
-- The sound plays at full volume from the start, like an emergency signal, and vibration always runs. There is no slow ramp up as in wake-up alarms: it would leave a sound played once or a short ring time quiet, and how loud an `alert` is already follows the ringer volume.
-- Never at full volume at the ear. During a device or VoIP call the app alerts the user discreetly, and the time in the call does not count toward the ring time. With headphones the alarm plays on the device's speaker only and their music pauses. Details in [../app/alarming.md](../app/alarming.md#alarms).
-- Sound and channel settings stay changeable afterwards.
-- Auto-ending without reaction is configurable per alarm type.
-- Sound and ring time are chosen per alarm type, see [Alarm sounds](sounds.md).
-- The alarm screen must protect against accidental touches in a pocket: the screen turns off while the proximity sensor is covered, acknowledging needs a slide, volume buttons do nothing (see [../app/alarming.md](../app/alarming.md#alarms)).
-- **Ring time:** `emergency` rings for 5 minutes, `alert` for 1 minute; whoever does not hear it by then will not later. The alarm then stays on screen and in its notification, silent, until acknowledged or ended. An alarm type or alarm can choose another ring time up to 30 minutes for either level, e.g. an emergency to find a lost device, see [Alarm sounds](sounds.md).
-- **Several alarms:** every active alarm is kept, with its own notification. Only one sound plays, and a new alarm never restarts it. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice and "Alarm 1 of 2" in the header; a lower one only shows as "+1 more". "Acknowledge" applies to the shown alarm, "Acknowledge all" appears with more than one; the next alarm then rings only if its maximum ring time is not used up.
-- **Status reports and ending** from the device must not get lost: they are queued with WorkManager and retried once the network is back, also after the app process was killed or the device restarted; when HA is likely reachable again (another call got through, the app is opened, the network changed), at once instead of after the backoff ([../app/README.md](../app/README.md)). On app start and for a delayed alarm the app syncs the active alarms from the API.
+- **The app plays** sound and vibration itself, in a short-lived foreground service, so it controls the stream, the volume and how long; `emergency` on the alarm stream, `alert` on the ring stream. Starting it from the background is allowed because the app is exempt from battery optimization. If the service cannot start, a notification channel with a looping sound takes over ([app/alarming.md](../app/alarming.md#receiving)).
+- **Full volume from the start**, and vibration always runs. **Why** no slow ramp as in wake-up alarms: it would leave a sound played once, or a short ring time, quiet; and an `alert` already follows the ringer volume.
+- **Ring time:** `emergency` rings 5 minutes, `alert` 1 minute; whoever has not heard it by then will not later. An alarm type or a single alarm can choose another, up to 30 minutes, or once through ([sounds](sounds.md)). `info` rings once through its notification channel. After the ring time the alarm stays on screen and in its notification, silent, until it is acknowledged or ended.
+- **Never at full volume at the ear:** during a call the alarm is a discreet tone in the call and the time does not count; with headphones it plays on the device's speaker only, and music pauses ([app/alarming.md](../app/alarming.md#alarms)).
+- **Safe in a pocket:** the screen turns off while the proximity sensor is covered, acknowledging takes a slide, and the volume buttons do nothing while it rings ([app/alarming.md](../app/alarming.md#alarms)).
+
+## Several alarms
+
+- Every active alarm is kept, with its own notification, and only one sound plays at a time; a new alarm never restarts it.
+- The alarm screen shows the unacknowledged alarms as pages, the highest level first and the newest first within a level, with "Alarm 1 of 2" above them. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice; a lower one waits behind.
+- **Acknowledge** applies to the alarm shown; **Acknowledge all** appears with more than one. The next alarm then rings only for what is left of its own ring time.
 
 ## Acknowledge and end
 
-- _Acknowledge_ applies to one person only; the alarm keeps ringing for everyone else.
-- _End_ applies to everyone. For fire or burglary it is a deliberate action, not a side effect of acknowledging.
+- **Acknowledge** is per person: "I've got it". It stops the ringing on that person's device, and on their other devices too unless one turned off _Sync acknowledgements_; everyone else's device keeps ringing.
+- **End** is for everyone: "it's over". **Why** two steps: for smoke or a burglary, ending has to be a deliberate act, never a side effect of acknowledging.
+- **Who may end:** an alarm type decides whether everyone may end its alarms for everyone, in the app and through HA; otherwise only administrators and automations may ([security](../security.md#actions-and-entities-integration)).
+- **Ending by itself:** an alarm type, or a single alarm, can end it after a time (`auto_end_after`), on the first acknowledgement, or once every recipient acknowledged (`end_when_acknowledged`: `never`, `first`, `all`). **Why** not on acknowledgement by default: acknowledged means someone is on it, not that the cause is gone.
+- **Reaching the devices:** an ended alarm is sent to every device that received it. A device that misses it stops at its ring time anyway, and drops the alarm at its next sync.
 
 ## Look
 
-Icon and color of an alarm are only its look; the level decides Do Not Disturb and full screen, the sound is chosen apart (see [Alarm sounds](sounds.md)). Both are optional, set per alarm type and overridable per alarm; without them, or with one the app does not know, the app shows the level's icon and color. The level's color is one of the same named colors (emergency `red`, alert `deep-orange`, info `blue`), so an alarm looks the same whether its color is set or not: on the alarm screen, in notifications and in the history, and in the docs' screenshots.
+Icon and color are only the alarm's look: the level still decides Do Not Disturb and full screen, and the sound is chosen apart. Both are optional, set per alarm type and overridable per alarm. Without them, or with one the app does not know, the app uses the level's: `red` for emergency, `deep-orange` for alert, `blue` for info, so an alarm looks the same whether its color is set or not, on the alarm screen, in notifications, in the history and in the docs' screenshots.
 
-- **Icons** are Material Design Icons (`mdi:…`), picked with HA's own icon selector. The app draws them with the same library as the Companion app, so they look alike; other icon sets are refused, since the app could not show them.
-- **Colors** are named like HA's theme colors (`red`, `deep-orange`, `blue-grey` …), chosen in a dropdown, since HA has no named color selector for forms. The alarm screen shows the HA color itself, generated by `dev/alarm_colors.py` in OKLCH (perceptually even): a little darker in light mode and more in dark mode, but only as far as the color keeps 90% of its chroma, so an alarm stays vivid and dark mode only takes the edge off. Yellows darken half as much and turn 6° towards orange, since darker yellow looks green. Text and slider are light or dark, whichever is readable; every pair is checked for WCAG contrast (4.5:1 for text, 3:1 for the slider and for the mark on any surface), so the script fails instead of a color being unreadable. The user docs show every color: [Alarm colors](../../user/customize/colors.md).
-- **Left out:** `primary` and `accent` depend on the theme; `white` and `light-grey` would look like black wherever the app needs a color with contrast (history, notification, slider), and a white alarm screen reads like any app.
-- **Black** stays for alarms like "find my device": a black alarm screen with white text in light and dark mode; where a contrasting color is needed it is the strongest neutral of the mode, black in light, white in dark.
+- **Icons** are Material Design Icons (`mdi:…`), picked with HA's icon selector. The app draws them with the Companion app's library, so they look alike; other icon sets are refused, as the app could not show them.
+- **Colors** are HA's theme colors by name (`red`, `deep-orange`, `blue-grey` …), chosen from a list, since HA has no selector for named colors in forms. The user docs show every one: [Alarm colors](../../user/customize/colors.md).
+- **How the colors are made:** `dev/alarm_colors.py` derives each from HA's color in OKLCH, a little darker in light mode and more in dark mode, but only as far as it keeps 90% of its chroma, so alarms stay vivid. Yellows darken half as much and turn 6° towards orange, since darker yellow looks green. Text and slider are light or dark, whichever is readable; the script checks WCAG contrast for every pair (4.5:1 for text, 3:1 for the slider and for the mark on any surface) and fails rather than produce an unreadable color.
+- **Left out:** `primary` and `accent` depend on the theme. `white` and `light-grey` would look like black wherever the app needs a color with contrast (history, notification, slider), and a white alarm screen reads like any other app.
+- **Black** is for alarms like "find my device": a black alarm screen with white text in light and dark mode. Where a contrasting color is needed, it is the strongest neutral of the mode: black in light, white in dark.
