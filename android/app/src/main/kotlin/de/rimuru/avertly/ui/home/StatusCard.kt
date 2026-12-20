@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.Releases
 import de.rimuru.avertly.data.server.CompanionApp
-import de.rimuru.avertly.data.server.IntegrationLinks
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CHECK_ROW_INDENT
 import de.rimuru.avertly.ui.common.CheckRow
@@ -282,11 +281,9 @@ internal fun status(
                 Issue(
                     stringResource(R.string.status_no_way_back),
                     stringResource(R.string.status_no_way_back_note),
-                    stringResource(R.string.open_network_settings),
-                    opensElsewhere = true,
+                    stringResource(R.string.status_no_way_back_fix),
                 ) {
-                    val base = (choice as? AddressChoice.Using)?.address?.base ?: config.internalUrl
-                    base?.let { openUrl(context, IntegrationLinks.networkSettings(it)) }
+                    navigate(Screen.CONNECTION, ConnectionFocus.ADDRESSES)
                 }
             null -> null
         }

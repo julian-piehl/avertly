@@ -27,6 +27,9 @@ import de.rimuru.avertly.data.server.WifiName
 import de.rimuru.avertly.domain.alarm.BuiltInSound
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.setup.PairingCodes
+import de.rimuru.avertly.ui.common.AddressCheck
+import de.rimuru.avertly.ui.common.AddressEntry
+import de.rimuru.avertly.ui.common.AddressKind
 import java.security.SecureRandom
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -385,6 +388,17 @@ constructor(
         if (repair == null && settings.config.first().noWayBack) go(Step.WAY_BACK)
         else advance(Step.PERMISSIONS)
     }
+
+    private val addresses = AddressEntry(settings, connectionTest, viewModelScope)
+    val addressCheck: StateFlow<AddressCheck?> = addresses.check
+
+    fun enterAddress(kind: AddressKind, input: String) = addresses.enter(kind, input)
+
+    fun saveCheckedAddress() = addresses.saveAnyway()
+
+    fun cancelAddressCheck() = addresses.cancel()
+
+    fun followHaExternal() = addresses.followHa(AddressKind.EXTERNAL)
 
     /** Reads HA's addresses and Home Assistant Link again, e.g. after the user set one in HA. */
     fun checkWayBack() {

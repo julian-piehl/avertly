@@ -15,7 +15,7 @@ Download the APK of the [latest release](https://github.com/julian-piehl/avertly
 5. **Addresses.** Avertly takes the addresses from your Home Assistant settings (**Settings › System › Network**) and follows them when they change. You can change them later in the app's settings.
 6. **Link with the Companion app.** Home Assistant sends a code to the Companion app on this device, and Avertly picks it up by itself. There is nothing to type. If it takes long, select **Send again**.
 
-   If Home Assistant has no internet address, the app says so next, under **Reaching Home Assistant on the go**: away from home, acknowledgements then reach Home Assistant only once you're back. **Network settings** opens the setting in Home Assistant; **Continue without** goes on.
+   If Home Assistant has no internet address, the app says so next, under **Reaching Home Assistant on the go**: away from home, acknowledgements then reach Home Assistant only once you're back. Enter an internet address there with the pencil, or select **Set it in Home Assistant** to set it in Home Assistant's network settings; **Continue without** goes on.
 
 7. **Permissions.** Alarms need a few permissions to wake you reliably. The app explains each one and opens the right setting; fix every item marked red:
    - **Notifications:** shows the alarm and lets you end it.

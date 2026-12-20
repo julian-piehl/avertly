@@ -22,7 +22,6 @@ import de.rimuru.avertly.data.server.Address
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.Answered
 import de.rimuru.avertly.data.server.AnsweringAddress
-import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.DefaultNetwork
 import de.rimuru.avertly.data.server.HaAddresses
@@ -34,6 +33,9 @@ import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.server.WifiName
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.domain.versions.Compatibility
+import de.rimuru.avertly.ui.common.AddressCheck
+import de.rimuru.avertly.ui.common.AddressEntry
+import de.rimuru.avertly.ui.common.AddressKind
 import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
@@ -83,18 +85,6 @@ internal fun addressChoice(
     } catch (e: NoAddress) {
         AddressChoice.None(e)
     }
-
-enum class AddressKind {
-    INTERNAL,
-    EXTERNAL,
-}
-
-/** An address being checked before it is saved; [result] once the check failed. */
-data class AddressCheck(
-    val kind: AddressKind,
-    val url: String,
-    val result: ConnectionResult? = null,
-)
 
 enum class SignOutState {
     IDLE,
@@ -276,74 +266,18 @@ constructor(
         viewModelScope.launch { settings.update(AddressPolicy::decline) }
     }
 
-    private val _addressCheck = MutableStateFlow<AddressCheck?>(null)
-    val addressCheck: StateFlow<AddressCheck?> = _addressCheck
+    private val addresses = AddressEntry(settings, connectionTest, viewModelScope)
+    val addressCheck: StateFlow<AddressCheck?> = addresses.check
 
-    /**
-     * Saves an address entered in the settings once HA with Avertly answers there; otherwise
-     * [addressCheck] says why, and [saveCheckedAddress] saves it anyway. Clearing needs no check.
-     */
-    fun enterAddress(kind: AddressKind, input: String) {
-        val base = AddressPolicy.normalize(input)
-        if (base == null) {
-            saveAddress(kind, null)
-            return
-        }
-        val check = AddressCheck(kind, base)
-        _addressCheck.value = check
-        viewModelScope.launch {
-            val result = connectionTest.check(base)
-            // Cancelled or replaced meanwhile
-            if (_addressCheck.value != check) return@launch
-            if (result == ConnectionResult.OK) {
-                saveAddress(kind, base)
-                _addressCheck.value = null
-            } else {
-                _addressCheck.value = check.copy(result = result)
-            }
-        }
-    }
+    fun enterAddress(kind: AddressKind, input: String) = addresses.enter(kind, input)
 
-    fun saveCheckedAddress() {
-        val check = _addressCheck.value ?: return
-        saveAddress(check.kind, check.url)
-        _addressCheck.value = null
-    }
+    fun saveCheckedAddress() = addresses.saveAnyway()
 
-    fun cancelAddressCheck() {
-        _addressCheck.value = null
-    }
+    fun cancelAddressCheck() = addresses.cancel()
 
-    /** Saves the address as changed manually: it stops following HA until reverted. */
-    private fun saveAddress(kind: AddressKind, url: String?) =
-        when (kind) {
-            AddressKind.INTERNAL -> setInternalUrl(url)
-            AddressKind.EXTERNAL -> setExternalUrl(url)
-        }
+    fun followHaInternal() = addresses.followHa(AddressKind.INTERNAL)
 
-    fun setInternalUrl(url: String?) {
-        viewModelScope.launch {
-            settings.update { it.copy(internal = AddressPolicy.setManually(it.internal, url)) }
-        }
-    }
-
-    fun setExternalUrl(url: String?) {
-        viewModelScope.launch {
-            settings.update { it.copy(external = AddressPolicy.setManually(it.external, url)) }
-        }
-    }
-
-    fun followHaInternal() {
-        viewModelScope.launch {
-            settings.update { it.copy(internal = AddressPolicy.followHa(it.internal)) }
-        }
-    }
-
-    fun followHaExternal() {
-        viewModelScope.launch {
-            settings.update { it.copy(external = AddressPolicy.followHa(it.external)) }
-        }
-    }
+    fun followHaExternal() = addresses.followHa(AddressKind.EXTERNAL)
 
     fun addHomeNetwork(ssid: String) {
         viewModelScope.launch {

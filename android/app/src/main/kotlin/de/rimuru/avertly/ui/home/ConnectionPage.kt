@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,7 +34,10 @@ import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.AddressReason
 import de.rimuru.avertly.data.server.AddressSetting
 import de.rimuru.avertly.data.server.ConnectionResult
+import de.rimuru.avertly.data.server.IntegrationLinks
 import de.rimuru.avertly.data.server.NoAddress
+import de.rimuru.avertly.ui.common.AddressCheck
+import de.rimuru.avertly.ui.common.AddressKind
 import de.rimuru.avertly.ui.common.CheckRow
 import de.rimuru.avertly.ui.common.CheckState
 import de.rimuru.avertly.ui.common.ChoiceRow
@@ -40,9 +45,11 @@ import de.rimuru.avertly.ui.common.ConfirmSheet
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.InlineEditRow
 import de.rimuru.avertly.ui.common.NavigationRow
+import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
 import de.rimuru.avertly.ui.common.check
+import de.rimuru.avertly.ui.common.openUrl
 import de.rimuru.avertly.ui.setup.Step
 import de.rimuru.avertly.ui.setup.errorText
 import de.rimuru.avertly.ui.setup.homeNetworkNames
@@ -78,15 +85,7 @@ internal fun ConnectionPage(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    val invalid = stringResource(R.string.setup_server_invalid)
-    val needOne = stringResource(R.string.address_need_one)
-    fun validate(other: String?) = { text: String ->
-        when {
-            text.isEmpty() && other == null -> needOne
-            text.isNotEmpty() && AddressPolicy.normalize(text) == null -> invalid
-            else -> null
-        }
-    }
+    val context = LocalContext.current
 
     Page(stringResource(R.string.section_connection), onBack) {
         InfoCard {
@@ -129,7 +128,7 @@ internal fun ConnectionPage(
                 haAlternative = config.external.ha ?: config.linkUrl,
                 onSave = { viewModel.enterAddress(AddressKind.EXTERNAL, it) },
                 onFollowHa = viewModel::followHaExternal,
-                validate = validate(config.internalUrl),
+                validate = addressValidation(config.internalUrl),
                 proposed =
                     config.proposed
                         ?.takeIf { it.external != config.external.ha }
@@ -137,6 +136,10 @@ internal fun ConnectionPage(
                             Proposed(it.external)
                         },
                 onReview = viewModel::openAddressProposal,
+                haSettings =
+                    networkSettings(choice, config.internalUrl)
+                        ?.takeIf { config.externalUrl == null }
+                        ?.let { { openUrl(context, it) } },
             )
             AddressRow(
                 stringResource(R.string.address_internal),
@@ -146,7 +149,7 @@ internal fun ConnectionPage(
                 haAlternative = config.internal.ha,
                 onSave = { viewModel.enterAddress(AddressKind.INTERNAL, it) },
                 onFollowHa = viewModel::followHaInternal,
-                validate = validate(config.externalUrl),
+                validate = addressValidation(config.externalUrl),
                 proposed =
                     config.proposed
                         ?.takeIf { it.internal != config.internal.ha }
@@ -249,6 +252,7 @@ internal fun AddressRow(
     validate: (String) -> String?,
     proposed: Proposed? = null,
     onReview: () -> Unit = {},
+    haSettings: (() -> Unit)? = null,
 ) {
     // Only a changed address with one from HA to go back to shows HA's, so few addresses appear
     val canFollowHa = setting.manual && haAlternative != null
@@ -297,6 +301,9 @@ internal fun AddressRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        haSettings?.let {
+            TextButton(onClick = it) { OpensElsewhere(stringResource(R.string.address_set_in_ha)) }
         }
     }
 }
@@ -379,3 +386,23 @@ internal fun AddressCheckSheet(
         onConfirm = onSaveAnyway,
     )
 }
+
+/** Refuses what is no address, and an empty one when [other] is not set either. */
+@Composable
+internal fun addressValidation(other: String?): (String) -> String? {
+    val invalid = stringResource(R.string.setup_server_invalid)
+    val needOne = stringResource(R.string.address_need_one)
+    return { text ->
+        when {
+            text.isEmpty() && other == null -> needOne
+            text.isNotEmpty() && AddressPolicy.normalize(text) == null -> invalid
+            else -> null
+        }
+    }
+}
+
+/** HA's network settings, at the address in use or else the local one; null without either. */
+internal fun networkSettings(choice: AddressChoice?, internalUrl: String?): String? =
+    ((choice as? AddressChoice.Using)?.address?.base ?: internalUrl)?.let(
+        IntegrationLinks::networkSettings
+    )

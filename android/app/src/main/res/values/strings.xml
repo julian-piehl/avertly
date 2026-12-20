@@ -64,7 +64,6 @@
     <string name="fix">Fix</string>
     <string name="retry">Try again</string>
     <string name="check_again">Check again</string>
-    <string name="open_network_settings">Network settings</string>
     <string name="change">Change</string>
     <string name="remove">Remove</string>
     <string name="not_set">Not set</string>
@@ -180,6 +179,7 @@
     <string name="check_paired_no">Not linked, e.g. because the device was removed in Home Assistant.</string>
     <string name="check_home_missing">Not set: the local address is never used</string>
     <string name="addresses_use_ha">Use Home Assistant\'s address</string>
+    <string name="address_set_in_ha">Set it in Home Assistant</string>
     <string name="address_save_anyway">Save anyway</string>
     <string name="address_check_local">Home Assistant doesn\'t answer at this address. Check it for typos. A local address only answers on your home network, so if you\'re away, save it anyway.</string>
     <string name="addresses_explanation">From your Home Assistant settings (Settings › System › Network), updated when you change them there. Change one here to use another address on this device only.</string>
@@ -284,7 +284,8 @@
     <string name="status_no_internet_note">Alarms arrive once the device is back online.</string>
     <string name="status_offline_note">Alarms still arrive, unless Home Assistant itself is down.</string>
     <string name="status_no_way_back">Only reachable at home</string>
-    <string name="status_no_way_back_note">Home Assistant has no Internet address: away from home, acknowledgements reach it only once you\'re back.</string>
+    <string name="status_no_way_back_note">No Internet address set: away from home, acknowledgements reach Home Assistant only once you\'re back.</string>
+    <string name="status_no_way_back_fix">Add Internet address</string>
     <string name="status_ready">Ready for alarms</string>
     <string name="home_network_explanation">Avertly uses the local network address when you\'re connected to your home network, based on Wi-Fi, Ethernet or VPN.</string>
     <string name="home_ethernet">Ethernet connected</string>

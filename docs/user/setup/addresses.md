@@ -12,7 +12,7 @@ Avertly takes the addresses from your Home Assistant's settings (**Settings › 
 
 You can change an address for one device in the app under **Settings › Connection**; **Use Home Assistant's address** goes back.
 
-Without an internet address, alarms still arrive away from home, but whether you acknowledged them only reaches Home Assistant once you're home again, and automations that wait for it wait until then. The setup and the home screen point this out, with a button to Home Assistant's network settings. Set an internet address there, or use Home Assistant Cloud.
+Without an internet address, alarms still arrive away from home, but whether you acknowledged them only reaches Home Assistant once you're home again, and automations that wait for it wait until then. The setup and the home screen point this out. Enter an internet address in the app, under **Settings › Connection**, or set it in Home Assistant, which **Set it in Home Assistant** opens: then every app knows it. Home Assistant Cloud works too.
 
 ## Home network
 

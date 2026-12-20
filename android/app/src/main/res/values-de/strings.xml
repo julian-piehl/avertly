@@ -62,7 +62,6 @@
     <string name="fix">Beheben</string>
     <string name="retry">Erneut versuchen</string>
     <string name="check_again">Erneut prüfen</string>
-    <string name="open_network_settings">Netzwerkeinstellungen</string>
     <string name="change">Ändern</string>
     <string name="remove">Entfernen</string>
     <string name="not_set">Nicht festgelegt</string>
@@ -178,6 +177,7 @@
     <string name="check_paired_no">Nicht verknüpft, z. B. weil das Gerät in Home Assistant entfernt wurde.</string>
     <string name="check_home_missing">Nicht festgelegt: Die lokale Adresse wird nie verwendet</string>
     <string name="addresses_use_ha">Adresse aus Home Assistant verwenden</string>
+    <string name="address_set_in_ha">In Home Assistant festlegen</string>
     <string name="address_save_anyway">Trotzdem speichern</string>
     <string name="address_check_local">Home Assistant antwortet unter dieser Adresse nicht. Prüfe sie auf Tippfehler. Eine lokale Adresse antwortet nur in deinem Heimnetz; bist du unterwegs, speichere sie trotzdem.</string>
     <string name="addresses_explanation">Aus deinen Home-Assistant-Einstellungen (Einstellungen › System › Netzwerk), aktualisiert, wenn du sie dort änderst. Ändere eine hier, um auf diesem Gerät eine andere Adresse zu verwenden.</string>
@@ -282,7 +282,8 @@
     <string name="status_no_internet_note">Alarme kommen an, sobald das Gerät wieder online ist.</string>
     <string name="status_offline_note">Alarme kommen trotzdem an, außer Home Assistant selbst ist ausgefallen.</string>
     <string name="status_no_way_back">Nur zu Hause erreichbar</string>
-    <string name="status_no_way_back_note">Home Assistant hat keine Internetadresse: Unterwegs erreichen Bestätigungen es erst, wenn du zurück bist.</string>
+    <string name="status_no_way_back_note">Keine Internetadresse festgelegt: Unterwegs erreichen Bestätigungen Home Assistant erst, wenn du zurück bist.</string>
+    <string name="status_no_way_back_fix">Internetadresse hinzufügen</string>
     <string name="status_ready">Bereit für Alarme</string>
     <string name="home_network_explanation">Avertly verwendet die Adresse im lokalen Netzwerk, wenn du mit deinem Heimnetz verbunden bist, erkannt über WLAN, Ethernet oder VPN.</string>
     <string name="home_ethernet">Ethernet verbunden</string>

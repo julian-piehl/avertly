@@ -64,7 +64,6 @@
     <string name="fix">Napraw</string>
     <string name="retry">Spróbuj ponownie</string>
     <string name="check_again">Sprawdź ponownie</string>
-    <string name="open_network_settings">Ustawienia sieci</string>
     <string name="change">Zmień</string>
     <string name="remove">Usuń</string>
     <string name="not_set">Nie ustawiono</string>
@@ -180,6 +179,7 @@
     <string name="check_paired_no">Nie połączono, np. dlatego, że urządzenie zostało usunięte w Home Assistant.</string>
     <string name="check_home_missing">Nie ustawiono: adres lokalny nigdy nie jest używany</string>
     <string name="addresses_use_ha">Użyj adresu z Home Assistant</string>
+    <string name="address_set_in_ha">Ustaw w Home Assistant</string>
     <string name="address_save_anyway">Zapisz mimo to</string>
     <string name="address_check_local">Home Assistant nie odpowiada pod tym adresem. Sprawdź, czy nie ma w nim literówek. Adres lokalny odpowiada tylko w twojej sieci domowej, więc jeśli nie ma cię w domu, zapisz go mimo to.</string>
     <string name="addresses_explanation">Z ustawień Home Assistant (Ustawienia › System › Sieć), aktualizowane, gdy je tam zmienisz. Zmień adres tutaj, żeby używać innego tylko na tym urządzeniu.</string>
@@ -284,7 +284,8 @@
     <string name="status_no_internet_note">Alarmy dotrą, gdy urządzenie znów będzie online.</string>
     <string name="status_offline_note">Alarmy nadal docierają, chyba że sam Home Assistant nie działa.</string>
     <string name="status_no_way_back">Dostępny tylko w domu</string>
-    <string name="status_no_way_back_note">Home Assistant nie ma adresu internetowego: poza domem potwierdzenia docierają do niego dopiero po powrocie.</string>
+    <string name="status_no_way_back_note">Nie ustawiono adresu internetowego: poza domem potwierdzenia docierają do Home Assistant dopiero po powrocie.</string>
+    <string name="status_no_way_back_fix">Dodaj adres internetowy</string>
     <string name="status_ready">Gotowy na alarmy</string>
     <string name="home_network_explanation">Avertly używa lokalnego adresu sieciowego, gdy urządzenie jest połączone z siecią domową przez Wi-Fi, Ethernet albo VPN.</string>
     <string name="home_ethernet">Ethernet połączony</string>
