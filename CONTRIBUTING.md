@@ -36,7 +36,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME
   echo "sdk.dir=$HOME/Android/Sdk" > android/local.properties
   ```
 
-  pre-commit's ktfmt needs Java on the path there: prefix `PATH=~/.local/jdks/jdk-21*/bin:$PATH`.
+  pre-commit's ktfmt needs Java on the path there: prefix `PATH=$(echo ~/.local/jdks/jdk-21*/bin):$PATH`.
 
 - **On WSL2** keep the SDK inside WSL. Android Studio on Windows is only used for the emulator, device connection and Compose previews ([why](docs/technical/development/README.md#build)).
 

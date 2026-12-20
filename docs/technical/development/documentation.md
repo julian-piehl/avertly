@@ -18,11 +18,21 @@ All docs are plain Markdown in `docs/` that also reads on GitHub. `site/` holds 
 
 ## Keeping docs true
 
-Users act on what the docs say: a stale page silently sends them the wrong way. Keeping all docs true is part of every change, never a follow-up; the full rules are in [AGENTS.md](../../../AGENTS.md#documentation).
+Users act on what the docs say: a stale page silently sends them the wrong way, and with this many pages a mismatch can go unnoticed for a long time. Keeping all docs true is part of every change, never a follow-up.
 
-- **Same commit:** every change updates all docs it affects, found by searching the whole repository for every name it touches, not by memory.
-- **Checked by tests:** `tests/test_docs.py` fails when a reference page misses an action, field, trigger, condition, event, entity, repair issue or error message, names one that no longer exists, or a link from code into the docs points to a missing page or heading. It can't tell whether a description is still right.
-- **Links:** the site's build fails on a link to a missing page or heading (starlight-links-validator).
+- **Scope:** everything that describes the project: `docs/user/` (Reference, Help and the blueprint pages included), `docs/technical/`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, the blueprints' own descriptions in `blueprints/`, UI texts and translations (the app's `strings.xml`, the integration's `strings.json` and `translations/`), code comments, examples and screenshots.
+- **Same commit:** docs change together with the code, decision or UI text they describe, never later. A renamed or removed name changes every page that mentions it.
+- **Reference pages are complete lists:** a new, renamed or removed field, trigger, condition, event, entity, repair issue, error message or setting changes `docs/user/reference/` too, and every page that mentions it.
+- **Names match the UI exactly:** checked against the app's strings, the integration's translations and Home Assistant's real UI in a throwaway instance (the `ha-screenshots` service in `dev/compose.yaml`), never from memory.
+- **Examples work:** YAML is validated against a running Home Assistant (that throwaway instance) before it goes into a page; blueprints are covered by `tests/test_blueprints.py`.
+- **Screenshots follow the UI:** when a shown screen changes, they are re-recorded with `dev/dev.py screenshots` ([Screenshots](#screenshots)).
+- **The current state only:** removed behavior disappears from the docs completely; what changed between versions belongs in the changelog. A finished roadmap item is removed; what it built is described on the pages it changed.
+- **Mismatches found on the way** are fixed in the same change, or reported to the maintainer at once, never left alone.
+
+Two checks catch what can be caught automatically:
+
+- **`tests/test_docs.py`** fails when a reference page misses an action, field, trigger, condition, event, entity, repair issue or error message under its UI name and key, names one that no longer exists, or a link from code into the docs points to a missing page or heading. It can't tell whether a description is still right.
+- **The site's build** fails on a link to a missing page or heading (starlight-links-validator).
 
 ## Writing any page
 
@@ -41,8 +51,7 @@ Users act on what the docs say: a stale page silently sends them the wrong way. 
   - A button that shows its name only on hover is named by its icon (the cog icon, the three-dot menu), with the hover text after it.
   - A path into Home Assistant starts with a [My link](https://my.home-assistant.io/) where one exists, so readers land on the page without searching.
   - Steps in order are a numbered list, the UI way first, YAML after it; two-column tables become lists.
-- **Names match the UI exactly,** checked in the app's strings, the integration's translations and HA's real UI in a throwaway instance (the `ha-screenshots` service), never guessed.
-- **YAML** where it helps: what only YAML can do stays open; YAML for what the UI already showed goes in a collapsed `<details>` with the summary "In YAML". Examples are validated against a running Home Assistant before they go into a page.
+- **YAML** where it helps: what only YAML can do stays open; YAML for what the UI already showed goes in a collapsed `<details>` with the summary "In YAML".
 - **Facts** come from the code and its texts, not from memory.
 - **Actions, not the siren:** alarms are triggered and ended with Avertly's actions, from automations, scripts and buttons, or in the app. The alarm type's siren is for compatibility with what works with sirens and is mentioned only in passing.
 
