@@ -28,7 +28,7 @@ services:
       TZ: Europe/Berlin
 
   scalar:
-    image: scalarapi/api-reference:0.6.35
+    image: scalarapi/api-reference:0.6.40
     ports:
       - 8080:8080
     volumes:
@@ -36,7 +36,7 @@ services:
 
   prism:
     # 5.15.10 crashes on start (TypeError: isPrimary)
-    image: stoplight/prism:5.14.2
+    image: stoplight/prism:5.15.10
     command: mock -h 0.0.0.0 /spec/openapi.yaml
     ports:
       - 4010:4010
