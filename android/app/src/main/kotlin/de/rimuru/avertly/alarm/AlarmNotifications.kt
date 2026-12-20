@@ -38,7 +38,7 @@ import javax.inject.Singleton
 
 /**
  * Notification channels and the notification of every active alarm: grouped, the most important
- * first, colored by level. See docs/technical/android-app.md#notifications.
+ * first, colored by level. See docs/technical/app/alarming.md#alarms.
  */
 @Singleton
 class AlarmNotifications
@@ -541,8 +541,7 @@ constructor(@param:ApplicationContext private val context: Context) {
 
         /**
          * Sounds of channels, which Android fixes when a channel is created: named for the channel,
-         * so their content may change but the names never
-         * (docs/technical/architecture.md#alarm-sounds).
+         * so their content may change but the names never (docs/technical/system/sounds.md).
          */
         const val SOUND_INFO = "channel_info"
         const val SOUND_FALLBACK = "channel_fallback"

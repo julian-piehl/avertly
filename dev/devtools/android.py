@@ -14,7 +14,7 @@ APK = ANDROID / "app/build/outputs/apk/debug/app-debug.apk"
 RELEASE_APK = ANDROID / "app/build/outputs/apk/release/app-release.apk"
 
 # Every helper works on the development build only, which installs next to the app and never touches it
-# (docs/technical/development.md#dev-app); class names keep the app's namespace
+# (docs/technical/development/dev-app.md); class names keep the app's namespace
 NAMESPACE = "de.rimuru.avertly"
 PACKAGE = f"{NAMESPACE}.dev"
 LAUNCH_ACTIVITY = f"{PACKAGE}/{NAMESPACE}.MainActivity"

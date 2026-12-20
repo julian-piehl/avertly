@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.Retrofit
 
-/** The development build's protocol: docs/technical/development.md#dev-app. */
+/** The development build's protocol: docs/technical/development/dev-app.md. */
 @RunWith(AndroidJUnit4::class)
 class ProtocolLogTest {
     private val log = ProtocolLog()

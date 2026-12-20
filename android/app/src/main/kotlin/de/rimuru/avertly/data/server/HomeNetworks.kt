@@ -6,7 +6,7 @@ data class WifiName(val ssid: String?, val bssid: String?)
 /**
  * What counts as home, like the Companion app: Ethernet or a VPN if switched on, or a home Wi-Fi by
  * name or access point (`BSSID:` entry). Only the network Android routes through counts, so a Wi-Fi
- * kept in the background does not. See docs/technical/architecture.md#login.
+ * kept in the background does not. See docs/technical/system/login.md#login.
  */
 object HomeNetworks {
     /**

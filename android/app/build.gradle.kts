@@ -60,11 +60,12 @@ android {
         warningsAsErrors = true
         abortOnError = true
         // Upstream releases would otherwise fail builds without any change here; updates are
-        // deliberate commits (docs/technical/development.md)
+        // deliberate commits (docs/technical/development/README.md)
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
-    // The release key, only in the release workflow (docs/technical/versioning.md#releases)
+    // The release key, only in the release workflow
+    // (docs/technical/development/releases.md#releases)
     if (releaseKeystore.isPresent) {
         signingConfigs.create("release") {
             storeFile = file(releaseKeystore.get())
@@ -76,7 +77,7 @@ android {
 
     // Every build but the published release is the development build: its own package, so it
     // installs
-    // next to the app, and marked as such everywhere (docs/technical/development.md#dev-app)
+    // next to the app, and marked as such everywhere (docs/technical/development/dev-app.md)
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
@@ -157,7 +158,7 @@ android {
 // (Apache
 // 2.0
 // from SPDX's license-list-data, BSD from protobuf with only its line breaks joined); adding one:
-// docs/technical/development.md#licenses-of-bundled-libraries
+// docs/technical/app/README.md#licenses-of-bundled-libraries
 aboutLibraries {
     offlineMode = true
     collect { configPath = file("config") }

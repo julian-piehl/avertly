@@ -1,4 +1,4 @@
-"""Conditions for the automation editor, see docs/technical/integration.md#automations."""
+"""Conditions for the automation editor, see docs/technical/integration/automations.md#triggers-and-conditions."""
 
 from collections.abc import Callable
 from typing import Any, ClassVar, Unpack, override

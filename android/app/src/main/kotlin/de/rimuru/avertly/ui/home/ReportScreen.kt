@@ -203,9 +203,9 @@ constructor(
 }
 
 /**
- * The bug report (docs/technical/android-app.md#bug-reports): what it holds, then saving or sharing
- * it and opening the bug form on GitHub. It is fit for a public issue: hosts and Wi-Fi names are
- * replaced, alarm contents and keys never go in (docs/technical/security.md#bug-reports).
+ * The bug report (docs/technical/system/bug-reports.md#in-the-app): what it holds, then saving or
+ * sharing it and opening the bug form on GitHub. It is fit for a public issue: hosts and Wi-Fi
+ * names are replaced, alarm contents and keys never go in (docs/technical/security.md#bug-reports).
  */
 @Composable
 fun ReportScreen(viewModel: HomeViewModel, report: ReportViewModel, onBack: () -> Unit) {

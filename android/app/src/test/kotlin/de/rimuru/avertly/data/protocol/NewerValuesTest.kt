@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Values a newer HA may send: docs/technical/versioning.md. */
+/** Values a newer HA may send: docs/technical/development/releases.md. */
 class NewerValuesTest {
     private val alarm =
         """{"alarm_id":"a","alarm_type":"t","level":"%s","title":"Fire","started":1,""" +

@@ -4,7 +4,7 @@ package de.rimuru.avertly.ui.common
 
 import androidx.compose.ui.graphics.Color
 
-/** The alarm colors by HA name; see docs/technical/architecture.md#alarm-look. */
+/** The alarm colors by HA name; see docs/technical/system/alarms.md#look. */
 internal val ALARM_COLORS: Map<String, AlarmPalette> =
     mapOf(
         "red" to

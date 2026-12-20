@@ -22,7 +22,7 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * Own sounds, loaded in advance so an alarm plays them without the network; see
- * docs/technical/architecture.md#alarm-sounds. Every file is checked before it is kept.
+ * docs/technical/system/sounds.md. Every file is checked before it is kept.
  */
 @Singleton
 class SoundStore

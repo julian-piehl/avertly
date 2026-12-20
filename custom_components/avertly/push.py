@@ -1,4 +1,4 @@
-"""Send push messages through the Companion app, see docs/technical/protocol.md."""
+"""Send push messages through the Companion app, see docs/technical/system/protocol.md."""
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError

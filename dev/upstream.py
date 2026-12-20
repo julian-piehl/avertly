@@ -34,13 +34,13 @@ def relay_quota() -> str | None:
     if "'command_broadcast_intent'" not in exempt.group(1):
         return (
             "`command_broadcast_intent` is no longer exempt from the relay's daily quota of 500 per device: "
-            "alarms now compete with all other notifications (docs/technical/roadmap.md, open checks)."
+            "alarms now compete with all other notifications (docs/technical/planning/README.md, open checks)."
         )
     return None
 
 
 def test_package() -> str | None:
-    """The tests run on the HA minimum once the test package supports it (docs/technical/roadmap.md)."""
+    """The tests run on the HA minimum once the test package supports it (docs/technical/planning/README.md)."""
     minimum = ha_version(json.loads((ROOT / "hacs.json").read_text())["homeassistant"])
     pinned = re.search(rf'"{TEST_PACKAGE}==([\d.]+)"', (ROOT / "pyproject.toml").read_text()).group(1)
     info = json.loads(fetch(f"https://pypi.org/pypi/{TEST_PACKAGE}/json"))

@@ -46,8 +46,8 @@ data class Installation(
 )
 
 /**
- * HA's integration version and the oldest app it works with (docs/technical/versioning.md), and
- * HA's own version for the bug report.
+ * HA's integration version and the oldest app it works with
+ * (docs/technical/development/releases.md), and HA's own version for the bug report.
  */
 @Serializable
 data class Versions(

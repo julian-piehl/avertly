@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The app's history for the bug report: docs/technical/android-app.md#bug-reports. */
+/** The app's history for the bug report: docs/technical/system/bug-reports.md#in-the-app. */
 @RunWith(AndroidJUnit4::class)
 class ReportLogTest {
     private fun log(now: Long = 0) =

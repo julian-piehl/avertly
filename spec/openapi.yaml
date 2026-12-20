@@ -6,7 +6,7 @@ info:
   description: |
     The app calls this API with a Home Assistant access token. Push messages travel the other way
     through the Home Assistant Companion app; they have no endpoint and are defined under
-    `components/schemas` (`PushEnvelope`, `PushPayload`). See `docs/technical/protocol.md`.
+    `components/schemas` (`PushEnvelope`, `PushPayload`). See `docs/technical/system/protocol.md`.
 
     Login: OAuth authorization code flow with PKCE against Home Assistant. The app uses the address it
     signs in through as base for `client_id` (`<base>/api/avertly/client`) and `redirect_uri`
@@ -815,7 +815,7 @@ components:
       description: |
         For the app to compare with its own version: a newer integration means an app update is
         available; an app older than `min_app_version`, or an integration older than the app's own
-        minimum, is incompatible (docs/technical/versioning.md). An app treats a missing field as
+        minimum, is incompatible (docs/technical/development/releases.md). An app treats a missing field as
         unknown.
       properties:
         integration_version:

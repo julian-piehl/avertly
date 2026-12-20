@@ -1,6 +1,6 @@
 package de.rimuru.avertly.domain.versions
 
-/** How this app and HA's integration fit together; see docs/technical/versioning.md. */
+/** How this app and HA's integration fit together; see docs/technical/development/releases.md. */
 enum class Compatibility {
     COMPATIBLE,
     /** HA has a newer version: this app can be updated. */

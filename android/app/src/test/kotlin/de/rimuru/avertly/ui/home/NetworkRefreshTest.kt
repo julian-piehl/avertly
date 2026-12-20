@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** When the home screen asks HA again by itself: docs/technical/android-app.md. */
+/** When the home screen asks HA again by itself: docs/technical/app/screens.md#home-screen. */
 class NetworkRefreshTest {
     private val wifi = DefaultNetwork("wifi", internet = true)
     private val mobile = DefaultNetwork("mobile", internet = true)

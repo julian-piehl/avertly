@@ -13,7 +13,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What the app knows of HA while HA cannot be reached: docs/technical/android-app.md. */
+/**
+ * What the app knows of HA while HA cannot be reached: docs/technical/app/screens.md#home-screen.
+ */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class InstallationRepositoryTest : AppTest() {

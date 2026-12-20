@@ -1,4 +1,4 @@
-"""Alarm types: templates stored as config subentries, see docs/technical/integration.md#alarm-types."""
+"""Alarm types: templates stored as config subentries, see docs/technical/integration/alarm-types.md."""
 
 import time
 from dataclasses import dataclass

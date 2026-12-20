@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** Light or dark in the development build: docs/technical/development.md#dev-tools. */
+/** Light or dark in the development build: docs/technical/development/dev-app.md#dev-tools. */
 @RunWith(AndroidJUnit4::class)
 class AppearanceTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

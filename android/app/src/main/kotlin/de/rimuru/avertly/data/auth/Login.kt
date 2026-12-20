@@ -12,7 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
  * Where the app signs in; `client_id` and `redirect_uri` share its host
- * (docs/technical/architecture.md).
+ * (docs/technical/system/login.md).
  */
 data class LoginTarget(val base: String) {
     val clientId = "$base/api/avertly/client"

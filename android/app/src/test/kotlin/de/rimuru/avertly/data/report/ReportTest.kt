@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The bug report and the bug form: docs/technical/android-app.md#bug-reports. */
+/** The bug report and the bug form: docs/technical/system/bug-reports.md#in-the-app. */
 @RunWith(AndroidJUnit4::class)
 class ReportTest {
     private val report =

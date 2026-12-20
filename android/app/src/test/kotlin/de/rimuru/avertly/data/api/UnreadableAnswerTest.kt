@@ -13,7 +13,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
 
-/** Answers that are not the API's count as failed requests: docs/technical/android-app.md. */
+/**
+ * Answers that are not the API's count as failed requests: docs/technical/security.md#transport.
+ */
 class UnreadableAnswerTest {
     private val server = MockWebServer().apply { start() }
     private val api =

@@ -1,4 +1,4 @@
-"""Alarms: recipients, storage, progress and ending, see docs/technical/integration.md#alarms."""
+"""Alarms: recipients, storage, progress and ending, see docs/technical/integration/data.md#alarms."""
 
 import asyncio
 import logging

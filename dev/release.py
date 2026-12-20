@@ -1,5 +1,7 @@
 #!/usr/bin/env -S uv run python
-"""Prepare a release as a pull request; merging it publishes the release (docs/technical/versioning.md#releases).
+"""Prepare a release as a pull request; merging it publishes the release.
+
+How releases work: docs/technical/development/releases.md#releases.
 
 Run `dev/release.py 1.1.0` or `dev/release.py 1.1.0-beta.1` on an up-to-date `main`. It runs the checks including the
 device tests, writes the version, the next version code and the changelog section, commits them signed on

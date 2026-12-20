@@ -71,7 +71,7 @@ constructor(
         api.testAlarm(it, TestAlarmRequest(title, text, delay)).alarmId
     }
 
-    /** Answered with HA's versions, see docs/technical/versioning.md. */
+    /** Answered with HA's versions, see docs/technical/development/releases.md. */
     suspend fun reportSelfTest(report: SelfTestReport): AlarmCall<Versions> = call {
         api.reportSelfTest(it, report)
     }
@@ -94,8 +94,8 @@ constructor(
     /**
      * Asks for a new key when HA wants one or uses a key this device does not hold: stored first,
      * then confirmed, so HA switches only once this device can decrypt with it
-     * (docs/technical/protocol.md#keys). The check itself never carries key material, so stray
-     * broadcasts with made-up key IDs cost only the check.
+     * (docs/technical/system/protocol.md#keys). The check itself never carries key material, so
+     * stray broadcasts with made-up key IDs cost only the check.
      */
     suspend fun syncKey(): AlarmCall<Unit> = call { id ->
         val state = api.keyState(id)

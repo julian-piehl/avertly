@@ -10,7 +10,7 @@ import okhttp3.Interceptor
 /**
  * Where the development build's tools hook in. Its implementation lives in `src/dev`, compiled into
  * the development build alone; the app gets the one in `src/app`, which does nothing. Call sites
- * check `BuildConfig.DEV_APP` (docs/technical/development.md#dev-tools).
+ * check `BuildConfig.DEV_APP` (docs/technical/development/dev-app.md#dev-tools).
  */
 interface DevTools {
     /** How many tools change the app's behavior right now, e.g. faults; the band shows it. */

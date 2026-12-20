@@ -249,7 +249,7 @@ def _remote_ui_url(hass: HomeAssistant, user: User) -> str | None:
 
 
 async def _versions(hass: HomeAssistant) -> dict[str, str]:
-    """For the app to notice updates and incompatibilities, see docs/technical/versioning.md."""
+    """For the app to notice updates and incompatibilities, see docs/technical/development/releases.md."""
     return {
         "integration_version": await async_version(hass),
         "min_app_version": MIN_APP_VERSION,

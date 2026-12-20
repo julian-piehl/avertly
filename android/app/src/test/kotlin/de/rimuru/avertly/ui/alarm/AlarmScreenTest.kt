@@ -23,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** What the alarm screen offers: docs/technical/android-app.md#alarms. */
+/** What the alarm screen offers: docs/technical/app/alarming.md#alarms. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class AlarmScreenTest {

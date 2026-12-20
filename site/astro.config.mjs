@@ -1,11 +1,12 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
-import { DOCS_SIDEBAR } from './src/sidebar.mjs';
+import { DOCS_SIDEBAR, TECHNICAL_SIDEBAR, unlisted } from './src/sidebar.mjs';
 import { remarkDiagrams } from './src/plugins/diagrams.mjs';
 import { remarkPageSlug } from './src/plugins/pages.mjs';
 import { rehypeRepositoryLinks, remarkDropTitle, remarkGitHubAlerts, remarkImages } from './src/plugins/markdown.mjs';
@@ -22,6 +23,8 @@ export default defineConfig({
 		}),
 	},
 	integrations: [
+		// Starlight's own sitemap, but without the pages reachable by link only; Starlight then adds none of its own
+		sitemap({ filter: (page) => !unlisted(new URL(page).pathname.slice(1)) }),
 		starlight({
 			title: 'Avertly',
 			description: 'Real full-screen alarms for Home Assistant on Android',
@@ -53,12 +56,15 @@ export default defineConfig({
 					},
 					{
 						label: 'Technical',
+						id: 'technical',
 						link: '/technical/',
 						icon: 'seti:config',
-						// Starlight matches folders by file path from site/ here, as the docs are outside src/content/docs/
-						items: [{ autogenerate: { directory: '../docs/technical' } }],
+						items: TECHNICAL_SIDEBAR,
 					},
-				]),
+					],
+					// Planning pages are in no sidebar, but show the Technical one
+					{ topics: { technical: ['/technical/planning', '/technical/planning/**'] } },
+				),
 			],
 		}),
 	],

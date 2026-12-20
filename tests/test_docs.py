@@ -1,7 +1,8 @@
-"""The reference pages of the user docs list everything the integration offers, under its names in the UI."""
+"""The docs stay true to the code: the reference lists everything under its UI name, and links into the docs resolve."""
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -90,3 +91,36 @@ def test_user_docs_name_only_actions_triggers_and_events_that_exist() -> None:
         if name not in known
     }
     assert sorted(unknown) == []
+
+
+def headings(page: Path) -> set[str]:
+    """The anchors of a page's headings, as GitHub and the site make them."""
+    anchors, fence = set(), False
+    for line in page.read_text(encoding="utf-8").splitlines():
+        if line.startswith("```"):
+            fence = not fence
+        elif not fence and (match := re.match(r"^#{1,6} (.+)$", line)):
+            text = re.sub(r"[^\w\- ]", "", re.sub(r"[`*_]", "", match[1].strip().lower()))
+            anchors.add(text.replace(" ", "-"))
+    return anchors
+
+
+def test_links_into_the_docs_from_code_and_files_resolve() -> None:
+    """Code comments, tests, the spec and other files name docs pages as `docs/<path>.md#anchor`."""
+    files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    link = re.compile(r"\bdocs/((?:technical|user)/[\w/.-]+?\.md)(?:#([\w-]+))?")
+    broken = []
+    for name in files:
+        path = ROOT / name
+        if (
+            name.startswith("docs/")
+            or not path.is_file()
+            or path.suffix
+            not in {".py", ".kt", ".kts", ".yaml", ".json", ".md", ".mjs", ".ts", ".astro", ".xml", ".toml"}
+        ):
+            continue
+        for match in link.finditer(path.read_text(encoding="utf-8")):
+            page = ROOT / "docs" / match[1]
+            if not page.is_file() or (match[2] and match[2] not in headings(page)):
+                broken.append(f"{name}: {match[0]}")
+    assert broken == []

@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The licenses page: docs/technical/architecture.md, licenses. */
+/** The licenses page: docs/technical/app/README.md#licenses-of-bundled-libraries. */
 @RunWith(AndroidJUnit4::class)
 class LicensesScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()

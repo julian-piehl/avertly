@@ -3,7 +3,7 @@
 App and integration talk over two channels:
 
 - **Push** (integration → app): broadcast intents through the HA Companion app. Always encrypted.
-- **HTTP API** (app → integration): authenticated with HA tokens. Specified in [`spec/openapi.yaml`](../../spec/openapi.yaml), which is written first. Models and API calls are written by hand on both sides and checked against the spec through [shared fixtures](#shared-fixtures).
+- **HTTP API** (app → integration): authenticated with HA tokens. Specified in [`spec/openapi.yaml`](../../../spec/openapi.yaml), which is written first. Models and API calls are written by hand on both sides and checked against the spec through [shared fixtures](#shared-fixtures).
 
 ## Broadcast
 
@@ -24,7 +24,7 @@ data:
 
 - `intent_extras` is a comma-separated list of `name:value:type`. Every extra is typed `String` explicitly; untyped numbers would arrive as integers.
 - All values are base64url, which contains none of the delimiters `,`, `:` and `;`, so no URL encoding is needed.
-- The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts, and of the stopped state ([android-app.md](android-app.md#receiving-and-alarming)).
+- The explicit class name keeps the broadcast clear of Android's restrictions on implicit broadcasts, and of the stopped state ([../app/alarming.md](../app/alarming.md#receiving)).
 - **Delivery:** `priority: high` wakes the device from Doze. `ttl` is how long Firebase keeps a message for a device that is offline. The Companion push relay skips a `ttl` of 0, so alarms get Firebase's default of four weeks and still arrive after a device was offline; the [rules for late alarms](#late-and-stale-alarms) decide whether they ring. Any other value goes to the Firebase Admin SDK in milliseconds; the `check` sets 24 hours. Over the Companion app's persistent connection (local push) HA bypasses Firebase and `ttl` plays no part.
 
 ## Envelope
@@ -86,16 +86,16 @@ Seen IDs outlive the oldest accepted message, so a replayed message is always ei
 
 Push (integration → app):
 
-| `type`           | `data`                                                                                                                                                                                                                                                                                         | From      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `alarm`          | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](architecture.md#alarm-look)), optional `sound` and `ring_for` (seconds, `0` for one pass; [alarm sounds](architecture.md#alarm-sounds)) | Prototype |
-| `ended`          | `alarm_id`                                                                                                                                                                                                                                                                                     | Prototype |
-| `key_rotation`   | `kid` of the new key                                                                                                                                                                                                                                                                           | Version 1 |
-| `pairing`        | `code`: one-time code to confirm through the API                                                                                                                                                                                                                                               | Version 1 |
-| `sounds_changed` | nothing: own sounds changed in HA, the app syncs them through the API                                                                                                                                                                                                                          | Version 1 |
-| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other device; only to devices that follow it                                                                                                                                                                                               | Version 1 |
-| `check`          | `check_id`: silent end-to-end test, [weekly](architecture.md#weekly-silent-test), kept 24 hours (`ttl`); the app shows nothing and answers with its self-test report carrying the `check_id` and `check_age`                                                                                   |
-| `update`         | e.g. "Julian acknowledged"                                                                                                                                                                                                                                                                     | Later     |
+| `type`           | `data`                                                                                                                                                                                                                                                          | From      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `alarm`          | `alarm_id`, `alarm_type`, `level`, `title`, optional `text`, `started`, optional `auto_end_after` (seconds), optional `icon` and `color` ([alarm look](alarms.md#look)), optional `sound` and `ring_for` (seconds, `0` for one pass; [alarm sounds](sounds.md)) | Prototype |
+| `ended`          | `alarm_id`                                                                                                                                                                                                                                                      | Prototype |
+| `key_rotation`   | `kid` of the new key                                                                                                                                                                                                                                            | Version 1 |
+| `pairing`        | `code`: one-time code to confirm through the API                                                                                                                                                                                                                | Version 1 |
+| `sounds_changed` | nothing: own sounds changed in HA, the app syncs them through the API                                                                                                                                                                                           | Version 1 |
+| `acknowledged`   | `alarm_id`, `device`: the user acknowledged on that other device; only to devices that follow it                                                                                                                                                                | Version 1 |
+| `check`          | `check_id`: silent end-to-end test, [weekly](reliability.md#weekly-silent-test), kept 24 hours (`ttl`); the app shows nothing and answers with its self-test report carrying the `check_id` and `check_age`                                                     |
+| `update`         | e.g. "Julian acknowledged"                                                                                                                                                                                                                                      | Later     |
 
 An `alarm` carries everything needed to ring without the API. Details are fetched afterwards.
 
@@ -125,8 +125,8 @@ API (app → integration), base path `/api/avertly`:
 | `GET /sounds/{sound_id}`                   | Download an own sound (Ogg Opus, at most 2 MiB)                                       |
 
 - An installation belongs to the HA user whose token registered it; through that user's person it can be addressed as a recipient.
-- **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([security.md](security.md#api-integration)).
-- **Relay quota:** the Companion push relay allows 500 notifications per device and day, but notification commands such as `command_broadcast_intent` neither count nor are blocked once the quota is used up (the relay's fixed list of exempt messages, `functions/android.js` in `home-assistant/mobile-apps-fcm-push`); local push over the Companion app's persistent connection does not count either. So Avertly's pushes cost no quota, and alarms still arrive when other notifications used it up. The exemption is a hand-maintained list; see the open checks in [roadmap.md](roadmap.md).
+- **Only the app:** every endpoint except the two login pages answers `403 wrong_client` to tokens not issued through the app's login ([../security.md](../security.md#api-integration)).
+- **Relay quota:** the Companion push relay allows 500 notifications per device and day, but notification commands such as `command_broadcast_intent` neither count nor are blocked once the quota is used up (the relay's fixed list of exempt messages, `functions/android.js` in `home-assistant/mobile-apps-fcm-push`); local push over the Companion app's persistent connection does not count either. So Avertly's pushes cost no quota, and alarms still arrive when other notifications used it up. The exemption is a hand-maintained list; see the open checks in [../planning/README.md](../planning/README.md).
 - **Limits:** pushes the API can cause are limited so that a client cannot flood the user's devices:
   - `POST …/pairing` only for unpaired installations (`409 already_paired`), at most one code per installation every 30 seconds and 10 pairing pushes per user and hour (`429 rate_limited` with `Retry-After`).
   - `POST …/test` only for paired installations (`409 not_paired`), at most one every 10 seconds per installation, counted from the sending; an optional `delay` of at most 60 seconds.
@@ -167,8 +167,12 @@ Getting and renewing keys:
 
 ## Debugging
 
-Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's bug report shows only key IDs ([integration.md](integration.md#diagnostics), [security.md](security.md#bug-reports)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([security.md](security.md#bug-reports)).
+Debugging must be possible without weakening security: HA's diagnostics leave keys out, the app's bug report shows only key IDs ([../integration/data.md](../integration/data.md#diagnostics), [../security.md](../security.md#bug-reports)). A bug report holds both sides: the app adds HA's history of its own installation (`GET …/report`), so one file shows what HA sent and what the app made of it ([../security.md](../security.md#bug-reports)).
 
 ## Versioning
 
-App and integration share one version and stay compatible in both directions: the protocol only grows, and unknown fields, message types and values are tolerated. Rules, the tolerated values and what happens when it breaks anyway: [versioning.md](versioning.md). Protocol changes are listed in their own changelog section.
+App and integration share one version and stay compatible in both directions: the protocol only grows, and unknown fields, message types and values are tolerated. Rules, the tolerated values and what happens when it breaks anyway: [../development/releases.md](../development/releases.md). Protocol changes are listed in their own changelog section.
+
+## Key rotation in the app
+
+As in [protocol.md](#keys): a `key_rotation` push, or an envelope with an unknown `kid`, starts a key check right away (WorkManager, needs network; a waiting check absorbs further ones, since the push receiver is exported). An unknown `kid` starts at most one every 15 minutes, as any app on the device, or any HA user through the Companion app, can send such envelopes; a `key_rotation` push decrypts, so it is not limited. Every self-test checks too, so a lost push is caught at app start or within a day. The check reads HA's key state, which holds no key material. Only if HA asks for a new key, or uses one this device does not hold, does the app ask for a new key: stored first, then confirmed, so HA switches only once this device can decrypt with it. A lost answer is no problem: the retry finds HA already on the stored key, or asks for another one. The old key stays for decrypting only until HA confirmed the switch and one more hour, then it is gone. If HA used a key this device did not hold, the active alarms are synced after the switch, so the alarm behind an unknown `kid` still rings; made-up key IDs cost only the state check. Setup gets the first key the same way, before pairing.

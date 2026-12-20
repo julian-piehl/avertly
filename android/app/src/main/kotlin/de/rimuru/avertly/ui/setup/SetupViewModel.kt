@@ -41,7 +41,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The steps after the Companion app's onboarding (docs/technical/roadmap.md, phase 3). */
+/** The steps after the Companion app's onboarding (docs/technical/planning/README.md, phase 3). */
 enum class Step {
     WELCOME,
     /** Only shown while the Companion app is missing; not counted as a step. */

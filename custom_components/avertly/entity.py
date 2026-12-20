@@ -1,4 +1,4 @@
-"""The entities of a paired device, see docs/technical/integration.md#devices-and-entities."""
+"""The entities of a paired device, see docs/technical/integration/entities.md."""
 
 from collections.abc import Callable, Iterable
 from typing import ClassVar

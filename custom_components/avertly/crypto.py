@@ -1,4 +1,4 @@
-"""Push envelope encryption, see docs/technical/protocol.md."""
+"""Push envelope encryption, see docs/technical/system/protocol.md."""
 
 import base64
 import re

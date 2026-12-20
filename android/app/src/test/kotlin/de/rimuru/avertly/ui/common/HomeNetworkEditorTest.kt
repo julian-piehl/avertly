@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Why the Wi-Fi field is empty: docs/technical/architecture.md#login */
+/** Why the Wi-Fi field is empty: docs/technical/system/login.md#login */
 @RunWith(AndroidJUnit4::class)
 class HomeNetworkEditorTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()

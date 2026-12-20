@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Going back to HA's address: docs/technical/architecture.md#login */
+/** Going back to HA's address: docs/technical/system/login.md#login */
 @RunWith(AndroidJUnit4::class)
 class AddressRowTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()

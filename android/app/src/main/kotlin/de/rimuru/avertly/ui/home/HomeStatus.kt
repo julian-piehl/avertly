@@ -63,7 +63,10 @@ data class StatusFacts(
     val compatibility: Compatibility = Compatibility.COMPATIBLE,
 )
 
-/** The status card: problems with alarms and a neutral note (docs/technical/android-app.md). */
+/**
+ * The status card: problems with alarms and a neutral note
+ * (docs/technical/app/screens.md#home-screen).
+ */
 data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
     companion object {
         fun of(facts: StatusFacts): HomeStatus {

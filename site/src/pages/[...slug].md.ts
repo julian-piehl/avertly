@@ -1,10 +1,11 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
+import { unlisted } from '../sidebar.mjs';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { forAgents } from '../plugins/agents.mjs';
 
 /** Every docs page, user and technical, as Markdown at its URL plus `.md`; the home and 404 pages have none. */
 export const getStaticPaths = (async () => {
-	const pages = await getCollection('docs', ({ filePath }) => filePath?.endsWith('.md'));
+	const pages = await getCollection('docs', ({ id, filePath }) => filePath?.endsWith('.md') && !unlisted(id));
 	return pages.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }) satisfies GetStaticPaths;
 

@@ -4,7 +4,7 @@
 Run `python3 dev/alarm_sounds.py`; it writes Ogg Opus files to the app's res/raw, which are committed.
 Synthesized here, so there are no license questions; encoded with ffmpeg (with libopus) to the same
 format as own sounds, without metadata, so the same ffmpeg version gives the same files. See
-docs/technical/architecture.md#alarm-sounds.
+docs/technical/system/sounds.md.
 
 Looping sounds are one loop each, taken from the middle of a longer rendering, so the reverb and the
 decay of the loop before carry into it and the loop joins without a gap or click.

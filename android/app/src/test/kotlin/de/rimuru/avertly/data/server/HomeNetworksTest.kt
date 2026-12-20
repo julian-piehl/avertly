@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What counts as home, like the Companion app: docs/technical/architecture.md. */
+/** What counts as home, like the Companion app: docs/technical/system/login.md. */
 class HomeNetworksTest {
     private val wifi = DefaultNetwork("wifi", internet = true, wifi = true)
     private val ethernet = DefaultNetwork("ethernet", internet = true, ethernet = true)

@@ -2,7 +2,7 @@ package de.rimuru.avertly.domain.alarm
 
 import de.rimuru.avertly.data.protocol.Level
 
-/** Which alarms show, in which order, and which one rings; see docs/technical/architecture.md. */
+/** Which alarms show, in which order, and which one rings; see docs/technical/system/alarms.md. */
 object AlarmPolicy {
     const val EMERGENCY_RING_SECONDS = 5 * 60L
     const val ALERT_RING_SECONDS = 60L

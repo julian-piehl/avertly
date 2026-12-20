@@ -1,4 +1,4 @@
-"""Triggers for the automation editor, see docs/technical/integration.md#automations."""
+"""Triggers for the automation editor, see docs/technical/integration/automations.md#triggers-and-conditions."""
 
 from typing import Any, ClassVar, override
 

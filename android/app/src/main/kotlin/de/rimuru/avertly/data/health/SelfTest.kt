@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Whether this device can ring: the checks, the notification while one fails, and the report to HA,
- * which shows failed checks as repair issues. See docs/technical/android-app.md#self-test.
+ * which shows failed checks as repair issues. See docs/technical/system/reliability.md#self-test.
  */
 @Singleton
 class SelfTest

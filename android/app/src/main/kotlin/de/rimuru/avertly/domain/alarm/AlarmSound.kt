@@ -12,7 +12,7 @@ enum class BuiltInSound(val key: String) {
     DEVICE_RINGTONE("device_ringtone"),
 }
 
-/** What plays for an alarm; see docs/technical/architecture.md#alarm-sounds. */
+/** What plays for an alarm; see docs/technical/system/sounds.md. */
 sealed interface AlarmSound {
     /** One of the app's own sounds, the raw resource `sound_<key>`. */
     data class Bundled(val sound: BuiltInSound) : AlarmSound {

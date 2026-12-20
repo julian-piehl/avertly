@@ -16,7 +16,7 @@ import io.github.timoptr.mdiicons.rememberImageVector
 
 /*
  * An alarm's look: its own icon and color from HA, else its level's. Only the look; the level alone
- * decides sound and full screen. See docs/technical/architecture.md#alarm-look.
+ * decides sound and full screen. See docs/technical/system/alarms.md#look.
  */
 
 private const val MDI_PREFIX = "mdi:"

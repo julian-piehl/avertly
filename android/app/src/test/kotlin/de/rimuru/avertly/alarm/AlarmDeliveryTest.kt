@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** From HA's push to HA hearing back: docs/technical/android-app.md#alarms. */
+/** From HA's push to HA hearing back: docs/technical/app/alarming.md#alarms. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class AlarmDeliveryTest : AppTest() {

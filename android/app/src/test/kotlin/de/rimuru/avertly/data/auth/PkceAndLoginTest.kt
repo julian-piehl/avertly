@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * docs/technical/security.md#login-app; the tests run on the development build, which has its own
- * scheme and callback path (docs/technical/development.md#dev-app).
+ * scheme and callback path (docs/technical/development/dev-app.md).
  */
 class PkceAndLoginTest {
     @Test

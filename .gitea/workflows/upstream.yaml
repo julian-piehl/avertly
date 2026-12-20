@@ -1,6 +1,6 @@
 name: Upstream
 
-# Weekly, for what may change without a change here (docs/technical/development.md#distribution-and-ci):
+# Weekly, for what may change without a change here (docs/technical/development/releases.md#distribution-and-ci):
 # hassfest from HA's newest development state and the checks in dev/upstream.py. A failure opens an
 # issue assigned to the maintainer, or comments on the open one.
 on:

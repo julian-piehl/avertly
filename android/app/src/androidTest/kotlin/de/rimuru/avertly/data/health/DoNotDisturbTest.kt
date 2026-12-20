@@ -8,7 +8,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Whether Do Not Disturb lets alarms through: docs/technical/android-app.md#self-test. */
+/** Whether Do Not Disturb lets alarms through: docs/technical/system/reliability.md#self-test. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class DoNotDisturbTest : DeviceTest() {

@@ -8,7 +8,7 @@ import de.rimuru.avertly.data.server.ServerConfig
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The address shown as in use: docs/technical/architecture.md#login */
+/** The address shown as in use: docs/technical/system/login.md#login */
 class AddressChoiceTest {
     private val local = "https://10.0.0.2:8123"
     private val internet = "https://ha.example"

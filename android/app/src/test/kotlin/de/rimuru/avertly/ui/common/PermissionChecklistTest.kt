@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The reliability checklist: docs/technical/android-app.md#self-test. */
+/** The reliability checklist: docs/technical/system/reliability.md#self-test. */
 @RunWith(AndroidJUnit4::class)
 // Robolectric's system service never grants full-screen alarms, which Android 14 made a check
 @Config(sdk = [Build.VERSION_CODES.TIRAMISU])

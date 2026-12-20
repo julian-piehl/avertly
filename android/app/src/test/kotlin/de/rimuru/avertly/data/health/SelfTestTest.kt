@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The daily check whether this device can ring: docs/technical/android-app.md#self-test. */
+/** The daily check whether this device can ring: docs/technical/system/reliability.md#self-test. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 // Robolectric's system service never grants full-screen alarms, which Android 14 made a check

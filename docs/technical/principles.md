@@ -8,7 +8,7 @@ Binding for everyone working on Avertly, people and AI assistants alike. When ru
 - **Never wait before ringing.** Ringing does not depend on the network, the API or anything else that can hang.
 - **Stable over clever.** Prefer the proven, documented way over a smart one; change the alarm path only with tests that prove it still works.
 - **Updates never break a working setup.** From the first release on, every change to stored data (HA storage, config entries and subentries, app stores) or to the protocol ships with its migration or a backward-compatible reader, and a test that upgrades the previous version's data. Until then, development versions are not migrated.
-- **App and integration stay compatible in both directions.** An older app works with a newer integration and a newer app with an older one, since users update them separately; if a change cannot be made compatible, both sides say so instead of failing silently ([versioning.md](versioning.md)).
+- **App and integration stay compatible in both directions.** An older app works with a newer integration and a newer app with an older one, since users update them separately; if a change cannot be made compatible, both sides say so instead of failing silently ([development/releases.md](development/releases.md)).
 
 ## Built on what users already run
 
@@ -18,7 +18,7 @@ Binding for everyone working on Avertly, people and AI assistants alike. When ru
 ## Security without compromise
 
 - [security.md](security.md) is binding for every change. Where we do something ourselves (crypto, login, keys), we follow the RFCs and platform guidelines exactly.
-- **Encrypted end to end:** push services and the Companion app only see that something is sent to Avertly ([protocol.md](protocol.md)).
+- **Encrypted end to end:** push services and the Companion app only see that something is sent to Avertly ([system/protocol.md](system/protocol.md)).
 - Secrets (keys, tokens, codes, alarm contents) never reach logs, debug output, diagnostics or anything shared.
 
 ## Native, honest and quiet

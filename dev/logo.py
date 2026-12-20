@@ -8,7 +8,7 @@ the siren and rays are holes, the highlight on the dome is filled again (even-od
 
 Two cuts: `full` for sizes of about 32 px and more, `small` for the status bar and notifications, without the
 thin highlight and with thicker rays. In two colors the holes are white instead of empty, so the siren looks the
-same on light and dark backgrounds; one-color uses keep them empty. See docs/technical/development.md#logo.
+same on light and dark backgrounds; one-color uses keep them empty. See docs/technical/development/conventions.md#logo.
 """
 
 import math

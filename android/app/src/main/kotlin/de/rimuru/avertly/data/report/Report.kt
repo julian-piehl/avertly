@@ -12,9 +12,10 @@ sealed interface HaHistory {
 }
 
 /**
- * The bug report as one text (docs/technical/android-app.md#bug-reports): a summary, the app's
- * state and Android's view of it, crashes and exits, then both histories, oldest first. Everything
- * in it is fit for a public issue; [state] comes with hosts and Wi-Fi names replaced already.
+ * The bug report as one text (docs/technical/system/bug-reports.md#in-the-app): a summary, the
+ * app's state and Android's view of it, crashes and exits, then both histories, oldest first.
+ * Everything in it is fit for a public issue; [state] comes with hosts and Wi-Fi names replaced
+ * already.
  */
 data class Report(
     val created: Long,

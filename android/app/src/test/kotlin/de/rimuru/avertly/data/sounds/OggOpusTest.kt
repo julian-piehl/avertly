@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The check every own sound passes before the device keeps it: docs/technical/architecture.md. */
+/** The check every own sound passes before the device keeps it: docs/technical/system/sounds.md. */
 @RunWith(AndroidJUnit4::class)
 class OggOpusTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()

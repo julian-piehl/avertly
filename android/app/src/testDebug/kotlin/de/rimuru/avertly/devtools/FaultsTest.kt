@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Faults switched on in the development build: docs/technical/development.md#dev-tools. */
+/** Faults switched on in the development build: docs/technical/development/dev-app.md#dev-tools. */
 @RunWith(AndroidJUnit4::class)
 class FaultsTest {
     private val faults = Faults(ApplicationProvider.getApplicationContext())

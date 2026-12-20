@@ -300,7 +300,10 @@ FILE_SELECTOR = FileSelector(FileSelectorConfig(accept="audio/*"))
 
 
 class AvertlyOptionsFlow(OptionsFlow):
-    """Configure: what Avertly offers to change, so far own sounds (docs/technical/integration.md)."""
+    """Configure: what Avertly offers to change, so far own sounds.
+
+    See docs/technical/system/sounds.md#in-the-integration.
+    """
 
     # Sound IDs in the order of the last Sounds menu, so a menu entry finds its sound
     _listed: tuple[str, ...] = ()
@@ -317,7 +320,7 @@ class AvertlyOptionsFlow(OptionsFlow):
         return self.async_show_menu(step_id="init", menu_options=["sounds"])
 
     async def async_step_sounds(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Own sounds by name, see docs/technical/architecture.md#alarm-sounds; `init` goes back."""
+        """Own sounds by name, see docs/technical/system/sounds.md; `init` goes back."""
         own = sorted(sounds(self.config_entry), key=lambda s: s.name.casefold())
         self._listed = tuple(s.sound_id for s in own)
         slots = [f"{SOUND_SLOT}{n}" for n in range(len(own))]

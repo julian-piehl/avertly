@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Merged into the development build only (docs/technical/development.md#dev-tools) -->
+<!-- Merged into the development build only (docs/technical/development/dev-app.md#dev-tools) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity

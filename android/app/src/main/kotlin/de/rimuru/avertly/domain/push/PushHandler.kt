@@ -58,7 +58,7 @@ fun PushDecision.logLine(): String =
         is PushDecision.Ignore -> "ignored: $reason"
     }
 
-/** Turns a received broadcast into a decision, following docs/technical/protocol.md. */
+/** Turns a received broadcast into a decision, following docs/technical/system/protocol.md. */
 class PushHandler
 @Inject
 constructor(private val keyRing: KeyRing, private val state: PushState, private val clock: Clock) {

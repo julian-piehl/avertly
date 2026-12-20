@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** docs/technical/versioning.md */
+/** docs/technical/development/releases.md */
 class CompatibilityTest {
     @Test
     fun `versions compare number by number, ignoring a suffix`() {

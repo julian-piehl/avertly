@@ -3,7 +3,7 @@
 //
 // Writes Palette.kt for the app (formatted by pre-commit's ktfmt) and palette.css for the site; both are committed.
 // Material's standard scheme from a calm blue, far from every alarm colour, as red marks problems and emergencies only
-// (docs/technical/android-app.md, Colors). Material's color math, so light and dark keep their contrast.
+// (docs/technical/app/README.md, Colors). Material's color math, so light and dark keep their contrast.
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

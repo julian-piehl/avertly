@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 
 /**
  * The build runs AboutLibraries offline, so a license without a text in android/app/config/licenses
- * would ship empty: docs/technical/development.md#licenses-of-bundled-libraries.
+ * would ship empty: docs/technical/app/README.md#licenses-of-bundled-libraries.
  */
 @RunWith(AndroidJUnit4::class)
 class LicenseTextsTest {

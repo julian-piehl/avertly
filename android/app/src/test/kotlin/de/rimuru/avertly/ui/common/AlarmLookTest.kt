@@ -7,7 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Which icon and color an alarm shows: docs/technical/architecture.md#alarm-look. */
+/** Which icon and color an alarm shows: docs/technical/system/alarms.md#look. */
 class AlarmLookTest {
     @Test
     fun `an mdi icon is drawn from the catalog`() {

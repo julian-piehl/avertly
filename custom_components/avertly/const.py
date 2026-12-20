@@ -10,7 +10,7 @@ STORAGE_FOLDER = DOMAIN
 API_BASE = f"/api/{DOMAIN}"
 
 APP_PACKAGE = "de.rimuru.avertly"
-# The development build, which installs next to the app (docs/technical/development.md#dev-app)
+# The development build, which installs next to the app (docs/technical/development/dev-app.md)
 APP_DEV_PACKAGE = f"{APP_PACKAGE}.dev"
 # The only packages an installation may have pushes sent to
 APP_PACKAGES = (APP_PACKAGE, APP_DEV_PACKAGE)
@@ -55,7 +55,7 @@ SUBENTRY_DEVICE = "device"
 CUSTOM_ALARM_TYPE = "custom"
 TEST_ALARM_TYPE = "test"
 
-# Stored alarms, see docs/technical/integration.md#alarms
+# Stored alarms, see docs/technical/integration/data.md#alarms
 ALARM_RETENTION = 7 * 24 * 60 * 60
 MAX_STORED_ALARMS = 100
 
@@ -64,7 +64,7 @@ EVENT_STATUS = f"{DOMAIN}_alarm_status"
 EVENT_ENDED = f"{DOMAIN}_alarm_ended"
 EVENT_NOT_DELIVERED = f"{DOMAIN}_alarm_not_delivered"
 
-# Limits against flooding devices, see docs/technical/protocol.md
+# Limits against flooding devices, see docs/technical/system/protocol.md
 MAX_UNPAIRED = 3
 UNPAIRED_TTL = 24 * 60 * 60
 PAIRING_CODE_TTL = 10 * 60
@@ -87,7 +87,7 @@ MAX_TEXT_LENGTH = 500
 
 
 class Level(StrEnum):
-    """Alarm levels, see docs/technical/architecture.md."""
+    """Alarm levels, see docs/technical/system/alarms.md#levels."""
 
     EMERGENCY = "emergency"
     ALERT = "alert"
@@ -115,7 +115,7 @@ ICON_PATTERN = r"^mdi:[a-z0-9]+(-[a-z0-9]+)*$"
 
 
 class AlarmColor(StrEnum):
-    """Colors an alarm can have, named like HA's theme colors; see docs/technical/architecture.md#alarm-look."""
+    """Colors an alarm can have, named like HA's theme colors; see docs/technical/system/alarms.md#look."""
 
     RED = "red"
     PINK = "pink"
@@ -142,7 +142,7 @@ class AlarmColor(StrEnum):
 
 class BuiltInSound(StrEnum):
     """Sounds every app has, named for their character; never renamed or removed, see
-    docs/technical/architecture.md#alarm-sounds."""
+    docs/technical/system/sounds.md."""
 
     FALLING_TONE = "falling_tone"
     GLASS = "glass"
@@ -162,7 +162,7 @@ OWN_SOUND_PATTERN = r"^own:[A-Za-z0-9_-]{22}$"
 # Only these levels ring with a chosen sound; `info` rings once through its notification channel
 RINGING_LEVELS = (Level.EMERGENCY, Level.ALERT)
 # The oldest app version this integration works with; raised only by a change that cannot stay
-# compatible (docs/technical/versioning.md)
+# compatible (docs/technical/development/releases.md)
 MIN_APP_VERSION = "0.0.0"
 # The longest an alarm may ring, for every level; the app cuts a longer ring_for to this
 MAX_RING_FOR = 30 * 60

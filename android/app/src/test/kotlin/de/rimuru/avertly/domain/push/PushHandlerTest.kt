@@ -18,7 +18,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Payload checks and stale-alarm rules from docs/technical/protocol.md. */
+/** Payload checks and stale-alarm rules from docs/technical/system/protocol.md. */
 class PushHandlerTest {
     private val kid = "AAECAwQFBgc"
     private val secret = ByteArray(EnvelopeCrypto.KEY_SIZE) { it.toByte() }

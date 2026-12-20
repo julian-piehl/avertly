@@ -8,7 +8,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 // A newer HA may send values this app does not know yet. They must not fail the whole message, or
-// an alarm could get lost; see docs/technical/versioning.md.
+// an alarm could get lost; see docs/technical/development/releases.md.
 
 /** An enum value as the protocol writes it. */
 interface WireValue {

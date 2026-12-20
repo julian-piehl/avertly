@@ -28,7 +28,7 @@ fun interface KeyRing {
  * Stores the installation key encrypted with Tink, whose keyset is protected by the Android
  * Keystore. After a rotation the old key stays until HA confirmed the switch, since HA encrypts
  * with it until then, and [RETIRED_FOR] seconds longer for pushes sent just before
- * (docs/technical/protocol.md#keys).
+ * (docs/technical/system/protocol.md#keys).
  */
 @Singleton
 class KeyStorage

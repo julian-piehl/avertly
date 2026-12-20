@@ -1,6 +1,6 @@
 """Own sounds: uploaded in HA, re-encoded by ffmpeg, loaded by the devices in advance.
 
-See docs/technical/architecture.md#alarm-sounds. Only the integration's own encoding is kept and sent,
+See docs/technical/system/sounds.md. Only the integration's own encoding is kept and sent,
 never the upload, so whatever a file hides never reaches a device.
 """
 

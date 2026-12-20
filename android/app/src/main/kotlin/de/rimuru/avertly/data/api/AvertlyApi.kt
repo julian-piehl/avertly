@@ -122,7 +122,7 @@ data class HaConfig(
 
 /**
  * Sends each request to the address that fits right now (home network or away), and to the next one
- * if it cannot be reached (docs/technical/architecture.md#login).
+ * if it cannot be reached (docs/technical/system/login.md#login).
  */
 class CurrentAddressInterceptor @Inject constructor(private val addresses: AddressSource) :
     Interceptor {

@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A new key without missing an alarm: docs/technical/protocol.md#keys. */
+/** A new key without missing an alarm: docs/technical/system/protocol.md#keys. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class KeyRotationTest : AppTest() {

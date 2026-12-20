@@ -1,4 +1,4 @@
-"""Device information shared by the platforms, see docs/technical/integration.md#devices-and-entities."""
+"""Device information shared by the platforms, see docs/technical/integration/entities.md."""
 
 from typing import TYPE_CHECKING
 

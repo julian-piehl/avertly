@@ -1,4 +1,4 @@
-"""Actions `avertly.trigger` and `avertly.end`, see docs/technical/integration.md#actions."""
+"""Actions `avertly.trigger` and `avertly.end`, see docs/technical/integration/automations.md#actions."""
 
 import copy
 import time

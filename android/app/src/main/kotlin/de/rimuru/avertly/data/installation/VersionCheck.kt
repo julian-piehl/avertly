@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 /**
  * What HA last said about its version, and the notifications that follow from it: an available
  * update once per version, an incompatibility every day until solved. See
- * docs/technical/versioning.md.
+ * docs/technical/development/releases.md.
  */
 @Singleton
 class VersionCheck

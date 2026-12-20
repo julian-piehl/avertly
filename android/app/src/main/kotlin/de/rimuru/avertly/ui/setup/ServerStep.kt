@@ -94,7 +94,7 @@ private fun IntegrationGuide(base: String) {
             style = MaterialTheme.typography.titleMedium,
         )
         Text(stringResource(R.string.setup_integration_text))
-        // Installing opens the setup by itself (docs/technical/architecture.md#login)
+        // Installing opens the setup by itself (docs/technical/system/login.md#login)
         FilledTonalButton(
             onClick = { openUrl(context, IntegrationLinks.marketplace(base)) },
             modifier = Modifier.fillMaxWidth(),

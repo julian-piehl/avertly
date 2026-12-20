@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the version a merged release pull request wrote (docs/technical/versioning.md#releases).
+# Publishes the version a merged release pull request wrote (docs/technical/development/releases.md#releases).
 # Every other push to main ends in the first job. Safe to run again: done steps are skipped.
 on:
   push:
@@ -102,7 +102,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dist"
           dist="$RUNNER_TEMP/dist"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          # Signed with the release certificate (README, versioning.md), not just any key
+          # Signed with the release certificate (README, docs/technical/development/releases.md), not just any key
           expected=d431cc70ee25287779df39903fb39f0045dba5c1bab5c03ea1424a2075b09c24
           signers=$("$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
           echo "$signers" | grep "certificate SHA-256"
@@ -123,7 +123,7 @@ jobs:
           print(section.group(1).strip().removesuffix("---").strip())
           EOF
 
-      # R8's mapping, for the rare stack trace with merged frames (development.md#bug-reports); on
+      # R8's mapping, for the rare stack trace with merged frames (docs/technical/system/bug-reports.md#issues-and-stack-traces); on
       # the Gitea release only, as users have no use for it
       - name: Mapping
         run: gzip -c android/app/build/outputs/mapping/release/mapping.txt > "$RUNNER_TEMP/avertly-$VERSION-mapping.txt.gz"

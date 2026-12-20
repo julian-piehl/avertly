@@ -1,6 +1,6 @@
 """The integration still reads what older apps send: the protocol examples kept per version in spec/fixtures/compat/.
 
-See docs/technical/versioning.md#compatible-in-both-directions; dev/release.py keeps and removes the copies.
+See docs/technical/development/releases.md#compatible-in-both-directions; dev/release.py keeps and removes the copies.
 """
 
 import json

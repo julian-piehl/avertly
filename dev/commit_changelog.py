@@ -2,7 +2,7 @@
 """commit-msg hook: what the changelog lists names its areas, and its `Changelog:` trailer is valid.
 
 The changelog lists `feat`, `fix` and `perf` commits and any commit with a `Changelog:` trailer, sorted by the
-areas in their scope and by type (docs/technical/development.md#changelog). A missing scope would hide a change
+areas in their scope and by type (docs/technical/development/releases.md#changelog). A missing scope would hide a change
 from its area, a misspelled trailer would drop it. Reads the staged files.
 """
 

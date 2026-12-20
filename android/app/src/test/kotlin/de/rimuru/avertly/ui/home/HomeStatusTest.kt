@@ -18,7 +18,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the status card says, honestly and only causes: docs/technical/android-app.md. */
+/**
+ * What the status card says, honestly and only causes: docs/technical/app/screens.md#home-screen.
+ */
 class HomeStatusTest {
     private val ready =
         StatusFacts(

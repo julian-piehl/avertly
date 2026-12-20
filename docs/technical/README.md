@@ -1,17 +1,56 @@
 # Technical documentation
 
-Single source of truth for how Avertly is designed and built.
+How Avertly is designed and built, and why: for contributors and AI assistants. Each page covers one topic; read the ones your task touches, and change them in the same commit as the code or decision they describe.
 
-| Document                           | Content                                          |
-| ---------------------------------- | ------------------------------------------------ |
-| [principles.md](principles.md)     | Core principles, binding for all work            |
-| [architecture.md](architecture.md) | Transport, levels, reliability, login            |
-| [protocol.md](protocol.md)         | Envelope, encryption, messages, keys             |
-| [security.md](security.md)         | Binding security rules for app and integration   |
-| [integration.md](integration.md)   | How Avertly maps onto Home Assistant             |
-| [android-app.md](android-app.md)   | App stack, structure and tests                   |
-| [development.md](development.md)   | Repository, tooling, commits, CI, releases, docs |
-| [versioning.md](versioning.md)     | Compatibility between versions, release flow     |
-| [roadmap.md](roadmap.md)           | Versions, implementation plan, open checks       |
+## Binding for every change
 
-Change these documents in the same commit as the decision or code they describe.
+| Page                             | Read it                                                       |
+| -------------------------------- | ------------------------------------------------------------- |
+| [Core principles](principles.md) | before any work: what Avertly values and how we work          |
+| [Security](security.md)          | before any change: the security rules for app and integration |
+
+## The system
+
+| Page                                 | Read it when you change                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| [Architecture](architecture.md)      | anything at all, first: the two parts and the path of an alarm                   |
+| [Alarms](system/alarms.md)           | levels, ringing, the alarm's look, acknowledging or ending                       |
+| [Sounds](system/sounds.md)           | built-in or own sounds, on either side                                           |
+| [Reliability](system/reliability.md) | the self-test, the fallback notification, the silent test, health, repair issues |
+| [Login and pairing](system/login.md) | login, addresses, the home network, the setup flow, pairing                      |
+| [Protocol](system/protocol.md)       | pushes, the envelope, messages, keys, the API                                    |
+| [Bug reports](system/bug-reports.md) | the app's report, the integration's history, issues                              |
+
+## Home Assistant integration
+
+| Page                                                       | Read it when you change                                          |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Overview](integration/README.md)                          | the integration at all: entry, subentries, recipients, sending   |
+| [Alarm types](integration/alarm-types.md)                  | the alarm type subentry and its form                             |
+| [Actions, triggers and events](integration/automations.md) | actions, triggers, conditions or events                          |
+| [Devices and entities](integration/entities.md)            | devices, entities or the logbook                                 |
+| [Data](integration/data.md)                                | stored alarms and installations, diagnostics, the storage folder |
+
+## Android app
+
+| Page                                      | Read it when you change                                     |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| [Overview](app/README.md)                 | the app at all: stack, languages, colors, licenses          |
+| [Receiving and alarming](app/alarming.md) | the push receiver, ringing, the alarm screen, notifications |
+| [Screens](app/screens.md)                 | the home screen, settings, fixes, confirmations             |
+| [Tests](app/tests.md)                     | the app's tests                                             |
+
+## Development
+
+| Page                                                    | Read it when you                                                       |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Overview](development/README.md)                       | start: repository layout and build                                     |
+| [Development build](development/dev-app.md)             | work on the app: the development build and its dev tools               |
+| [Dev Home Assistant](development/dev-home-assistant.md) | test against Home Assistant: the dev instance and its states           |
+| [Conventions](development/conventions.md)               | write code, commits or UI texts: formatting, commits, comments, logo   |
+| [Documentation](development/documentation.md)           | write docs or work on the site                                         |
+| [Releases and versions](development/releases.md)        | release, change CI, or touch compatibility between app and integration |
+
+## Planning
+
+[Roadmap](planning/README.md): where things stand, what is left before 1.0 and the open checks. [Ideas](planning/ideas.md) collects what may come later. Planning pages are not listed on the site.

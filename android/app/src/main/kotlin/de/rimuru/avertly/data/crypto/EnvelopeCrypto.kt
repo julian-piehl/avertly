@@ -6,7 +6,7 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Decryption failures, checked in this order. See docs/technical/protocol.md. */
+/** Decryption failures, checked in this order. See docs/technical/system/protocol.md. */
 enum class EnvelopeError(val code: String) {
     UNSUPPORTED_VERSION("unsupported_version"),
     MALFORMED("malformed"),

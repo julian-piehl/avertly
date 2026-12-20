@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Where an alarm would reach the user's ears: in a call (device or VoIP, also a voice message held
- * to the ear) or with headphones and the like connected. See docs/technical/android-app.md#alarms.
+ * to the ear) or with headphones and the like connected. See docs/technical/app/alarming.md#alarms.
  */
 data class Listening(val inCall: Boolean = false, val headphones: Boolean = false) {
     /** How the alarm sounds: never at full volume at the ear. */

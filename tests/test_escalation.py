@@ -1,4 +1,7 @@
-"""Escalation: devices that did not report delivered within a minute, see docs/technical/architecture.md#escalation."""
+"""Escalation: devices that did not report delivered within a minute.
+
+See docs/technical/system/reliability.md#fallback-notification.
+"""
 
 from datetime import timedelta
 

@@ -19,7 +19,7 @@ import org.junit.runners.Parameterized
  * Models against spec/fixtures/examples.json, which the Python tests validate against the spec.
  * Strict parsing plus re-encoding catches missing, extra and renamed fields. The examples of older
  * versions in spec/fixtures/compat/ must still be read as the app reads
- * (docs/technical/versioning.md).
+ * (docs/technical/development/releases.md).
  */
 @RunWith(Parameterized::class)
 class ProtocolExamplesTest(

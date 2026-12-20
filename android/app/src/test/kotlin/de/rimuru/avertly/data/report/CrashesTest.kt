@@ -13,7 +13,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Crashes for the bug report and HA's repair issue: docs/technical/android-app.md#bug-reports. */
+/**
+ * Crashes for the bug report and HA's repair issue:
+ * docs/technical/system/bug-reports.md#in-the-app.
+ */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class CrashesTest : AppTest() {

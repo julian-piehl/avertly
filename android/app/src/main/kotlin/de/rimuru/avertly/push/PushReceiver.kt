@@ -25,7 +25,7 @@ import de.rimuru.avertly.domain.setup.PairingCodes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Receives broadcasts from the Companion app, see docs/technical/protocol.md. */
+/** Receives broadcasts from the Companion app, see docs/technical/system/protocol.md. */
 class PushReceiver : BroadcastReceiver() {
 
     @EntryPoint

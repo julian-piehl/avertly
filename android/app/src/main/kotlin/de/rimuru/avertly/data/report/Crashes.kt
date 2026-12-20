@@ -81,7 +81,7 @@ object CrashRecorder {
 
 /**
  * The recorded crashes: shown in the bug report, noted once on the home screen, and sent to HA once
- * for the admin's repair issue (docs/technical/android-app.md#bug-reports).
+ * for the admin's repair issue (docs/technical/system/bug-reports.md#in-the-app).
  */
 @Singleton
 class Crashes

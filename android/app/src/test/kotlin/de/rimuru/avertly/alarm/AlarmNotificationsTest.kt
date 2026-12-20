@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** Alarm notifications: docs/technical/android-app.md#alarms. */
+/** Alarm notifications: docs/technical/app/alarming.md#alarms. */
 @RunWith(AndroidJUnit4::class)
 class AlarmNotificationsTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()

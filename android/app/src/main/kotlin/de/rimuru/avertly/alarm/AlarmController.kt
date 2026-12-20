@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Owns the active alarms: receives, acknowledges and ends them, reports to HA and keeps the
- * notifications and the ringing service in step. See docs/technical/android-app.md#alarms.
+ * notifications and the ringing service in step. See docs/technical/app/alarming.md#alarms.
  */
 @Singleton
 class AlarmController

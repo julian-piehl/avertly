@@ -65,7 +65,7 @@ uv run --group screenshots playwright install --with-deps chromium-headless-shel
 | Documentation site with live reload while editing                        | `dev/dev.py docs`; `--host` also for other devices; installs the site's dependencies when they changed; restart it after changing `site/src/plugins/`, which it does not reload (the restart also drops pages rendered with the old plugins) |
 | Build the documentation site, checking links and diagrams                | `dev/dev.py docs build`; `dev/dev.py docs preview` serves the build                                                                                                                                                                          |
 | Record the app's and Home Assistant's screens for the documentation site | `dev/dev.py screenshots`; `app` or `ha` for one of them; into `docs/user/screenshots/`, check the diff before committing. `ha` runs a throwaway HA on port 8124 and needs Playwright (above)                                                 |
-| Build, install and start the development build "Avertly Dev"             | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install; installs next to the app ([development.md](docs/technical/development.md#dev-app))                                                                    |
+| Build, install and start the development build "Avertly Dev"             | `dev/dev.py install`; `--fresh` resets key, data and permissions like a first install; installs next to the app ([development/dev-app.md](docs/technical/development/dev-app.md))                                                            |
 | Test the shrunk release build (R8)                                       | `dev/dev.py install --release`; signed with the debug key, never for publishing                                                                                                                                                              |
 | Call the integration API like the app                                    | `dev/dev.py api get installations/<id>`; keys and codes in replies are redacted                                                                                                                                                              |
 | App logs (pushes, failures, crashes)                                     | `dev/dev.py logs`                                                                                                                                                                                                                            |
@@ -93,7 +93,7 @@ Settings in `dev/.env`:
 
 With several devices connected, `install`, `logs` and `push` take `-d phone`, `-d emulator`, or part of a serial or model from `dev/dev.py devices` (e.g. `-d SM_S938`). `AVERTLY_DEVICE` in `dev/.env` sets the default; `ANDROID_SERIAL` still works for any adb call. A device on wireless debugging may be listed twice, by IP and by its stable mDNS name (`adb-<serial>-….\_adb-tls-connect.\_tcp`); `-d` treats both as one device. After pairing, Windows' adb usually finds the device by itself, so `connect` is only needed when it doesn't.
 
-`push` builds encrypted envelopes with the integration's crypto module and broadcasts them over adb, bypassing Home Assistant, the Companion app and FCM. That separates "does the app react correctly?" from "does the push arrive?"; each kind (`alarm`, `info`, `delayed`, `old`, `ended`, `after-ended`, `replay`, `future`, `tampered`, `wrong-key`) checks one rule from [protocol.md](docs/technical/protocol.md). Ignored pushes appear in `dev/dev.py logs` with their reason.
+`push` builds encrypted envelopes with the integration's crypto module and broadcasts them over adb, bypassing Home Assistant, the Companion app and FCM. That separates "does the app react correctly?" from "does the push arrive?"; each kind (`alarm`, `info`, `delayed`, `old`, `ended`, `after-ended`, `replay`, `future`, `tampered`, `wrong-key`) checks one rule from [system/protocol.md](docs/technical/system/protocol.md). Ignored pushes appear in `dev/dev.py logs` with their reason.
 
 The dev stack serves:
 
@@ -120,4 +120,4 @@ The emulator only shows alarms full screen while locked: press its power button 
 
 ## Commits
 
-Conventional Commits with fixed scopes, checked by the commit-msg hook; see [development.md](docs/technical/development.md#commits).
+Conventional Commits with fixed scopes, checked by the commit-msg hook; see [development/conventions.md](docs/technical/development/conventions.md#commits).

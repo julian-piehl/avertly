@@ -1,5 +1,5 @@
 {
-  "description": "Examples for every API body and push message, see docs/technical/protocol.md. Validated against spec/openapi.yaml; parsed strictly by the app.",
+  "description": "Examples for every API body and push message, see docs/technical/system/protocol.md. Validated against spec/openapi.yaml; parsed strictly by the app.",
   "examples": [
     {
       "name": "installation_registration",

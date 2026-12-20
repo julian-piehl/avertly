@@ -57,7 +57,7 @@ sealed class SetupError(message: String) : Exception(message) {
 }
 
 /**
- * The app's installation in HA: registration, key and pairing (docs/technical/architecture.md).
+ * The app's installation in HA: registration, key and pairing (docs/technical/system/login.md).
  * Every call throws [SetupError] only.
  */
 @Singleton

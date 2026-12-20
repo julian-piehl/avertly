@@ -1,4 +1,4 @@
-"""App installations: registration, keys, pairing and their devices, see docs/technical/protocol.md."""
+"""App installations: registration, keys, pairing and their devices, see docs/technical/system/protocol.md."""
 
 import hmac
 import logging
@@ -676,7 +676,7 @@ class InstallationManager:
 
     @callback
     def async_new_key(self, user_id: str, installation_id: str) -> Key:
-        """A new pending key, handed out this once; see protocol.md#keys.
+        """A new pending key, handed out this once; see docs/technical/system/protocol.md#keys.
 
         A later call replaces a pending key that was never confirmed, e.g. because its answer got lost.
         """
