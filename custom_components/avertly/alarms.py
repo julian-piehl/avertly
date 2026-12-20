@@ -392,7 +392,6 @@ class AlarmManager:
             EVENT_TRIGGERED,
             alarm,
             context,
-            recipients=[i.installation_id for i in reached],
             devices=[d for i in reached if (d := self.installations.device_id(i))],
             people=self._people([i.installation_id for i in reached]),
         )

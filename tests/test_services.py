@@ -69,7 +69,6 @@ async def test_ad_hoc_alarm(
         "title": "Doorbell",
         "text": "Front door",
         "started": dt_util.utc_from_timestamp(message["data"]["started"]).isoformat(),
-        "recipients": [installation.installation_id],
         "devices": [avertly_entry.runtime_data.installations.device_id(installation)],
         "people": ["person.julian"],
     }

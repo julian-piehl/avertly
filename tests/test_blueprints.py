@@ -97,11 +97,11 @@ async def test_escalates_while_nobody_acknowledges(
     sent = async_capture_events(hass, EVENT_TRIGGERED)
     hass.bus.async_fire("smoke")
     await settle()
-    assert [e.data["recipients"] for e in sent] == [[installation.installation_id]]
+    assert [e.data["people"] for e in sent] == [["person.julian"]]
     await minutes_later(hass, freezer, 4)
     assert len(sent) == 1
     await minutes_later(hass, freezer, 1)
-    assert [e.data["recipients"] for e in sent][1:] == [[sam.installation_id]]
+    assert [e.data["people"] for e in sent][1:] == [["person.sam"]]
     assert last == []
     await minutes_later(hass, freezer, 5)
     assert len(last) == 1
