@@ -36,7 +36,7 @@
     <string name="preview_acknowledged">Acknowledged</string>
     <string name="preview_acknowledged_detail">Acknowledged by you and Anna, with Close instead of the slider.</string>
     <string name="dev_section_theme">Light or dark</string>
-    <string name="theme_device">Like the device</string>
+    <string name="theme_device">Device</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_unsupported">Needs Android 12 or newer; until then the device\'s setting applies.</string>

@@ -10,6 +10,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.R
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Light or dark for this app only, whatever the device is set to. */
 enum class ThemeChoice(@param:StringRes val title: Int, val nightMode: Int) {
@@ -28,14 +31,22 @@ class Appearance @Inject constructor(@param:ApplicationContext private val conte
 
     val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val theme: ThemeChoice
-        get() =
+    private val _theme =
+        MutableStateFlow(
             ThemeChoice.entries.find { it.name == prefs.getString(THEME, null) }
                 ?: ThemeChoice.DEVICE
+        )
+
+    /**
+     * Observed, not read once: a choice that changes nothing on screen, e.g. dark on a dark device,
+     * doesn't recreate the screen, which still has to show it.
+     */
+    val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
 
     @RequiresApi(Build.VERSION_CODES.S)
     fun set(theme: ThemeChoice) {
         prefs.edit { putString(THEME, theme.name) }
+        _theme.value = theme
         context.getSystemService(UiModeManager::class.java).setApplicationNightMode(theme.nightMode)
     }
 

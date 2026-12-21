@@ -165,7 +165,7 @@ class DevMenuActivity : ComponentActivity() {
             )
             return
         }
-        val current = appearance.theme
+        val current by appearance.theme.collectAsStateWithLifecycle()
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             ThemeChoice.entries.forEachIndexed { index, theme ->
                 SegmentedButton(
@@ -173,7 +173,7 @@ class DevMenuActivity : ComponentActivity() {
                     onClick = { appearance.set(theme) },
                     shape = SegmentedButtonDefaults.itemShape(index, ThemeChoice.entries.size),
                 ) {
-                    Text(stringResource(theme.title))
+                    Text(stringResource(theme.title), maxLines = 1)
                 }
             }
         }

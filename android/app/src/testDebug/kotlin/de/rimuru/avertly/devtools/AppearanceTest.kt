@@ -15,17 +15,27 @@ class AppearanceTest {
 
     @Test
     fun `follows the device until a choice is made`() {
-        assertEquals(ThemeChoice.DEVICE, Appearance(context).theme)
+        assertEquals(ThemeChoice.DEVICE, Appearance(context).theme.value)
     }
 
     @Test
     fun `a choice switches the app's night mode and is kept for a new start`() {
         Appearance(context).set(ThemeChoice.DARK)
 
-        assertEquals(ThemeChoice.DARK, Appearance(context).theme)
+        assertEquals(ThemeChoice.DARK, Appearance(context).theme.value)
         assertEquals(
             UiModeManager.MODE_NIGHT_YES,
             shadowOf(context.getSystemService(UiModeManager::class.java)).applicationNightMode,
         )
+    }
+
+    /** On a dark device, dark changes nothing on screen, so nothing recreates the menu. */
+    @Test
+    fun `a choice shows at once, also when the screen stays as it is`() {
+        val appearance = Appearance(context)
+
+        appearance.set(ThemeChoice.DARK)
+
+        assertEquals(ThemeChoice.DARK, appearance.theme.value)
     }
 }

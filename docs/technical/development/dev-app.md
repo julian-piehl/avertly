@@ -27,7 +27,7 @@ Tapping the band opens the dev menu, on every screen including the alarm screen.
 
 ### Light or dark
 
-"Like the device", "Light" or "Dark" for the app alone, to check a screen in both without changing the device's setting. It uses Android's own night mode per app (Android 12+): it applies at once, to system bars and resources too, and stays across restarts until set back. Older Android versions keep the device's setting.
+"Device", "Light" or "Dark" for the app alone, to check a screen in both without changing the device's setting. It uses Android's own night mode per app (Android 12+): it applies at once, to system bars and resources too, and stays across restarts until set back. Older Android versions keep the device's setting.
 
 ### Hide dev marks
 
