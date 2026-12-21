@@ -3,8 +3,6 @@
 import argparse
 import shutil
 
-from PIL import Image
-
 from .common import ANDROID, COMPOSE, ROOT, add, run
 from .ha import DEV_PASSWORD, DEV_USER, instance
 from .ha_states import DEMO_PACKAGE, onboard, set_up_demo, wait_for_ha
@@ -27,6 +25,9 @@ def record_app() -> None:
     """Roborazzi writes the screens into docs/user/screenshots/app as PNG, which become WebP. The old ones go first,
     so a screen no longer recorded leaves no file behind.
     """
+    # Imported here: dev.py runs in CI with Python's standard library only, and only recording needs Pillow
+    from PIL import Image
+
     for old in [*APP_SCREENSHOTS.glob("*.png"), *APP_SCREENSHOTS.glob("*.webp")]:
         old.unlink()
     run(["./gradlew", ":app:recordRoborazziDebug", "--tests", "*DocsScreenshots*", "--rerun"], cwd=ANDROID)
