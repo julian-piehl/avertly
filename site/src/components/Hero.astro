@@ -2,8 +2,7 @@
 import Default from '@astrojs/starlight/components/Hero.astro';
 import { Image } from 'astro:assets';
 import Home from './Home.astro';
-import notFoundDark from '../../../docs/user/screenshots/app/alarm-not-found-dark.png';
-import notFoundLight from '../../../docs/user/screenshots/app/alarm-not-found-light.png';
+import notFound from '../../../docs/user/screenshots/app/alarm-not-found.webp';
 
 // The home page has its own hero; the 404 page shows its alarm screen beside Starlight's, whose image would be cropped square
 const { id } = Astro.locals.starlightRoute;
@@ -20,8 +19,7 @@ const alt = "Avertly's alarm screen as an alert in blue-grey: Page not found, si
 			</div>
 			{id === '404' && (
 				<div class="screen">
-					<Image src={notFoundDark} width={320} alt={alt} class="light:sl-hidden" loading="eager" />
-					<Image src={notFoundLight} width={320} alt={alt} class="dark:sl-hidden" loading="eager" />
+					<Image src={notFound} width={320} alt={alt} loading="eager" />
 				</div>
 			)}
 		</div>

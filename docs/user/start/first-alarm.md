@@ -34,8 +34,7 @@ Alarms of this type are sent with the action **Avertly: Trigger alarm**, from au
 
 Every device with Avertly rings and shows the alarm screen:
 
-![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-light.png#gh-light-mode-only)
-![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm-dark.png#gh-dark-mode-only)
+![Screenshot of the alarm screen: a red emergency "Smoke in the kitchen" with the slider to acknowledge at the bottom](../screenshots/app/alarm.webp)
 
 On the device, slide to acknowledge: the alarm stops ringing there and Home Assistant learns that you saw it. Then end it on every device: open it again from its notification and select **End for everyone**. What else ends an alarm: [Acknowledge and end](../how-it-works/acknowledge-and-end.md).
 

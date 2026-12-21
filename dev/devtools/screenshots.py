@@ -3,6 +3,8 @@
 import argparse
 import shutil
 
+from PIL import Image
+
 from .common import ANDROID, COMPOSE, ROOT, add, run
 from .ha import DEV_PASSWORD, DEV_USER, instance
 from .ha_states import DEMO_PACKAGE, onboard, set_up_demo, wait_for_ha
@@ -16,9 +18,22 @@ HA_URL = "http://localhost:8124"
 HA_SCRIPT = ROOT / "dev/ha_screenshots.py"
 
 
+APP_SCREENSHOTS = SCREENSHOTS / "app"
+# Lossy at a quality that shows no difference: the alarm screen's gradients take 750 KB as PNG, 65 KB as WebP
+WEBP_QUALITY = 90
+
+
 def record_app() -> None:
-    """Roborazzi writes the screens straight into docs/user/screenshots/app."""
+    """Roborazzi writes the screens into docs/user/screenshots/app as PNG, which become WebP. The old ones go first,
+    so a screen no longer recorded leaves no file behind.
+    """
+    for old in [*APP_SCREENSHOTS.glob("*.png"), *APP_SCREENSHOTS.glob("*.webp")]:
+        old.unlink()
     run(["./gradlew", ":app:recordRoborazziDebug", "--tests", "*DocsScreenshots*", "--rerun"], cwd=ANDROID)
+    for png in APP_SCREENSHOTS.glob("*.png"):
+        with Image.open(png) as image:
+            image.convert("RGB").save(png.with_suffix(".webp"), quality=WEBP_QUALITY, method=6)
+        png.unlink()
 
 
 def fresh_ha_config() -> None:

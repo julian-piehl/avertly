@@ -4,8 +4,8 @@ Once set up, the app waits for alarms: its home screen shows whether it is ready
 
 ## Home screen
 
-![Screenshot of the home screen: "Ready for alarms" with the address in use and the Test alarm button, below it Open Home Assistant and the three most recent alarms](../screenshots/app/home-light.png#gh-light-mode-only)
-![Screenshot of the home screen: "Ready for alarms" with the address in use and the Test alarm button, below it Open Home Assistant and the three most recent alarms](../screenshots/app/home-dark.png#gh-dark-mode-only)
+![Screenshot of the home screen: "Ready for alarms" with the address in use and the Test alarm button, below it Open Home Assistant and the three most recent alarms](../screenshots/app/home-light.webp#gh-light-mode-only)
+![Screenshot of the home screen: "Ready for alarms" with the address in use and the Test alarm button, below it Open Home Assistant and the three most recent alarms](../screenshots/app/home-dark.webp#gh-dark-mode-only)
 
 - **Status:** **Ready for alarms**, or what keeps the device from ringing, each problem with a button that fixes it. The button **Test alarm** sends a test through Home Assistant; the arrow next to it offers **Test with locked device**.
 - **Active alarms:** while there are any, with how long they have been running. Tapping one opens its alarm screen, also for one you already acknowledged.

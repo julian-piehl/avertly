@@ -23,7 +23,7 @@ The level decides how far an alarm may go to reach someone. Icon, color and soun
 ## Several alarms
 
 - Every active alarm is kept, with its own notification, and only one sound plays at a time; a new alarm never restarts it.
-- The alarm screen shows the unacknowledged alarms as pages, the highest level first and the newest first within a level, with a row above them: "Alarm 1 of 2" between **Previous** and **Next**, each only where there is an alarm to go to. Moving acknowledges nothing; swiping works too. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice; a lower one waits behind.
+- The alarm screen shows the unacknowledged alarms as pages, the highest level first and the newest first within a level, with a row above them: "Alarm 1 of 2" between **Previous** and **Next**, each only where there is an alarm to go to. Moving acknowledges nothing; swiping works too. Dots instead of the row would not say that you can swipe, or how. A new alarm of the same or a higher level comes to the front with a short "New alarm" notice; a lower one waits behind.
 - **Acknowledge** applies to the alarm shown only: each alarm is acknowledged after it was seen, since HA reports who saw what. Acknowledging one silences sound and vibration for all others on the device; they stay on the screen until each is acknowledged. An alarm that arrives later rings again.
   - Why no "Acknowledge all": it acknowledged alarms nobody had looked at, and a second slider below the first was easy to hit by mistake.
 

@@ -44,8 +44,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The app's screens for the documentation site, in English, light and dark. Written only by
- * `dev/dev.py screenshots`; a normal test run renders them without saving.
+ * The app's screens for the documentation site, in English; light and dark where they differ, the
+ * alarm screen once since it looks the same in both. Written only by `dev/dev.py screenshots`,
+ * which turns them into WebP; a normal test run renders them without saving.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,11 +68,15 @@ class DocsScreenshots {
 
     @After fun restore() = TimeZone.setDefault(zone)
 
-    /** Light and dark, without the development build's band: the docs show the app. */
-    private fun capture(name: String, content: @Composable () -> Unit) {
-        for (dark in listOf(false, true)) {
+    /**
+     * Light and dark, or with [themed] false once, for screens that look the same in both; without
+     * the development build's band: the docs show the app.
+     */
+    private fun capture(name: String, themed: Boolean = true, content: @Composable () -> Unit) {
+        for (dark in if (themed) listOf(false, true) else listOf(false)) {
             RuntimeEnvironment.setQualifiers(if (dark) "+night" else "+notnight")
-            captureRoboImage("$name-${if (dark) "dark" else "light"}.png") {
+            val suffix = if (!themed) "" else if (dark) "-dark" else "-light"
+            captureRoboImage("$name$suffix.png") {
                 // Every moving part of the alarm screen at the same moment, as in its design
                 CompositionLocalProvider(LocalFrozenMotion provides FROZEN_AT) {
                     MaterialTheme(if (dark) DarkColors else LightColors, content = content)
@@ -114,33 +119,46 @@ class DocsScreenshots {
             "red",
         )
 
-    @Test fun alarm() = capture("alarm") { Alarm(smoke) }
+    @Test fun alarm() = capture("alarm", themed = false) { Alarm(smoke) }
 
     /** The same alarm after sliding to acknowledge, 27 seconds in: the home page's 03:12:31. */
     @Test
     fun alarmAcknowledged() =
-        capture("alarm-acknowledged") { Alarm(smoke.copy(acknowledgedAt = started + 27)) }
+        capture("alarm-acknowledged", themed = false) {
+            Alarm(smoke.copy(acknowledgedAt = started + 27))
+        }
+
+    private val water =
+        entry(
+            "water",
+            Level.EMERGENCY,
+            "Water in the basement",
+            "Water sensor basement",
+            "mdi:water-alert",
+            "blue",
+        )
 
     /** An emergency in blue, one of the home page's alarm types beside [alarm]. */
+    @Test fun alarmWater() = capture("alarm-water", themed = false) { Alarm(water) }
+
+    /** Two alarms at once: the row above leads to the second. */
     @Test
-    fun alarmWater() =
-        capture("alarm-water") {
-            Alarm(
-                entry(
-                    "water",
-                    Level.EMERGENCY,
-                    "Water in the basement",
-                    "Water sensor basement",
-                    "mdi:water-alert",
-                    "blue",
-                )
+    fun alarmSeveral() =
+        capture("alarm-several", themed = false) {
+            AlarmScreen(
+                pages = listOf(smoke, water),
+                request = null,
+                onDisplayed = {},
+                onAcknowledge = {},
+                onEnd = {},
+                onClose = {},
             )
         }
 
     /** An emergency in purple, by the cat's standards, for the home page's alarm types. */
     @Test
     fun alarmCat() =
-        capture("alarm-cat") {
+        capture("alarm-cat", themed = false) {
             Alarm(
                 entry(
                     "cat",
@@ -158,7 +176,7 @@ class DocsScreenshots {
     fun alarmNotFound() {
         val zone = TimeZone.getDefault()
         TimeZone.setDefault(SimpleTimeZone(zone.rawOffset + 52 * 60 * 1000, "Screenshots"))
-        capture("alarm-not-found") {
+        capture("alarm-not-found", themed = false) {
             Alarm(
                 entry(
                     "not-found",
@@ -175,7 +193,7 @@ class DocsScreenshots {
     /** An alert in deep orange, for the home page's alarm types. */
     @Test
     fun alarmDoor() =
-        capture("alarm-door") {
+        capture("alarm-door", themed = false) {
             Alarm(
                 entry(
                     "burglary",

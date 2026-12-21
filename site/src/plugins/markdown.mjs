@@ -91,11 +91,29 @@ function rewrite(href, from) {
 // GitHub's markers for an image shown only in its light or dark mode, and the class each becomes
 const THEME_ONLY = { 'gh-light-mode-only': 'light-only', 'gh-dark-mode-only': 'dark-only' };
 
-/** Whether an image is a screenshot of one device screen: a PNG taller than 1.5 times its width. */
+/** An image's width and height from its header, for PNG and WebP (lossy, lossless and extended); else null. */
+function imageSize(path) {
+	const data = readFileSync(path);
+	if (path.endsWith('.png')) return [data.readUInt32BE(16), data.readUInt32BE(20)];
+	if (!path.endsWith('.webp')) return null;
+	switch (data.toString('latin1', 12, 16)) {
+		case 'VP8 ':
+			return [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff];
+		case 'VP8L': {
+			const bits = data.readUInt32LE(21);
+			return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+		}
+		case 'VP8X':
+			return [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1];
+		default:
+			return null;
+	}
+}
+
+/** Whether an image is a screenshot of one device screen: taller than 1.5 times its width. */
 function portraitScreen(path) {
-	if (!path.endsWith('.png') || !existsSync(path)) return false;
-	const header = readFileSync(path).subarray(16, 24);
-	return header.readUInt32BE(4) > 1.5 * header.readUInt32BE(0);
+	const size = existsSync(path) && imageSize(path);
+	return !!size && size[1] > 1.5 * size[0];
 }
 
 // Screenshots cut out of a larger page, e.g. Home Assistant's, whose background would blend into the site's

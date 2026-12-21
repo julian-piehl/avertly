@@ -15,8 +15,7 @@ For a fire or a burglary that difference matters: one person who saw the alarm s
 
 Drag the slider at the bottom of the alarm screen across. It has to go almost all the way, so a touch while taking the device out of a pocket doesn't count. The alarm screen then closes, and the alarm stays as a silent notification until it ends. Opening it shows who acknowledged so far:
 
-![Screenshot of an acknowledged smoke alarm: "Acknowledged by you" with a check, above a Close button instead of the slider](../screenshots/app/alarm-acknowledged-light.png#gh-light-mode-only)
-![Screenshot of an acknowledged smoke alarm: "Acknowledged by you" with a check, above a Close button instead of the slider](../screenshots/app/alarm-acknowledged-dark.png#gh-dark-mode-only)
+![Screenshot of an acknowledged smoke alarm: "Acknowledged by you" with a check, above a Close button instead of the slider](../screenshots/app/alarm-acknowledged.webp)
 
 While an alarm rings, the volume buttons do nothing, and the screen turns off while the device is in a pocket or bag, so nothing can be pressed by accident.
 

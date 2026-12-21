@@ -2,16 +2,11 @@
 import { Icon } from '@astrojs/starlight/components';
 import { Picture } from 'astro:assets';
 // Recorded by `dev/dev.py screenshots`
-import ackDark from '../../../docs/user/screenshots/app/alarm-acknowledged-dark.png';
-import ackLight from '../../../docs/user/screenshots/app/alarm-acknowledged-light.png';
-import alarmDark from '../../../docs/user/screenshots/app/alarm-dark.png';
-import alarmLight from '../../../docs/user/screenshots/app/alarm-light.png';
-import catDark from '../../../docs/user/screenshots/app/alarm-cat-dark.png';
-import catLight from '../../../docs/user/screenshots/app/alarm-cat-light.png';
-import doorDark from '../../../docs/user/screenshots/app/alarm-door-dark.png';
-import doorLight from '../../../docs/user/screenshots/app/alarm-door-light.png';
-import waterDark from '../../../docs/user/screenshots/app/alarm-water-dark.png';
-import waterLight from '../../../docs/user/screenshots/app/alarm-water-light.png';
+import ack from '../../../docs/user/screenshots/app/alarm-acknowledged.webp';
+import alarm from '../../../docs/user/screenshots/app/alarm.webp';
+import cat from '../../../docs/user/screenshots/app/alarm-cat.webp';
+import door from '../../../docs/user/screenshots/app/alarm-door.webp';
+import water from '../../../docs/user/screenshots/app/alarm-water.webp';
 
 // The home page, shown in place of Starlight's hero by Hero.astro. One night with Avertly, told beside a
 // phone that lives through it, then the week around it; spacing on an 8 px grid, motion only where it tells the story.
@@ -29,10 +24,10 @@ const phone = {
 // The alarm types, one phone each: the smoke alarm is the hero's
 const typePhone = { widths: [224, 448, 672], sizes: '(max-width: 48rem) 45vw, 14rem', formats: ['avif', 'webp'], quality: 85 };
 const types = [
-	{ title: 'Smoke in the kitchen', level: 'Emergency', color: 'red', dark: alarmDark, light: alarmLight },
-	{ title: 'Water in the basement', level: 'Emergency', color: 'blue', dark: waterDark, light: waterLight },
-	{ title: 'Cat needs attention', level: 'Emergency', color: 'purple', dark: catDark, light: catLight },
-	{ title: 'Back door opened', level: 'Alert', color: 'deep orange', dark: doorDark, light: doorLight },
+	{ title: 'Smoke in the kitchen', level: 'Emergency', color: 'red', screen: alarm },
+	{ title: 'Water in the basement', level: 'Emergency', color: 'blue', screen: water },
+	{ title: 'Cat needs attention', level: 'Emergency', color: 'purple', screen: cat },
+	{ title: 'Back door opened', level: 'Alert', color: 'deep orange', screen: door },
 ];
 // The phone on the night's stage, smaller than the hero's
 const stagePhone = { widths: [208, 416, 624], sizes: '(max-width: 64rem) 6rem, 13rem', formats: ['avif', 'webp'], quality: 85, alt: '' };
@@ -54,8 +49,7 @@ const template = '{{ trigger.to_state.name }}';
 			</div>
 		</div>
 		<div class="hero-phone">
-			<div class="light:sl-hidden"><Picture src={alarmDark} {...phone} loading="eager" fetchpriority="high" /></div>
-			<div class="dark:sl-hidden"><Picture src={alarmLight} {...phone} loading="eager" /></div>
+			<Picture src={alarm} {...phone} loading="eager" fetchpriority="high" />
 		</div>
 	</section>
 
@@ -133,13 +127,11 @@ const template = '{{ trigger.to_state.name }}';
 									<span class="dnd"><span class="dnd-icon"></span>Do Not Disturb</span>
 								</div>
 								<div class="screen ringing">
-									<div class="light:sl-hidden"><Picture src={alarmDark} {...stagePhone} /></div>
-									<div class="dark:sl-hidden"><Picture src={alarmLight} {...stagePhone} /></div>
-									<span class="slider"><span class="slider-label">Acknowledge</span><span class="thumb"></span></span>
+									<div><Picture src={alarm} {...stagePhone} /></div>
+									<span class="slider"><span class="slider-label">Slide to acknowledge</span><span class="thumb"></span></span>
 								</div>
 								<div class="screen acknowledged">
-									<div class="light:sl-hidden"><Picture src={ackDark} {...stagePhone} /></div>
-									<div class="dark:sl-hidden"><Picture src={ackLight} {...stagePhone} /></div>
+									<div><Picture src={ack} {...stagePhone} /></div>
 								</div>
 							</div>
 							<figcaption>Alex</figcaption>
@@ -166,12 +158,7 @@ const template = '{{ trigger.to_state.name }}';
 			{
 				types.map((type) => (
 					<li>
-						<div class="light:sl-hidden">
-							<Picture src={type.dark} {...typePhone} alt={`Avertly alarm: ${type.title}`} />
-						</div>
-						<div class="dark:sl-hidden">
-							<Picture src={type.light} {...typePhone} alt={`Avertly alarm: ${type.title}`} />
-						</div>
+						<Picture src={type.screen} {...typePhone} alt={`Avertly alarm: ${type.title}`} />
 						<p>
 							{type.level} <span class="muted">· {type.color}</span>
 						</p>
@@ -724,31 +711,32 @@ const template = '{{ trigger.to_state.name }}';
 		color: var(--md-error);
 	}
 
-	/* Acknowledging, as on the phone: the app's slider (SlideToConfirm: track 64 dp, thumb 56 dp, 4 dp apart, its
-	   label fading as the thumb covers it) drawn over the screenshot's own, in its place and colors (the same in
-	   both themes), in units of the 411 dp wide screen */
+	/* Acknowledging, as on the phone: the app's slider (SlideToConfirm: track 360 by 64 dp, thumb 56 dp, 4 dp apart,
+	   its label centered and fading as the thumb covers it) drawn over the screenshot's own, in its place and the
+	   smoke alarm's colors (dev/alarm_colors.py), in units of the 411 by 891 dp screen */
 	.ringing {
 		container-type: inline-size;
 	}
 	.slider {
 		position: absolute;
-		left: 5.84%;
-		top: 90.12%;
-		width: 88.32%;
+		left: calc(25.5 / 411 * 100cqw);
+		top: calc(795 / 891 * 100%);
+		width: calc(360 / 411 * 100cqw);
 		height: calc(64 / 411 * 100cqw);
 		border-radius: 999px;
-		background: #ffd2cb;
+		background: #fee9e6;
 	}
 	.slider-label {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
+		padding-inline: calc(64 / 411 * 100cqw);
 		font-family: Roboto, var(--sl-font);
-		font-size: calc(16 / 411 * 100cqw);
+		font-size: calc(18 / 411 * 100cqw);
 		font-weight: 500;
 		letter-spacing: 0.01em;
-		color: #400d09;
+		color: #b20305;
 	}
 	.thumb {
 		position: absolute;
@@ -757,8 +745,8 @@ const template = '{{ trigger.to_state.name }}';
 		width: calc(56 / 411 * 100cqw);
 		aspect-ratio: 1;
 		border-radius: 999px;
-		background: #400d09
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 6.5 15 12l-5.5 5.5' fill='none' stroke='%23ffd2cb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		background: #b20305
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 6.5 15 12l-5.5 5.5' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 			center / 45% no-repeat;
 	}
 	/* The app switches to the acknowledged screen the moment the thumb is at the end */
@@ -784,7 +772,7 @@ const template = '{{ trigger.to_state.name }}';
 			opacity: 1;
 		}
 	}
-	/* Held a moment, then dragged to the end: the track's inner width less the thumb, 299 dp */
+	/* Held a moment, then dragged to the end: the track's inner width less the thumb, 296 dp */
 	@keyframes slide {
 		0%,
 		25% {
@@ -793,7 +781,7 @@ const template = '{{ trigger.to_state.name }}';
 		}
 		95%,
 		100% {
-			transform: translateX(calc(299 / 411 * 100cqw));
+			transform: translateX(calc(296 / 411 * 100cqw));
 		}
 	}
 	@keyframes fade {

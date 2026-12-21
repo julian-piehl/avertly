@@ -6,8 +6,7 @@ What is left before version 1.0, the checks still open, what may come later, and
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
 
-- [ ] Redesign the alarm screen (next): [design](features/alarm-screen/README.md). Then the site's hero shows the new screen.
-- [ ] Rework the README after the redesign: it says too little. What Avertly does and for whom, a few screenshots (the alarm screen, the app, the integration in HA) so users see what they choose, and a link to the site at avertly.rimuru.de.
+- [ ] Rework the README (next): it says too little. What Avertly does and for whom, a few screenshots (the alarm screen, the app, the integration in HA) so users see what they choose, and a link to the site at avertly.rimuru.de.
 - [ ] End-to-end test on the Samsung before daily use: battery management after days of use, a device call, a restart without opening the app, the power button turning the screen on during an alarm while the proximity sensor is covered. Other devices only once problems are reported there.
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does (the weekly upstream watch reports it).
 - [ ] Protect `v*` tags once Gitea 29 lets the Actions user create protected tags (go-gitea/gitea#40038); until then only merges into the protected `main` start a release.
@@ -19,6 +18,7 @@ What is left before version 1.0, the checks still open, what may come later, and
 - [ ] Does starting the foreground service through the battery exemption work reliably? Samsung: yes, also in Doze. Xiaomi: not tested yet.
 - [ ] Watched weekly by `dev/upstream.py`: is `command_broadcast_intent` still on the Companion push relay's list of messages exempt from the daily quota (`functions/android.js` in `home-assistant/mobile-apps-fcm-push`)? Checked 2026-12-08: yes, neither counted nor blocked. If it drops off, alarms compete with all other notifications for 500 per device and day, and a push budget (count per device, only alarms near the limit) comes back.
 - [ ] Are our pushes deprioritized? Firebase may lower high-priority messages that show no notification, and ours count as the Companion app's. Watch the silent test delay on real devices over weeks; if it grows, Avertly's own Firebase project (below) is the fix.
+- [ ] Does a flip phone's outer screen show an alarm's full-screen intent, or only after unfolding (Samsung, Motorola)? The alarm screen has a layout for it either way.
 - [ ] Before accepting outside contributions: a contributor agreement (CLA) that keeps the maintainer free to relicense; until then GitHub is a mirror and pull requests are not merged.
 
 ## Later
@@ -75,4 +75,4 @@ Other ways considered, and why not.
 - [ ] One step per commit or batch, each verifiable.
 ```
 
-- [Alarm screen redesign](features/alarm-screen/README.md): being designed.
+No feature is being designed right now.
