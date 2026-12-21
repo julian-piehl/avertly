@@ -86,7 +86,9 @@ jobs:
         env:
           AVERTLY_KEYSTORE: ${{ runner.temp }}/release.jks
           AVERTLY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          AVERTLY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # Not a secret: only the key's name in the keystore, useless without it and its passwords. As a
+          # secret, Gitea would hide every "avertly" in the logs
+          AVERTLY_KEY_ALIAS: avertly
           AVERTLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >-
           ./gradlew --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process
