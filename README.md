@@ -47,7 +47,12 @@ Avertly turns the alarms of your Home Assistant into real alarms on every Androi
 
 You need Home Assistant 2026.11 or later with the Companion app on your Android device, and an administrator account in Home Assistant.
 
-1. **Integration:** select **Open in the Marketplace** above. Or go to **Settings › Marketplace**, select **Add from link** and enter `https://github.com/julian-piehl/avertly`; the Marketplace asks for a GitHub connection for repositories outside its catalog. Select **Install**: the setup of the integration opens right away. If it does not, add **Avertly** under **Settings › Devices & services › Add integration**.
+1. **Integration:** open this repository in the Marketplace:
+
+   [![Open Avertly in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=julian-piehl&repository=avertly&category=integration)
+
+   Or go to **Settings › Marketplace**, select **Add from link** and enter `https://github.com/julian-piehl/avertly`; the Marketplace asks for a GitHub connection for repositories outside its catalog. Select **Install**: the setup of the integration opens right away. If it does not, add **Avertly** under **Settings › Devices & services › Add integration**.
+
 2. **App:** install the APK of the [latest release](https://github.com/julian-piehl/avertly/releases/latest) and follow the app's setup. It checks that the integration is there, signs in to Home Assistant and links with the Companion app.
 
    The APK is signed with a certificate whose SHA-256 fingerprint is `D4:31:CC:70:EE:25:28:77:79:DF:39:90:3F:B3:9F:00:45:DB:A5:C1:BA:B5:C0:3E:A1:42:4A:20:75:B0:9C:24`; apps like AppVerifier compare it before you install.
