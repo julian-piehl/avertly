@@ -289,9 +289,10 @@ class DocsScreenshots {
     @Test
     @Config(qualifiers = "en-w2432dp-h1896dp-mdpi")
     fun alarmColors() =
-        capture("alarm-colors") {
+        // Transparent around the devices, so the page's own background shows in either theme
+        capture("alarm-colors", themed = false) {
             Column(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(24.dp),
+                Modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 ALARM_COLORS.keys.chunked(7).forEach { row ->

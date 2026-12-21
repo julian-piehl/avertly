@@ -32,7 +32,7 @@ def record_app() -> None:
     run(["./gradlew", ":app:recordRoborazziDebug", "--tests", "*DocsScreenshots*", "--rerun"], cwd=ANDROID)
     for png in APP_SCREENSHOTS.glob("*.png"):
         with Image.open(png) as image:
-            image.convert("RGB").save(png.with_suffix(".webp"), quality=WEBP_QUALITY, method=6)
+            image.convert("RGBA").save(png.with_suffix(".webp"), quality=WEBP_QUALITY, method=6)
         png.unlink()
 
 
