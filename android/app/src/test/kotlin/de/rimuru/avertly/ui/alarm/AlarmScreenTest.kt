@@ -1,9 +1,13 @@
 package de.rimuru.avertly.ui.alarm
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -12,6 +16,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.protocol.Alarm
@@ -187,6 +194,37 @@ class AlarmScreenTest {
         )
 
         compose.onNodeWithContentDescription(text(R.string.alarm_show_more)).assertExists()
+    }
+
+    /**
+     * The text keeps its width whether it scrolls or not, so it can't wrap into fitting once
+     * scrolled: on a device, such a text first showed as scrolling and rearranged at the first
+     * touch.
+     */
+    @Test
+    fun `a long text stays as it is when scrolled`() {
+        var width by mutableStateOf(320.dp)
+        val text =
+            "The leak sensor under the boiler reports water, turn off the main valve. ".repeat(4)
+        val long =
+            alarm("Water under the boiler in the basement").let {
+                it.copy(content = it.content.copy(text = text))
+            }
+        compose.setContent {
+            Box(Modifier.width(width).height(760.dp)) {
+                AlarmScreen(listOf(long), null, {}, {}, {}, {})
+            }
+        }
+        for (each in 320..440 step 8) {
+            width = each.dp
+            compose.waitForIdle()
+            val before = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            compose.onNodeWithText(text).performTouchInput { swipeUp(centerY, centerY - 40f) }
+            compose.waitForIdle()
+            val after = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            assertEquals("$each dp wide", before.width, after.width)
+            assertEquals("$each dp wide", before.height, after.height)
+        }
     }
 
     @Test

@@ -21,7 +21,6 @@
     <string name="alarm_acknowledged_by">Potwierdzony przez: %1$s</string>
     <string name="alarm_level_emergency">Zagrożenie</string>
     <string name="alarm_level_alert">Ostrzeżenie</string>
-    <string name="alarm_slide_acknowledge">Przesuń, aby potwierdzić</string>
     <string name="alarm_since">Od %1$s · %2$s</string>
     <string name="alarm_acknowledged_by_you_and">Potwierdzony przez ciebie i: %1$s</string>
     <string name="alarm_show_more">Pokaż więcej</string>

@@ -23,7 +23,6 @@
     <string name="alarm_acknowledged_by">Acknowledged by %1$s</string>
     <string name="alarm_level_emergency">Emergency</string>
     <string name="alarm_level_alert">Alert</string>
-    <string name="alarm_slide_acknowledge">Slide to acknowledge</string>
     <string name="alarm_since">Since %1$s · %2$s</string>
     <string name="alarm_acknowledged_by_you_and">Acknowledged by you and %1$s</string>
     <string name="alarm_show_more">Show more</string>

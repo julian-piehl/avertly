@@ -21,7 +21,6 @@
     <string name="alarm_acknowledged_by">Bestätigt von %1$s</string>
     <string name="alarm_level_emergency">Notfall</string>
     <string name="alarm_level_alert">Warnung</string>
-    <string name="alarm_slide_acknowledge">Zum Bestätigen schieben</string>
     <string name="alarm_since">Seit %1$s · %2$s</string>
     <string name="alarm_acknowledged_by_you_and">Von dir und %1$s bestätigt</string>
     <string name="alarm_show_more">Mehr anzeigen</string>

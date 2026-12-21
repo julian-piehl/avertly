@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,9 +75,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +99,7 @@ import de.rimuru.avertly.ui.common.levelIcon
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import io.github.timoptr.mdiicons.rememberImageVector
 import java.util.Date
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -130,6 +135,16 @@ private val CONTENT_WIDTH = 560.dp
 private val LOW = 700.dp
 /** Over the background once acknowledged: darker, while text keeps its contrast. */
 private const val RING_WHITE = 0.6f
+
+/**
+ * Room beside each page for the scrollbar, taken from the page's margin, so the text is as wide as
+ * the actions.
+ */
+private val GUTTER = 12.dp
+
+/** Side by side: at most this wide, centered, and the gap between the alarm and the actions. */
+private val SIDE_WIDTH = 1040.dp
+private val SIDE_GAP = 48.dp
 
 private val ACKNOWLEDGED_DIM = Color.Black.copy(alpha = 0.28f)
 
@@ -241,42 +256,67 @@ fun AlarmScreen(
                     AlarmLayout.SIDE,
                     AlarmLayout.LARGE_SIDE -> {
                         val large = layout == AlarmLayout.LARGE_SIDE
+                        val margin = if (large) 96.dp else 48.dp
+                        // The pages slide in from the screen's edge, beyond the margin
+                        val edge = margin + ((maxWidth - SIDE_WIDTH) / 2).coerceAtLeast(0.dp)
                         Row(
                             Modifier.align(Alignment.Center)
-                                .widthIn(max = 1040.dp)
+                                .widthIn(max = SIDE_WIDTH)
                                 .fillMaxSize()
                                 .padding(
-                                    horizontal = if (large) 96.dp else 48.dp,
+                                    horizontal = margin,
                                     vertical = if (large) 64.dp else 24.dp,
                                 ),
-                            horizontalArrangement = Arrangement.spacedBy(48.dp),
+                            horizontalArrangement = Arrangement.spacedBy(SIDE_GAP),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f).fillMaxHeight()) {
                                 position()
-                                HorizontalPager(pager, Modifier.weight(1f)) { page(it) }
+                                // To the edge on the left, halfway to the actions on the right
+                                HorizontalPager(
+                                    pager,
+                                    Modifier.weight(1f).bleed(start = edge, end = SIDE_GAP / 2),
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxSize()
+                                            .padding(
+                                                start = edge - GUTTER,
+                                                end = SIDE_GAP / 2 - GUTTER,
+                                            )
+                                    ) {
+                                        page(it)
+                                    }
+                                }
                             }
                             actions(Modifier.width(ACTIONS_WIDTH))
                         }
                     }
                     else -> {
                         val small = layout == AlarmLayout.SMALL
+                        val margin = if (small) 16.dp else 24.dp
+                        val column = Modifier.widthIn(max = CONTENT_WIDTH + margin * 2)
                         Column(
-                            Modifier.align(Alignment.TopCenter)
-                                .widthIn(max = CONTENT_WIDTH + 48.dp)
-                                .fillMaxSize()
-                                .padding(
-                                    start = if (small) 16.dp else 24.dp,
-                                    end = if (small) 16.dp else 24.dp,
-                                    top = 16.dp,
-                                    bottom = if (small) 16.dp else 32.dp,
-                                ),
+                            Modifier.fillMaxSize()
+                                .padding(top = 16.dp, bottom = if (small) 16.dp else 32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            position()
-                            HorizontalPager(pager, Modifier.weight(1f)) { page(it) }
+                            Box(column.padding(horizontal = margin)) { position() }
+                            // As wide as the screen, so the pages slide in from its edges; each
+                            // keeps the margin inside, less the scrollbar's room
+                            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) {
+                                Box(
+                                    Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.TopCenter,
+                                ) {
+                                    Box(
+                                        column.fillMaxHeight().padding(horizontal = margin - GUTTER)
+                                    ) {
+                                        page(it)
+                                    }
+                                }
+                            }
                             Spacer(Modifier.height(if (small) 8.dp else 24.dp))
-                            actions(Modifier)
+                            actions(column.padding(horizontal = margin))
                         }
                     }
                 }
@@ -364,6 +404,7 @@ private fun AlarmPage(
             color = colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = GUTTER),
         )
         Spacer(Modifier.height(if (small) 8.dp else 16.dp))
         Scrolling(Modifier.weight(1f), side) { crowded ->
@@ -408,20 +449,26 @@ private fun Scrolling(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    // Once it overflowed, the icon stays small: growing again would only overflow again. The
+    // first value is a placeholder until the content was measured
     var crowded by remember { mutableStateOf(false) }
-    LaunchedEffect(scroll.maxValue) { if (scroll.maxValue > 0) crowded = true }
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.maxValue }.first { it in 1 until Int.MAX_VALUE }
+        crowded = true
+    }
     val more = scroll.canScrollForward
     val alignment = if (side) Alignment.Start else Alignment.CenterHorizontally
     Column(modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val viewport = maxHeight
-            val scrolls = scroll.maxValue > 0
+            val scrolls = scroll.maxValue in 1 until Int.MAX_VALUE
             Column(
                 Modifier.fillMaxSize()
                     .then(if (more) Modifier.fadeOut() else Modifier)
                     .verticalScroll(scroll)
-                    // Room for the scrollbar: the pager clips anything beyond the page
-                    .padding(horizontal = if (scrolls) 12.dp else 0.dp)
+                    // The scrollbar's room, always kept: if it came only with scrolling, the text
+                    // would wrap anew and might then fit, and the screen would flip between both
+                    .padding(horizontal = GUTTER)
             ) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = viewport),
@@ -451,6 +498,20 @@ private fun Scrolling(
             }
         }
     }
+}
+
+/** Wider than its place by [start] and [end], reaching into the margin around it. */
+private fun Modifier.bleed(start: Dp, end: Dp) = layout { measurable, constraints ->
+    val before = start.roundToPx()
+    val extra = before + end.roundToPx()
+    val placeable =
+        measurable.measure(
+            constraints.copy(
+                minWidth = constraints.minWidth + extra,
+                maxWidth = constraints.maxWidth + extra,
+            )
+        )
+    layout(placeable.width - extra, placeable.height) { placeable.placeRelative(-before, 0) }
 }
 
 /** The content fades out towards its lower edge. */
@@ -544,63 +605,76 @@ private fun AlarmTexts(
     val type = MaterialTheme.typography
     val side = layout == AlarmLayout.SIDE || layout == AlarmLayout.LARGE_SIDE
     val align = if (side) TextAlign.Start else TextAlign.Center
-    Column(
-        modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = if (side) Alignment.Start else Alignment.CenterHorizontally,
-    ) {
-        var longTitle by remember(entry.content.title) { mutableStateOf(false) }
-        val title =
-            when {
-                layout == AlarmLayout.SMALL -> type.headlineSmall
-                layout == AlarmLayout.LARGE_COLUMN -> type.displayMedium
-                longTitle -> type.headlineMedium
-                else -> type.displaySmall
-            }
-        Text(
-            entry.content.title,
-            style = title.copy(fontWeight = FontWeight.Bold),
-            textAlign = align,
-            modifier = Modifier.fillMaxWidth(),
-            onTextLayout = { if (it.lineCount > 2) longTitle = true },
-        )
-        entry.content.text?.let { text ->
-            var longText by remember(text) { mutableStateOf(false) }
-            val style =
-                when {
-                    layout == AlarmLayout.SMALL -> type.bodyLarge
-                    longText -> TextStyle(fontSize = 18.sp, lineHeight = 28.sp)
-                    layout == AlarmLayout.LARGE_COLUMN -> type.headlineSmall
-                    else -> type.titleLarge
+    // Long texts get a smaller style, decided by measuring before the layout: switching after it
+    // would show the screen once in the wrong style, until the next frame
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        fun moreThanTwoLines(text: String, style: TextStyle) =
+            measurer.measure(text, style, constraints = Constraints(maxWidth = width)).lineCount > 2
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = if (side) Alignment.Start else Alignment.CenterHorizontally,
+        ) {
+            val title =
+                when (layout) {
+                    AlarmLayout.SMALL -> type.headlineSmall
+                    AlarmLayout.LARGE_COLUMN -> type.displayMedium
+                    else ->
+                        type.displaySmall.takeUnless {
+                            moreThanTwoLines(
+                                entry.content.title,
+                                it.copy(fontWeight = FontWeight.Bold),
+                            )
+                        } ?: type.headlineMedium
                 }
             Text(
-                text,
-                style = style,
-                color = colors.text,
-                textAlign = if (longText) TextAlign.Start else align,
+                entry.content.title,
+                style = title.copy(fontWeight = FontWeight.Bold),
+                textAlign = align,
                 modifier = Modifier.fillMaxWidth(),
-                onTextLayout = { if (it.lineCount > 2) longText = true },
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        val context = LocalContext.current
-        Text(
-            stringResource(
-                R.string.alarm_since,
-                DateFormat.getTimeFormat(context).format(Date(entry.startedAt * 1000)),
-                runningFor(entry.startedAt),
-            ),
-            style = if (layout == AlarmLayout.SMALL) type.bodyMedium else type.bodyLarge,
-            color = colors.text,
-            textAlign = align,
-        )
-        delayHint(entry.delaySeconds)?.let { (hint, amount) ->
+            entry.content.text?.let { text ->
+                val regular =
+                    when (layout) {
+                        AlarmLayout.SMALL -> type.bodyLarge
+                        AlarmLayout.LARGE_COLUMN -> type.headlineSmall
+                        else -> type.titleLarge
+                    }
+                val longText = moreThanTwoLines(text, regular)
+                val style =
+                    if (longText && layout != AlarmLayout.SMALL)
+                        TextStyle(fontSize = 18.sp, lineHeight = 28.sp)
+                    else regular
+                Text(
+                    text,
+                    style = style,
+                    color = colors.text,
+                    textAlign = if (longText) TextAlign.Start else align,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            val context = LocalContext.current
             Text(
-                stringResource(hint, amount),
-                style = type.bodyLarge,
+                stringResource(
+                    R.string.alarm_since,
+                    DateFormat.getTimeFormat(context).format(Date(entry.startedAt * 1000)),
+                    runningFor(entry.startedAt),
+                ),
+                style = if (layout == AlarmLayout.SMALL) type.bodyMedium else type.bodyLarge,
                 color = colors.text,
                 textAlign = align,
             )
+            delayHint(entry.delaySeconds)?.let { (hint, amount) ->
+                Text(
+                    stringResource(hint, amount),
+                    style = type.bodyLarge,
+                    color = colors.text,
+                    textAlign = align,
+                )
+            }
         }
     }
 }
@@ -624,9 +698,10 @@ private fun Actions(
         // A slider, not a button: safe against touches while taking the device out of a pocket
         if (!entry.acknowledged) {
             SlideToConfirm(
-                stringResource(R.string.alarm_slide_acknowledge),
+                // Short, so it fits beside the thumb in every language; the thumb's arrow and its
+                // nudge show that it slides
+                stringResource(R.string.alarm_acknowledge),
                 onAcknowledge,
-                actionLabel = stringResource(R.string.alarm_acknowledge),
                 trackColor = colors.track,
                 contentColor = colors.thumb,
                 arrowColor = Color.White,

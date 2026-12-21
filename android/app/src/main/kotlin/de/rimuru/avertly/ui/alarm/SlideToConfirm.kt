@@ -56,15 +56,14 @@ private enum class Slide {
  * A pocket-safe button on Compose's anchoredDraggable: the thumb must be dragged across almost the
  * whole track; let go earlier, it springs back. Unlike the default, a quick flick does not count,
  * since stray touches can be fast but are rarely long. Screen readers get it as a plain button
- * named [actionLabel]. It grows with its [label] at large font sizes, and is excluded from the
- * system's back gesture, which would otherwise take a drag that starts at the screen's edge.
+ * named [label]. It grows with its [label] at large font sizes, and is excluded from the system's
+ * back gesture, which would otherwise take a drag that starts at the screen's edge.
  */
 @Composable
 fun SlideToConfirm(
     label: String,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    actionLabel: String = label,
     height: Dp = 64.dp,
     trackColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
@@ -94,8 +93,8 @@ fun SlideToConfirm(
             .background(trackColor, CircleShape)
             .clearAndSetSemantics {
                 role = Role.Button
-                contentDescription = actionLabel
-                onClick(actionLabel) {
+                contentDescription = label
+                onClick(label) {
                     confirm()
                     true
                 }
