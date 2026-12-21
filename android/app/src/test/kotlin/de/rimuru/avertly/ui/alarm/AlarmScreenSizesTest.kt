@@ -54,7 +54,7 @@ class AlarmScreenSizesTest {
                 acknowledgedElsewhere = false,
             )
         compose.setContent {
-            AlarmScreen(listOf(AlarmEntry(content, 0, details = details)), null, {}, {}, {}, {}, {})
+            AlarmScreen(listOf(AlarmEntry(content, 0, details = details)), null, {}, {}, {}, {})
         }
         compose.onNodeWithText("Smoke in the kitchen").assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.alarm_acknowledge)).assertIsDisplayed()

@@ -60,8 +60,6 @@ constructor(
 
     fun acknowledge(alarmId: String) = appScope.launch { controller.acknowledge(alarmId) }
 
-    fun acknowledgeAll() = appScope.launch { controller.acknowledgeAll() }
-
     fun endForEveryone(alarmId: String) = appScope.launch { controller.endForEveryone(alarmId) }
 
     fun displayed(alarmId: String) = appScope.launch { controller.displayed(alarmId) }

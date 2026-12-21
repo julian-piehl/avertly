@@ -63,8 +63,8 @@ private enum class Slide {
 fun SlideToConfirm(
     label: String,
     onConfirm: () -> Unit,
-    actionLabel: String = label,
     modifier: Modifier = Modifier,
+    actionLabel: String = label,
     height: Dp = 64.dp,
     trackColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,

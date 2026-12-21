@@ -35,7 +35,6 @@ class AlarmScreenTest {
 
     private val acknowledged = mutableListOf<String>()
     private val ended = mutableListOf<String>()
-    private var acknowledgedAll = 0
 
     private fun text(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
@@ -77,7 +76,6 @@ class AlarmScreenTest {
                 request,
                 onDisplayed = {},
                 onAcknowledge = { acknowledged += it },
-                onAcknowledgeAll = { acknowledgedAll++ },
                 onEnd = { ended += it },
                 onClose = {},
             )
@@ -92,21 +90,30 @@ class AlarmScreenTest {
     }
 
     @Test
-    fun `one alarm offers acknowledging it, nothing for all`() {
+    fun `one alarm offers acknowledging it, no way to others`() {
         show(alarm("Fire"))
 
-        compose.onNodeWithText(text(R.string.alarm_acknowledge_all)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.alarm_next)).assertDoesNotExist()
         slide(R.string.alarm_acknowledge)
         assertEquals(listOf("Fire"), acknowledged)
     }
 
     @Test
-    fun `several alarms can be acknowledged at once`() {
+    fun `with several alarms, each is acknowledged on its own, after moving to it`() {
         show(alarm("Fire"), alarm("Water"))
 
         compose.onNodeWithText(text(R.string.alarm_position, 1, 2)).assertExists()
-        slide(R.string.alarm_acknowledge_all)
-        assertEquals(1, acknowledgedAll)
+        compose.onNodeWithText(text(R.string.alarm_previous)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.alarm_next)).performClick()
+        compose.onNodeWithText(text(R.string.alarm_position, 2, 2)).assertExists()
+        // Moving on acknowledged nothing
+        assertEquals(emptyList<String>(), acknowledged)
+
+        slide(R.string.alarm_acknowledge)
+        assertEquals(listOf("Water"), acknowledged)
+        compose.onNodeWithText(text(R.string.alarm_next)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.alarm_previous)).performClick()
+        compose.onNodeWithText(text(R.string.alarm_position, 1, 2)).assertExists()
     }
 
     @Test

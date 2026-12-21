@@ -12,10 +12,11 @@
     <string name="alarm_delayed_seconds">%1$d Sek. verspätet</string>
     <string name="channel_alert">Warnungen</string>
     <string name="channel_active">Aktive Alarme</string>
-    <string name="alarm_acknowledge_all">Alle bestätigen</string>
     <string name="alarm_end_confirm">%1$s für alle beenden?</string>
     <string name="alarm_end_confirm_text">Der Alarm hört auf jedem Gerät auf, das ihn bekommen hat.</string>
     <string name="alarm_position">Alarm %1$d von %2$d</string>
+    <string name="alarm_previous">Zurück</string>
+    <string name="alarm_next">Weiter</string>
     <string name="alarm_new">Neuer Alarm</string>
     <string name="alarm_acknowledged_by">Bestätigt von %1$s</string>
     <string name="alarm_level_emergency">Notfall</string>

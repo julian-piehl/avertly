@@ -63,6 +63,13 @@ class AlarmPolicyTest {
     }
 
     @Test
+    fun `a silenced alarm stays shown but no longer rings`() {
+        val silenced = entry("a", Level.EMERGENCY, 0).copy(silenced = true)
+        assertEquals(listOf(silenced), AlarmPolicy.shown(listOf(silenced)))
+        assertNull(AlarmPolicy.ringing(listOf(silenced), 1))
+    }
+
+    @Test
     fun `auto end follows the alarm's start, not the receipt`() {
         val late = entry("late", Level.ALERT, 100, autoEndAfter = 60).copy(delaySeconds = 30)
         assertEquals(130L, late.autoEndsAt)

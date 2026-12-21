@@ -53,7 +53,6 @@ class AlarmActivity : ComponentActivity() {
                         request = request,
                         onDisplayed = viewModel::displayed,
                         onAcknowledge = { id -> viewModel.acknowledge(id) },
-                        onAcknowledgeAll = { viewModel.acknowledgeAll() },
                         // For the whole household, so not by whoever holds the locked device
                         onEnd = { id -> whenUnlocked { viewModel.endForEveryone(id) } },
                         onClose = ::finish,

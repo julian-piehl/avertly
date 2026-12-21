@@ -36,4 +36,4 @@ An alarm never plays loudly at your ear:
 
 ## Several alarms at once
 
-Every alarm stays until it is acknowledged or ended, but only one sound plays. A new alarm of the same or a higher level comes to the front, and the alarm screen shows how many there are; a lower one waits behind the current one. With more than one alarm, **Acknowledge all** acknowledges them together.
+Every alarm stays until it is acknowledged or ended, but only one sound plays. A new alarm of the same or a higher level comes to the front; a lower one waits behind the current one. With several alarms, a row at the top shows how many there are, with **Previous** and **Next** to move between them. Each alarm is acknowledged on its own, but acknowledging one silences the others until they are acknowledged too; a new alarm rings again.

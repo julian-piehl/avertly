@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -129,9 +130,10 @@ private val LOW = 700.dp
 private val ACKNOWLEDGED_DIM = Color.Black.copy(alpha = 0.28f)
 
 /**
- * All active alarms as pages, the most important first. Acknowledge applies to the shown alarm,
- * "acknowledge all" appears with more than one, ending for everyone asks first. Its look and
- * layouts: docs/technical/app/alarming.md#alarm-screen.
+ * All active alarms as pages, the most important first. Acknowledge applies to the shown alarm
+ * only, so each is seen before it is acknowledged; with several, a row above leads to the others.
+ * Ending for everyone asks first. Its look and layouts:
+ * docs/technical/app/alarming.md#alarm-screen.
  */
 @Composable
 fun AlarmScreen(
@@ -139,7 +141,6 @@ fun AlarmScreen(
     request: AlarmRequest?,
     onDisplayed: (String) -> Unit,
     onAcknowledge: (String) -> Unit,
-    onAcknowledgeAll: () -> Unit,
     onEnd: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -171,7 +172,6 @@ fun AlarmScreen(
     }
     val current = pages.getOrNull(pager.currentPage) ?: pages.first()
     LaunchedEffect(current.alarmId) { onDisplayed(current.alarmId) }
-    val unacknowledged = pages.count { !it.acknowledged }
     val colors = alarmPalette(current.content).screen
     // Where each page's icon is: the glow behind it is drawn under everything, so nothing clips it
     val anchors = remember { mutableStateMapOf<String, Offset>() }
@@ -208,28 +208,19 @@ fun AlarmScreen(
                     Actions(
                         current,
                         colors,
-                        unacknowledged,
                         { onAcknowledge(current.alarmId) },
-                        onAcknowledgeAll,
                         { confirmEnd = current.alarmId },
                         onClose,
                         if (layout == AlarmLayout.SMALL) 16.dp else 24.dp,
                         modifier,
                     )
                 }
+                val scope = rememberCoroutineScope()
                 val position: @Composable () -> Unit = {
                     if (pages.size > 1)
-                        Text(
-                            stringResource(
-                                R.string.alarm_position,
-                                pager.currentPage + 1,
-                                pages.size,
-                            ),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.text,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        )
+                        Position(pager.currentPage, pages.size, colors) {
+                            scope.launch { pager.animateScrollToPage(it) }
+                        }
                 }
                 when (layout) {
                     AlarmLayout.SIDE,
@@ -297,6 +288,41 @@ fun AlarmScreen(
             }
         }
 }
+
+/**
+ * With several alarms: which one this is, and buttons to the one before and after, each only where
+ * there is one. Moving on acknowledges nothing; swiping works too.
+ */
+@Composable
+private fun Position(index: Int, count: Int, colors: AlarmScreenColors, onGo: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (index > 0)
+                TextButton(onClick = { onGo(index - 1) }, colors = navigation) {
+                    Icon(painterResource(R.drawable.ic_chevron_left), null)
+                    Text(stringResource(R.string.alarm_previous))
+                }
+        }
+        Text(
+            stringResource(R.string.alarm_position, index + 1, count),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.text,
+        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (index < count - 1)
+                TextButton(onClick = { onGo(index + 1) }, colors = navigation) {
+                    Text(stringResource(R.string.alarm_next))
+                    Icon(painterResource(R.drawable.ic_chevron_right), null)
+                }
+        }
+    }
+}
+
+private val navigation
+    @Composable get() = ButtonDefaults.textButtonColors(contentColor = Color.White)
 
 /** One alarm: its level line on top, the rest scrolling when it does not fit. */
 @Composable
@@ -555,9 +581,7 @@ private fun AlarmTexts(
 private fun Actions(
     entry: AlarmEntry,
     colors: AlarmScreenColors,
-    unacknowledged: Int,
     onAcknowledge: () -> Unit,
-    onAcknowledgeAll: () -> Unit,
     onEnd: () -> Unit,
     onClose: () -> Unit,
     gap: Dp,
@@ -603,17 +627,6 @@ private fun Actions(
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                 )
             }
-        }
-        if (unacknowledged > 1) {
-            SlideToConfirm(
-                stringResource(R.string.alarm_acknowledge_all),
-                onAcknowledgeAll,
-                height = 56.dp,
-                trackColor = colors.track.copy(alpha = 0.16f),
-                contentColor = Color.White,
-                thumbColor = colors.thumb,
-                arrowColor = Color.White,
-            )
         }
         if (entry.canEnd) {
             OutlinedButton(
@@ -668,7 +681,6 @@ private fun AlarmScreenPreview() {
             request = null,
             onDisplayed = {},
             onAcknowledge = {},
-            onAcknowledgeAll = {},
             onEnd = {},
             onClose = {},
         )

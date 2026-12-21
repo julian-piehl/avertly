@@ -27,6 +27,11 @@ data class AlarmEntry(
     val dismissed: Boolean = false,
     /** Rang its sound once through, for an alarm that rings once ([ringsOnce]). */
     @SerialName("rang_out") val rangOut: Boolean = false,
+    /**
+     * Silent since another alarm was acknowledged on this device: it stays, waiting to be
+     * acknowledged itself, but no longer rings. Alarms that arrive later ring again.
+     */
+    val silenced: Boolean = false,
     /** Seconds it rang discreetly in calls; they do not count toward its ring time. */
     @SerialName("quiet_seconds") val quietSeconds: Long = 0,
     /** Since when a call keeps it discreet, on this device's clock; null outside a call. */
@@ -84,7 +89,8 @@ data class AlarmEntry(
     /**
      * In a call ([quietSince]) the ring time stands still, so it rings on if it did at the start.
      */
-    fun rings(now: Long): Boolean = !acknowledged && !rangOut && (quietSince ?: now) < ringsUntil
+    fun rings(now: Long): Boolean =
+        !acknowledged && !rangOut && !silenced && (quietSince ?: now) < ringsUntil
 
     /**
      * After a call started or ended: the time in a call does not count toward the ring time. An

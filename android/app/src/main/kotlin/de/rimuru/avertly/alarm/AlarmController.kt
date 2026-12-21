@@ -93,13 +93,25 @@ constructor(
         scope.launch { receive(content, 0, local = true) }
     }
 
+    /**
+     * Acknowledges one alarm, and silences the others on this device: each still waits to be
+     * acknowledged after it was seen, but the device is quiet. See docs/technical/system/alarms.md.
+     */
     suspend fun acknowledge(alarmId: String) {
         val entry = alarms.get(alarmId) ?: return
         if (entry.acknowledged) return
+        val now = clock.now()
+        alarms.update { list ->
+            list.map {
+                when {
+                    it.alarmId == alarmId -> if (entry.local) it else it.copy(acknowledgedAt = now)
+                    it.acknowledged -> it
+                    else -> it.copy(silenced = true)
+                }
+            }
+        }
         // Nobody else takes part in the device's own test alarm: seen means done
         if (entry.local) return ended(alarmId, byMe = true)
-        val now = clock.now()
-        alarms.change(alarmId) { it.copy(acknowledgedAt = now) }
         changed()
         AppLog.event("alarm", "$alarmId acknowledged")
         work.report(alarmId, AlarmStatus.ACKNOWLEDGED, now)
@@ -116,10 +128,6 @@ constructor(
     suspend fun rangOut(alarmId: String) {
         alarms.change(alarmId) { it.copy(rangOut = true) }
         changed()
-    }
-
-    suspend fun acknowledgeAll() {
-        AlarmPolicy.shown(alarms.entries.value).forEach { acknowledge(it.alarmId) }
     }
 
     /** Ends the alarm for everyone, if its type allows it; HA confirms with an Ended message. */

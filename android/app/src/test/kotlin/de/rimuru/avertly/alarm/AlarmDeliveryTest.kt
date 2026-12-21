@@ -73,6 +73,30 @@ class AlarmDeliveryTest : AppTest() {
         assertNull(silent.action(R.string.alarm_acknowledge))
     }
 
+    @Test
+    fun `acknowledging one alarm silences the others, which still wait to be acknowledged`() =
+        test {
+            val fire = ha.alarm("Fire")
+            receive(fire)
+            val water = ha.alarm("Water")
+            receive(water)
+
+            controller.acknowledge(water.data.alarmId)
+            settle()
+
+            assertEquals(
+                AlarmNotifications.CHANNEL_ACTIVE,
+                notification(fire.data.alarmId)!!.channelId,
+            )
+            assertNotNull(notification(fire.data.alarmId)!!.action(R.string.alarm_acknowledge))
+            assertFalse(fire.data.alarmId to ACKNOWLEDGED in ha.reports)
+
+            // A new alarm rings again
+            startedRinging()
+            receive(ha.alarm("Smoke"))
+            assertTrue(startedRinging())
+        }
+
     /** The user swipes the notification away: Android removes it and tells the app. */
     private suspend fun TestScope.swipe(alarmId: String) {
         val shown = notification(alarmId)!!

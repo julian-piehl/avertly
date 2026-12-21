@@ -95,7 +95,6 @@ class DocsScreenshots {
             request = null,
             onDisplayed = {},
             onAcknowledge = {},
-            onAcknowledgeAll = {},
             onEnd = {},
             onClose = {},
         )

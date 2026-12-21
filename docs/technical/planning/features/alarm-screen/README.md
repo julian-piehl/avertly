@@ -33,7 +33,8 @@ Today's screen is one flat color with small text spread over six lines and much 
 
 ![Design with two alarms: "Alarm 1 of 2" in the middle and "Next" on the right above the level line, one slider](images/two-alarms.png)
 ![The second of two alarms: "Previous" on the left, "Alarm 2 of 2" in the middle](images/two-alarms-second.png)
-![The same after acknowledging the first: "Acknowledged by you" and a "Next alarm" button instead of "Close"](images/two-alarms-acknowledged.png)
+
+- **Changed while building:** no "Next alarm" button after acknowledging. An acknowledged alarm already leaves the screen and the next one comes forward on its own (`AlarmPolicy.shown`), so the button would never show.
 
 - **One slider only:** every alarm is acknowledged on its own, after it was seen. "Acknowledge all" goes: it acknowledged alarms nobody had looked at.
 - **Acknowledging one silences the device:** sound and vibration stop for all alarms on screen. The others stay until each is acknowledged; a new alarm that comes later rings again.
@@ -96,7 +97,7 @@ The prototypes these images come from are in `prototypes/`, one HTML file per im
 - **Motion:** Compose's infinite transitions, each with a fixed phase so a screenshot can freeze them all at the same moment; the rings 3 s each, fading in, grown to 1.6 times the circle, so they stay clear of the title; the glow between 75 % and full strength. All motion stops when the alarm is acknowledged and is never started while `ANIMATOR_DURATION_SCALE` is 0: `animationsOff` moves from `CatPeek.kt` to `ui/common` for both. Well below WCAG's limit of three flashes a second; the slider's hint is short and stops with the alarm (WCAG 2.2.2).
 - **Slider:** `SlideToConfirm` gets the nudge, the label "Slide to acknowledge" centered on its track, and a height that grows with the label; its accessibility action stays "Acknowledge". No long press as another way: it could trigger by accident, which the slider is there to prevent.
 - **Several alarms:** "Acknowledge all" and its slider go; acknowledging one stops the ringing service for all alarms on screen, and a later alarm starts it again. The row gets "Previous" and "Next" around today's "Alarm 1 of 2" at the top.
-- **Texts:** new strings for the time line, the slider's label, "Previous", "Next" and "Next alarm", in English, German and Polish; "Started at", "Running for" and "Acknowledge all" go. The acknowledged texts become one line.
+- **Texts:** new strings for the time line, the slider's label, "Previous" and "Next", in English, German and Polish; "Started at", "Running for" and "Acknowledge all" go. The acknowledged texts become one line.
 
 ### Integration and protocol
 
@@ -109,7 +110,7 @@ No new threat: the screen shows the same data and allows fewer actions at once, 
 ## Tests
 
 - **Colors:** the script fails on any pair below its contrast, for every alarm color.
-- **Screen:** Compose tests that the motion stops once acknowledged and doesn't start with animations off, that acknowledging one alarm silences all and leaves the others on screen, and that "Previous", "Next" and "Next alarm" lead to the right alarm; the existing tests for acknowledging and ending keep passing.
+- **Screen:** Compose tests that the motion stops once acknowledged and doesn't start with animations off, that acknowledging one alarm silences all and leaves the others on screen, and that "Previous" and "Next" lead to the right alarm; the existing tests for acknowledging and ending keep passing.
 - **Window sizes:** Compose previews and screenshot tests for each layout above: a small phone, a phone in landscape, a tablet both ways, an open foldable and a flip phone's outer screen.
 - **Screenshots:** `DocsScreenshots` re-records every alarm screenshot with all animations frozen at the same moment, checked by eye, including all colors on the colors page.
 
@@ -140,6 +141,6 @@ No new threat: the screen shows the same data and allows fewer actions at once, 
 
 - [x] Screen colors in `dev/alarm_colors.py` with their contrast checks, and a preview of the screen in every color to check by eye.
 - [x] The new layout, type and colors in `AlarmScreen.kt`, long texts, and every window size above, the slider, the texts in all three languages.
-- [ ] Several alarms: one slider, silencing on the first acknowledgement, the position row; its tests.
+- [x] Several alarms: one slider, silencing on the first acknowledgement, the position row; its tests.
 - [ ] Motion: rings, glow and the slider's nudge, stopping when acknowledged and with animations off; its tests.
 - [ ] New screenshots and the docs above; this page deleted.
