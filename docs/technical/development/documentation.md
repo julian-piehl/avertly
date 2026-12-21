@@ -105,7 +105,7 @@ Two checks catch what can be caught automatically:
 
 ### Previews and AI tools
 
-- **Preview images:** every page gets one for shared links, built with the site by astro-og-canvas (`site/src/pages/og/[...route].ts`): logo, title and the page's first sentence, in the site's dark palette and fonts, about 50 KB each. The route middleware `site/src/routeData.ts` adds it to each page's head, together with the description.
+- **Preview images:** every page gets one for shared links, in the alarm screen's style: its red, darkened as when acknowledged, so a preview reads as Avertly without looking like an emergency in a chat. Docs pages are built with the site by astro-og-canvas (`site/src/pages/og/[...route].ts`): the logo in its red circle with the name, the title and the page's first sentence, in the site's fonts, about 50 KB each. The home page's puts the logo and name in front, large and centered, with one line below. `dev/og_images.py` writes the background, the logo with the name and the home page's whole image (`site/public/og/index.png`), from the alarm colors and the logo's geometry. The route middleware `site/src/routeData.ts` adds it to each page's head, together with the description.
 - **Markdown per page:** every page is also served as Markdown at its URL plus `.md` (`site/src/pages/[...slug].md.ts`), with links pointing to the other pages' Markdown and screenshots as their alt text. Each page's head links its Markdown version.
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org/)) lists the pages in the sidebar's sections with their description (`site/src/pages/llms.txt.ts`, `site/src/plugins/agents.mjs`).
 
