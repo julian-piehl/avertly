@@ -6,8 +6,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -71,7 +71,7 @@ class SlideToConfirmTest {
     @Test
     fun `a tap does not confirm`() {
         track.performClick()
-        compose.onNodeWithText("Acknowledge").performClick()
+        track.performTouchInput { click(Offset(height / 2f, centerY)) }
         compose.waitForIdle()
         assertEquals(0, confirmed)
     }

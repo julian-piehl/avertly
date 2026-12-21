@@ -5,9 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -22,9 +23,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** What the alarm screen offers: docs/technical/app/alarming.md#alarm-screen. */
+// Native graphics: real text measurement, so long texts wrap and scroll as on a device
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class AlarmScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -39,6 +43,8 @@ class AlarmScreenTest {
         title: String,
         canEnd: Boolean = false,
         acknowledged: Boolean = false,
+        typeName: String? = null,
+        acknowledgedBy: List<String> = emptyList(),
     ) =
         AlarmEntry(
             AlarmContent(title, "type", Level.EMERGENCY, title, started = 0),
@@ -54,7 +60,8 @@ class AlarmScreenTest {
                     ended = null,
                     canEnd = canEnd,
                     acknowledged = acknowledged,
-                    acknowledgedBy = emptyList(),
+                    alarmTypeName = typeName,
+                    acknowledgedBy = acknowledgedBy,
                     acknowledgedOn = emptyList(),
                     acknowledgedElsewhere = false,
                 ),
@@ -80,7 +87,7 @@ class AlarmScreenTest {
     /** Through the slider's accessibility action; the gesture is SlideToConfirmTest's. */
     private fun slide(label: Int) {
         compose
-            .onNode(hasAnyChild(hasText(text(label))))
+            .onNode(hasContentDescription(text(label)))
             .performSemanticsAction(SemanticsActions.OnClick)
     }
 
@@ -148,5 +155,37 @@ class AlarmScreenTest {
 
         compose.onNodeWithText(text(R.string.alarm_new)).assertExists()
         compose.onNodeWithText("Water").assertExists()
+    }
+
+    @Test
+    fun `the level line names the alarm type once it is known`() {
+        show(alarm("Smoke", typeName = "Fire"))
+
+        compose.onNodeWithText(text(R.string.alarm_level_emergency) + " · Fire").assertExists()
+    }
+
+    @Test
+    fun `who acknowledged shows in one line`() {
+        show(alarm("Fire", acknowledged = true, acknowledgedBy = listOf("Anna")))
+
+        compose.onNodeWithText(text(R.string.alarm_acknowledged_by_you_and, "Anna")).assertExists()
+    }
+
+    @Test
+    fun `a text that does not fit offers to show more`() {
+        show(
+            alarm("Fire").let {
+                it.copy(content = it.content.copy(text = "A long line. ".repeat(80)))
+            }
+        )
+
+        compose.onNodeWithContentDescription(text(R.string.alarm_show_more)).assertExists()
+    }
+
+    @Test
+    fun `a short alarm offers nothing to scroll`() {
+        show(alarm("Fire"))
+
+        compose.onNodeWithContentDescription(text(R.string.alarm_show_more)).assertDoesNotExist()
     }
 }

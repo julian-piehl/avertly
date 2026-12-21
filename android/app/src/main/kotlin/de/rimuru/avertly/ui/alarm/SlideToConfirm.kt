@@ -12,11 +12,12 @@ import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,12 +35,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.rimuru.avertly.R
 import kotlin.math.roundToInt
 
@@ -51,12 +55,15 @@ private enum class Slide {
 /**
  * A pocket-safe button on Compose's anchoredDraggable: the thumb must be dragged across almost the
  * whole track; let go earlier, it springs back. Unlike the default, a quick flick does not count,
- * since stray touches can be fast but are rarely long. Screen readers get it as a plain button.
+ * since stray touches can be fast but are rarely long. Screen readers get it as a plain button
+ * named [actionLabel]. It grows with its [label] at large font sizes, and is excluded from the
+ * system's back gesture, which would otherwise take a drag that starts at the screen's edge.
  */
 @Composable
 fun SlideToConfirm(
     label: String,
     onConfirm: () -> Unit,
+    actionLabel: String = label,
     modifier: Modifier = Modifier,
     height: Dp = 64.dp,
     trackColor: Color = MaterialTheme.colorScheme.primary,
@@ -78,13 +85,19 @@ fun SlideToConfirm(
     }
     val thumb = height - 8.dp
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(height).background(trackColor, CircleShape).semantics {
-            role = Role.Button
-            onClick(label) {
-                confirm()
-                true
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = height)
+            .systemGestureExclusion()
+            .background(trackColor, CircleShape)
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = actionLabel
+                onClick(actionLabel) {
+                    confirm()
+                    true
+                }
             }
-        }
     ) {
         val max = with(LocalDensity.current) { (maxWidth - thumb - 8.dp).toPx() }
         SideEffect {
@@ -100,16 +113,18 @@ fun SlideToConfirm(
         Text(
             label,
             color = contentColor,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+            textAlign = TextAlign.Center,
             modifier =
                 // Centered on the track, kept clear of the thumb at both ends
                 Modifier.align(Alignment.Center)
-                    .padding(horizontal = thumb + 8.dp)
+                    .padding(horizontal = thumb + 8.dp, vertical = 8.dp)
                     // Fades as the thumb covers it, a hint that it worked
                     .graphicsLayer { alpha = 1f - (offset() / max).coerceIn(0f, 1f) },
         )
         Box(
-            Modifier.padding(4.dp)
+            Modifier.align(Alignment.CenterStart)
+                .padding(4.dp)
                 .offset { IntOffset(offset().roundToInt(), 0) }
                 .size(thumb)
                 .background(thumbColor, CircleShape)

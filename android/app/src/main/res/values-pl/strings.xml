@@ -18,10 +18,14 @@
     <string name="alarm_position">Alarm %1$d z %2$d</string>
     <string name="alarm_new">Nowy alarm</string>
     <string name="alarm_acknowledged_by">Potwierdzony przez: %1$s</string>
+    <string name="alarm_level_emergency">Zagrożenie</string>
+    <string name="alarm_level_alert">Ostrzeżenie</string>
+    <string name="alarm_slide_acknowledge">Przesuń, aby potwierdzić</string>
+    <string name="alarm_since">Od %1$s · %2$s</string>
+    <string name="alarm_acknowledged_by_you_and">Potwierdzony przez ciebie i: %1$s</string>
+    <string name="alarm_show_more">Pokaż więcej</string>
     <string name="alarm_acknowledged_by_you">Potwierdzony przez ciebie</string>
     <string name="alarm_acknowledged_on">Potwierdzony przez ciebie na: %1$s</string>
-    <string name="alarm_started">Rozpoczęty o %1$s</string>
-    <string name="alarm_running">Trwa %1$s</string>
     <string name="active_running">od %1$s</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes">%1$d min</string>

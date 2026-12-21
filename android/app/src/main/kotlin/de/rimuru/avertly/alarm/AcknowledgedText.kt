@@ -21,3 +21,17 @@ fun Resources.acknowledgedByOthers(entry: AlarmEntry): String? =
         ?.acknowledgedBy
         ?.takeIf { it.isNotEmpty() }
         ?.let { getString(R.string.alarm_acknowledged_by, it.joinToString()) }
+
+/**
+ * Everyone who acknowledged, for the alarm screen: "Acknowledged by you and Anna" in one line when
+ * it was this device, else [acknowledgedByYou] and [acknowledgedByOthers] one below the other; null
+ * if nobody.
+ */
+fun Resources.acknowledgedLine(entry: AlarmEntry): String? {
+    val others = entry.details?.acknowledgedBy.orEmpty()
+    if (entry.acknowledgedAt != null && others.isNotEmpty())
+        return getString(R.string.alarm_acknowledged_by_you_and, others.joinToString())
+    return listOfNotNull(acknowledgedByYou(entry), acknowledgedByOthers(entry))
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString("\n")
+}
