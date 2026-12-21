@@ -16,6 +16,12 @@ interface DevTools {
     /** How many tools change the app's behavior right now, e.g. faults; the band shows it. */
     val activeCount: StateFlow<Int>
 
+    /**
+     * The band and the alarm screen's stripes are hidden for a short time, to see the screens as in
+     * the app; they come back on their own.
+     */
+    val marksHidden: StateFlow<Boolean>
+
     /** Seconds every push counts as late, to test the delay handling. */
     val pushLateSeconds: Long
 

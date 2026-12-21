@@ -8,12 +8,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -37,6 +40,7 @@ import de.rimuru.avertly.R
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.sounds.SoundWork
+import de.rimuru.avertly.ui.common.ALARM_COLORS
 import de.rimuru.avertly.ui.common.NavigationRow
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
@@ -53,6 +57,7 @@ class DevMenuActivity : ComponentActivity() {
     @Inject lateinit var sounds: SoundWork
     @Inject lateinit var session: Session
     @Inject lateinit var appearance: Appearance
+    @Inject lateinit var marks: DevMarks
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -94,7 +99,15 @@ class DevMenuActivity : ComponentActivity() {
     }
 
     private enum class Tool {
-        PROTOCOL
+        PROTOCOL,
+        ALARM_PREVIEW,
+    }
+
+    /** Back to the screen the band was tapped on, which then shows without the marks. */
+    private fun hideMarks() {
+        marks.hide()
+        Toast.makeText(this, R.string.marks_hidden_toast, Toast.LENGTH_LONG).show()
+        finish()
     }
 
     @Composable
@@ -103,6 +116,7 @@ class DevMenuActivity : ComponentActivity() {
         BackHandler(tool != null) { tool = null }
         when (tool) {
             Tool.PROTOCOL -> ProtocolScreen(log) { tool = null }
+            Tool.ALARM_PREVIEW -> AlarmPreviewPage { tool = null }
             null ->
                 Page(stringResource(R.string.dev_menu_title), onClose) {
                     SectionTitle(stringResource(R.string.dev_section_tools))
@@ -112,6 +126,18 @@ class DevMenuActivity : ComponentActivity() {
                         stringResource(R.string.protocol_subtitle),
                     ) {
                         tool = Tool.PROTOCOL
+                    }
+                    NavigationRow(
+                        R.drawable.ic_alarm,
+                        stringResource(R.string.preview_title),
+                        stringResource(R.string.preview_subtitle),
+                    ) {
+                        tool = Tool.ALARM_PREVIEW
+                    }
+                    ToolRow(R.string.marks_hide, R.string.marks_hide_detail) {
+                        TextButton(onClick = ::hideMarks) {
+                            Text(stringResource(R.string.marks_hide_button))
+                        }
                     }
                     ThemeRow()
                     FaultRows()
@@ -172,6 +198,41 @@ class DevMenuActivity : ComponentActivity() {
                 Modifier.clickable { faults.set(fault, !checked) },
             ) {
                 Switch(checked = checked, onCheckedChange = null)
+            }
+        }
+    }
+
+    /** A color to choose, then a preset to show in it. */
+    @Composable
+    private fun AlarmPreviewPage(onClose: () -> Unit) {
+        var color by rememberSaveable { mutableStateOf<String?>(null) }
+        Page(stringResource(R.string.preview_title), onClose) {
+            SectionTitle(stringResource(R.string.preview_color))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = color == null,
+                    onClick = { color = null },
+                    label = { Text(stringResource(R.string.preview_level_color)) },
+                )
+                ALARM_COLORS.keys.forEach { name ->
+                    FilterChip(
+                        selected = color == name,
+                        onClick = { color = name },
+                        label = { Text(name) },
+                    )
+                }
+            }
+            SectionTitle(stringResource(R.string.preview_alarms))
+            AlarmPreset.entries.forEach { preset ->
+                ToolRow(preset.title, preset.detail) {
+                    TextButton(
+                        onClick = {
+                            AlarmPreviewActivity.start(this@DevMenuActivity, preset, color)
+                        }
+                    ) {
+                        Text(stringResource(R.string.preview_show))
+                    }
+                }
             }
         }
     }

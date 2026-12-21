@@ -66,55 +66,65 @@ fun AvertlyTheme(
 @Composable
 private fun DevBand(alarm: Boolean, devMenu: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val active by
+    val tools =
         remember(context) {
-                EntryPointAccessors.fromApplication(
-                        context.applicationContext,
-                        DevToolsEntryPoint::class.java,
-                    )
-                    .devTools()
-                    .activeCount
-            }
-            .collectAsStateWithLifecycle()
+            EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    DevToolsEntryPoint::class.java,
+                )
+                .devTools()
+        }
+    val active by tools.activeCount.collectAsStateWithLifecycle()
+    val hidden by tools.marksHidden.collectAsStateWithLifecycle()
     val color = colorResource(R.color.dev_app)
     Column(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxWidth()
-                .background(color)
-                .clickable(enabled = !devMenu) {
-                    context.startActivity(
-                        Intent().setClassName(context.packageName, DevTools.MENU_ACTIVITY)
-                    )
-                }
-                .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
-                .padding(vertical = 2.dp)
-        ) {
-            Text(
-                stringResource(R.string.dev_app_band),
-                Modifier.align(Alignment.Center),
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            // A dev tool changes how the app behaves, e.g. a fault: counted, so none is forgotten
-            if (active > 0) {
+        // Hidden for a short time by the dev menu, to see the screens as in the app; the screen
+        // stays where it is, so it keeps its state when they come back
+        if (!hidden)
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(color)
+                    .clickable(enabled = !devMenu) {
+                        context.startActivity(
+                            Intent().setClassName(context.packageName, DevTools.MENU_ACTIVITY)
+                        )
+                    }
+                    .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                    .padding(vertical = 2.dp)
+            ) {
                 Text(
-                    stringResource(R.string.dev_app_band_active, active),
-                    Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 8.dp)
-                        .background(colorResource(R.color.dev_app_active), RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp),
-                    color = Color.Black,
+                    stringResource(R.string.dev_app_band),
+                    Modifier.align(Alignment.Center),
+                    color = Color.White,
                     style = MaterialTheme.typography.labelMedium,
                 )
+                // A dev tool changes how the app behaves, e.g. a fault: counted, so none is
+                // forgotten
+                if (active > 0) {
+                    Text(
+                        stringResource(R.string.dev_app_band_active, active),
+                        Modifier.align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                            .background(
+                                colorResource(R.color.dev_app_active),
+                                RoundedCornerShape(50),
+                            )
+                            .padding(horizontal = 8.dp),
+                        color = Color.Black,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
-        }
         Box(
             Modifier.weight(1f)
-                .consumeWindowInsets(WindowInsets.statusBars)
+                .then(
+                    if (hidden) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                )
                 // Stripes, as no alarm color looks like them; drawn over the screen's edge below
                 // the band, which it continues
                 .then(
-                    if (alarm) Modifier.border(ALARM_FRAME, stripes(color), RectangleShape)
+                    if (alarm && !hidden)
+                        Modifier.border(ALARM_FRAME, stripes(color), RectangleShape)
                     else Modifier
                 )
         ) {

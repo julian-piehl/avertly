@@ -29,6 +29,14 @@ Tapping the band opens the dev menu, on every screen including the alarm screen.
 
 "Like the device", "Light" or "Dark" for the app alone, to check a screen in both without changing the device's setting. It uses Android's own night mode per app (Android 12+): it applies at once, to system bars and resources too, and stays across restarts until set back. Older Android versions keep the device's setting.
 
+### Hide dev marks
+
+Hides the band and the alarm screen's stripes for 2 minutes, to see the screens and a test alarm as in the app. They come back on their own, and with a restart too, since nothing is saved (`DevMarks`), so the development build is never taken for the app for long; its name, icon and the "DEV ·" in notification titles stay. The menu can't be opened meanwhile, as the band is its way in. The screen below stays in place when the band comes back, so an open alarm screen keeps its page.
+
+### Preview alarm screen
+
+The real alarm screen with made-up alarms, to look at it without a test alarm's sound and vibration: an emergency, an alert, two alarms, a long text and an acknowledged one, in any alarm color or the level's own. Nothing rings, no notification appears and nothing reaches HA; acknowledging and ending act on the preview's alarms only, and like the real screen it closes once nothing is left. It shows without the band and stripes, since it can't be taken for a real alarm. It is a window of its own (`AlarmPreviewActivity`), so what the real one does beyond the screen is not there: showing above the lock screen, turning off in a pocket, holding the volume buttons. For those, a test alarm with the marks hidden.
+
 ### Faults
 
 Switches that make things go wrong on purpose, to test the fallbacks. They stay on, across restarts too, until switched off (one by one or "Turn all off"), so a test can include restarting the app:

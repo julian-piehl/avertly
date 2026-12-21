@@ -5,5 +5,8 @@
         <activity
             android:name="de.rimuru.avertly.devtools.DevMenuActivity"
             android:exported="false" />
+        <activity
+            android:name="de.rimuru.avertly.devtools.AlarmPreviewActivity"
+            android:exported="false" />
     </application>
 </manifest>

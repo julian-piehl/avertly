@@ -16,13 +16,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import okhttp3.Interceptor
 
-/** Records pushes, calls and alarm steps in the [ProtocolLog] and applies the [Faults]. */
+/**
+ * Records pushes, calls and alarm steps in the [ProtocolLog], applies the [Faults] and hides the
+ * [DevMarks] while asked to.
+ */
 @Singleton
 class RecordingDevTools
 @Inject
 constructor(
     private val log: ProtocolLog,
     private val faults: Faults,
+    marks: DevMarks,
     protocol: ProtocolInterceptor,
     apiFaults: ApiFaultInterceptor,
     revokedLogin: RevokedLoginInterceptor,
@@ -30,6 +34,8 @@ constructor(
 ) : DevTools {
     override val activeCount: StateFlow<Int> =
         faults.on.map { it.size }.stateIn(scope, SharingStarted.Eagerly, faults.on.value.size)
+
+    override val marksHidden: StateFlow<Boolean> = marks.hidden
 
     override val pushLateSeconds: Long
         get() =

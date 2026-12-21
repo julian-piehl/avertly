@@ -14,6 +14,8 @@ import okhttp3.Interceptor
 class NoDevTools @Inject constructor() : DevTools {
     override val activeCount: StateFlow<Int> = MutableStateFlow(0)
 
+    override val marksHidden: StateFlow<Boolean> = MutableStateFlow(false)
+
     override val pushLateSeconds = 0L
 
     override val firstApiInterceptors = emptyList<Interceptor>()
