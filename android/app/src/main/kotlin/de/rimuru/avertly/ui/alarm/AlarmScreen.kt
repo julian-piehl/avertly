@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -127,6 +129,8 @@ private val CONTENT_WIDTH = 560.dp
 /** Below this height a phone's icon is small. */
 private val LOW = 700.dp
 /** Over the background once acknowledged: darker, while text keeps its contrast. */
+private const val RING_WHITE = 0.6f
+
 private val ACKNOWLEDGED_DIM = Color.Black.copy(alpha = 0.28f)
 
 /**
@@ -175,16 +179,24 @@ fun AlarmScreen(
     val colors = alarmPalette(current.content).screen
     // Where each page's icon is: the glow behind it is drawn under everything, so nothing clips it
     val anchors = remember { mutableStateMapOf<String, Offset>() }
+    // One clock for every moving part; read only while drawing, so it never recomposes
+    val motion = alarmMotionTime(current.acknowledged)
 
     Box(
         Modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(colors.top, colors.bottom)))
             .drawBehind {
                 val center = anchors[current.alarmId] ?: Offset(size.width / 2, size.height / 3)
-                val radius = minOf(size.width, size.height) * 0.6f
+                // Breathes while the alarm waits: weaker and a little smaller, then full
+                val breath = motion?.let { AlarmMotion.breath(it.value) } ?: 1f
+                val radius =
+                    minOf(size.width, size.height) * 0.6f * (0.96f + (breath - 0.75f) * 0.32f)
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(colors.glow.copy(alpha = 0.53f), colors.glow.copy(alpha = 0f)),
+                        listOf(
+                            colors.glow.copy(alpha = 0.53f * breath),
+                            colors.glow.copy(alpha = 0f),
+                        ),
                         center,
                         radius,
                     ),
@@ -202,7 +214,9 @@ fun AlarmScreen(
                 val lowIcon = layout == AlarmLayout.COLUMN && maxHeight < LOW
                 val page: @Composable (Int) -> Unit = { index ->
                     val entry = pages[index]
-                    AlarmPage(entry, layout, lowIcon) { anchors[entry.alarmId] = it }
+                    AlarmPage(entry, layout, lowIcon, motion.takeUnless { entry.acknowledged }) {
+                        anchors[entry.alarmId] = it
+                    }
                 }
                 val actions: @Composable (Modifier) -> Unit = { modifier ->
                     Actions(
@@ -212,6 +226,7 @@ fun AlarmScreen(
                         { confirmEnd = current.alarmId },
                         onClose,
                         if (layout == AlarmLayout.SMALL) 16.dp else 24.dp,
+                        motion,
                         modifier,
                     )
                 }
@@ -330,6 +345,7 @@ private fun AlarmPage(
     entry: AlarmEntry,
     layout: AlarmLayout,
     lowIcon: Boolean,
+    motion: State<Long>?,
     onAnchor: (Offset) -> Unit,
 ) {
     val colors = alarmPalette(entry.content).screen
@@ -360,7 +376,9 @@ private fun AlarmPage(
                     AlarmLayout.COLUMN -> if (crowded || lowIcon) 64.dp else 128.dp
                 }
             val anchor = Modifier.onGloballyPositioned { onAnchor(it.boundsInRoot().center) }
-            if (iconSize != null) AlarmIcon(entry.content, colors, iconSize, anchor)
+            // An emergency sends rings from its icon: it needs you now
+            val rings = motion.takeIf { entry.level == Level.EMERGENCY }
+            if (iconSize != null) AlarmIcon(entry.content, colors, iconSize, rings, anchor)
             AlarmTexts(entry, colors, layout, if (iconSize == null) anchor else Modifier)
         }
     }
@@ -471,17 +489,28 @@ private fun Scrollbar(scroll: ScrollState, modifier: Modifier) {
     )
 }
 
-/** The alarm's icon in a circle of its color, with a soft halo. */
+/** The alarm's icon in a circle of its color, with a soft halo and, while [rings] runs, rings. */
 @Composable
 private fun AlarmIcon(
     content: AlarmContent,
     colors: AlarmScreenColors,
     size: Dp,
+    rings: State<Long>?,
     modifier: Modifier = Modifier,
 ) {
     val halo = if (size > 64.dp) 12.dp else 8.dp
     Box(
         modifier.padding(halo).size(size).drawBehind {
+            val edge = this.size.minDimension / 2 + halo.toPx()
+            if (rings != null)
+                for (index in 0..1) {
+                    val (scale, alpha) = AlarmMotion.ring(rings.value, index) ?: continue
+                    drawCircle(
+                        Color.White.copy(alpha = RING_WHITE * alpha),
+                        radius = edge * scale,
+                        style = Stroke(2.dp.toPx()),
+                    )
+                }
             drawCircle(
                 Color.White.copy(alpha = 0.14f),
                 radius = this.size.minDimension / 2 + halo.toPx(),
@@ -585,6 +614,7 @@ private fun Actions(
     onEnd: () -> Unit,
     onClose: () -> Unit,
     gap: Dp,
+    motion: State<Long>?,
     modifier: Modifier,
 ) {
     Column(
@@ -600,6 +630,8 @@ private fun Actions(
                 trackColor = colors.track,
                 contentColor = colors.thumb,
                 arrowColor = Color.White,
+                // Shows everyone that it slides, while the alarm waits
+                nudge = { motion?.let { AlarmMotion.nudge(it.value).dp } ?: 0.dp },
             )
         } else {
             LocalResources.current.acknowledgedLine(entry)?.let {

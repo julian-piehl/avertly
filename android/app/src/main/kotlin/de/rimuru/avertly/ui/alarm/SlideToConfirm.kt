@@ -70,6 +70,8 @@ fun SlideToConfirm(
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     thumbColor: Color = contentColor,
     arrowColor: Color = trackColor,
+    /** How far the resting thumb moves as a hint, read while placing it, so it may change often. */
+    nudge: () -> Dp = { 0.dp },
 ) {
     val confirm by rememberUpdatedState(onConfirm)
     val state = remember { AnchoredDraggableState(Slide.START) }
@@ -125,7 +127,10 @@ fun SlideToConfirm(
         Box(
             Modifier.align(Alignment.CenterStart)
                 .padding(4.dp)
-                .offset { IntOffset(offset().roundToInt(), 0) }
+                .offset {
+                    val rest = if (offset() == 0f) nudge().toPx() else 0f
+                    IntOffset((offset() + rest).roundToInt(), 0)
+                }
                 .size(thumb)
                 .background(thumbColor, CircleShape)
                 .anchoredDraggable(state, Orientation.Horizontal, flingBehavior = fling),

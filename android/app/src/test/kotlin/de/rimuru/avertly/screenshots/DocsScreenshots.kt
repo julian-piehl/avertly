@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.domain.alarm.HistoryEntry
 import de.rimuru.avertly.ui.alarm.AlarmScreen
+import de.rimuru.avertly.ui.alarm.LocalFrozenMotion
 import de.rimuru.avertly.ui.common.ALARM_COLORS
 import de.rimuru.avertly.ui.home.MainContent
 import de.rimuru.avertly.ui.theme.DarkColors
@@ -70,7 +72,10 @@ class DocsScreenshots {
         for (dark in listOf(false, true)) {
             RuntimeEnvironment.setQualifiers(if (dark) "+night" else "+notnight")
             captureRoboImage("$name-${if (dark) "dark" else "light"}.png") {
-                MaterialTheme(if (dark) DarkColors else LightColors, content = content)
+                // Every moving part of the alarm screen at the same moment, as in its design
+                CompositionLocalProvider(LocalFrozenMotion provides FROZEN_AT) {
+                    MaterialTheme(if (dark) DarkColors else LightColors, content = content)
+                }
             }
         }
     }
@@ -297,3 +302,6 @@ class DocsScreenshots {
             Alarm(entry)
         }
 }
+
+/** Both rings and the glow under way, the slider's nudge back at rest. */
+private const val FROZEN_AT = 2400L

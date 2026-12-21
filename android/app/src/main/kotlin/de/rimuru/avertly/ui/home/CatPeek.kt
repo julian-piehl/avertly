@@ -6,7 +6,6 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -45,6 +44,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import de.rimuru.avertly.ui.common.animationsOff
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
@@ -259,16 +259,6 @@ private fun triangle(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: 
         lineTo(x3, y3)
         close()
     }
-
-/**
- * Whether the system turned animations off, e.g. Remove animations in the accessibility settings.
- */
-private fun animationsOff(context: Context) =
-    Settings.Global.getFloat(
-        context.contentResolver,
-        Settings.Global.ANIMATOR_DURATION_SCALE,
-        1f,
-    ) == 0f
 
 /** A soft, quick buzz for about a second. */
 private fun purr(context: Context) {
