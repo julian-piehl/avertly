@@ -57,7 +57,7 @@ class AlarmNotificationsTest {
                 )
             )
         assertEquals(Icon.TYPE_BITMAP, notification.smallIcon.type)
-        assertEquals(alarmPalette("teal")!!.light.mark.toArgb(), notification.color)
+        assertEquals(alarmPalette("teal")!!.markLight.toArgb(), notification.color)
     }
 
     @Test
@@ -75,7 +75,7 @@ class AlarmNotificationsTest {
                 )
             )
         assertEquals(R.drawable.ic_info, notification.smallIcon.resId)
-        assertEquals(alarmPalette("blue")!!.light.mark.toArgb(), notification.color)
+        assertEquals(alarmPalette("blue")!!.markLight.toArgb(), notification.color)
     }
 
     @Test

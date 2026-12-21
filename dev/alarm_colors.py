@@ -2,14 +2,16 @@
 """Generate the app's alarm colors from Home Assistant's theme colors.
 
 Run `python3 dev/alarm_colors.py`; it writes AlarmColors.kt, which pre-commit's ktfmt formats and which is
-committed. Standard library only.
+committed. `--preview <file.html>` also writes a page with the alarm screen in every color, to check by eye.
+Standard library only.
 
-The alarm screen is the HA color itself, a little darker in dark mode, with its hue kept in OKLCH (perceptually
-even); text and slider are light or dark, whichever is readable. Every pair is checked for WCAG contrast, so a
-color that cannot be read fails here instead of on a device. See
-docs/technical/system/alarms.md#look.
+The alarm screen is a dark shade of the HA color, the same in light and dark mode: each color keeps its place in
+lightness, lowered, with its hue kept in OKLCH (perceptually even). Every pair is checked for WCAG contrast, so a
+color that cannot be read fails here instead of on a device. See docs/technical/system/alarms.md#look.
 """
 
+import argparse
+import html
 import math
 from pathlib import Path
 
@@ -39,25 +41,24 @@ HA_COLORS = {
     "grey": "#9e9e9e",
 }
 
-# The screen is the HA color itself, darkened by up to this much OKLCH lightness per mode, but only while it keeps
-# MIN_CHROMA of its chroma: an alarm looks like one in both modes, dark mode only takes the edge off
-DARKEN = {"light": 0.08, "dark": 0.14}
-MIN_CHROMA = 0.9
 MAX_CHROMA = 0.25
-# Darker yellows look green (Bezold-Brücke), so they darken half as much and turn this far towards orange; amber
-# and lime are left alone
-YELLOW_HUES = (95.0, 110.0)
-YELLOW_TURN = 6.0
-# Text and slider on the screen: light or dark, whichever is readable on it
-LIGHT_TEXT = {"on_container": (0.97, 0.03), "accent": (0.90, 0.10), "on_accent": (0.25, 0.08)}
-DARK_TEXT = {"on_container": (0.17, 0.05), "accent": (0.24, 0.07), "on_accent": (0.96, 0.03)}
+# The screen's top: HA lightness from LIGHTNESS_FROM to LIGHTNESS_TO maps onto TOP_FROM to TOP_TO, so light colors
+# stay lighter than dark ones; the bottom is half as light
+LIGHTNESS_FROM, LIGHTNESS_TO = 0.45, 0.93
+TOP_FROM, TOP_TO = 0.30, 0.50
+# Bright colors read as themselves only when bright: their circle stays bright, with a dark icon
+BRIGHT = {"lime", "yellow", "amber"}
+# Darkened, yellow and amber look olive (Bezold-Brücke): their dark tones turn this far towards orange
+TURN = {"yellow": 22.0, "amber": 22.0}
+DARK_ICON = "#1d1b1b"
 # The mark outside the screen (history, notification): a vivid shade readable on the mode's surfaces
 MARK = {"light": (0.47, 0.20), "dark": (0.82, 0.14)}
 
-# Where the accent marks an alarm outside its screen (history, notification): extremes of dynamic color surfaces
+# Where the mark shows an alarm outside its screen: extremes of dynamic color surfaces
 SURFACES = {"light": ["#ffffff", "#e6e0e9"], "dark": ["#101014", "#36343b"]}
 TEXT_CONTRAST = 4.5
-MARK_CONTRAST = 3.0
+CONTROL_CONTRAST = 3.0
+WHITE = "#ffffff"
 
 
 def to_linear(c: float) -> float:
@@ -119,107 +120,140 @@ def contrast(first: str, second: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def reachable_chroma(lightness: float, hue: float, limit: float) -> float:
-    chroma = 0.0
-    while chroma < limit and in_gamut(oklch_to_linear(lightness, chroma + 0.002, hue)):
-        chroma += 0.002
-    return chroma
-
-
-def palette(value: str, mode: str) -> dict[str, str]:
+def screen(name: str, value: str) -> dict[str, str]:
+    """The alarm screen's colors: background, glow, icon circle, slider and secondary text."""
     lightness, chroma, hue = rgb_to_oklch(hex_to_rgb(value))
-    yellow = YELLOW_HUES[0] <= math.degrees(hue) <= YELLOW_HUES[1]
-    darken = DARKEN[mode] / 2 if yellow else DARKEN[mode]
-    if yellow:
-        hue -= math.radians(YELLOW_TURN)
-    wanted = min(chroma, MAX_CHROMA)
-    screen = lightness
-    # Yellows gain chroma as they darken towards orange, so they always darken their half
-    while screen - 0.01 >= lightness - darken - 1e-9 and (
-        yellow or reachable_chroma(screen - 0.01, hue, wanted) >= MIN_CHROMA * wanted
-    ):
-        screen -= 0.01
-    light_text = tone(hue, chroma, *LIGHT_TEXT["on_container"])
-    dark_text = tone(hue, chroma, *DARK_TEXT["on_container"])
+    dark_hue = hue - math.radians(TURN.get(name, 0.0))
 
-    def readable(text: str) -> bool:
-        return contrast(text, tone(hue, chroma, screen, MAX_CHROMA)) >= TEXT_CONTRAST
+    def shade(light: float, limit: float, own_hue: bool = False) -> str:
+        return tone(hue if own_hue else dark_hue, min(chroma, limit), light, MAX_CHROMA)
 
-    # Neither text readable, as on mid blues: darker until light text is
-    while not readable(light_text) and not readable(dark_text):
-        screen -= 0.01
-    colors = {"container": tone(hue, chroma, screen, MAX_CHROMA)}
-    text = LIGHT_TEXT if readable(light_text) else DARK_TEXT
-    colors.update({role: tone(hue, chroma, light, limit) for role, (light, limit) in text.items()})
-    colors["mark"] = tone(hue, chroma, *MARK[mode])
-    return colors
+    place = min(max((lightness - LIGHTNESS_FROM) / (LIGHTNESS_TO - LIGHTNESS_FROM), 0.0), 1.0)
+    top = TOP_FROM + (TOP_TO - TOP_FROM) * place
+    bright = name in BRIGHT
+    return {
+        "top": shade(top, 0.20),
+        "bottom": shade(top / 2, 0.12),
+        # The glow and the circle in the color's own hue: they carry it most
+        "glow": shade(min(top + 0.22, 0.72), 0.22, own_hue=True),
+        "circle": shade(min(lightness, 0.88 if bright else 0.62), 0.20 if bright else 0.25, own_hue=True),
+        "on_circle": DARK_ICON if bright else WHITE,
+        "thumb": shade(0.45, 0.12) if bright else shade(min(lightness, 0.48), 0.22, own_hue=True),
+        # Off-white with a hint of the color: less glare at night than pure white
+        "track": shade(0.95, 0.025, own_hue=True),
+        "text": shade(0.92, 0.035),
+    }
 
 
-# Black: a black screen in both modes; outside it the strongest neutral of the mode
-BLACK = {
-    "light": {
-        "container": "#000000",
-        "on_container": "#ffffff",
-        "accent": "#ffffff",
-        "on_accent": "#000000",
-        "mark": "#1c1b1f",
-    },
-    "dark": {
-        "container": "#000000",
-        "on_container": "#ffffff",
-        "accent": "#ffffff",
-        "on_accent": "#000000",
-        "mark": "#e6e1e5",
-    },
+# Black: true black, for OLED; nothing pure white
+BLACK_SCREEN = {
+    "top": "#000000",
+    "bottom": "#000000",
+    "glow": "#3a3a3a",
+    "circle": "#d6d6dc",
+    "on_circle": "#000000",
+    "thumb": "#1c1b1f",
+    "track": "#d6d6dc",
+    "text": "#d6d6dc",
 }
+BLACK_MARK = {"light": "#1c1b1f", "dark": "#e6e1e5"}
 
 
-def check(name: str, mode: str, colors: dict[str, str]) -> None:
-    pairs = [("on_container", "container", TEXT_CONTRAST), ("on_accent", "accent", TEXT_CONTRAST)]
-    for first, second, minimum in pairs:
-        ratio = contrast(colors[first], colors[second])
-        assert ratio >= minimum, f"{name} {mode}: {first} on {second} only {ratio:.2f}"
-    # The slider's track on the screen, and the mark on every surface
-    ratio = contrast(colors["accent"], colors["container"])
-    assert ratio >= MARK_CONTRAST, f"{name} {mode}: accent on container only {ratio:.2f}"
-    for surface in SURFACES[mode]:
-        ratio = contrast(colors["mark"], surface)
-        assert ratio >= MARK_CONTRAST, f"{name} {mode}: mark on {surface} only {ratio:.2f}"
+def mark(value: str, mode: str) -> str:
+    _, chroma, hue = rgb_to_oklch(hex_to_rgb(value))
+    return tone(hue, chroma, *MARK[mode])
 
 
-def kotlin_colors(colors: dict[str, str]) -> str:
-    def color(role: str) -> str:
-        return f"Color(0xFF{colors[role][1:].upper()})"
+def check(name: str, colors: dict[str, str], marks: dict[str, str]) -> None:
+    def at_least(first: str, second: str, minimum: float) -> None:
+        ratio = contrast(colors.get(first, first), colors[second])
+        assert ratio >= minimum, f"{name}: {first} on {second} only {ratio:.2f}"
 
-    return (
-        f"AlarmColors({color('container')}, {color('on_container')}, {color('accent')}, "
-        f"{color('on_accent')}, {color('mark')})"
-    )
+    for background in ("top", "bottom"):
+        at_least(WHITE, background, TEXT_CONTRAST)
+        at_least("text", background, TEXT_CONTRAST)
+    at_least("thumb", "track", TEXT_CONTRAST)  # the slider's label, and its thumb as a control
+    at_least(WHITE, "thumb", CONTROL_CONTRAST)  # the thumb's arrow
+    at_least("on_circle", "circle", CONTROL_CONTRAST)
+    for mode, surfaces in SURFACES.items():
+        for surface in surfaces:
+            ratio = contrast(marks[mode], surface)
+            assert ratio >= CONTROL_CONTRAST, f"{name} {mode}: mark on {surface} only {ratio:.2f}"
 
 
-def main() -> None:
-    palettes = {name: {mode: palette(v, mode) for mode in ("light", "dark")} for name, v in HA_COLORS.items()}
-    palettes["black"] = BLACK
-    lines = []
-    for name, modes in palettes.items():
-        for mode, colors in modes.items():
-            check(name, mode, colors)
-        lines.append(
-            f'        "{name}" to\n'
-            f"            AlarmPalette(\n"
-            f"                light = {kotlin_colors(modes['light'])},\n"
-            f"                dark = {kotlin_colors(modes['dark'])},\n"
-            f"            ),\n"
-        )
+def palettes() -> dict[str, tuple[dict[str, str], dict[str, str]]]:
+    result = {
+        name: (screen(name, value), {mode: mark(value, mode) for mode in MARK}) for name, value in HA_COLORS.items()
+    }
+    result["black"] = (BLACK_SCREEN, BLACK_MARK)
+    for name, (colors, marks) in result.items():
+        check(name, colors, marks)
+    return result
+
+
+SCREEN_ROLES = ["top", "bottom", "glow", "circle", "on_circle", "thumb", "track", "text"]
+
+
+def kotlin(colors: dict[str, str], marks: dict[str, str]) -> str:
+    def color(value: str) -> str:
+        return f"Color(0xFF{value[1:].upper()})"
+
+    screen_colors = ", ".join(color(colors[role]) for role in SCREEN_ROLES)
+    return f"AlarmPalette(AlarmScreenColors({screen_colors}), {color(marks['light'])}, {color(marks['dark'])})"
+
+
+def write_kotlin(all_colors: dict[str, tuple[dict[str, str], dict[str, str]]]) -> None:
+    lines = "".join(f'        "{name}" to {kotlin(*colors)},\n' for name, colors in all_colors.items())
     OUTPUT.write_text(
         "// Generated by dev/alarm_colors.py from Home Assistant's theme colors; change that script, not this file.\n"
         "package de.rimuru.avertly.ui.common\n\n"
         "import androidx.compose.ui.graphics.Color\n\n"
         "/** The alarm colors by HA name; see docs/technical/system/alarms.md#look. */\n"
         "internal val ALARM_COLORS: Map<String, AlarmPalette> =\n"
-        "    mapOf(\n" + "".join(lines) + "    )\n",
+        "    mapOf(\n" + lines + "    )\n",
         encoding="utf-8",
     )
+
+
+def write_preview(path: Path, all_colors: dict[str, tuple[dict[str, str], dict[str, str]]]) -> None:
+    """A rough sketch of the screen per color: enough to judge the colors, not the layout."""
+    cells = []
+    for name, (c, marks) in all_colors.items():
+        cells.append(
+            f"""<figure style="margin:0"><div style="position:relative;width:180px;height:320px;border-radius:16px;
+overflow:hidden;font:14px sans-serif;color:#fff;background:linear-gradient({c["top"]},{c["bottom"]})">
+<div style="position:absolute;inset:40px -20px 80px;
+background:radial-gradient(closest-side,{c["glow"]}88,{c["glow"]}00)"></div>
+<div style="position:relative;padding:24px 12px;text-align:center">
+<div style="color:{c["text"]}">Emergency · Fire</div>
+<div style="margin:32px auto 16px;width:64px;height:64px;border-radius:50%;background:{c["circle"]};
+box-shadow:0 0 0 6px #ffffff24;color:{c["on_circle"]};line-height:64px;font-size:28px">!</div>
+<div style="font-weight:700;font-size:18px">Smoke in the kitchen</div>
+<div style="color:{c["text"]}">Kitchen smoke detector</div></div>
+<div style="position:absolute;left:12px;right:12px;bottom:16px;height:36px;border-radius:18px;background:{c["track"]};
+color:{c["thumb"]};line-height:36px;text-align:center;font-weight:500">
+<span style="position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:{c["thumb"]}">
+</span>Slide</div></div>
+<figcaption style="font:13px sans-serif;margin-top:4px">{html.escape(name)}
+<span style="color:{marks["light"]}">●</span><span style="background:#101014;color:{marks["dark"]}">●</span>
+</figcaption></figure>"""
+        )
+    path.write_text(
+        '<!doctype html><meta charset="utf-8"><title>Alarm colors</title>'
+        '<body style="background:#f4f1f1;display:grid;grid-template-columns:repeat(auto-fill,180px);gap:24px;'
+        'padding:24px">' + "".join(cells) + "</body>",
+        encoding="utf-8",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--preview", type=Path, help="also write an HTML page with the screen in every color")
+    args = parser.parse_args()
+    all_colors = palettes()
+    write_kotlin(all_colors)
+    if args.preview:
+        write_preview(args.preview, all_colors)
 
 
 if __name__ == "__main__":

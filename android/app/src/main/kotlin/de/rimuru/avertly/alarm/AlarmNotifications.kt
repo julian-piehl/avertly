@@ -327,7 +327,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         } ?: IconCompat.createWithResource(context, levelIcon(alarm.level))
 
     /** Light mode's mark: notifications are tinted by the system for its own mode. */
-    private fun color(alarm: AlarmContent): Int = alarmPalette(alarm).light.mark.toArgb()
+    private fun color(alarm: AlarmContent): Int = alarmPalette(alarm).markLight.toArgb()
 
     private fun alarmScreen(
         alarmId: String?,

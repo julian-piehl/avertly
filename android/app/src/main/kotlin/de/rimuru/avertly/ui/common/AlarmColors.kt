@@ -9,401 +9,317 @@ internal val ALARM_COLORS: Map<String, AlarmPalette> =
     mapOf(
         "red" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFD71F19),
-                        Color(0xFFFFF2F0),
-                        Color(0xFFFFD2CB),
-                        Color(0xFF400D09),
-                        Color(0xFFAD0104),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFBD0205),
-                        Color(0xFFFFF2F0),
-                        Color(0xFFFFD2CB),
-                        Color(0xFF400D09),
-                        Color(0xFFFEAB9F),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF810303),
+                    Color(0xFF2E0101),
+                    Color(0xFFE43227),
+                    Color(0xFFEC3A2E),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFB20305),
+                    Color(0xFFFEE9E6),
+                    Color(0xFFFBDCD7),
+                ),
+                Color(0xFFAD0104),
+                Color(0xFFFEAB9F),
             ),
         "pink" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFC5024F),
-                        Color(0xFFFEF1F3),
-                        Color(0xFFFED1D6),
-                        Color(0xFF3F0B19),
-                        Color(0xFFA80443),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFC5024F),
-                        Color(0xFFFEF1F3),
-                        Color(0xFFFED1D6),
-                        Color(0xFF3F0B19),
-                        Color(0xFFFEA8B5),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF77002D),
+                    Color(0xFF2A000B),
+                    Color(0xFFDE1F5E),
+                    Color(0xFFE91E63),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFAD0445),
+                    Color(0xFFFFE8EB),
+                    Color(0xFFFBDCDF),
+                ),
+                Color(0xFFA80443),
+                Color(0xFFFEA8B5),
             ),
         "purple" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF7A53AD),
-                        Color(0xFFF7F3FE),
-                        Color(0xFFE5D6FF),
-                        Color(0xFF291541),
-                        Color(0xFF6A439B),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF69429A),
-                        Color(0xFFF7F3FE),
-                        Color(0xFFE5D6FF),
-                        Color(0xFF291541),
-                        Color(0xFFD1B4FF),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF4D247A),
+                    Color(0xFF1B0034),
+                    Color(0xFF8C65C0),
+                    Color(0xFF926BC7),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF6D469E),
+                    Color(0xFFF1EBFD),
+                    Color(0xFFE9E0F9),
+                ),
+                Color(0xFF6A439B),
+                Color(0xFFD1B4FF),
             ),
         "deep-purple" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF582891),
-                        Color(0xFFF6F3FF),
-                        Color(0xFFE3D6FF),
-                        Color(0xFF281642),
-                        Color(0xFF6A3DA7),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF48127E),
-                        Color(0xFFF6F3FF),
-                        Color(0xFFE3D6FF),
-                        Color(0xFF281642),
-                        Color(0xFFCEB5FE),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF410475),
+                    Color(0xFF130029),
+                    Color(0xFF7D51BC),
+                    Color(0xFF6E41AB),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF6D40AA),
+                    Color(0xFFF1EBFD),
+                    Color(0xFFE8E0F9),
+                ),
+                Color(0xFF6A3DA7),
+                Color(0xFFCEB5FE),
             ),
         "indigo" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF2C399B),
-                        Color(0xFFF1F5FF),
-                        Color(0xFFD2DDFF),
-                        Color(0xFF151D47),
-                        Color(0xFF3D4FB2),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF1F2687),
-                        Color(0xFFF1F5FF),
-                        Color(0xFFD2DDFF),
-                        Color(0xFF151D47),
-                        Color(0xFFAFC1FE),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF1A1D7F),
+                    Color(0xFF040036),
+                    Color(0xFF4D61C7),
+                    Color(0xFF3F51B5),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF3F51B5),
+                    Color(0xFFE9EEFF),
+                    Color(0xFFDCE4FD),
+                ),
+                Color(0xFF3D4FB2),
+                Color(0xFFAFC1FE),
             ),
         "blue" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF0271BE),
-                        Color(0xFFEEF6FE),
-                        Color(0xFFC5E2FE),
-                        Color(0xFF002340),
-                        Color(0xFF005D9F),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF0271BE),
-                        Color(0xFFEEF6FE),
-                        Color(0xFFC5E2FE),
-                        Color(0xFF002340),
-                        Color(0xFF94CAFF),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF024679),
+                    Color(0xFF00152B),
+                    Color(0xFF0686DF),
+                    Color(0xFF058AE6),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF0260A3),
+                    Color(0xFFE3F0FE),
+                    Color(0xFFD3E7FC),
+                ),
+                Color(0xFF005D9F),
+                Color(0xFF94CAFF),
             ),
         "light-blue" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF0596D8),
-                        Color(0xFF00111E),
-                        Color(0xFF002236),
-                        Color(0xFFE6F4FE),
-                        Color(0xFF02618F),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF0596D8),
-                        Color(0xFF00111E),
-                        Color(0xFF002236),
-                        Color(0xFFE6F4FE),
-                        Color(0xFF85CDFE),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF044E73),
+                    Color(0xFF011928),
+                    Color(0xFF0791D1),
+                    Color(0xFF038FD0),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF036493),
+                    Color(0xFFE0F1FE),
+                    Color(0xFFD0E8FA),
+                ),
+                Color(0xFF02618F),
+                Color(0xFF85CDFE),
             ),
         "cyan" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF0EA4B9),
-                        Color(0xFF011316),
-                        Color(0xFF02242A),
-                        Color(0xFFDCF8FD),
-                        Color(0xFF046774),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF0EA4B9),
-                        Color(0xFF011316),
-                        Color(0xFF02242A),
-                        Color(0xFFDCF8FD),
-                        Color(0xFF43DAF2),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF055662),
+                    Color(0xFF001C21),
+                    Color(0xFF0D9CB0),
+                    Color(0xFF0797AA),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF036A78),
+                    Color(0xFFDCF3F8),
+                    Color(0xFFCBEBF2),
+                ),
+                Color(0xFF046774),
+                Color(0xFF43DAF2),
             ),
         "teal" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF087E73),
-                        Color(0xFFE0FCF7),
-                        Color(0xFF8CF4E5),
-                        Color(0xFF002824),
-                        Color(0xFF006A5F),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF087E73),
-                        Color(0xFFE0FCF7),
-                        Color(0xFF8CF4E5),
-                        Color(0xFF002824),
-                        Color(0xFF68DBCB),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF034942),
+                    Color(0xFF011613),
+                    Color(0xFF038F82),
+                    Color(0xFF009688),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF086D62),
+                    Color(0xFFDDF4F0),
+                    Color(0xFFCCEDE7),
+                ),
+                Color(0xFF006A5F),
+                Color(0xFF68DBCB),
             ),
         "green" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF309637),
-                        Color(0xFF011502),
-                        Color(0xFF042706),
-                        Color(0xFFE6F8E5),
-                        Color(0xFF026F16),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF158323),
-                        Color(0xFFEAFBE9),
-                        Color(0xFFB6F0B4),
-                        Color(0xFF002B04),
-                        Color(0xFF89DC89),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF00560E),
+                    Color(0xFF001C02),
+                    Color(0xFF379C3D),
+                    Color(0xFF3A9E3F),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF007216),
+                    Color(0xFFE5F3E4),
+                    Color(0xFFD7EBD6),
+                ),
+                Color(0xFF026F16),
+                Color(0xFF89DC89),
             ),
         "light-green" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF73A92C),
-                        Color(0xFF081300),
-                        Color(0xFF142501),
-                        Color(0xFFEBF6E1),
-                        Color(0xFF416802),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF61960D),
-                        Color(0xFF081300),
-                        Color(0xFF142501),
-                        Color(0xFFEBF6E1),
-                        Color(0xFFA5D672),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF385A02),
+                    Color(0xFF101E01),
+                    Color(0xFF6BA120),
+                    Color(0xFF639812),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF446B03),
+                    Color(0xFFE9F2E1),
+                    Color(0xFFDDEAD2),
+                ),
+                Color(0xFF416802),
+                Color(0xFFA5D672),
             ),
         "lime" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFB4C206),
-                        Color(0xFF0F1100),
-                        Color(0xFF1F2200),
-                        Color(0xFFF1F5DE),
-                        Color(0xFF5A6104),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFA1AE07),
-                        Color(0xFF0F1100),
-                        Color(0xFF1F2200),
-                        Color(0xFFF1F5DE),
-                        Color(0xFFC2CE5C),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF596104),
+                    Color(0xFF1D2101),
+                    Color(0xFF99A507),
+                    Color(0xFFCDDC39),
+                    Color(0xFF1D1B1B),
+                    Color(0xFF545B04),
+                    Color(0xFFEEF1DE),
+                    Color(0xFFE3E8CE),
+                ),
+                Color(0xFF5A6104),
+                Color(0xFFC2CE5C),
             ),
         "yellow" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFFDD915),
-                        Color(0xFF140F00),
-                        Color(0xFF261F01),
-                        Color(0xFFF7F2DC),
-                        Color(0xFF6B5A01),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFF2CF04),
-                        Color(0xFF140F00),
-                        Color(0xFF261F01),
-                        Color(0xFFF7F2DC),
-                        Color(0xFFDEC44B),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF815B03),
+                    Color(0xFF2E1E01),
+                    Color(0xFFB7A704),
+                    Color(0xFFEFDB1C),
+                    Color(0xFF1D1B1B),
+                    Color(0xFF6F4F02),
+                    Color(0xFFF1F0DD),
+                    Color(0xFFF1E3CB),
+                ),
+                Color(0xFF665C01),
+                Color(0xFFD6C74F),
             ),
         "amber" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFE0A903),
-                        Color(0xFF160E00),
-                        Color(0xFF2A1D01),
-                        Color(0xFFFBF1DC),
-                        Color(0xFF735600),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFE0A903),
-                        Color(0xFF160E00),
-                        Color(0xFF2A1D01),
-                        Color(0xFFFBF1DC),
-                        Color(0xFFEEBC4A),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF814A04),
+                    Color(0xFF2E1701),
+                    Color(0xFFC19100),
+                    Color(0xFFFFC107),
+                    Color(0xFF1D1B1B),
+                    Color(0xFF7C4601),
+                    Color(0xFFF6EEDC),
+                    Color(0xFFF6E0CD),
+                ),
+                Color(0xFF735600),
+                Color(0xFFEEBC4A),
             ),
         "orange" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFE18501),
-                        Color(0xFF1B0B00),
-                        Color(0xFF311900),
-                        Color(0xFFFFEFE0),
-                        Color(0xFF834C00),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFE18501),
-                        Color(0xFF1B0B00),
-                        Color(0xFF311900),
-                        Color(0xFFFFEFE0),
-                        Color(0xFFFFB164),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF744304),
+                    Color(0xFF291400),
+                    Color(0xFFCC7907),
+                    Color(0xFFBF7100),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF874E01),
+                    Color(0xFFFBEBDE),
+                    Color(0xFFF6E0CD),
+                ),
+                Color(0xFF834C00),
+                Color(0xFFFFB164),
             ),
         "deep-orange" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFFDE5900),
-                        Color(0xFF200700),
-                        Color(0xFF391100),
-                        Color(0xFFFEEEE7),
-                        Color(0xFF963A03),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFFD55501),
-                        Color(0xFF200700),
-                        Color(0xFF391100),
-                        Color(0xFFFEEEE7),
-                        Color(0xFFFEAE8C),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF7B2E02),
+                    Color(0xFF2B0C00),
+                    Color(0xFFDD5905),
+                    Color(0xFFDA5804),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF9A3C01),
+                    Color(0xFFFEEAE1),
+                    Color(0xFFFADED2),
+                ),
+                Color(0xFF963A03),
+                Color(0xFFFEAE8C),
             ),
         "brown" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF613F33),
-                        Color(0xFFFEF2EE),
-                        Color(0xFFFED3C4),
-                        Color(0xFF36180D),
-                        Color(0xFF755144),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF502F23),
-                        Color(0xFFFEF2EE),
-                        Color(0xFFFED3C4),
-                        Color(0xFF36180D),
-                        Color(0xFFE3B9AB),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF48281C),
+                    Color(0xFF1D0400),
+                    Color(0xFF886356),
+                    Color(0xFF795548),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF785447),
+                    Color(0xFFFEE9E2),
+                    Color(0xFFFADDD3),
+                ),
+                Color(0xFF755144),
+                Color(0xFFE3B9AB),
             ),
         "blue-grey" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF496673),
-                        Color(0xFFE9F8FF),
-                        Color(0xFFC4E4F3),
-                        Color(0xFF092531),
-                        Color(0xFF435F6D),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF395562),
-                        Color(0xFFE9F8FF),
-                        Color(0xFFC4E4F3),
-                        Color(0xFF092531),
-                        Color(0xFFABCAD9),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF243F4B),
+                    Color(0xFF00131C),
+                    Color(0xFF607D8B),
+                    Color(0xFF607D8B),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF466270),
+                    Color(0xFFDEF2FC),
+                    Color(0xFFCEEAF8),
+                ),
+                Color(0xFF435F6D),
+                Color(0xFFABCAD9),
             ),
         "dark-grey" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF4A4A4A),
-                        Color(0xFFF5F5F5),
-                        Color(0xFFDEDEDE),
-                        Color(0xFF222222),
-                        Color(0xFF5B5B5B),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF3A3A3A),
-                        Color(0xFFF5F5F5),
-                        Color(0xFFDEDEDE),
-                        Color(0xFF222222),
-                        Color(0xFFC4C4C4),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF323232),
+                    Color(0xFF0D0D0D),
+                    Color(0xFF6D6D6D),
+                    Color(0xFF606060),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF5D5D5D),
+                    Color(0xFFEEEEEE),
+                    Color(0xFFE4E4E4),
+                ),
+                Color(0xFF5B5B5B),
+                Color(0xFFC4C4C4),
             ),
         "grey" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF868686),
-                        Color(0xFF0F0F0F),
-                        Color(0xFF1F1F1F),
-                        Color(0xFFF2F2F2),
-                        Color(0xFF5B5B5B),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF6E6E6E),
-                        Color(0xFFF5F5F5),
-                        Color(0xFFDEDEDE),
-                        Color(0xFF222222),
-                        Color(0xFFC4C4C4),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF494949),
+                    Color(0xFF161616),
+                    Color(0xFF878787),
+                    Color(0xFF868686),
+                    Color(0xFFFFFFFF),
+                    Color(0xFF5D5D5D),
+                    Color(0xFFEEEEEE),
+                    Color(0xFFE4E4E4),
+                ),
+                Color(0xFF5B5B5B),
+                Color(0xFFC4C4C4),
             ),
         "black" to
             AlarmPalette(
-                light =
-                    AlarmColors(
-                        Color(0xFF000000),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFFFFF),
-                        Color(0xFF000000),
-                        Color(0xFF1C1B1F),
-                    ),
-                dark =
-                    AlarmColors(
-                        Color(0xFF000000),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFFFFF),
-                        Color(0xFF000000),
-                        Color(0xFFE6E1E5),
-                    ),
+                AlarmScreenColors(
+                    Color(0xFF000000),
+                    Color(0xFF000000),
+                    Color(0xFF3A3A3A),
+                    Color(0xFFD6D6DC),
+                    Color(0xFF000000),
+                    Color(0xFF1C1B1F),
+                    Color(0xFFD6D6DC),
+                    Color(0xFFD6D6DC),
+                ),
+                Color(0xFF1C1B1F),
+                Color(0xFFE6E1E5),
             ),
     )

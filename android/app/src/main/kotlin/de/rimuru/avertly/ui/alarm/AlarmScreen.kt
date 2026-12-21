@@ -49,8 +49,8 @@ import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.domain.alarm.AlarmEntry
 import de.rimuru.avertly.ui.alarms.runningFor
 import de.rimuru.avertly.ui.common.ConfirmSheet
-import de.rimuru.avertly.ui.common.alarmColors
 import de.rimuru.avertly.ui.common.alarmIcon
+import de.rimuru.avertly.ui.common.alarmPalette
 import de.rimuru.avertly.ui.theme.AvertlyTheme
 import io.github.timoptr.mdiicons.rememberImageVector
 import java.util.Date
@@ -98,11 +98,11 @@ fun AlarmScreen(
     val current = pages.getOrNull(pager.currentPage) ?: pages.first()
     LaunchedEffect(current.alarmId) { onDisplayed(current.alarmId) }
     val unacknowledged = pages.count { !it.acknowledged }
-    val colors = alarmColors(current.content)
+    val colors = alarmPalette(current.content).screen
 
     Scaffold(
-        containerColor = colors.container,
-        contentColor = colors.onContainer,
+        containerColor = colors.top,
+        contentColor = Color.White,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
@@ -114,23 +114,24 @@ fun AlarmScreen(
                 )
             }
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
-                AlarmPage(pages[index], alarmColors(pages[index].content).accent)
+                AlarmPage(pages[index], alarmPalette(pages[index].content).screen.circle)
             }
             // Sliders, not buttons: safe against touches while taking the device out of a pocket
             if (!current.acknowledged) {
                 SlideToConfirm(
                     stringResource(R.string.alarm_acknowledge),
                     { onAcknowledge(current.alarmId) },
-                    trackColor = colors.accent,
-                    contentColor = colors.onAccent,
+                    trackColor = colors.track,
+                    contentColor = colors.thumb,
+                    arrowColor = Color.White,
                 )
             } else {
                 Button(
                     onClick = onClose,
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = colors.accent,
-                            contentColor = colors.onAccent,
+                            containerColor = colors.track,
+                            contentColor = colors.thumb,
                         ),
                     modifier = Modifier.fillMaxWidth().height(64.dp),
                 ) {
@@ -144,10 +145,10 @@ fun AlarmScreen(
                     stringResource(R.string.alarm_acknowledge_all),
                     onAcknowledgeAll,
                     height = 56.dp,
-                    trackColor = colors.accent.copy(alpha = 0.16f),
-                    contentColor = colors.accent,
-                    thumbColor = colors.accent,
-                    arrowColor = colors.onAccent,
+                    trackColor = colors.track.copy(alpha = 0.16f),
+                    contentColor = Color.White,
+                    thumbColor = colors.thumb,
+                    arrowColor = Color.White,
                 )
             }
             if (current.canEnd) {
@@ -157,7 +158,7 @@ fun AlarmScreen(
                     colors =
                         ButtonDefaults.textButtonColors(
                             // The error color can vanish on the alarm's color, e.g. on red or black
-                            contentColor = colors.onContainer
+                            contentColor = Color.White
                         ),
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) {

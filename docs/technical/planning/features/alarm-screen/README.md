@@ -138,7 +138,7 @@ No new threat: the screen shows the same data and allows fewer actions at once, 
 
 ## Steps
 
-- [ ] Screen colors in `dev/alarm_colors.py` with their contrast checks, and a preview of the screen in every color to check by eye.
+- [x] Screen colors in `dev/alarm_colors.py` with their contrast checks, and a preview of the screen in every color to check by eye.
 - [ ] The new layout, type and colors in `AlarmScreen.kt`, long texts, and every window size above, the slider, the texts in all three languages.
 - [ ] Several alarms: one slider, silencing on the first acknowledgement, the position row; its tests.
 - [ ] Motion: rings, glow and the slider's nudge, stopping when acknowledged and with animations off; its tests.

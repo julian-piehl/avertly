@@ -826,11 +826,11 @@ const template = '{{ trigger.to_state.name }}';
 		transition: background-color 600ms var(--ease);
 	}
 	.night-band:has(.scene:is([data-step='2'], [data-step='3'])) {
-		/* The smoke alarm's own red in each theme (dev/alarm_colors.py), as its light falls on the room */
-		background: color-mix(in oklab, #d71f19 14%, var(--md-surface-container-low));
+		/* The glow of the smoke alarm's red screen (dev/alarm_colors.py), as its light falls on the room */
+		background: color-mix(in oklab, #e43227 14%, var(--md-surface-container-low));
 	}
 	:global(:root:not([data-theme='light'])) .night-band:has(.scene:is([data-step='2'], [data-step='3'])) {
-		background: color-mix(in oklab, #bd0205 30%, var(--md-surface-container-low));
+		background: color-mix(in oklab, #e43227 24%, var(--md-surface-container-low));
 	}
 
 	/* Logs: one look for everything that happened at a time */

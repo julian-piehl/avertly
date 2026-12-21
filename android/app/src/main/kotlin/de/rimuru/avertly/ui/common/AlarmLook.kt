@@ -22,17 +22,23 @@ import io.github.timoptr.mdiicons.rememberImageVector
 private const val MDI_PREFIX = "mdi:"
 
 /**
- * One mode's colors: the alarm screen, the slider on it, and the mark in lists and notifications.
+ * The alarm screen's colors, the same in light and dark mode: a dark shade of the alarm's color
+ * from [top] to [bottom], a [glow] behind the icon, the icon's [circle] with [onCircle] on it, the
+ * slider's [thumb] (also its label) on its [track], and [text] for everything but the title.
  */
-data class AlarmColors(
-    val container: Color,
-    val onContainer: Color,
-    val accent: Color,
-    val onAccent: Color,
-    val mark: Color,
+data class AlarmScreenColors(
+    val top: Color,
+    val bottom: Color,
+    val glow: Color,
+    val circle: Color,
+    val onCircle: Color,
+    val thumb: Color,
+    val track: Color,
+    val text: Color,
 )
 
-data class AlarmPalette(val light: AlarmColors, val dark: AlarmColors)
+/** An alarm color: its screen, and its mark in lists and notifications per mode. */
+data class AlarmPalette(val screen: AlarmScreenColors, val markLight: Color, val markDark: Color)
 
 /** The alarm's own icon, or null for the level's: only `mdi:` names the catalog knows. */
 fun alarmIcon(name: String?): MdiIcon? =
@@ -53,10 +59,10 @@ fun levelColorName(level: Level) =
 fun alarmPalette(alarm: AlarmContent): AlarmPalette =
     alarmPalette(alarm.color) ?: ALARM_COLORS.getValue(levelColorName(alarm.level))
 
-/** [alarmPalette] in the current mode. */
+/** The alarm's mark in the current mode. */
 @Composable
-fun alarmColors(alarm: AlarmContent): AlarmColors =
-    alarmPalette(alarm).let { if (isSystemInDarkTheme()) it.dark else it.light }
+fun alarmMark(alarm: AlarmContent): Color =
+    alarmPalette(alarm).let { if (isSystemInDarkTheme()) it.markDark else it.markLight }
 
 @DrawableRes
 fun levelIcon(level: Level) =
@@ -69,7 +75,7 @@ fun levelIcon(level: Level) =
 /** The alarm's icon in its mark color, as in the history. */
 @Composable
 fun AlarmMark(alarm: AlarmContent, modifier: Modifier = Modifier) {
-    val tint = alarmColors(alarm).mark
+    val tint = alarmMark(alarm)
     val icon = alarmIcon(alarm.icon)
     if (icon != null) Icon(icon.rememberImageVector(), null, modifier, tint = tint)
     else Icon(painterResource(levelIcon(alarm.level)), null, modifier, tint = tint)
