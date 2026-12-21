@@ -10,15 +10,40 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
 
-Shown above the lock screen like an incoming call, with actions, and ringing through silent mode when it matters.
+<p align="center"><a href="https://avertly.rimuru.de"><strong>Website and documentation</strong></a></p>
+
+Avertly turns Home Assistant alarms into real alarms on Android: full screen above the lock screen like an incoming call, loud even on silent, until someone answers. And Home Assistant knows who did.
+
+It is for homes where a smoke detector, a leak or a door opened at night has to wake someone, whether the device is on silent, in a pocket or away from home, and for automations that pass an alarm on when nobody answers.
 
 > **Status:** in development, not ready for daily use yet.
 
-Avertly consists of a Home Assistant integration and an Android app. Alarms travel through the official Home Assistant Companion app, end-to-end encrypted. No third-party server is required.
+<p align="center">
+  <img src="docs/user/screenshots/app/alarm.webp" width="220" alt="Screenshot of an emergency in red: Smoke in the kitchen, with the slider to acknowledge">
+  <img src="docs/user/screenshots/app/alarm-water.webp" width="220" alt="Screenshot of an emergency in blue: Water in the basement">
+  <img src="docs/user/screenshots/app/alarm-door.webp" width="220" alt="Screenshot of an alert in deep orange: Back door opened">
+</p>
+
+## What it does
+
+- **Levels:** an **emergency** rings at full volume through silent mode and Do Not Disturb; an **alert** is full screen too, following the device's sound mode; **info** is a plain notification for what can wait.
+- **Alarm types** set up in Home Assistant, each with its own icon, color, sound and texts, so you know what's wrong before you're awake. Any automation can change them for one alarm, from templates.
+- **Every device rings,** at home or away. Home Assistant sees where the alarm is on each device and who acknowledged it; if a device doesn't get it within a minute, a trigger lets an automation pass the alarm on, e.g. to a neighbor.
+- **Checked while nothing happens:** a daily self-test on every device and a weekly silent test through the real path find problems before an alarm does. They show up as repair issues in Home Assistant, with a fix button in the app.
+- **No cloud of ours, no account:** alarms are encrypted for each device and carried by the Home Assistant Companion app you already have. Integration and app are open source.
+
+<p align="center">
+  <img src="docs/user/screenshots/app/home-light.webp#gh-light-mode-only" width="220" alt="Screenshot of the app's home screen: Ready for alarms, Test alarm and the most recent alarms">
+  <img src="docs/user/screenshots/app/home-dark.webp#gh-dark-mode-only" width="220" alt="Screenshot of the app's home screen: Ready for alarms, Test alarm and the most recent alarms">
+  <img src="docs/user/screenshots/ha/trigger-alarm-type-chosen-light.png#gh-light-mode-only" width="420" alt="Screenshot of the Trigger alarm action in a Home Assistant automation, with the alarm type Smoke chosen">
+  <img src="docs/user/screenshots/ha/trigger-alarm-type-chosen-dark.png#gh-dark-mode-only" width="420" alt="Screenshot of the Trigger alarm action in a Home Assistant automation, with the alarm type Smoke chosen">
+</p>
+
+How it all works: [the documentation](https://avertly.rimuru.de/docs/).
 
 ## Installation
 
-You need Home Assistant 2026.11 or later with the Companion app on your Android device, and an administrator account in Home Assistant.
+You need Home Assistant 2026.11 or later with the Companion app on your Android device, and an administrator account in Home Assistant. The [getting started guide](https://avertly.rimuru.de/docs/start/installation/) walks through it, up to your first alarm.
 
 1. **Integration:** open this repository in the Marketplace:
 

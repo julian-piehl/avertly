@@ -6,7 +6,6 @@ What is left before version 1.0, the checks still open, what may come later, and
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
 
-- [ ] Rework the README (next): it says too little. What Avertly does and for whom, a few screenshots (the alarm screen, the app, the integration in HA) so users see what they choose, and a link to the site at avertly.rimuru.de.
 - [ ] End-to-end test on the Samsung before daily use: battery management after days of use, a device call, a restart without opening the app, the power button turning the screen on during an alarm while the proximity sensor is covered. Other devices only once problems are reported there.
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does (the weekly upstream watch reports it).
 - [ ] Protect `v*` tags once Gitea 29 lets the Actions user create protected tags (go-gitea/gitea#40038); until then only merges into the protected `main` start a release.
