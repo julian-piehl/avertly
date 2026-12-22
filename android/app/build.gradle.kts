@@ -111,7 +111,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "0.0.0"
+        versionName = "1.0.0"
 
         // Device tests: the app with Hilt's test application, each test in its own process with
         // cleared data, as the app's stores are files that would outlive a test
