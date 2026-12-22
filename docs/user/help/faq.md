@@ -36,7 +36,7 @@ Not yet; one app connects to one Home Assistant. It's an idea for later.
 
 ## Does it work on a watch or in the car?
 
-Not yet: Android Auto and Wear OS support are an idea for later. Until then, alarms ring on the device itself.
+Not yet: Android Auto, Wear OS and Android TV are planned for later. Until then, alarms ring on the device itself. In the car, the alarm plays on the device's speaker, not the car's, and the car's music pauses.
 
 ## Can several people share a device, e.g. a wall tablet?
 

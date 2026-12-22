@@ -6,7 +6,7 @@ What is left before version 1.0, what waits for others, the checks still open, w
 
 **Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
 
-- [ ] Android Auto: no sudden full volume through the car while driving. Check on the Samsung where alarm sound goes in Android Auto (car mode), then e.g. a moderate prompt through the car and short tones, the device speaker silent. A car over plain Bluetooth counts as headphones.
+Nothing left but the release itself.
 
 ## Waiting for others
 
@@ -32,7 +32,12 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
 - **Admin rules for the API,** e.g. who may end alarms or register devices.
 - **Recipients:** labels as recipients; per-person settings.
 - **Details on the alarm screen:** instructions, sensor values, actions and a timeline below the alarm ([collected ideas and sketches](features/alarm-details/README.md)).
-- **Elsewhere:** display on a TV; HA discovery; several HA instances in one app.
+- **More screens:** the alarm where people are, beyond the device's own screen.
+  - Android Auto: the alarm on the car screen, acknowledged there. Android Auto shows notifications only from apps that support it; until then the alarm plays on the device's speaker and the car's music pauses ([app/alarming.md](../app/alarming.md#safe-for-the-ears)).
+  - Wear OS: the alarm on the watch, vibrating, acknowledged there.
+  - Android TV: the alarm full screen on the TV; it has no touch screen, so it needs a way to acknowledge that can't be pressed by accident ([ideas](ideas.md)).
+  - Possibly desktops (Windows, macOS, Linux): a separate app without Android, so without the Companion app's push; it would need its own way to receive alarms.
+- **Elsewhere:** HA discovery; several HA instances in one app.
 - **Adding devices from HA** with a code or QR code through "Add device" (devices are already subentries for it), also devices without an HA login through an own FCM project: each device then needs its own credentials instead of an HA login, and messages go to Avertly, which shows a notification for every alarm, instead of passing as the Companion app's silent messages, so Firebase would not deprioritize them.
 - **An own relay** as a second channel.
 - **Play Store.**

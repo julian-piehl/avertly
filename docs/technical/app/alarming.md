@@ -38,7 +38,7 @@ How the app receives an alarm, rings, shows it and reports back to Home Assistan
   - the time in the call doesn't count toward the ring time (`quiet_since`, `quiet_seconds` in the stored alarm), so an alarm that rang when the call started rings its remaining time loudly afterwards; one that rings once plays its one discreet round.
   - **Why the audio mode:** it needs no permission, while the call state API would need the "Phone" permission and misses VoIP calls.
 - **With headphones** (wired, USB, Bluetooth, BLE, hearing aids, also line out): the sound goes to the device's speaker only (`setPreferredDevice`), at full volume, and the headphones get nothing. Android would play alarm sound on both at the same volume; Samsung already keeps it off Bluetooth headphones, others may not.
-  - A car or a speaker over plain Bluetooth looks the same without the "Nearby devices" permission and is treated alike.
+  - A car or a speaker over plain Bluetooth looks the same without the "Nearby devices" permission and is treated alike. Seen on the Samsung in Android Auto: the sound comes from the device's speaker only, and the car's music pauses.
   - Below Android 9, which can't route, the alarm volume is not raised while headphones are connected.
 - **Nothing in the headphones at the same time:** on the Samsung, a cue in the headphones while the speaker played made the siren stutter on some passes, also as media sound; so a second sound on another output is left out ([ideas](../planning/ideas.md)).
 - **Music pauses** while the alarm sound plays (transient audio focus) and resumes afterwards; in a call the call keeps it.
