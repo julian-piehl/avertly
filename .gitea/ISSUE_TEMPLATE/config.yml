@@ -1,0 +1,3 @@
+# Gitea reads this before .github/: blank issues for the maintainer; questions and ideas go to GitHub
+# Discussions, linked only there
+blank_issues_enabled: true

@@ -51,7 +51,7 @@ What happened lately, for the app's bug report and the diagnostics (`history.py`
 
 ## Issue form
 
-- **`.github/ISSUE_TEMPLATE/bug_report.yml`,** opened by the app with the summary filled in. `config.yml` turns off blank issues and links questions and ideas to Discussions.
+- **`.github/ISSUE_TEMPLATE/bug_report.yml`,** opened by the app with the summary filled in. `config.yml` turns off blank issues and links questions and ideas to Discussions. Gitea reads its own `.gitea/ISSUE_TEMPLATE/config.yml` first, which allows blank issues for the maintainer; it shows the bug form too, with a notice that it doesn't know the `upload` field.
 - **Only the description is required,** so nobody is turned away. Optional: when it happened (empty means just now, the issue's own time), how often, the summary, and uploads for the report (`.txt`), screenshots and HA's diagnostics (`.json`).
 - **Uploads** use GitHub's `upload` field, which takes only the listed file types.
 

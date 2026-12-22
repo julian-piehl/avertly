@@ -34,7 +34,7 @@ def relay_quota() -> str | None:
     if "'command_broadcast_intent'" not in exempt.group(1):
         return (
             "`command_broadcast_intent` is no longer exempt from the relay's daily quota of 500 per device: "
-            "alarms now compete with all other notifications (docs/technical/planning/README.md, open checks)."
+            "alarms now compete with all other notifications (docs/technical/system/protocol.md, relay quota)."
         )
     return None
 

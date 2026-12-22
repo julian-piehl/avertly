@@ -53,4 +53,4 @@ How Avertly is designed and built, and why: for contributors and AI assistants. 
 
 ## Planning
 
-[Roadmap](planning/README.md): what is left before 1.0, the open checks, larger features for later and the template for designing one. [Ideas](planning/ideas.md) collects smaller ideas. Planning pages are not listed on the site.
+[Roadmap](planning/README.md): what is left before 1.0, what waits for others, the open checks, larger features for later and the template for designing one. [Ideas](planning/ideas.md) collects smaller ideas. Planning pages are not listed on the site.

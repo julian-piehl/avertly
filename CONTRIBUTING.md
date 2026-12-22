@@ -4,7 +4,7 @@ How to get started developing Avertly: what to install, how to set up the enviro
 
 ## Before you start
 
-- **No outside contributions yet:** this is for the maintainer and future helpers. The GitHub repository is a mirror: issues are welcome, pull requests are not merged. Avertly is licensed under [GPL-3.0](LICENSE) by its only copyright holder; code by others would remain theirs, so a contributor agreement (CLA) has to be decided before accepting contributions.
+- **No outside contributions yet:** this is for the maintainer and future helpers. The GitHub repository is a mirror: issues are welcome, pull requests are not merged.
 - **Binding:** the [core principles](docs/technical/principles.md) and the [security rules](docs/technical/security.md).
 - **How Avertly is built and why:** [docs/technical/](docs/technical/README.md), whose start page says which pages to read for a task. AI assistants start with [AGENTS.md](AGENTS.md).
 
