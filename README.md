@@ -26,8 +26,6 @@
   <img src="docs/user/screenshots/app/alarm-cat.webp" width="230" alt="Screenshot of an emergency in purple, by the cat's standards: Cat needs attention, food bowl only half full">
 </p>
 
-> **Status:** in development, not ready for daily use yet.
-
 ## Why Avertly
 
 A notification is easy to miss: Do Not Disturb holds it back, silent mode mutes it, and nobody knows whether you saw it. When the smoke detector goes off at 3 a.m., that isn't good enough.
