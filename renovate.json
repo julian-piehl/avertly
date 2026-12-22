@@ -14,8 +14,16 @@
   },
   "packageRules": [
     {
+      "description": "Renovate writes checksums only for what Gradle resolves on configuration; this run adds the files tasks fetch while running, as in docs/technical/development/releases.md",
       "matchManagers": ["gradle", "gradle-wrapper"],
-      "groupName": "Android"
+      "groupName": "Android",
+      "postUpgradeTasks": {
+        "commands": [
+          "android/gradlew -p android --write-verification-metadata sha256 --refresh-dependencies assembleDebug assembleRelease -Pavertly.debugSigned testDebugUnitTest lintDebug assembleDebugAndroidTest deviceTestTools"
+        ],
+        "fileFilters": ["android/gradle/verification-metadata.xml"],
+        "executionMode": "branch"
+      }
     },
     {
       "matchManagers": ["pep621"],

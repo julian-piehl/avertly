@@ -125,8 +125,9 @@ The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimu
   - on Monday mornings, minor and patch updates grouped into one pull request per area (Android, integration, CI and tools, dev stack, site with its npm packages and the Node version in `site/.nvmrc`), plus the lock files (uv, npm);
   - major updates only once ticked in its Dependency Dashboard issue; releases only once they are 3 days old;
   - also the actions' commit hashes with their version comments, the pre-commit hooks, pre-commit itself in CI and ktfmt.
-  - The self-hosted instance needs `allowedUnsafeExecutions: ["gradleWrapper"]`, Java 21 and the Android SDK, so it can update the Gradle wrapper and the dependency checksums itself, and a `GITHUB_COM_TOKEN` against GitHub's rate limits.
-- **Dependency verification:** after adding or updating an Android dependency or plugin, the checksums are written anew for every task CI and `dev.py` run, then checked in the diff:
+  - Android updates get their checksums written as in the dependency verification below: Renovate's own run (`gradlew --write-verification-metadata sha256 dependencies`) resolves only configurations, so it misses files that tasks fetch while running, and the pull request would fail in CI. After its run, the Android group runs the full command once per branch (`postUpgradeTasks`) and commits only `verification-metadata.xml`; it takes several minutes, on Monday mornings and in that group only.
+  - The self-hosted instance needs `allowedUnsafeExecutions: ["gradleWrapper"]`, Java 21 and the Android SDK, so it can update the Gradle wrapper and the dependency checksums itself, `allowedCommands` with exactly that command (`renovate.json`), as a regular expression from `^` to `$`, and a `GITHUB_COM_TOKEN` against GitHub's rate limits.
+- **Dependency verification:** after adding or updating an Android dependency or plugin, the checksums are written anew for every task CI and `dev.py` run, then checked in the diff; Renovate runs the same command from the repository root (`renovate.json`), so the two stay alike:
 
   ```sh
   ./gradlew --write-verification-metadata sha256 --refresh-dependencies assembleDebug assembleRelease -Pavertly.debugSigned testDebugUnitTest lintDebug assembleDebugAndroidTest deviceTestTools
