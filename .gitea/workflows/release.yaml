@@ -29,28 +29,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Due when the version in the files has no GitHub release yet; built from its release commit,
-      # also when main moved on before a run by hand
+      # Due when the version in the files has no GitHub release yet: then the pushed state is
+      # released, with a release pull request merged by rebase its last commit, changes after
+      # `dev/release.py` included; by hand the current main. A tag left by a run that failed halfway
+      # wins, so the tag, both releases and GitHub's main stay on one commit.
       # Asked with the token: GitHub answers 404 for everything in a private repository without one
       - id: version
         env:
           GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         run: |
           version=$(python3 -c 'import json; print(json.load(open("custom_components/avertly/manifest.json"))["version"])')
-          commit=$(git log -1 --format=%H --extended-regexp --grep "^chore: release ${version//./\\.}\$")
           status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_RELEASE_TOKEN" \
             "https://api.github.com/repos/$PUBLIC_REPO/releases/tags/v$version")
           if [ "$status" != 200 ] && [ "$status" != 404 ]; then
             echo "::error::GitHub answered $status for the release of $version; check GH_RELEASE_TOKEN and PUBLIC_REPO"
             exit 1
           fi
-          if [ "$version" != 0.0.0 ] && [ -n "$commit" ] && [ "$status" = 404 ]; then
-            echo "version=$version" >> "$GITHUB_OUTPUT"
-            echo "commit=$commit" >> "$GITHUB_OUTPUT"
-            echo "Releasing $version from $commit"
-          else
+          if [ "$version" = 0.0.0 ] || [ "$status" = 200 ]; then
             echo "Nothing to release ($version)"
+            exit 0
           fi
+          commit=$(git rev-parse --verify --quiet "refs/tags/v$version^{commit}" || git rev-parse HEAD)
+          # The release text; missing when the version was raised without dev/release.py
+          if ! git show "$commit:CHANGELOG.md" | grep -q "^## ${version//./\\.} "; then
+            echo "::error::CHANGELOG.md at $commit has no section for $version; prepare releases with dev/release.py"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version from $commit"
 
   release:
     needs: version

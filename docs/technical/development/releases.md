@@ -61,8 +61,8 @@ flowchart LR
 
    It pushes the branch and opens the pull request with Gitea's CLI `gt`, the changelog section as its description; without `gt` it prints the link to open it.
 
-2. **Review:** CI runs as on every pull request. Wording in `CHANGELOG.md` can still be changed on the branch.
-3. **Publish:** after the merge, `release.yaml` sees a version in `manifest.json` without a GitHub release yet and finds its release commit. It builds the APK signed with the release key and the integration ZIP, tags `v<version>`, creates the Gitea release, pushes `main` and the tag to GitHub and creates the GitHub release. Versions with a suffix are marked as pre-releases. For final versions it then publishes the [documentation site](#documentation-site).
+2. **Review:** CI runs as on every pull request. Wording in `CHANGELOG.md` can still be changed on the branch, in new commits: the release is built from the merged state, and its text is the section as it is then.
+3. **Publish:** after the merge, `release.yaml` sees a version in `manifest.json` without a GitHub release yet and releases the state it was pushed with: merged by rebase, the pull request's last commit. Run by hand, it takes the current `main`; a tag left by a run that failed halfway wins, so tag, releases and GitHub's `main` stay on one commit. Without a section for the version in `CHANGELOG.md` (a version raised without `dev/release.py`) it stops before publishing. It builds the APK signed with the release key and the integration ZIP, tags `v<version>`, creates the Gitea release, pushes `main` and the tag to GitHub and creates the GitHub release. Versions with a suffix are marked as pre-releases. For final versions it then publishes the [documentation site](#documentation-site).
 
 ### Release details
 
