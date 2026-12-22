@@ -12,6 +12,8 @@
     "enabled": true,
     "schedule": ["before 6am on monday"]
   },
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}",
+  "reviewers": ["peace"],
   "packageRules": [
     {
       "description": "Renovate writes checksums only for what Gradle resolves on configuration; this run adds the files tasks fetch while running, as in docs/technical/development/releases.md",
