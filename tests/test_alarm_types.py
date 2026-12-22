@@ -17,7 +17,7 @@ from custom_components.avertly.const import (
 )
 from custom_components.avertly.crypto import Key
 
-from .conftest import add_alarm_type, alarm_type_form, received
+from .conftest import INTEGRATION_VERSION, add_alarm_type, alarm_type_form, received
 
 SIREN = "siren.fire"
 
@@ -60,7 +60,7 @@ async def test_service_device_apart_from_devices(
         alarm_type_id,
         alarm_type_id,
     )
-    assert device.sw_version == "0.0.0"
+    assert device.sw_version == INTEGRATION_VERSION
     assert hass.states.get(SIREN).state == STATE_OFF
 
 

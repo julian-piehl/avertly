@@ -41,6 +41,7 @@ from custom_components.avertly.installations import Installation, InstallationMa
 
 from .conftest import (
     BASE,
+    INTEGRATION_VERSION,
     NOTIFY_ACTION,
     Api,
     add_alarm_type,
@@ -157,7 +158,7 @@ async def test_setup_and_pairing(
         "name": "Android name",
         "paired": False,
         "user_name": hass_admin_user.name,
-        "integration_version": "0.0.0",
+        "integration_version": INTEGRATION_VERSION,
         "min_app_version": MIN_APP_VERSION,
         "ha_version": HA_VERSION,
     }
@@ -615,7 +616,7 @@ async def test_self_test_report(
     response = await api("post", f"/installations/{installation.installation_id}/self-test", report)
     # The answer tells the app of updates and incompatibilities
     assert await response.json() == {
-        "integration_version": "0.0.0",
+        "integration_version": INTEGRATION_VERSION,
         "min_app_version": MIN_APP_VERSION,
         "ha_version": HA_VERSION,
     }

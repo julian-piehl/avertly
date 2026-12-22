@@ -34,6 +34,10 @@ from custom_components.avertly.const import (
 from custom_components.avertly.crypto import Key, decrypt
 from custom_components.avertly.installations import Installation, InstallationManager
 
+# The integration's version as released, which HA reads from its manifest
+INTEGRATION_VERSION = json.loads(
+    (Path(__file__).parent.parent / "custom_components/avertly/manifest.json").read_text()
+)["version"]
 DEVICE_NAME = "Pixel 9"
 NOTIFY_ACTION = "mobile_app_pixel_9"
 
