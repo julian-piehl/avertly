@@ -57,14 +57,7 @@ class DocsScreenshots {
     // The same texts on every run: started 2 minutes ago, at 3:12 by the test's time zone
     private val started = System.currentTimeMillis() / 1000 - 150
 
-    @Before
-    fun clock() {
-        val day = 24 * 60 * 60 * 1000L
-        var offset = ((3 * 60 + 12) * 60 * 1000L - started * 1000 % day) % day
-        if (offset > day / 2) offset -= day
-        if (offset <= -day / 2) offset += day
-        TimeZone.setDefault(SimpleTimeZone(offset.toInt(), "Screenshots"))
-    }
+    @Before fun clock() = setNightClock(started)
 
     @After fun restore() = TimeZone.setDefault(zone)
 

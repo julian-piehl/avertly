@@ -110,13 +110,14 @@ Each switch stays on until turned off, so turn it off after the test; `status` t
 
 ## Generators and scripts
 
-Outside `dev.py`, each generating files that are committed:
+Outside `dev.py`, each generating files that are committed, except the images and clip for posts:
 
-| Script                   | Generates                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `dev/alarm_sounds.py`    | the built-in alarm sounds (needs ffmpeg; the same ffmpeg gives the same files)    |
-| `dev/alarm_colors.py`    | the app's alarm colors from HA's theme colors                                     |
-| `dev/logo.py`            | the logo in all variants                                                          |
-| `dev/og_images.py`       | the site's preview images in the alarm screen's style (needs `npm ci` in `site/`) |
-| `dev/release.py 1.1.0`   | a release pull request, whose merge publishes ([Releases](releases.md))           |
-| `uv run dev/upstream.py` | a report of what may change upstream, also weekly in CI                           |
+| Script                   | Generates                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `dev/alarm_sounds.py`    | the built-in alarm sounds (needs ffmpeg; the same ffmpeg gives the same files)                                  |
+| `dev/alarm_colors.py`    | the app's alarm colors from HA's theme colors                                                                   |
+| `dev/logo.py`            | the logo in all variants                                                                                        |
+| `dev/og_images.py`       | the site's preview images in the alarm screen's style (needs `npm ci` in `site/`)                               |
+| `dev/promo_media.py`     | images and a short clip for posts about Avertly, from the app's own screens, into `build/promo/` (needs ffmpeg) |
+| `dev/release.py 1.1.0`   | a release pull request, whose merge publishes ([Releases](releases.md))                                         |
+| `uv run dev/upstream.py` | a report of what may change upstream, also weekly in CI                                                         |
