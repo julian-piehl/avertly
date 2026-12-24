@@ -42,7 +42,7 @@ If a change can't be made compatible, both sides must notice and say so instead 
 
 ## Releases
 
-A release is a pull request like any other change: one command prepares it, merging it publishes it. Nothing is public before: GitHub only receives `main` up to a release, so work in progress and history rewrites before it stay on Gitea.
+A release is a pull request like any other change: one command prepares it, merging it publishes it. Nothing is public before: GitHub only receives `main`, with a release or pushed by hand, so work in progress and history rewrites on other branches stay on Gitea.
 
 ```mermaid
 flowchart LR
@@ -76,7 +76,7 @@ flowchart LR
 
 ## CI
 
-Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). No CI runs on GitHub.
+Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). GitHub only runs the Marketplace's checks: `.github/workflows/validate.yaml` runs its HACS check and hassfest on pushes to `main` and by hand, since the pull request to the Marketplace's default list links passing runs of both. Gitea reads only `.gitea/workflows`, so it never runs that file.
 
 - **Four check workflows** in `.gitea/workflows/`, on pull requests only, each only when its part changed, and by hand on any branch regardless of paths. A new commit cancels the run of the one before.
 
@@ -115,7 +115,7 @@ The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimu
 
 ## Distribution
 
-- **GitHub** is the public copy and the place for releases. It only changes with a release: the release workflow pushes `main` up to the release and its tag; there is no push mirror, so other branches stay on Gitea.
+- **GitHub** is the public copy and the place for releases. It changes with a release: the release workflow pushes `main` up to the release and its tag; there is no push mirror, so other branches stay on Gitea. The maintainer may push `main` by hand when GitHub needs a change before the next release.
 - **The HA Marketplace** (formerly HACS) accepts only public GitHub repositories and counts all releases of one. `hacs.json` in the repository root sets the name and the minimum HA version.
 - **The app** is distributed as the APK in the releases.
 

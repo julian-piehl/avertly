@@ -2,7 +2,7 @@
   "domain": "avertly",
   "name": "Avertly",
   "after_dependencies": ["cloud", "logbook"],
-  "codeowners": [],
+  "codeowners": ["@julian-piehl"],
   "config_flow": true,
   "dependencies": ["ffmpeg", "file_upload", "http"],
   "documentation": "https://avertly.rimuru.de/docs/",

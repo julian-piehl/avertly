@@ -41,7 +41,7 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
 - **Adding devices from HA** with a code or QR code through "Add device" (devices are already subentries for it), also devices without an HA login through an own FCM project: each device then needs its own credentials instead of an HA login, and messages go to Avertly, which shows a notification for every alarm, instead of passing as the Companion app's silent messages, so Firebase would not deprioritize them.
 - **An own relay** as a second channel.
 - **Play Store.**
-- **The Marketplace's default list,** so Avertly shows up in its search: a pull request to its catalog once 1.0 is out, alongside other work, since review takes a while. Until then it installs as a custom repository.
+- **The Marketplace's default list,** so Avertly shows up in its search: a pull request to its catalog (`hacs/default`) with links to passing runs of `validate.yaml` on GitHub, alongside other work, since review takes months. Until then it installs as a custom repository.
 
 ## Planned features
 
