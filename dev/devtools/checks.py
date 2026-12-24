@@ -80,10 +80,15 @@ def device_tests() -> None:
         adb_command("shell", instrument), capture_output=True, text=True, env=tool_env(), check=False
     )
     print(result.stdout.strip())
+    # The reason when the run never started, e.g. "Killed" when the emulator ran out of memory
+    if result.stderr.strip():
+        print(result.stderr.strip(), file=sys.stderr)
     # am instrument exits 0 on failures too; an empty run fails as well
     passed = re.search(r"^OK \((\d+) tests?\)", result.stdout, re.MULTILINE)
     if not passed or passed.group(1) == "0":
-        raise DevError("device tests failed")
+        raise DevError(
+            "device tests failed" if result.stdout.strip() else "device tests did not run; see the output above"
+        )
 
 
 def register(commands: argparse._SubParsersAction) -> None:
