@@ -10,7 +10,6 @@ Smaller or vaguer ideas that may come later, not yet planned; larger features ar
 
 - A building block for automations that waits for something to happen to an alarm sent earlier in the same automation (acknowledged by a chosen person, delivered, ended for a reason) before going on: like `wait_for` on the trigger action, but its own step and more versatile. HA's _Wait for a trigger_ with an Avertly trigger comes close, but can't be limited to the alarm the automation just sent.
 - Changelog in the app after an update, as HA shows it.
-- A skill for release notes of big releases: from the generated changelog section, an intro, highlights and entries described for users, written together in the release pull request ([../development/releases.md](../development/releases.md#changelog)).
 - A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 
 - Links into the app (`avertly://settings/connection` and the like), to send someone straight to a page or to open the app from HA. Set aside for now: messengers do not make custom schemes clickable, clickable `https` links need a website that confirms the app, and links from HA open on whichever device shows HA, not necessarily the affected one. Links would only navigate, never trigger an action.

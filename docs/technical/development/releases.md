@@ -144,7 +144,7 @@ The site (`site/`, [how it shows the docs](documentation.md)) is at avertly.rimu
 - **Listed:** `feat` (New), `fix` (Fixed) and `perf` (Changed), and any commit with a `Changelog:` trailer, whose value sets the type with Keep a Changelog's names (`security`, `changed`, `removed`, `deprecated`, `added`, `fixed`). Breaking changes (`!` or `BREAKING CHANGE:`) are always listed. Scopes: [commits](conventions.md#commits).
 - **Areas:** a commit with several area scopes is listed under each; one without an area scope under Other if it has no scope or a trailer (e.g. a dependency update marked `Changelog: security`). `ci`, `deps` and `dev` commits without a trailer are left out.
 - **Betas** get their own section; the final version replaces its betas' sections with one that covers everything since the last final version. The release text is the version's section.
-- **The first release** gets a short summary instead of the development history; any section can be reworded in the release pull request.
+- **The first release** gets a short summary instead of the development history. Any section can be reworded in the release pull request, in the maintainer's own informal voice, with an intro and highlights for releases with something new (AI assistants: the `release-notes` skill).
 
 ```markdown
 ## 1.4.0 · 2027-01-10
