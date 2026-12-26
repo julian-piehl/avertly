@@ -10,7 +10,6 @@ Smaller or vaguer ideas that may come later, not yet planned; larger features ar
 
 - A building block for automations that waits for something to happen to an alarm sent earlier in the same automation (acknowledged by a chosen person, delivered, ended for a reason) before going on: like `wait_for` on the trigger action, but its own step and more versatile. HA's _Wait for a trigger_ with an Avertly trigger comes close, but can't be limited to the alarm the automation just sent.
 - Changelog in the app after an update, as HA shows it.
-- A script that makes promotional material: screenshots of the app in set states, designed pictures with text, maybe a short video.
 
 - Links into the app (`avertly://settings/connection` and the like), to send someone straight to a page or to open the app from HA. Set aside for now: messengers do not make custom schemes clickable, clickable `https` links need a website that confirms the app, and links from HA open on whichever device shows HA, not necessarily the affected one. Links would only navigate, never trigger an action.
 - A dedicated dashboard card, if HA's own cards turn out not to be enough. Most worth it: active alarms like the app's home screen (level color, running time, who acknowledged on which device, ending for everyone), which HA's cards only show as an attribute. Also possible: device readiness at a glance, buttons per alarm type. Costs a frontend part of its own (Lit, own build and tests) that follows HA's frontend changes.
