@@ -2,6 +2,7 @@
   "domain": "avertly",
   "name": "Avertly",
   "after_dependencies": ["cloud", "logbook"],
+  "categories": ["messaging_notifications.push_notifications", "security_safety"],
   "codeowners": ["@julian-piehl"],
   "config_flow": true,
   "dependencies": ["ffmpeg", "file_upload", "http"],
