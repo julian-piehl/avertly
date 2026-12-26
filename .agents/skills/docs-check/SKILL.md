@@ -14,5 +14,6 @@ The rules are in [documentation.md](../../../docs/technical/development/document
 5. **Names and examples against the real thing:** UI names from the strings and translations, Home Assistant's UI from a throwaway instance ([how](../../../docs/technical/development/documentation.md#home-assistant-screenshots)); YAML examples validated in that instance.
 6. **Screenshots:** if a screen shown in the docs changed, re-record it with `dev/dev.py screenshots` (`app` or `ha`).
 7. **Technical pages:** the pages [docs/technical/README.md](../../../docs/technical/README.md) lists for the area describe the new state, with no history; a finished roadmap item is removed.
-8. **Run:** `uv run pytest tests/test_docs.py`, `dev/dev.py docs build`, and `uv run pytest tests/test_blueprints.py` if a blueprint or what it uses changed.
-9. **Report:** the docs updated, the docs searched and found still true, and anything not checked, with the reason.
+8. **Structure:** read each changed page as a whole. If new content made it cover more than one topic, repeat another page, or read as pieces added over time, split, merge or rewrite it ([the rule](../../../docs/technical/development/documentation.md#keeping-docs-true)). Propose moving, renaming, merging or deleting pages or folders to the maintainer before doing it.
+9. **Run:** `uv run pytest tests/test_docs.py`, `dev/dev.py docs build`, and `uv run pytest tests/test_blueprints.py` if a blueprint or what it uses changed.
+10. **Report:** the docs updated, the docs searched and found still true, and anything not checked, with the reason.

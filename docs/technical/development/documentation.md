@@ -29,6 +29,8 @@ Users act on what the docs say: a stale page silently sends them the wrong way, 
 - **Screenshots follow the UI:** when a shown screen changes, they are re-recorded with `dev/dev.py screenshots` ([Screenshots](#screenshots)).
 - **The current state only:** removed behavior disappears from the docs completely; what changed between versions belongs in the changelog. A finished roadmap item is removed; what it built is described on the pages it changed.
 - **Mismatches found on the way** are fixed in the same change, or reported to the maintainer at once, never left alone.
+- **The structure follows the content, not the history:** new content goes where a reader looks for it, not appended where it is quickest. When a change leaves a page covering more than one topic, two pages covering the same one, or a section that no longer reads as a whole, it is split, merged or rewritten in the same change; when the folders or the [page map](../README.md) no longer match how the docs are used, they are reorganized.
+- **Only when the change makes it necessary:** no restructuring for its own sake or by taste. Moving, renaming, merging or deleting pages or folders is proposed to the maintainer first, since links, the site's navigation and readers' bookmarks change; afterwards every link points to the new place (the site's build checks it) and the page map is updated.
 
 Two checks catch what can be caught automatically:
 

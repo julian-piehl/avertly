@@ -41,4 +41,5 @@ Docs are the source of truth. Every change keeps **all** of them true, by the bi
 
 1. **Search, don't remember:** for every name the change touches (YAML key, UI label, entity, translation key, setting, file, command), run `git grep -n -i "<name>"` and check every hit. If unsure whether a page is affected, open it.
 2. **Check against the real thing:** UI names against the app's strings, the integration's translations and a throwaway Home Assistant (the `ha-screenshots` service, [how](docs/technical/development/documentation.md#home-assistant-screenshots)); YAML examples in that instance before they go into a page.
-3. **Say what was checked:** your summary names the docs you updated and those you searched and found still true.
+3. **Keep the structure fitting:** put new content where readers look for it, and split, merge or rewrite pages the change has outgrown, but only then, never as a refactor of its own; propose moving, renaming or deleting pages or folders first.
+4. **Say what was checked:** your summary names the docs you updated and those you searched and found still true.
