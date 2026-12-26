@@ -24,6 +24,10 @@
         <package android:name="io.homeassistant.companion.android.minimal" />
         <!-- Whether the Companion app's push service is there and may run (GrapheneOS) -->
         <package android:name="com.google.android.gms" />
+        <!-- Browsers with Custom Tabs, for the bug form (ui/common/Links.kt) -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
     </queries>
 
     <application

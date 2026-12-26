@@ -3,7 +3,7 @@
 Found a bug? Report it from the app on the device where it happened: the report then carries what's needed to find it.
 
 1. In Avertly, open **Settings › About › Report a problem**.
-2. Select **Open the bug form**. GitHub's bug form opens with app version, device and Android already filled in. Describe what went wrong: what you did, what you expected and what happened instead.
+2. Select **Open the bug form**. GitHub's bug form opens in your browser, also if the GitHub app is installed, with app version, device and Android already filled in. Describe what went wrong: what you did, what you expected and what happened instead.
 3. Optional, but it helps a lot: **Save report** or **Share report**, e.g. to your computer, and attach the file to the issue. It holds the last 7 days of Avertly on this device and in Home Assistant.
 
 You need a GitHub account to open an issue. Issues are public.

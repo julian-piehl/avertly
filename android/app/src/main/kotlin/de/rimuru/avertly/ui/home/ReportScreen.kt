@@ -56,7 +56,7 @@ import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.SectionTitle
-import de.rimuru.avertly.ui.common.openUrl
+import de.rimuru.avertly.ui.common.openInBrowser
 import de.rimuru.avertly.ui.common.rememberLocationRequest
 import de.rimuru.avertly.ui.common.rememberPermissions
 import java.io.File
@@ -301,7 +301,7 @@ fun ReportScreen(viewModel: HomeViewModel, report: ReportViewModel, onBack: () -
         Button(
             onClick = {
                 val summary = parts?.let { report.summary(it) }.orEmpty()
-                openUrl(context, issueUrl(BuildConfig.SOURCE_URL, summary))
+                openInBrowser(context, issueUrl(BuildConfig.SOURCE_URL, summary))
             },
             Modifier.fillMaxWidth(),
         ) {

@@ -8,6 +8,7 @@ _Report a problem_ in About, always visible: one report with everything needed t
 
 - **Two parts:**
   - **Bug form:** _Open the bug form_ works at once and opens GitHub's bug form with a summary filled in through the link's `summary` field: app, integration and Home Assistant version as last heard from HA, device, Android, crashes and exits by Android in the last 7 days, failed checks. All of it comes from the device, so it waits for nothing.
+  - **In the browser, not the GitHub app:** the form opens in a Custom Tab of the browser (`openInBrowser` in `ui/common/Links.kt`), since the GitHub app takes github.com links but shows neither issue forms nor the link's filled-in fields: it offers its own choice of templates and then hands over to the browser anyway. Other links open as usual. **Once the GitHub app shows issue forms with their fields itself,** the form goes back to `openUrl`, so it opens there.
   - **Report file,** optional: _Save report_ (Android's file picker, `avertly-report-<date>.txt`) and _Share report_ (Android's share menu, e.g. to a computer), ready once HA's history is in or has failed (15 s at most). **Why** a file: the full report is too long for a link.
 - **Shown first:** the whole report shows below the buttons, as it will be sent.
 - **The description is enough:** the form needs nothing else, so an issue without the report is fine.
