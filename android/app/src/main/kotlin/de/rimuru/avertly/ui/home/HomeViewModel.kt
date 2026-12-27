@@ -38,9 +38,11 @@ import de.rimuru.avertly.ui.common.AddressEntry
 import de.rimuru.avertly.ui.common.AddressKind
 import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +54,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -149,10 +153,24 @@ constructor(
 
     val remote = MutableStateFlow(RemoteState())
 
-    /** HA has not answered for [UNREACHABLE_WARN_AFTER] seconds: then it is a problem. */
+    /**
+     * HA has not answered for [UNREACHABLE_WARN_AFTER] seconds: then it is a problem. Turns on when
+     * the time passes, also while the screen stays open.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     val longUnreachable: StateFlow<Boolean> =
         installation.lastContact
-            .map { it != null && clock.now() - it > UNREACHABLE_WARN_AFTER }
+            .flatMapLatest { last ->
+                flow {
+                    if (last == null) return@flow emit(false)
+                    val left = last + UNREACHABLE_WARN_AFTER - clock.now()
+                    if (left >= 0) {
+                        emit(false)
+                        delay((left + 1) * 1000)
+                    }
+                    emit(true)
+                }
+            }
             .stateIn(viewModelScope, started, false)
     val compatibility: StateFlow<Compatibility> =
         versions.compatibility.stateIn(viewModelScope, started, Compatibility.COMPATIBLE)

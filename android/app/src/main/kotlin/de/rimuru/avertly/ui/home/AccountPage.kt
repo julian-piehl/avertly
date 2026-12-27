@@ -35,6 +35,7 @@ import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
 import de.rimuru.avertly.ui.common.ValueRow
+import de.rimuru.avertly.ui.common.rememberCompanionPackage
 import de.rimuru.avertly.ui.setup.Step
 
 @Composable
@@ -43,7 +44,7 @@ internal fun AccountPage(viewModel: HomeViewModel, onBack: () -> Unit, fixStep: 
     val config by viewModel.config.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
-    val companion = remember { CompanionApp.installedPackage(context) }
+    val companion = rememberCompanionPackage()
     var confirmSignOut by remember { mutableStateOf(false) }
     val signOut by viewModel.signOutState.collectAsStateWithLifecycle()
     val installation = remote.installation

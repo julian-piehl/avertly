@@ -45,11 +45,16 @@ fun HomeScreen(viewModel: HomeViewModel) {
     }
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.MAIN)) }
     val screen = stack.last()
-    val open = { target: Screen -> stack = stack + target }
     // The alarm the history opens with, when opened from the home screen
     var historyFocus by rememberSaveable { mutableStateOf<String?>(null) }
     // Section the Connection page scrolls to when opened from a status card fix
     var focus by rememberSaveable { mutableStateOf<ConnectionFocus?>(null) }
+    // Opened any other way, a page starts at its top
+    val open = { target: Screen ->
+        historyFocus = null
+        focus = null
+        stack = stack + target
+    }
     // A setup step reused to fix a problem that needs explanation, e.g. location or pairing
     var repair by rememberSaveable { mutableStateOf<Step?>(null) }
     repair?.let {
@@ -83,12 +88,12 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 viewModel,
                 fixStep,
                 openHistory = {
-                    historyFocus = it
                     open(Screen.HISTORY)
+                    historyFocus = it
                 },
             ) { target, section ->
-                focus = section
                 open(target)
+                focus = section
             }
         Screen.SETTINGS -> SettingsPage(viewModel, back, open)
         Screen.CONNECTION ->
