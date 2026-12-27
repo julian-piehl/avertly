@@ -23,7 +23,7 @@ Here's everything in detail:
 
 #### ✨ New
 
-- **Load your own sounds by hand:** the Sounds page has a new **Load from Home Assistant** button. Before, Avertly asked HA for your sounds every time it started, and it starts for every push and background job, so while HA was away it kept retrying again and again. Now your sounds come with the next push, the daily self-test or that button.
+- **Sync your sounds right away:** the Sounds page has a new **Load from Home Assistant** button for when you don't want to wait. Your own sounds still sync on their own, with pushes and the daily self-test, only no longer at every app start. Avertly starts for every push and background job, and each start asked HA for your sounds again, so while HA was away it kept retrying over and over.
 
 #### 🔧 Changed
 
