@@ -17,6 +17,19 @@ class OggOpusTest {
     // Made by the same ffmpeg settings as the integration's re-encoding: one second, mono
     private val sound = context.resources.openRawResource(R.raw.sound_falling_tone).readBytes()
 
+    /** Where each page starts. */
+    private fun pages(bytes: ByteArray): List<Int> {
+        val starts = mutableListOf<Int>()
+        var page = 0
+        while (page < bytes.size) {
+            starts += page
+            val segments = bytes[page + 26].toInt() and 0xFF
+            page +=
+                27 + segments + (0 until segments).sumOf { bytes[page + 27 + it].toInt() and 0xFF }
+        }
+        return starts
+    }
+
     @Test
     fun `a mono Ogg Opus stream and its length`() {
         assertEquals(1.0, OggOpus.seconds(sound)!!, 0.01)
@@ -34,14 +47,17 @@ class OggOpusTest {
     fun `a second stream is refused`() {
         val other = sound.copyOf()
         // Every page's serial number
-        var page = 0
-        while (page < other.size) {
-            other[page + 14] = (other[page + 14] + 1).toByte()
-            val segments = other[page + 26].toInt() and 0xFF
-            page +=
-                27 + segments + (0 until segments).sumOf { other[page + 27 + it].toInt() and 0xFF }
-        }
+        pages(other).forEach { other[it + 14] = (other[it + 14] + 1).toByte() }
         assertNull(OggOpus.seconds(sound + other))
+    }
+
+    @Test
+    fun `a stream without a length is refused`() {
+        val unknown = sound.copyOf()
+        // The last page's granule position, -1: no position
+        val last = pages(unknown).last()
+        (6 until 14).forEach { unknown[last + it] = 0xFF.toByte() }
+        assertNull(OggOpus.seconds(unknown))
     }
 
     @Test

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -255,6 +256,21 @@ class AlarmServiceTest : AppTest() {
         assertFalse(service.stopped())
         assertTrue(vibrating)
         assertNotNull(service.shadow.lastForegroundNotification.fullScreenIntent)
+    }
+
+    @Test
+    fun `a sound that fails while playing gives way to the next, never in a loop`() = test {
+        ring(sound = "glass")
+
+        shadowOf(started!!).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
+        settle()
+        assertEquals(raw("sound_falling_tone"), source)
+
+        // The level's sound fails too; with no other left, the alarm stays without sound
+        shadowOf(started!!).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
+        settle()
+        assertFalse(playing)
+        assertTrue(vibrating)
     }
 
     @Test

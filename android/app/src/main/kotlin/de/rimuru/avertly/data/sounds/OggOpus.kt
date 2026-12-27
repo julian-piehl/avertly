@@ -39,6 +39,8 @@ object OggOpus {
         if (bytes[first + 9] != 1.toByte()) return null
         val preSkip =
             (bytes[first + 10].toInt() and 0xFF) or ((bytes[first + 11].toInt() and 0xFF) shl 8)
+        // A negative position, e.g. -1 for "none" on the last page, is no length
+        if (granule <= preSkip) return null
         return (granule - preSkip) / RATE
     }
 

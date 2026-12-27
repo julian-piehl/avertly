@@ -66,6 +66,8 @@ class AlarmService : LifecycleService() {
     private var vibratingAlarm: Boolean? = null
     private var ringOut: Job? = null
     private var player: SoundPlayer? = null
+    // Sounds that failed while playing for the current ring
+    private val failedSounds = mutableSetOf<Uri>()
     private var vibrator: Vibrator? = null
     private var focus: AudioFocusRequest? = null
     private var callTone: Job? = null
@@ -141,6 +143,7 @@ class AlarmService : LifecycleService() {
         // A new alarm with the same sound changes nothing; one with another takes the sound over
         if (ring != wanted) {
             stopRinging()
+            failedSounds.clear()
             startRinging(wanted)
             AppLog.event("alarm", "${ringing.alarmId} ringing: ${ringingWith()}")
             if (BuildConfig.DEV_APP) {
@@ -276,6 +279,7 @@ class AlarmService : LifecycleService() {
         player =
             listOfNotNull(uri(ring.sound), default, systemAlarmSound())
                 .distinct()
+                .filter { it !in failedSounds }
                 .firstNotNullOfOrNull { play(usage, it, ring.onceFor, device) }
         if (player == null) {
             AppLog.w(TAG, "No alarm sound could be played")
@@ -313,9 +317,11 @@ class AlarmService : LifecycleService() {
             wakeLock = true,
             device = device,
             onDone = { onceFor?.let { lifecycleScope.launch { controller.rangOut(it) } } },
-            // A broken player stops silently; start a new one instead of falling quiet
+            // A broken player stops silently; the next sound takes over instead of falling quiet,
+            // and the failed one is not tried again, so a sound that always fails cannot loop
             onError = {
-                AppLog.w(TAG, "Alarm sound failed, restarting it")
+                AppLog.w(TAG, "Alarm sound failed, the next one takes over")
+                failedSounds += uri
                 ring?.let {
                     stopRinging()
                     startRinging(it)
