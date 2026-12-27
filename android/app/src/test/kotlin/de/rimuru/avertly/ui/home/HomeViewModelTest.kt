@@ -16,8 +16,12 @@ import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.testing.AppTest
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +71,33 @@ class HomeViewModelTest : AppTest() {
 
         passTime(120)
         assertTrue(viewModel.longUnreachable.value)
+    }
+
+    @Test
+    fun `signing out removes the device in HA, then everything here`() = test {
+        val viewModel = viewModel()
+        viewModel.signOut()
+        settle()
+
+        assertFalse(ha.knowsInstallation)
+        assertNull(installation.local.first().id)
+        assertFalse(session.signedIn.first())
+        assertEquals(SignOutState.IDLE, viewModel.signOutState.value)
+    }
+
+    @Test
+    fun `without HA, signing out keeps everything until the user resets anyway`() = test {
+        val viewModel = viewModel()
+        ha.reachable = false
+        viewModel.signOut()
+        settle()
+
+        assertEquals(SignOutState.NOT_REMOVED, viewModel.signOutState.value)
+        assertNotNull(installation.local.first().id)
+
+        viewModel.signOut(anyway = true)
+        settle()
+        assertNull(installation.local.first().id)
+        assertTrue(ha.knowsInstallation)
     }
 }

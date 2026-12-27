@@ -23,6 +23,7 @@ import de.rimuru.avertly.data.protocol.KeyRotationData
 import de.rimuru.avertly.data.protocol.KeyState
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.data.protocol.PairingConfirmation
+import de.rimuru.avertly.data.protocol.PairingData
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.protocol.PushMessage
 import de.rimuru.avertly.data.protocol.Report
@@ -62,6 +63,10 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     var paired = true
     /** Home Assistant Link as the integration reports it with the installation. */
     var remoteUiUrl: String? = null
+
+    /** The code of the last pairing request; confirming takes only this one, once. */
+    var pairingCode: String? = null
+        private set
 
     /** Off: HA removed the installation, e.g. its device was deleted. */
     var knowsInstallation = true
@@ -139,6 +144,10 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         return PushMessage.Alarm(id("message"), started, content)
     }
 
+    /** The pairing push with the code HA sent for the last pairing request. */
+    fun pairing() =
+        PushMessage.Pairing(id("message"), clock.now(), PairingData(checkNotNull(pairingCode)))
+
     /** Asks for a new key like the button in HA; returns the push that announces it. */
     fun renewKey(): PushMessage.KeyRotation {
         renew = true
@@ -166,8 +175,10 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         if (!reachable) throw IOException("unreachable")
     }
 
-    private fun refuse(code: Int): Nothing =
-        throw HttpException(Response.error<Unit>(code, "{}".toResponseBody()))
+    private fun refuse(code: Int, error: String? = null): Nothing {
+        val body = error?.let { """{"error":"$it","message":"Refused by the fake HA."}""" } ?: "{}"
+        throw HttpException(Response.error<Unit>(code, body.toResponseBody()))
+    }
 
     private fun known(alarmId: String) = alarms[alarmId] ?: refuse(404)
 
@@ -224,10 +235,16 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         if (confirmationAnswerLost) throw IOException("lost")
     }
 
-    override suspend fun requestPairing(id: String) = online()
+    override suspend fun requestPairing(id: String) {
+        online()
+        pairingCode = id("code")
+    }
 
     override suspend fun confirmPairing(id: String, body: PairingConfirmation): Installation {
         online()
+        // Codes are single-use, as in the integration
+        if (body.code != pairingCode) refuse(400, "invalid_code")
+        pairingCode = null
         paired = true
         return installation(id)
     }

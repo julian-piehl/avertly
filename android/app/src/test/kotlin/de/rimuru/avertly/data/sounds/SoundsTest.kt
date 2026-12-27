@@ -64,7 +64,9 @@ class SoundsTest : AppTest() {
     @Test
     fun `pairing loads own sounds right away`() = test {
         val sound = ha.addSound("Doorbell", doorbell)
-        installation.confirmPairing(installation.local.first().id!!, "123456")
+        val id = installation.local.first().id!!
+        installation.requestPairing(id)
+        installation.confirmPairing(id, ha.pairingCode!!)
         settle()
         assertTrue(store.loaded(id(sound)))
     }

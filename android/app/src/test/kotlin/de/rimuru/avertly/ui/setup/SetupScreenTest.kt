@@ -9,7 +9,10 @@ import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.alarms.AlarmTester
 import de.rimuru.avertly.data.auth.LoginCoordinator
 import de.rimuru.avertly.data.auth.Session
+import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.keys.KeyStorage
+import de.rimuru.avertly.data.protocol.PairingData
+import de.rimuru.avertly.data.protocol.PushMessage
 import de.rimuru.avertly.data.server.ConnectionTest
 import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.ServerConfig
@@ -17,6 +20,7 @@ import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.domain.setup.PairingCodes
 import de.rimuru.avertly.testing.AppTest
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,5 +94,34 @@ class SetupScreenTest : AppTest() {
         idle()
 
         assertFalse(home.isHome(ServerConfig()))
+    }
+
+    @Test
+    fun `pairing confirms the code HA sends through the Companion app`() = test {
+        ha.paired = false
+        val viewModel = viewModel()
+        viewModel.startPairing()
+        settle()
+        assertEquals(PairingPhase.WAITING_FOR_CODE, viewModel.ui.value.pairing.phase)
+
+        receive(ha.pairing())
+
+        assertTrue(ha.paired)
+        assertTrue(installation.local.first().paired)
+        assertEquals(PairingPhase.DONE, viewModel.ui.value.pairing.phase)
+    }
+
+    @Test
+    fun `a code HA did not send pairs nothing and says why`() = test {
+        ha.paired = false
+        val viewModel = viewModel()
+        viewModel.startPairing()
+        settle()
+
+        receive(PushMessage.Pairing(ha.id("message"), clock.now(), PairingData("not the code")))
+
+        assertFalse(ha.paired)
+        assertFalse(installation.local.first().paired)
+        assertEquals(SetupError.Api("invalid_code", null), viewModel.ui.value.pairing.error)
     }
 }

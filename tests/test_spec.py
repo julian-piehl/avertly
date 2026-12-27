@@ -1,5 +1,6 @@
 """Shared fixtures conform to spec/openapi.yaml."""
 
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -89,3 +90,11 @@ def test_built_in_sounds_agree() -> None:
     )
     assert [*BuiltInSound] == spec
     assert app == spec
+
+
+def test_envelope_vectors_match_their_generator() -> None:
+    """spec/fixtures/envelope.json is what generate.py writes, so a hand edit or a stale file can't slip in."""
+    spec = importlib.util.spec_from_file_location("generate", ROOT / "spec/fixtures/generate.py")
+    generate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generate)
+    assert json.loads((ROOT / "spec/fixtures/envelope.json").read_text(encoding="utf-8")) == generate.build()

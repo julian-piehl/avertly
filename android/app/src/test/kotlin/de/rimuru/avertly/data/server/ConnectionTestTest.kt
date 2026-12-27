@@ -1,10 +1,12 @@
 package de.rimuru.avertly.data.server
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.rimuru.avertly.data.report.ReportInterceptor
+import de.rimuru.avertly.di.NetworkModule
+import de.rimuru.avertly.testing.NoTools
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,7 +16,21 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ConnectionTestTest {
     private val server = MockWebServer().apply { start() }
-    private val test = ConnectionTest(OkHttpClient())
+    // The plain client as the app builds it, which follows no redirects
+    private val test =
+        ConnectionTest(
+            NetworkModule.plainHttp(
+                HttpPolicyInterceptor(
+                    object : AddressSource {
+                        override suspend fun candidates() = emptyList<Address>()
+
+                        override suspend fun httpAllowed(base: String) = true
+                    }
+                ),
+                ReportInterceptor(),
+                NoTools,
+            )
+        )
     private val base = server.url("/").toString().trimEnd('/')
 
     @After fun stop() = server.close()
@@ -38,5 +54,27 @@ class ConnectionTestTest {
             ConnectionResult.NO_INTEGRATION,
             answering("x".repeat(1024 * 1024) + "redirect_uri"),
         )
+    }
+
+    @Test
+    fun `Home Assistant without the integration is told apart`() = runTest {
+        server.enqueue(MockResponse.Builder().code(404).build())
+        assertEquals(ConnectionResult.NO_INTEGRATION, test.check(base))
+    }
+
+    @Test
+    fun `a redirect is not followed, even to a client page`() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(302).addHeader("Location", "$base/elsewhere").build()
+        )
+        server.enqueue(MockResponse.Builder().body("redirect_uri").build())
+        assertEquals(ConnectionResult.NO_INTEGRATION, test.check(base))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `an address nothing answers at is unreachable`() = runTest {
+        server.close()
+        assertEquals(ConnectionResult.UNREACHABLE, test.check(base))
     }
 }
