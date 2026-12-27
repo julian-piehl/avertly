@@ -17,7 +17,6 @@ import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.domain.push.Clock
-import de.rimuru.avertly.ui.common.Permissions
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first

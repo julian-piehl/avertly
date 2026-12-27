@@ -1,5 +1,6 @@
 package de.rimuru.avertly.ui.home
 
+import de.rimuru.avertly.data.health.Permissions
 import de.rimuru.avertly.data.installation.SetupError
 import de.rimuru.avertly.data.protocol.Installation
 import de.rimuru.avertly.data.server.Address
@@ -11,7 +12,6 @@ import de.rimuru.avertly.data.server.ServerConfig
 import de.rimuru.avertly.domain.versions.Compatibility
 import de.rimuru.avertly.ui.common.CompanionHealth
 import de.rimuru.avertly.ui.common.LocationAccess
-import de.rimuru.avertly.ui.common.Permissions
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

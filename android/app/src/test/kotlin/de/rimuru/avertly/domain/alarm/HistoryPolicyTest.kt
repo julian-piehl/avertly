@@ -76,11 +76,4 @@ class HistoryPolicyTest {
         assertTrue(missed.acknowledged)
         assertNull(missed.acknowledgedAt)
     }
-
-    @Test
-    fun `test alarms of the app kept by earlier versions are dropped`() {
-        val test = local("test", now - 60).copy(local = true)
-        val real = local("real", now - 120)
-        assertEquals(listOf("real"), HistoryPolicy.kept(listOf(test, real), now).map { it.alarmId })
-    }
 }

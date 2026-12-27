@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import de.rimuru.avertly.data.health.LocalNetworkAccess
 
 /**
  * Asks for a runtime permission. Android stops showing its dialog after the second denial; then

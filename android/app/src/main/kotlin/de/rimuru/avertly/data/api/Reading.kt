@@ -17,3 +17,7 @@ fun InputStream.readAtMost(limit: Int): ByteArray {
     }
     return out.toByteArray()
 }
+
+/** All of it, or null if it is longer than [limit]; reads no more than one byte past it. */
+fun InputStream.readWithin(limit: Int): ByteArray? =
+    readAtMost(limit + 1).takeIf { it.size <= limit }

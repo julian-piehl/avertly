@@ -20,7 +20,7 @@ import de.rimuru.avertly.ui.common.ValueRow
 import de.rimuru.avertly.ui.common.openUrl
 
 @Composable
-internal fun AboutPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (Screen) -> Unit) {
+internal fun AboutPage(onBack: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
     CatPeek { onVersionTap, cat ->
         Page(stringResource(R.string.section_about), onBack) {

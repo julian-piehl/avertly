@@ -76,8 +76,8 @@ android {
     }
 
     // Every build but the published release is the development build: its own package, so it
-    // installs
-    // next to the app, and marked as such everywhere (docs/technical/development/dev-app.md)
+    // installs next to the app, and marked as such everywhere
+    // (docs/technical/development/dev-app.md)
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
@@ -155,10 +155,8 @@ android {
 
 // Licenses of all bundled libraries for the About page, from the dependencies. No network: the
 // license texts come from config/licenses, one paragraph per line so they flow on a small screen
-// (Apache
-// 2.0
-// from SPDX's license-list-data, BSD from protobuf with only its line breaks joined); adding one:
-// docs/technical/app/README.md#licenses-of-bundled-libraries
+// (Apache 2.0 from SPDX's license-list-data, BSD from protobuf with only its line breaks joined);
+// adding one: docs/technical/app/README.md#licenses-of-bundled-libraries
 aboutLibraries {
     offlineMode = true
     collect { configPath = file("config") }
@@ -220,7 +218,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.uiautomator)
     androidTestImplementation(libs.hilt.android.testing)
-    androidTestImplementation(libs.androidx.work.runtime)
     kspAndroidTest(libs.hilt.compiler)
     kspAndroidTest(libs.kotlin.metadata.jvm)
     androidTestUtil(libs.androidx.test.orchestrator)
@@ -228,16 +225,14 @@ dependencies {
 }
 
 // The orchestrator and its services as APKs, for dev/dev.py check --device, which installs them
-// with
-// the configured adb (Gradle's connected tests only see devices of the WSL adb)
+// with the configured adb (Gradle's connected tests only see devices of the WSL adb)
 tasks.register<Copy>("deviceTestTools") {
     from(configurations.named("androidTestUtil"))
     into(layout.buildDirectory.dir("device-test-tools"))
 }
 
 // Every build but a release signed with the release key names its commit (1.1.0+dev.a1b2c3d);
-// `.dirty`
-// only where the version stays within the protocol's 32 characters
+// `.dirty` only where the version stays within the protocol's 32 characters
 androidComponents {
     onVariants { variant ->
         if (variant.buildType == "release" && releaseKeystore.isPresent) return@onVariants

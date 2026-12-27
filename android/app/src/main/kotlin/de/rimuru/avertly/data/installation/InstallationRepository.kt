@@ -13,7 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.data.api.AvertlyApi
 import de.rimuru.avertly.data.api.apiError
 import de.rimuru.avertly.data.api.isHaPath
-import de.rimuru.avertly.data.api.readAtMost
+import de.rimuru.avertly.data.api.readWithin
 import de.rimuru.avertly.data.auth.InvalidGrantException
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.keys.KeyStorage
@@ -94,10 +94,7 @@ constructor(
         } catch (e: HttpException) {
             e.code() == 404
         } catch (_: IOException) {
-            false
-        } catch (_: InvalidGrantException) {
-            false
-        } catch (_: NoAddress) {
+            // Also no usable address or a login HA no longer accepts
             false
         }
     }
@@ -198,8 +195,7 @@ constructor(
         return runCatching {
             api.download(path).use { body ->
                 if (body.contentLength() > MAX_PICTURE_BYTES) return null
-                val bytes = body.byteStream().readAtMost(MAX_PICTURE_BYTES + 1)
-                if (bytes.size > MAX_PICTURE_BYTES) return null
+                val bytes = body.byteStream().readWithin(MAX_PICTURE_BYTES) ?: return null
                 android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
         }

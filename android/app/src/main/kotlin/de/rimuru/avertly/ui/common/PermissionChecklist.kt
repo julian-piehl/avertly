@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.health.LocalNetworkAccess
+import de.rimuru.avertly.data.health.Permissions
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
 

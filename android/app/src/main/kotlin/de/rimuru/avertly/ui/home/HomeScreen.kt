@@ -101,7 +101,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
         Screen.HOME_NETWORK -> HomeNetworkPage(viewModel, back)
         Screen.RELIABILITY -> ReliabilityPage(viewModel, back)
         Screen.ACCOUNT -> AccountPage(viewModel, back, fixStep)
-        Screen.ABOUT -> AboutPage(viewModel, back, open = open)
+        Screen.ABOUT -> AboutPage(back, open = open)
         Screen.REPORT -> ReportScreen(viewModel, hiltViewModel(), back)
         Screen.LICENSES -> LicensesScreen(back)
         Screen.HISTORY -> HistoryScreen(hiltViewModel(), back, historyFocus)

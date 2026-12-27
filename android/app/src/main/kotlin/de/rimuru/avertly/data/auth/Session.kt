@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.server.AddressSource
 import de.rimuru.avertly.data.server.firstReachable
@@ -71,7 +72,7 @@ constructor(
     /** Revokes the refresh token in HA (best effort) and forgets it. */
     suspend fun signOut() = mutex.withLock {
         credentials()?.let {
-            runCatching { addresses.firstReachable { a -> tokens.revoke(a.base, it.refreshToken) } }
+            attempt { addresses.firstReachable { a -> tokens.revoke(a.base, it.refreshToken) } }
         }
         store.edit { it.remove(SEALED) }
         forget()

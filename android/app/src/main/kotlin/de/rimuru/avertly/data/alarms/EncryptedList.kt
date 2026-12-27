@@ -5,11 +5,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.crypto.tink.Aead
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.report.AppLog
 import java.security.GeneralSecurityException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -48,14 +48,9 @@ abstract class EncryptedList<T>(
         val updated = transform(ensureLoaded())
         if (updated != state.value) {
             state.value = updated
-            try {
-                store.edit { it[key] = encrypt(updated) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Also the Keystore's own errors, which are not all GeneralSecurityExceptions
-                AppLog.w(TAG, "Not saved: ${e::class.simpleName}")
-            }
+            // Also the Keystore's own errors, which are not all GeneralSecurityExceptions
+            attempt { store.edit { it[key] = encrypt(updated) } }
+                .onFailure { AppLog.w(TAG, "Not saved: ${it::class.simpleName}") }
         }
         updated
     }

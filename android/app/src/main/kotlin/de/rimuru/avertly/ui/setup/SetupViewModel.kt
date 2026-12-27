@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.alarms.AlarmTester
 import de.rimuru.avertly.data.alarms.TestState
 import de.rimuru.avertly.data.auth.LoginCoordinator
@@ -300,7 +301,7 @@ constructor(
      * Whether HA no longer knows this device as paired, e.g. it was deleted there, which also ended
      * the login: signing in again then goes on to pairing. Unknown while HA cannot be reached.
      */
-    private suspend fun removedInHa() = runCatching {
+    private suspend fun removedInHa() = attempt {
         installation.refresh()
     }
         .map { it?.paired != true }
@@ -308,7 +309,7 @@ constructor(
 
     /** During the first setup the addresses step shows them; later a change waits for an OK. */
     private suspend fun syncAddresses() {
-        val ha = runCatching { installation.haConfig() }.getOrNull() ?: return
+        val ha = attempt { installation.haConfig() }.getOrNull() ?: return
         val trusted = !installation.local.first().setupDone
         settings.update {
             AddressPolicy.synced(it, ha.internalUrl, ha.externalUrl, ha.locationName, trusted)
@@ -407,7 +408,7 @@ constructor(
     fun checkWayBack() {
         viewModelScope.launch {
             syncAddresses()
-            runCatching { installation.refresh() }
+            attempt { installation.refresh() }
         }
     }
 

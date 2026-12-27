@@ -1,6 +1,7 @@
 package de.rimuru.avertly.data.alarms
 
 import de.rimuru.avertly.data.api.AvertlyApi
+import de.rimuru.avertly.data.api.readWithin
 import de.rimuru.avertly.data.auth.InvalidGrantException
 import de.rimuru.avertly.data.installation.InstallationRepository
 import de.rimuru.avertly.data.keys.KeyStorage
@@ -16,9 +17,7 @@ import de.rimuru.avertly.data.protocol.StatusReport
 import de.rimuru.avertly.data.protocol.TestAlarmRequest
 import de.rimuru.avertly.data.protocol.Versions
 import de.rimuru.avertly.data.report.AppLog
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -88,7 +87,7 @@ constructor(
 
     /** An own sound's file, or null if HA sends more than [limit] bytes; it stops reading there. */
     suspend fun soundFile(id: String, limit: Long): AlarmCall<ByteArray?> = call { installationId ->
-        api.sound(id, installationId).use { body -> body.byteStream().readAtMost(limit) }
+        api.sound(id, installationId).use { body -> body.byteStream().readWithin(limit.toInt()) }
     }
 
     /**
@@ -133,15 +132,3 @@ constructor(
 }
 
 private const val TAG = "AlarmRepository"
-
-/** All of the stream, or null as soon as it is longer than [limit]. */
-private fun InputStream.readAtMost(limit: Long): ByteArray? {
-    val out = ByteArrayOutputStream()
-    val buffer = ByteArray(8 * 1024)
-    while (true) {
-        val read = read(buffer)
-        if (read < 0) return out.toByteArray()
-        if (out.size() + read > limit) return null
-        out.write(buffer, 0, read)
-    }
-}

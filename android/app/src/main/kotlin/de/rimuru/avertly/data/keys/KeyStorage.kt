@@ -124,7 +124,7 @@ constructor(
         val ASSOCIATED_DATA = "avertly installation key".encodeToByteArray()
 
         /** Like PushHandler.MAX_AGE: older alarms do not ring anyway. */
-        const val RETIRED_FOR = 60 * 60L
+        const val RETIRED_FOR = 3600L
 
         /** Kept until HA confirmed the switch. */
         const val UNCONFIRMED = Long.MAX_VALUE

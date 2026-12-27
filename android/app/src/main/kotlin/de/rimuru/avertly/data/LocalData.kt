@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.health.SelfTestWork
 import de.rimuru.avertly.data.installation.InstallationRepository
@@ -15,7 +16,6 @@ import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.data.state.PushStateStore
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
 
 /** Everything Avertly keeps on the device (docs/technical/security.md#android). */
 class LocalData
@@ -58,13 +58,8 @@ constructor(
 
     /** One step that fails leaves the others to do their part. */
     private suspend fun step(what: String, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            AppLog.w(TAG, "Not deleted: $what, ${e::class.simpleName}")
-        }
+        attempt { block() }
+            .onFailure { AppLog.w(TAG, "Not deleted: $what, ${it::class.simpleName}") }
     }
 
     private companion object {

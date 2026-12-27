@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.rimuru.avertly.alarm.AlarmController
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.LocalData
 import de.rimuru.avertly.data.alarms.AlarmTester
 import de.rimuru.avertly.data.alarms.TestState
@@ -241,7 +242,7 @@ constructor(
                 } catch (e: SetupError) {
                     RemoteState(checking = false, installation = lastKnown, error = e)
                 }
-            runCatching { installation.haConfig() }
+            attempt { installation.haConfig() }
                 .onSuccess { ha ->
                     haAddresses.value = ha
                     settings.update {

@@ -22,11 +22,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.health.LocalNetworkAccess
 import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.ConnectionResult
 import de.rimuru.avertly.data.server.IntegrationLinks
 import de.rimuru.avertly.ui.common.InfoCard
-import de.rimuru.avertly.ui.common.LocalNetworkAccess
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.StepLayout
 import de.rimuru.avertly.ui.common.StepProgress
