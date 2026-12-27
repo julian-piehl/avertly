@@ -8,8 +8,8 @@ import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.crypto.Base64Url
 import de.rimuru.avertly.data.protocol.ProtocolJson
 import de.rimuru.avertly.data.report.AppLog
-import java.io.IOException
 import java.security.GeneralSecurityException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -50,7 +50,10 @@ abstract class EncryptedList<T>(
             state.value = updated
             try {
                 store.edit { it[key] = encrypt(updated) }
-            } catch (e: IOException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Also the Keystore's own errors, which are not all GeneralSecurityExceptions
                 AppLog.w(TAG, "Not saved: ${e::class.simpleName}")
             }
         }

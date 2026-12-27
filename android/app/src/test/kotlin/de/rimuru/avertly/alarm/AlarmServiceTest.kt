@@ -97,6 +97,22 @@ class AlarmServiceTest : AppTest() {
     }
 
     @Test
+    fun `started after the alarm ended, the service stops and leaves no notification`() = test {
+        val push = ha.alarm()
+        receive(push)
+        startedRinging()
+        controller.ended(push.data.alarmId)
+        settle()
+
+        val service = Robolectric.buildService(AlarmService::class.java).create().startCommand(0, 1)
+        settle()
+
+        assertTrue(service.shadow.isForegroundStopped)
+        assertTrue(service.shadow.notificationShouldRemoved)
+        assertTrue(service.stopped())
+    }
+
+    @Test
     fun `the local test takes the emergency path with a calm sound`() = test {
         ringTest(controller, clock, "Test", "Text")
         settle()
@@ -133,6 +149,19 @@ class AlarmServiceTest : AppTest() {
         assertFalse(vibrating)
         assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
     }
+
+    @Test
+    fun `the alarm volume is restored at the next start after the process died while ringing`() =
+        test {
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+            ring()
+            // The process dies; meanwhile the alarm ends, so nothing rings at the next start
+            alarms.update { emptyList() }
+
+            controller.restore()
+
+            assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+        }
 
     @Test
     fun `without a chosen ring time an emergency rings its default, the alarm stays`() = test {

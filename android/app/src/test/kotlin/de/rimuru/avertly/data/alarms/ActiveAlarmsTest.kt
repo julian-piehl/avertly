@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.crypto.tink.Aead
 import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.Level
 import de.rimuru.avertly.di.preferencesStore
@@ -12,6 +13,8 @@ import de.rimuru.avertly.testing.TestAead
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -96,6 +99,25 @@ class ActiveAlarmsTest {
                 ): Preferences = throw IOException("No space left on device")
             }
         val alarms = ActiveAlarms(full, aead)
+        alarms.update { it + fire }
+        assertEquals(listOf(fire), alarms.entries.value)
+    }
+
+    @Test
+    fun `an alarm stays active when the Keystore fails to encrypt`() = runTest {
+        val broken =
+            object : Aead {
+                override fun encrypt(plaintext: ByteArray, associatedData: ByteArray) =
+                    throw ProviderException("Keystore operation failed")
+
+                override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray) =
+                    throw GeneralSecurityException()
+            }
+        val alarms =
+            ActiveAlarms(
+                preferencesStore(CoroutineScope(Dispatchers.IO).also(scopes::add)) { file },
+                broken,
+            )
         alarms.update { it + fire }
         assertEquals(listOf(fire), alarms.entries.value)
     }

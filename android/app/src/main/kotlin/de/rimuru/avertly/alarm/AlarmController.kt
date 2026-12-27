@@ -46,6 +46,7 @@ constructor(
     private val clock: Clock,
     @param:ApplicationScope private val scope: CoroutineScope,
     private val devTools: DevTools,
+    private val volume: AlarmVolume,
 ) : AlarmSync {
 
     suspend fun apply(decision: PushDecision) {
@@ -302,6 +303,8 @@ constructor(
     /** Loads the stored alarms and brings notifications and ringing in line with them. */
     suspend fun restore() {
         alarms.load()
+        // The process died while an alarm rang at full volume, and none rings any more
+        if (AlarmPolicy.ringing(alarms.entries.value, clock.now()) == null) volume.restore()
         changed()
     }
 

@@ -58,6 +58,7 @@ class AlarmService : LifecycleService() {
     @Inject lateinit var devTools: DevTools
     @Inject lateinit var soundUris: SoundUris
     @Inject lateinit var soundWork: SoundWork
+    @Inject lateinit var volume: AlarmVolume
 
     /** What plays, or null while silent. */
     private var ring: Ring? = null
@@ -66,7 +67,6 @@ class AlarmService : LifecycleService() {
     private var ringOut: Job? = null
     private var player: SoundPlayer? = null
     private var vibrator: Vibrator? = null
-    private var restoreAlarmVolume: Int? = null
     private var focus: AudioFocusRequest? = null
     private var callTone: Job? = null
     private var listening: ListeningWatcher? = null
@@ -87,7 +87,8 @@ class AlarmService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        // Android requires the foreground notification right away
+        // Android requires the foreground notification right away; the first update stops the
+        // service if nothing rings by then
         val ringing = AlarmPolicy.ringing(alarms.entries.value, clock.now())
         if (!goForeground(ringing)) return START_NOT_STICKY
         if (!watching) {
@@ -163,7 +164,7 @@ class AlarmService : LifecycleService() {
         return try {
             ServiceCompat.startForeground(this, FOREGROUND_ID, notification, type)
             ringingId = ringing?.alarmId
-            ringing != null
+            true
         } catch (e: RuntimeException) {
             AppLog.w(TAG, "Foreground service not allowed: ${e.javaClass.simpleName}")
             ringing?.let(notifications::showFallback)
@@ -184,11 +185,7 @@ class AlarmService : LifecycleService() {
                 if (ring.output == Listening.Output.CALL) {
                     startCallTone(ring.once)
                 } else {
-                    if (ring.output == Listening.Output.NORMAL || speaker != null) {
-                        restoreAlarmVolume =
-                            restoreAlarmVolume ?: audio.getStreamVolume(AudioManager.STREAM_ALARM)
-                        setAlarmVolume(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM))
-                    }
+                    if (ring.output == Listening.Output.NORMAL || speaker != null) volume.raise()
                     startSound(AudioAttributes.USAGE_ALARM, ring, speaker)
                 }
                 startVibration(alarm = true, once = ring.once)
@@ -338,16 +335,6 @@ class AlarmService : LifecycleService() {
             null
         }
 
-    private fun setAlarmVolume(volume: Int) {
-        try {
-            getSystemService(AudioManager::class.java)
-                .setStreamVolume(AudioManager.STREAM_ALARM, volume, 0)
-        } catch (_: SecurityException) {
-            // Some Do Not Disturb modes refuse volume changes; the alarm still plays at the current
-            // volume
-        }
-    }
-
     private fun startVibration(alarm: Boolean, once: Boolean = false) {
         val vibrator =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -388,8 +375,7 @@ class AlarmService : LifecycleService() {
         vibrator?.cancel()
         vibrator = null
         vibratingAlarm = null
-        restoreAlarmVolume?.let(::setAlarmVolume)
-        restoreAlarmVolume = null
+        volume.restore()
     }
 
     override fun onDestroy() {
