@@ -1,11 +1,15 @@
 """Repair issues per device: failed self-test checks, no report for long, or unusually many new keys."""
 
 import time
+from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
 from .const import CHECK_SLOW_AFTER, DOMAIN, KEY_HANDOUTS_HINT, NOT_REPORTING_AFTER, SELF_TEST_CHECKS
+
+if TYPE_CHECKING:
+    from .installations import Installation
 
 # The problem of a device that stopped talking to HA, next to the failed self-test checks
 NOT_REPORTING = "not_reporting"
@@ -27,20 +31,14 @@ def not_reporting(last_seen: int | None) -> bool:
     return last_seen is not None and time.time() - last_seen > NOT_REPORTING_AFTER
 
 
-def problems(
-    failed_checks: list[str] | None,
-    last_seen: int | None,
-    check_failed: bool,
-    check_slow: bool,
-    key_handouts: int = 0,
-) -> list[str]:
+def problems(installation: Installation, key_handouts: int = 0) -> list[str]:
     """Failed checks, `not_reporting` when the device dropped out, `check_failed` after a failed silent test,
     `check_slow` after slow ones, `key_renewals` after unusually many new keys a day."""
     return [
-        *(failed_checks or []),
-        *([NOT_REPORTING] if not_reporting(last_seen) else []),
-        *([CHECK_FAILED] if check_failed else []),
-        *([CHECK_SLOW] if check_slow else []),
+        *(installation.failed_checks or []),
+        *([NOT_REPORTING] if not_reporting(installation.last_seen) else []),
+        *([CHECK_FAILED] if installation.check_failed else []),
+        *([CHECK_SLOW] if installation.check_slow else []),
         *([KEY_RENEWALS] if key_handouts > KEY_HANDOUTS_HINT else []),
     ]
 

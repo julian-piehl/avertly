@@ -121,7 +121,7 @@ class AlarmNotAcknowledged(AlarmTrigger):
             return False
         if people := self._options[ATTR_PEOPLE]:
             return not set(people) & set(acknowledged_people)
-        return not any(Status.ACKNOWLEDGED in progress for progress in alarm.progress.values())
+        return not alarm.acknowledged
 
     @override
     async def async_attach_runner(

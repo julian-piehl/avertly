@@ -29,9 +29,8 @@ class ReadinessSensor(DeviceEntity, BinarySensorEntity):
         installation = self._installation
         if installation is None or installation.failed_checks is None:
             return None
-        return problems(
-            installation.failed_checks, installation.last_seen, installation.check_failed, installation.check_slow
-        )
+        # Without key_renewals: the device is ready all the same
+        return problems(installation)
 
     @property
     def is_on(self) -> bool | None:

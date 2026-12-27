@@ -10,7 +10,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
-from custom_components.avertly import async_remove_config_entry_device
 from custom_components.avertly.const import DOMAIN, EVENT_TRIGGERED, KEY_MAX_AGE, Status
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.sensor import LastContactSensor, LastKeyRenewalSensor, NextKeyRenewalSensor
@@ -39,12 +38,11 @@ def value(hass: HomeAssistant, entity_id: str) -> str:
 
 
 async def test_service_device(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """Apart from the devices: a service device without test button, which cannot be deleted on its own."""
+    """Apart from the devices: a service device without test button."""
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, avertly_entry.entry_id), avertly_entry.entry_id)
     assert (device.name, device.model, device.entry_type) == ("Avertly", "Integration", dr.DeviceEntryType.SERVICE)
     domains = {e.domain for e in er.async_entries_for_device(er.async_get(hass), device.id)}
     assert domains == {"event", "sensor"}
-    assert not await async_remove_config_entry_device(hass, avertly_entry, device)
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

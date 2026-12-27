@@ -136,6 +136,11 @@ class Alarm:
         return self.ended is None
 
     @property
+    def acknowledged(self) -> bool:
+        """On any device."""
+        return any(Status.ACKNOWLEDGED in progress for progress in self.progress.values())
+
+    @property
     def is_test(self) -> bool:
         """Checks one device, no alarm of the house: only the logbook and the app show it."""
         return self.content.alarm_type == TEST_ALARM_TYPE
@@ -169,9 +174,8 @@ class Alarm:
             ended=data["ended"],
             end_reason=EndReason(data["end_reason"]) if data["end_reason"] else None,
             ended_by=data["ended_by"],
-            # Alarms stored before the check existed are past it
-            delivery_checked=data.get("delivery_checked", True),
-            fallback=data.get("fallback", []),
+            delivery_checked=data["delivery_checked"],
+            fallback=data["fallback"],
         )
 
 
@@ -627,7 +631,7 @@ class AlarmManager:
         """Wait for the first acknowledgement or the end: `acknowledged`, `ended` or `timeout`."""
 
         def outcome() -> str | None:
-            if until == WAIT_ACKNOWLEDGED and any(Status.ACKNOWLEDGED in p for p in alarm.progress.values()):
+            if until == WAIT_ACKNOWLEDGED and alarm.acknowledged:
                 return WAIT_ACKNOWLEDGED
             return None if alarm.active else WAIT_ENDED
 

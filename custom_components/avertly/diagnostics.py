@@ -53,7 +53,6 @@ async def async_get_device_diagnostics(
                 {
                     "device": _device(data.installations, installation),
                     "alarms": [_alarm(a) for a in data.alarms.all if identifier in a.progress],
-                    "history": [e.as_dict() for e in data.installations.history.of(identifier)],
                 },
                 TO_REDACT,
             )

@@ -3,12 +3,15 @@
 These tests run the real ffmpeg (with libopus), as Home Assistant OS and Container ship it.
 """
 
+import asyncio
 import hashlib
 import io
 import json
 import math
+import os
 import struct
 import subprocess
+import sys
 from http import HTTPStatus
 from pathlib import Path
 
@@ -24,7 +27,15 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation
-from custom_components.avertly.sounds import MAX_SOUNDS, MAX_UPLOAD, opus_seconds, sound_path, sounds
+from custom_components.avertly.sounds import (
+    MAX_SOUNDS,
+    MAX_UPLOAD,
+    SoundEncoder,
+    encoder,
+    opus_seconds,
+    sound_path,
+    sounds,
+)
 
 from .conftest import add_alarm_type, received
 from .test_api import BASE, app_client
@@ -185,6 +196,52 @@ async def test_flooding_output_is_refused(
     result = await try_add(hass, avertly_entry, hass_client, "Doorbell", wav(1))
     assert result["errors"] == {"file": "not_audio"}
     assert sounds(avertly_entry) == []
+
+
+@pytest.fixture
+async def hanging_ffmpeg(hass: HomeAssistant, tmp_path: Path) -> Path:
+    """An ffmpeg that never finishes; returns the file it writes its process ID to."""
+    pid = tmp_path / "pid"
+    binary = tmp_path / "ffmpeg"
+    # Answers HA's version check, hangs on everything else
+    binary.write_text(f'#!/bin/sh\n[ "$1" = -version ] && exit 0\necho $$ > {pid}\nexec sleep 600\n')
+    binary.chmod(0o700)
+    assert await async_setup_component(hass, "ffmpeg", {"ffmpeg": {"ffmpeg_bin": str(binary)}})
+    return pid
+
+
+def running(pid_file: Path) -> bool:
+    try:
+        os.kill(int(pid_file.read_text()), 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+async def test_hanging_ffmpeg_is_stopped(
+    hass: HomeAssistant,
+    hanging_ffmpeg: Path,
+    avertly_entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Encoding has a time limit; the sound is refused and nothing is stored."""
+    monkeypatch.setattr(sys.modules[SoundEncoder.__module__], "ENCODE_TIMEOUT", 0.5)
+    result = await try_add(hass, avertly_entry, hass_client, "Doorbell", wav(1))
+    assert result["errors"] == {"file": "not_audio"}
+    assert sounds(avertly_entry) == []
+    assert not running(hanging_ffmpeg)
+
+
+async def test_cancelled_encoding_stops_ffmpeg(hass: HomeAssistant, hanging_ffmpeg: Path) -> None:
+    """E.g. Home Assistant stopping during an upload: no ffmpeg is left behind."""
+    task = hass.async_create_task(encoder(hass).async_encode(wav(1)))
+    while not hanging_ffmpeg.exists() or not hanging_ffmpeg.read_text():
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not running(hanging_ffmpeg)
 
 
 async def test_names_are_unique(

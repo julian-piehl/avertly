@@ -234,9 +234,12 @@ class SoundEncoder:
                 ENCODE_TIMEOUT,
             )
         except TimeoutError:
-            process.kill()
-            await process.wait()
             raise SoundError("not_audio") from None
+        finally:
+            # Also when cancelled, e.g. by an unload, so no ffmpeg is left running
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
         if process.returncode != 0:
             message = stderr.decode(errors="replace")
             if "libopus" in message and ("Unknown encoder" in message or "not found" in message):

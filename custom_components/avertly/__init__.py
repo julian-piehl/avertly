@@ -8,7 +8,6 @@ from functools import partial
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.helpers.translation import async_load_integrations
@@ -18,7 +17,6 @@ from .alarm_types import alarm_types
 from .alarms import AlarmManager
 from .api import async_register_views
 from .const import DOMAIN, STORAGE_FOLDER
-from .devices import is_service_device
 from .history import async_collect_errors
 from .installations import InstallationManager
 from .runtime import AvertlyConfigEntry, AvertlyData
@@ -85,19 +83,3 @@ async def async_remove_entry(hass: HomeAssistant, entry: AvertlyConfigEntry) -> 
     await hass.async_add_executor_job(
         partial(shutil.rmtree, hass.config.path(STORAGE_DIR, STORAGE_FOLDER), ignore_errors=True)
     )
-
-
-async def async_remove_config_entry_device(
-    hass: HomeAssistant, entry: AvertlyConfigEntry, device: dr.DeviceEntry
-) -> bool:
-    """Deleting an installation's device removes the installation, its key and the app's login.
-
-    An alarm type's device goes with its subentry and the integration's own device with the entry, so
-    neither can be deleted on its own.
-    """
-    if device.config_subentry_id is not None or is_service_device(entry, device):
-        return False
-    for domain, installation_id in device.identifiers:
-        if domain == DOMAIN:
-            entry.runtime_data.installations.async_remove(installation_id, remove_device=False, revoke_login=True)
-    return True

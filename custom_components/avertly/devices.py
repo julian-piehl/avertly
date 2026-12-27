@@ -39,10 +39,6 @@ def display_name(device: DeviceEntry) -> str | None:
     return device.name_by_user or device.name
 
 
-def is_service_device(entry: ConfigEntry, device: DeviceEntry) -> bool:
-    return (DOMAIN, entry.entry_id) in device.identifiers
-
-
 def alarm_type_device_info(alarm_type: AlarmType, version: str) -> DeviceInfo:
     """A service device per alarm type, clearly apart from the devices with their real details."""
     return DeviceInfo(

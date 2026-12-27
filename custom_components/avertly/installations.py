@@ -1,5 +1,6 @@
 """App installations: registration, keys, pairing and their devices, see docs/technical/system/protocol.md."""
 
+import asyncio
 import hmac
 import logging
 import random
@@ -506,13 +507,7 @@ class InstallationManager:
 
     @staticmethod
     def _problems(installation: Installation) -> list[str]:
-        return problems(
-            installation.failed_checks,
-            installation.last_seen,
-            installation.check_failed,
-            installation.check_slow,
-            len(installation.recent_key_handouts(time.time())),
-        )
+        return problems(installation, len(installation.recent_key_handouts(time.time())))
 
     @callback
     def _async_health_changed(self, installation: Installation) -> None:
@@ -607,7 +602,7 @@ class InstallationManager:
             raise ApiError(HTTPStatus.CONFLICT, "no_key", "Confirm a key before pairing.")
         now = time.time()
         if (wait := self._limits.last_request.get(installation_id, -PAIRING_COOLDOWN) + PAIRING_COOLDOWN - now) > 0:
-            raise _rate_limited(wait)
+            raise _rate_limited(wait, "pairing requests")
         devices = companion_devices(self.hass, user_id)
         if not devices:
             raise ApiError(
@@ -617,7 +612,7 @@ class InstallationManager:
         while pushes and pushes[0] <= now - HOUR:
             pushes.popleft()
         if len(pushes) + len(devices) > PAIRING_PUSHES_PER_HOUR:
-            raise _rate_limited(pushes[0] + HOUR - now if pushes else HOUR)
+            raise _rate_limited(pushes[0] + HOUR - now if pushes else HOUR, "pairing requests")
 
         self._limits.last_request[installation_id] = now
         codes = {new_id(): device_id for device_id in devices}
@@ -684,7 +679,7 @@ class InstallationManager:
         now = time.time()
         recent = installation.recent_key_handouts(now)
         if len(last_hour := [t for t in recent if t > now - HOUR]) >= KEY_HANDOUTS_PER_HOUR:
-            raise _rate_limited(last_hour[0] + HOUR - now)
+            raise _rate_limited(last_hour[0] + HOUR - now, "new keys")
         installation.pending_key = Key.generate()
         installation.key_handouts = [*recent, int(now)]
         self._async_save()
@@ -840,10 +835,9 @@ class InstallationManager:
         async_dispatcher_send(self.hass, SIGNAL_UPDATED.format(installation.installation_id))
 
     async def async_sounds_changed(self) -> None:
-        """Tells every paired device to sync own sounds; one that misses it catches up at its next sync."""
-        for installation in self.installations:
-            if not installation.paired:
-                continue
+        """Tells every paired device at once to sync own sounds; one that misses it catches up at its next sync."""
+
+        async def send(installation: Installation) -> None:
             try:
                 await self.async_send(installation, sounds_changed_message())
             except HomeAssistantError as err:
@@ -853,6 +847,8 @@ class InstallationManager:
                     err,
                     extra={INSTALLATION: installation.installation_id},
                 )
+
+        await asyncio.gather(*(send(i) for i in self.installations if i.paired))
 
     # Sending
 
@@ -870,11 +866,11 @@ class InstallationManager:
         self.history.add(installation.installation_id, "push", f"{message.type}{about} sent")
 
 
-def _rate_limited(wait: float) -> ApiError:
+def _rate_limited(wait: float, what: str) -> ApiError:
     return ApiError(
         HTTPStatus.TOO_MANY_REQUESTS,
         "rate_limited",
-        "Too many pairing requests; try again later.",
+        f"Too many {what}; try again later.",
         retry_after=max(1, round(wait)),
     )
 
