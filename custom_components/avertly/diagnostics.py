@@ -23,7 +23,7 @@ from .devices import display_name
 from .installations import Installation, InstallationManager
 from .runtime import AvertlyConfigEntry
 
-TO_REDACT = {"title", "text", "ended_by", "user_id", "people"}
+TO_REDACT = {"title", "text", "ended_by", "user_id"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: AvertlyConfigEntry) -> dict[str, Any]:

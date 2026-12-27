@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,
     async_mock_service,
@@ -532,7 +533,12 @@ async def test_alarm_sync_and_details(api: Api, installation: Installation, alar
 
 
 async def test_status_reports(
-    hass: HomeAssistant, api: Api, installation: Installation, alarm_id: str, hass_admin_user: User
+    hass: HomeAssistant,
+    api: Api,
+    avertly_entry: MockConfigEntry,
+    installation: Installation,
+    alarm_id: str,
+    hass_admin_user: User,
 ) -> None:
     """Each status is stored and announced once; acknowledging implies the earlier ones."""
     events = async_capture_events(hass, EVENT_STATUS)
@@ -540,11 +546,13 @@ async def test_status_reports(
     assert (await api("post", f"/alarms/{alarm_id}/status", report)).status == HTTPStatus.NO_CONTENT
     await api("post", f"/alarms/{alarm_id}/status", report | {"status": "delivered"})
     assert [e.data["status"] for e in events] == ["delivered", "displayed", "acknowledged"]
-    assert {k: events[0].data[k] for k in ("installation_id", "user_id", "person")} == {
-        "installation_id": installation.installation_id,
+    assert {k: events[0].data[k] for k in ("device_id", "user_id", "person")} == {
+        "device_id": avertly_entry.runtime_data.installations.device_id(installation),
         "user_id": hass_admin_user.id,
         "person": "person.julian",
     }
+    # Automations name devices and people; installation IDs are the app's
+    assert "installation_id" not in events[0].data
     # A status from a newer app is accepted and ignored, so the app does not retry it forever
     newer = report | {"status": "heard"}
     assert (await api("post", f"/alarms/{alarm_id}/status", newer)).status == HTTPStatus.NO_CONTENT

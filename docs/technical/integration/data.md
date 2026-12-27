@@ -59,5 +59,5 @@ HA's _Download diagnostics_ on the integration and on each device, for bug repor
   - history per device and the integration's errors (`history.py`, [bug reports](../system/bug-reports.md#in-the-integration)).
 - **Scope:** a device's diagnostics cover that device and its alarms; the service devices give everything.
 - **Never included:** keys and pairing codes; they are not read at all.
-- **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm, user IDs and people. Times stay, so the owner can find an alarm in their own logbook.
+- **Redacted** (`async_redact_data`): alarm titles and texts, who ended an alarm and user IDs. People appear only as counts. Times stay, so the owner can find an alarm in their own logbook.
 - **Kept:** installation and key IDs, to match the app's bug report; they are not secret ([security](../security.md#bug-reports)).

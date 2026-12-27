@@ -75,9 +75,9 @@ async def test_not_delivered_within_a_minute(
     assert events == []
 
     await wait(hass, freezer, 2)
-    assert [(e.data["installation_id"], e.data["person"]) for e in events] == [
-        (installation.installation_id, "person.julian")
-    ]
+    device_id = avertly_entry.runtime_data.installations.device_id(installation)
+    assert [(e.data["device_id"], e.data["person"]) for e in events] == [(device_id, "person.julian")]
+    assert "installation_id" not in events[0].data
     (fallback,) = notifications(notify_calls)
     assert "Fire" not in str(fallback) and "Kitchen" not in str(fallback)
     assert fallback["data"] == {

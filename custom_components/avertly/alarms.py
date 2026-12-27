@@ -785,13 +785,12 @@ class AlarmManager:
         await asyncio.gather(*(clear(i) for i in installation_ids))
 
     def _who(self, installation_id: str) -> dict[str, Any]:
-        """Event data about the device and person behind an installation."""
+        """Event data about the device and person behind an installation, which itself stays out."""
         installation = self.installations.get(installation_id)
         if installation is None:
-            return {"installation_id": installation_id}
+            return {}
         person = person_of_user(self.hass, installation.user_id)
         return {
-            "installation_id": installation_id,
             "device_id": self.installations.device_id(installation),
             "user_id": installation.user_id,
             "person": person.entity_id if person else None,

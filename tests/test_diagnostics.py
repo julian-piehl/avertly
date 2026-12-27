@@ -19,7 +19,7 @@ from custom_components.avertly.const import DOMAIN
 from custom_components.avertly.crypto import b64encode
 from custom_components.avertly.installations import Installation
 
-from .conftest import register
+from .conftest import add_alarm_type, register
 
 
 @pytest.mark.usefixtures("notify_calls")
@@ -66,3 +66,14 @@ async def test_an_unpaired_device_has_no_name(
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, avertly_entry)
     assert diagnostics["devices"][0]["name"] is None
     assert "Pixel 9 of Julian" not in json.dumps(diagnostics)
+
+
+async def test_alarm_types_tell_how_many_recipients_not_who(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, avertly_entry: MockConfigEntry
+) -> None:
+    assert await async_setup_component(hass, "diagnostics", {})
+    hass.states.async_set("person.anna", "home", {"friendly_name": "Anna"})
+    await add_alarm_type(hass, avertly_entry, all_devices=False, people=["person.anna"])
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, avertly_entry)
+    assert diagnostics["alarm_types"][0]["recipients"] == {"all_devices": False, "people": 1, "devices": 0}
+    assert "anna" not in json.dumps(diagnostics).lower()
