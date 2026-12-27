@@ -7,44 +7,59 @@ version's section covers its betas too.
 
 ## 1.0.1 · 2026-12-27
 
+Hey everyone!
+
+This one is mostly fixes, but one of them matters a lot: **if your device runs Android 17, please update.** Android 17 blocks apps from the local network until you allow it, so Avertly couldn't reach Home Assistant at a local address anymore. Alarms still arrived, only the app itself couldn't talk to HA. It hit me on my own device right after the Android update, so I'm pretty sure I'm not the only one.
+
+After 1.0.0 I also went through the whole code once more and found quite a few smaller things that could go wrong, like an alarm that didn't ring when Android's Keystore failed, or sign out leaving data behind. Nobody reported any of them, and now nobody has to.
+
+Thanks to everyone who tried Avertly in its first week, it means a lot to me! If something bugs you or you have an idea, big or small, tell me in [Discussions](https://github.com/julian-piehl/avertly/discussions), or use **Report a problem** in the app for bugs.
+
+Take care, and until next time!
+
+Here's everything in detail:
+
 ### 📱 App
 
 #### ✨ New
 
-- Own sounds load by hand on the Sounds page, no longer at every app start
+- **Load your own sounds by hand:** the Sounds page has a new **Load from Home Assistant** button. Before, Avertly asked HA for your sounds every time it started, and it starts for every push and background job, so while HA was away it kept retrying again and again. Now your sounds come with the next push, the daily self-test or that button.
 
 #### 🔧 Changed
 
-- The account picture is downloaded only when HA names another one, and kept at the size it is shown
+- **Account picture downloaded less often:** only when it changes in HA, and kept at the size it's shown.
 
 #### 🐛 Fixed
 
-- The bug form opens in the browser, not in the GitHub app
-- Android 17 local network access, asked while an address is local
-- An alarm rings and stops reliably, also when the Keystore fails or the process died while ringing
-- The alarm screen stays on the shown alarm when others end, info notifications show once, the history shows no unknown acknowledgement time
-- Setup stays on its step when the screen rotates, and its network stops counting as home when setup is left
-- Sign out and reset deletes everything, also when the screen is left
-- A sound that fails while playing gives way to the next instead of restarting, an own sound without a length is refused
-- The bug report keeps nothing older than 7 days on disk and tells home and local networks apart correctly
-- HA unreachable for 48 hours shows as a problem also on an open screen, the account page follows a Companion app installed meanwhile
-- Loading sounds by hand ends also when a file can't be saved
+- **Home Assistant out of reach on Android 17:** Android 17 blocked Avertly from the local network. Now setup asks for local network access before testing a local address. When it's missing, **Local network** shows up in the permission checklist and on the status card, with a button to allow it.
+- **No ring when the Keystore failed:** an alarm didn't ring when Android's Keystore couldn't save it. Now it rings anyway.
+- **Alarm volume stuck up:** if Avertly was killed while ringing, the volume stayed at the alarm's level. It comes back now.
+- **Alarm screen switching away:** when one of several alarms ended, the screen could leave the one you were looking at and show a stray "new alarm" hint. Now it stays on yours.
+- **Info notifications twice:** a sync could show an info notification a second time. Now it shows once.
+- **Made-up acknowledgement times:** the history could show an acknowledgement time it didn't actually know. Now it leaves it out.
+- **Setup losing its step:** rotating the screen during setup could throw you back a step. Now you stay where you are.
+- **Sign out and reset leaving data behind:** the shared report file, queued work and the cache were left on the device, and leaving the screen too early could stop the rest. Now everything is deleted.
+- **A broken sound on repeat:** a sound that failed while playing started again and again. Now the next one plays instead, and own sounds without a length are refused.
+- **Old files in the bug report:** the bug report kept files older than 7 days on the device and could mix up your home network with other local networks. Now it deletes them and tells the networks apart.
+- **48 hour warning missing on open screens:** when HA was unreachable for 48 hours, a screen that was already open didn't show it. Now it does.
+- **Account page missing the Companion app:** if you installed the Companion app in the meantime, the account page didn't notice. Now it picks it up.
+- **Bug form in the GitHub app:** the bug form opened in the GitHub app, where it doesn't work. Now it opens in the browser.
 
 ### 🏠 Integration
 
 #### 🐛 Fixed
 
-- Android 17 local network access, asked while an address is local
-- The login callback forwards the query to the app as sent
-- Events name devices and people without installation IDs, diagnostics show how many people an alarm type reaches
-- An acknowledgement after the end sends no more pushes, the escalation blueprint stops only for its own alarms
-- An alarm type needs a name of more than spaces
+- **Local network as a repair issue:** a device blocked from the local network now shows up in Repairs as "local network blocked", with the fix in the app.
+- **Pushes after an alarm ended:** an acknowledgement that came in after the end still sent pushes. Now they stop with the alarm.
+- **Escalation blueprint stopping too early:** it stopped when any alarm ended. Now it only stops for its own.
+- **Installation IDs in events:** events showed installation IDs. Now they name devices and people, and diagnostics also show how many people an alarm type reaches.
+- **Alarm types named only with spaces:** an alarm type could get a name of only spaces. Now it needs at least one real character.
 
 ### 🔌 Protocol
 
 #### 🐛 Fixed
 
-- Android 17 local network access, asked while an address is local
+- **Local network in the self-test:** the self-test reports it as its own check, `local_network`.
 
 ---
 
