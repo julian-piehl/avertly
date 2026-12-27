@@ -1,10 +1,13 @@
 package de.rimuru.avertly.ui.home
 
+import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.alarm.AlarmController
 import de.rimuru.avertly.data.LocalData
 import de.rimuru.avertly.data.alarms.AlarmTester
+import de.rimuru.avertly.data.auth.LoginTarget
+import de.rimuru.avertly.data.auth.PendingLogin
 import de.rimuru.avertly.data.auth.Session
 import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.keys.KeyStorage
@@ -15,9 +18,12 @@ import de.rimuru.avertly.data.server.HomeMonitor
 import de.rimuru.avertly.data.server.NetworkMonitor
 import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.testing.AppTest
+import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -99,5 +105,47 @@ class HomeViewModelTest : AppTest() {
         settle()
         assertNull(installation.local.first().id)
         assertTrue(ha.knowsInstallation)
+    }
+
+    @Test
+    fun `the user's picture is fetched again only when HA names another one`() = test {
+        ha.userPicture = "/api/image/serve/robin/512x512"
+        ha.pictureBytes = png()
+        signIn()
+        val viewModel = viewModel()
+        viewModel.refresh()
+        settle()
+        viewModel.refresh()
+        settle()
+        assertEquals(listOf("/api/image/serve/robin/512x512"), ha.downloads)
+        assertNotNull(viewModel.picture.value)
+
+        ha.userPicture = "/api/image/serve/sam/512x512"
+        viewModel.refresh()
+        settle()
+        assertEquals(2, ha.downloads.size)
+    }
+
+    /** Only the login goes over the network, to a server that hands out tokens. */
+    private suspend fun signIn() =
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(
+                MockResponse.Builder()
+                    .body(
+                        """{"access_token":"access","expires_in":1800,"token_type":"Bearer",""" +
+                            """"refresh_token":"refresh"}"""
+                    )
+                    .build()
+            )
+            val base = server.url("/").toString().trimEnd('/')
+            session.signIn(PendingLogin(LoginTarget(base), "state", "v".repeat(43)), "code")
+        }
+
+    private fun png(): ByteArray {
+        val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        return ByteArrayOutputStream()
+            .also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            .toByteArray()
     }
 }

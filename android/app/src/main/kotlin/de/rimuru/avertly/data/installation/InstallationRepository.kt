@@ -196,10 +196,23 @@ constructor(
             api.download(path).use { body ->
                 if (body.contentLength() > MAX_PICTURE_BYTES) return null
                 val bytes = body.byteStream().readWithin(MAX_PICTURE_BYTES) ?: return null
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                decodePicture(bytes)
             }
         }
             .getOrNull()
+    }
+
+    /** Scaled down on decoding to about the size it is shown at, not kept at full size. */
+    private fun decodePicture(bytes: ByteArray): android.graphics.Bitmap? {
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        var sample = 1
+        while (
+            minOf(options.outWidth, options.outHeight) / (sample * 2) >= PICTURE_PIXELS
+        ) sample *= 2
+        options.inJustDecodeBounds = false
+        options.inSampleSize = sample
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
     /**
@@ -241,5 +254,7 @@ constructor(
         val LAST_KNOWN = stringPreferencesKey("last_known")
         val LAST_CONTACT = longPreferencesKey("last_contact")
         const val MAX_PICTURE_BYTES = 2 * 1024 * 1024
+        // Shown at 56 dp, at most 224 pixels
+        private const val PICTURE_PIXELS = 224
     }
 }

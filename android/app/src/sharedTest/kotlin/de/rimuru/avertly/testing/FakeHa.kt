@@ -63,6 +63,10 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
     var paired = true
     /** Home Assistant Link as the integration reports it with the installation. */
     var remoteUiUrl: String? = null
+    /** The user's picture: its path in the installation's answer, and its bytes there. */
+    var userPicture: String? = null
+    var pictureBytes = ByteArray(0)
+    val downloads = mutableListOf<String>()
 
     /** The code of the last pairing request; confirming takes only this one, once. */
     var pairingCode: String? = null
@@ -195,6 +199,7 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
             "Pixel 9",
             paired,
             remoteUiUrl = remoteUiUrl,
+            userPicture = userPicture,
             integrationVersion = versions.integrationVersion,
             minAppVersion = versions.minAppVersion,
             haVersion = versions.haVersion,
@@ -339,7 +344,12 @@ class FakeHa @Inject constructor(private val clock: Clock) : AvertlyApi {
         return counting.source().buffer().asResponseBody("audio/ogg".toMediaType())
     }
 
-    override suspend fun download(path: String): ResponseBody = refuse(404)
+    override suspend fun download(path: String): ResponseBody {
+        online()
+        downloads += path
+        if (path != userPicture) refuse(404)
+        return pictureBytes.toResponseBody("image/png".toMediaType())
+    }
 
     override suspend fun haConfig(): HaConfig = refuse(404)
 

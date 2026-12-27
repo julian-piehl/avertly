@@ -193,8 +193,9 @@ constructor(
     val haAddresses = MutableStateFlow<HaConfig?>(null)
     val key: StateFlow<KeyInfo?> = keys.info.stateIn(viewModelScope, started, null)
 
-    /** The profile picture, in memory only and loaded again on every refresh. */
+    /** The profile picture, in memory only; loaded again only when HA names another one. */
     val picture = MutableStateFlow<android.graphics.Bitmap?>(null)
+    private var picturePath: String? = null
 
     init {
         // The first check runs when the screen resumes (HomeScreen)
@@ -236,7 +237,11 @@ constructor(
             remote.value =
                 try {
                     installation.refresh().let {
-                        picture.value = it?.userPicture?.let { path -> installation.picture(path) }
+                        val path = it?.userPicture
+                        if (path != picturePath || picture.value == null) {
+                            picture.value = path?.let { p -> installation.picture(p) }
+                            picturePath = path
+                        }
                         RemoteState(checking = false, installation = it, unknown = it == null)
                     }
                 } catch (e: SetupError) {
