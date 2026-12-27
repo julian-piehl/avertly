@@ -20,7 +20,7 @@ body = """
   {%- for kind in ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] -%}
     {%- set_global entries = "" -%}
     {%- for commit in commits -%}
-      {%- set scopes = commit.scope | default(value="") | split(pat=",") -%}
+      {%- set scopes = commit.scope | default(value="") | replace(from=" ", to="") | split(pat=",") -%}
       {%- set trailer = commit.footers | filter(attribute="token", value="Changelog") -%}
       {%- if area == "Other" -%}
         {#- Without an area: unscoped commits, and e.g. a dependency update marked by its trailer -#}

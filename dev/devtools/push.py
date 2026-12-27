@@ -48,7 +48,7 @@ def stored_key(installation_id: str) -> tuple[str, str]:
 def cmd_push(args: argparse.Namespace) -> None:
     sys.path.insert(0, str(ROOT))
     from custom_components.avertly.const import Level
-    from custom_components.avertly.crypto import Key, b64decode, encrypt
+    from custom_components.avertly.crypto import Key, b64decode, b64encode, encrypt
     from custom_components.avertly.messages import (
         AlarmContent,
         PushMessage,
@@ -83,7 +83,11 @@ def cmd_push(args: argparse.Namespace) -> None:
         envelope = encrypt(with_key, message.encode())
         p = envelope.p
         if tamper:
-            p = p[:-1] + ("A" if p[-1] != "A" else "B")
+            # A flipped bit in the last byte, the tag's; changing a character could change only the
+            # unused bits of the last one
+            raw = bytearray(b64decode(p))
+            raw[-1] ^= 1
+            p = b64encode(bytes(raw))
         extras = ["--es", "v", envelope.v, "--es", "kid", envelope.kid, "--es", "p", p]
         adb("shell", "am", "broadcast", "-a", PUSH_ACTION, "-n", RECEIVER, *extras)
 

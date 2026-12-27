@@ -46,7 +46,7 @@ def ha_request(
     anonymous: bool = False,
     form: dict | None = None,
 ) -> tuple[int, object]:
-    """A request to the dev HA with a token from `app_login`; returns the status and the parsed body.
+    """A request to the Home Assistant `ha_url` names, with `token`; returns the status and the parsed body.
     HA's login endpoints are called `anonymous`, `form` sends form data.
     """
     url = ha_url()

@@ -72,7 +72,7 @@ def stream(command: Sequence[str], *, follow: bool, keep: Callable[[str], bool] 
     interop and swallow Ctrl+C.
     """
     if follow:
-        print("Following the log; stop with Ctrl+C (not available in Claude Code's ! prompt).", file=sys.stderr)
+        print("Following the log; stop with Ctrl+C (not available in an AI assistant's shell).", file=sys.stderr)
     process = subprocess.Popen(
         command,
         cwd=ROOT,

@@ -158,10 +158,14 @@ def save(name: str, *, restart: bool = True) -> Path:
     was_running = ha_running()
     if was_running:
         run([*COMPOSE, "stop", "homeassistant"])
+    # Written beside it and renamed when complete: a failing tar leaves a state saved before as it was
+    partial = path.with_name(f".{path.name}.partial")
     try:
         excludes = [f"--exclude={pattern}" for pattern in NOT_SAVED]
-        in_ha_image("tar", "-czf", "-", "-C", "/config", *excludes, ".", stdout=path)
+        in_ha_image("tar", "-czf", "-", "-C", "/config", *excludes, ".", stdout=partial)
+        partial.replace(path)
     finally:
+        partial.unlink(missing_ok=True)
         if was_running and restart:
             run([*COMPOSE, "start", "homeassistant"])
     print(f"Saved as {name} ({path.relative_to(ROOT)})")

@@ -35,8 +35,8 @@ services:
       - ../spec/openapi.yaml:/docs/openapi.yaml:ro
 
   prism:
-    # 5.15.10 crashes on start (TypeError: isPrimary)
-    image: stoplight/prism:5.15.10
+    # 5.15 crashes on start (TypeError: isPrimary); held back in renovate.json
+    image: stoplight/prism:5.14.2
     command: mock -h 0.0.0.0 /spec/openapi.yaml
     ports:
       - 4010:4010

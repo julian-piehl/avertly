@@ -377,9 +377,12 @@ wheels = [
 name = "avertly"
 version = "0.0.0"
 source = { virtual = "." }
-default-groups = ["test"]
+default-groups = ["images", "test"]
 
 [package.dev-dependencies]
+images = [
+  { name = "pillow" },
+]
 release = [
   { name = "git-cliff" },
 ]
@@ -394,6 +397,7 @@ test = [
 
 [package.metadata]
 [package.metadata.requires-dev]
+images = [{ name = "pillow" }]
 release = [{ name = "git-cliff", specifier = "==2.14.2" }]
 screenshots = [{ name = "playwright", specifier = "==1.66.1" }]
 test = [

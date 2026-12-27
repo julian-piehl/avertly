@@ -69,16 +69,19 @@ def released() -> list[str]:
     return sorted((v for v in versions if parse(v)), key=parse)
 
 
-def check_repository(version: str, versions: list[str]) -> None:
+def check_repository(version: str) -> list[str]:
+    """The released versions, read after fetching, so a tag set elsewhere counts."""
     if git("branch", "--show-current") != "main":
         fail("run it on main")
     if git("status", "--porcelain"):
         fail("main has uncommitted changes")
     git("fetch", "--quiet", "--tags", "origin")
+    versions = released()
     if git("rev-parse", "HEAD") != git("rev-parse", "origin/main"):
         fail("main differs from origin/main; pull or push first")
     if versions and parse(version) <= parse(versions[-1]):
         fail(f"{version} is not higher than the last release {versions[-1]}")
+    return versions
 
 
 def replace(path: Path, pattern: str, value: str) -> None:
@@ -164,7 +167,7 @@ def gitea_cli() -> str | None:
 def open_pull_request(branch: str) -> None:
     gt = gitea_cli()
     if not gt:
-        print("      Gitea's CLI gt is not installed or signed in")
+        print("      Gitea's CLI gt is not installed")
     if gt and subprocess.run([gt, "pr", "create", "--fill", "--base", "main"], cwd=ROOT, check=False).returncode == 0:
         return
     url = git("remote", "get-url", "origin").removesuffix(".git")
@@ -185,8 +188,7 @@ def main() -> None:
         fail("the version looks like 1.1.0 or 1.1.0-beta.1")
 
     step(1, "Checking main and the version ...")
-    versions = released()
-    check_repository(version, versions)
+    versions = check_repository(version)
     if args.skip_check:
         step(2, "Skipping the checks and device tests (--skip-check)")
     else:

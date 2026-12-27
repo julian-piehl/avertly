@@ -40,6 +40,11 @@
       "groupName": "dev stack"
     },
     {
+      "description": "5.15 crashes on start (TypeError: isPrimary); try newer versions by hand before allowing them",
+      "matchPackageNames": ["stoplight/prism"],
+      "allowedVersions": "<5.15"
+    },
+    {
       "matchManagers": ["npm", "nvm"],
       "groupName": "site"
     }
