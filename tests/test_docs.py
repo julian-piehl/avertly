@@ -100,7 +100,7 @@ def headings(page: Path) -> set[str]:
         if line.startswith("```"):
             fence = not fence
         elif not fence and (match := re.match(r"^#{1,6} (.+)$", line)):
-            text = re.sub(r"[^\w\- ]", "", re.sub(r"[`*_]", "", match[1].strip().lower()))
+            text = re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", match[1].strip().lower()))
             anchors.add(text.replace(" ", "-"))
     return anchors
 

@@ -5,20 +5,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import condition
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.avertly.const import DOMAIN, Status
+from custom_components.avertly.const import Status
 from custom_components.avertly.installations import Installation
 
-from .conftest import add_alarm_type
+from .conftest import add_alarm_type, trigger
 
 
 async def check(hass: HomeAssistant, config: dict) -> bool:
     validated = await condition.async_validate_condition_config(hass, config)
     return (await condition.async_from_config(hass, validated))(hass)
-
-
-async def trigger(hass: HomeAssistant, **data) -> str:
-    response = await hass.services.async_call(DOMAIN, "trigger", data, blocking=True, return_response=True)
-    return response["alarm_id"]
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

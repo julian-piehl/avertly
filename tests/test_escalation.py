@@ -20,7 +20,6 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.avertly.const import (
-    DOMAIN,
     EVENT_NOT_DELIVERED,
     FALLBACK_AFTER,
     FALLBACK_TTL,
@@ -29,14 +28,7 @@ from custom_components.avertly.const import (
 )
 from custom_components.avertly.installations import Installation, InstallationManager
 
-from .conftest import pair
-
-
-async def trigger(hass: HomeAssistant, **data) -> str:
-    response = await hass.services.async_call(
-        DOMAIN, "trigger", {"title": "Fire", **data}, blocking=True, return_response=True
-    )
-    return response["alarm_id"]
+from .conftest import pair, trigger
 
 
 async def wait(hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: float) -> None:
@@ -67,7 +59,7 @@ async def test_not_delivered_within_a_minute(
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
     events = async_capture_events(hass, EVENT_NOT_DELIVERED)
-    alarm_id = await trigger(hass, text="Kitchen")
+    alarm_id = await trigger(hass, title="Fire", text="Kitchen")
     alarms = avertly_entry.runtime_data.alarms
     alarms.async_report(tablet.user_id, tablet.installation_id, alarm_id, Status.DELIVERED, 0)
     # The start is stored in whole seconds
@@ -103,7 +95,7 @@ async def test_fallback_opens_dev_app(
 ) -> None:
     """The fallback of a device with the development build opens that build, not the app."""
     installation.app_package = "de.rimuru.avertly.dev"
-    await trigger(hass)
+    await trigger(hass, title="Fire")
     await wait(hass, freezer, FALLBACK_AFTER)
 
     (fallback,) = notifications(notify_calls)
@@ -117,7 +109,7 @@ async def test_fallback_cleared_once_delivered(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     await wait(hass, freezer, FALLBACK_AFTER)
     alarms = avertly_entry.runtime_data.alarms
     alarms.async_report(installation.user_id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
@@ -136,7 +128,7 @@ async def test_fallback_cleared_when_the_alarm_ends(
     notify_calls: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     await wait(hass, freezer, FALLBACK_AFTER)
     alarms = avertly_entry.runtime_data.alarms
     await alarms.async_end(alarms.get(alarm_id), EndReason.ACTION)
@@ -151,7 +143,7 @@ async def test_ended_before_the_check(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     events = async_capture_events(hass, EVENT_NOT_DELIVERED)
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     alarms = avertly_entry.runtime_data.alarms
     await alarms.async_end(alarms.get(alarm_id), EndReason.ACTION)
     await wait(hass, freezer, FALLBACK_AFTER)
@@ -168,7 +160,7 @@ async def test_info_alarms_and_test_alarms_get_no_fallback(
 ) -> None:
     """Info alarms do not ring; a test alarm must show a broken path instead of covering it."""
     events = async_capture_events(hass, EVENT_NOT_DELIVERED)
-    await trigger(hass, level="info")
+    await trigger(hass, title="Fire", level="info")
     await avertly_entry.runtime_data.alarms.async_send_test(installation, "Test", None)
     await wait(hass, freezer, FALLBACK_AFTER)
     assert (events, notifications(notify_calls)) == ([], [])
@@ -183,7 +175,7 @@ async def test_check_survives_a_restart(
 ) -> None:
     """Due during the restart: done right after it; done before it: not again."""
     events = async_capture_events(hass, EVENT_NOT_DELIVERED)
-    await trigger(hass)
+    await trigger(hass, title="Fire")
     assert await hass.config_entries.async_unload(avertly_entry.entry_id)
     await wait(hass, freezer, FALLBACK_AFTER + 10)
     assert events == []
@@ -225,7 +217,7 @@ async def test_logbook_and_trigger(
             }
         },
     )
-    await trigger(hass)
+    await trigger(hass, title="Fire")
     await wait(hass, freezer, FALLBACK_AFTER)
     assert [(c.data["id"], c.data["device_id"]) for c in calls] == [
         (0, avertly_entry.runtime_data.installations.device_id(installation))
@@ -272,7 +264,7 @@ async def test_not_acknowledged(
     guest = await pair(hass, manager, hass_read_only_user, "Guest")
     hass.states.async_set("person.anna", "home", {"user_id": guest.user_id})
     calls = await not_acknowledged_automation(hass, {}, {"people": ["person.anna"]}, {"people": ["person.julian"]})
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     alarms = avertly_entry.runtime_data.alarms
     alarms.async_report(installation.user_id, installation.installation_id, alarm_id, Status.ACKNOWLEDGED, 0)
     await wait(hass, freezer, 119)
@@ -294,8 +286,8 @@ async def test_not_acknowledged_by_nobody(
 ) -> None:
     """Without people: by nobody; an alarm ended before does not count."""
     calls = await not_acknowledged_automation(hass, {"for": {"seconds": 30}})
-    await trigger(hass)
-    ended = await trigger(hass)
+    await trigger(hass, title="Fire")
+    ended = await trigger(hass, title="Fire")
     alarms = avertly_entry.runtime_data.alarms
     await alarms.async_end(alarms.get(ended), EndReason.ACTION)
     await wait(hass, freezer, 30)

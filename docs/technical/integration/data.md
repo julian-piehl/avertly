@@ -10,6 +10,7 @@ What the integration keeps about alarms and devices, where it keeps it, and what
 - **Why a folder:** HA's usual flat `.storage/<domain>.<name>` files would scatter three kinds of data, one of them a folder of binary files. Removing the integration deletes the folder as a whole (`async_remove_entry`, after unloading saved the last state).
 - **Configuration** (alarm types, devices, the list of own sounds) stays in the config entry, its subentries and options, where HA keeps it.
 - **In memory only:** pairing codes and rate limits; a restart drops pending codes.
+- **Versions:** both stores are at version 1, minor version 1, as 1.0 wrote them. A change to what is stored raises the version and migrates older data (HA's `Store` with `_async_migrate_func`), since an update must never lose alarms or paired devices. `tests/fixtures/storage/` keeps the data as each release stored it, never edited afterwards, and `tests/test_storage.py` reads every one of them.
 
 ## Alarms
 

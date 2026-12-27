@@ -26,14 +26,7 @@ from custom_components.avertly.const import (
 from custom_components.avertly.crypto import Key
 from custom_components.avertly.installations import Installation
 
-from .conftest import NOTIFY_ACTION, add_alarm_type, received
-
-SIREN = "siren.fire"
-
-
-async def trigger(hass: HomeAssistant, **data) -> str:
-    response = await hass.services.async_call(DOMAIN, "trigger", data, blocking=True, return_response=True)
-    return response["alarm_id"]
+from .conftest import NOTIFY_ACTION, SIREN, add_alarm_type, received, trigger
 
 
 async def test_ad_hoc_alarm(
@@ -43,7 +36,7 @@ async def test_ad_hoc_alarm(
     notify_calls: list[ServiceCall],
     key: Key,
 ) -> None:
-    """Without an alarm type: own title and level, to all people; the event names devices and people for automations."""
+    """Without an alarm type: own title and level, to all devices; the event names devices and people."""
     hass.states.async_set("person.julian", "home", {"user_id": installation.user_id})
     triggered = async_capture_events(hass, EVENT_TRIGGERED)
     alarm_id = await trigger(hass, title="Doorbell", text="Front door", level="alert", auto_end_after=600)
@@ -276,7 +269,7 @@ async def test_title_and_text_are_limited(
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
-async def test_all_people_or_a_selection(hass: HomeAssistant) -> None:
+async def test_all_devices_or_a_selection(hass: HomeAssistant) -> None:
     with pytest.raises(ServiceValidationError) as err:
         await trigger(hass, title="Fire", all_devices=True, people=["person.anna"])
     assert err.value.translation_key == "all_devices_or_selection"

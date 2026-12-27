@@ -1,10 +1,12 @@
 """HTTP API: login pages, registration, key and pairing, see spec/openapi.yaml."""
 
+import json
 import sys
 import time
 import types
 from datetime import timedelta
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 from aiohttp import ClientResponse
@@ -195,25 +197,31 @@ async def test_setup_and_pairing(
         companion_device.name,
         installation_id,
     )
-    assert "user_picture" not in paired
-
-    # The person's picture is read on every request, so a new one shows up at once
-    hass.states.async_set(
-        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "/api/image/serve/abc/512x512"}
-    )
-    current = await (await api("get", f"/installations/{installation_id}")).json()
-    assert current["user_picture"] == "/api/image/serve/abc/512x512"
-    # Only HA's own paths, because the app sends its token along
-    hass.states.async_set(
-        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "https://example.com/a.png"}
-    )
-    assert "user_picture" not in await (await api("get", f"/installations/{installation_id}")).json()
     assert (await (await api("get", f"/installations/{installation_id}")).json())["paired"] is True
 
     # Codes are single-use, and a paired installation gets none
     assert await error(await pair(api, installation_id, message["data"]["code"])) == "invalid_code"
     response = await api("post", f"/installations/{installation_id}/pairing")
     assert (response.status, await error(response)) == (HTTPStatus.CONFLICT, "already_paired")
+
+
+async def test_the_users_picture(
+    hass: HomeAssistant, hass_admin_user: User, api: Api, installation: Installation
+) -> None:
+    """Read from the person on every request, so a new one shows up at once; only HA's own paths."""
+    path = f"/installations/{installation.installation_id}"
+    assert "user_picture" not in await (await api("get", path)).json()
+
+    hass.states.async_set(
+        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "/api/image/serve/abc/512x512"}
+    )
+    assert (await (await api("get", path)).json())["user_picture"] == "/api/image/serve/abc/512x512"
+
+    # The app sends its token along when loading it
+    hass.states.async_set(
+        "person.admin", "home", {"user_id": hass_admin_user.id, "entity_picture": "https://example.com/a.png"}
+    )
+    assert "user_picture" not in await (await api("get", path)).json()
 
 
 async def test_code_per_companion_device(
@@ -421,14 +429,56 @@ async def test_home_assistant_link_only_when_usable(
     assert await link() is None
 
 
-async def test_other_users_installation_is_invisible(
-    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_read_only_user: User, api: Api
+EXAMPLES = {
+    e["schema"]: e["value"]
+    for e in json.loads((Path(__file__).parents[1] / "spec/fixtures/examples.json").read_text(encoding="utf-8"))[
+        "examples"
+    ]
+}
+# Every request that names an installation: (method, path, body by spec schema); {i} is the installation, {a} an alarm
+NAMING_AN_INSTALLATION = [
+    ("get", "/installations/{i}", None),
+    ("delete", "/installations/{i}", None),
+    ("get", "/installations/{i}/key", None),
+    ("post", "/installations/{i}/key", None),
+    ("post", "/installations/{i}/key/confirm", "KeyConfirmation"),
+    ("post", "/installations/{i}/pairing", None),
+    ("post", "/installations/{i}/pairing/confirm", "PairingConfirmation"),
+    ("post", "/installations/{i}/self-test", "SelfTestReport"),
+    ("get", "/installations/{i}/report", None),
+    ("post", "/installations/{i}/crash", "CrashReport"),
+    ("post", "/installations/{i}/test", "TestAlarmRequest"),
+    ("get", "/alarms?installation_id={i}", None),
+    ("get", "/alarms/{a}?installation_id={i}", None),
+    ("post", "/alarms/{a}/status", "StatusReport"),
+    ("post", "/alarms/{a}/end", "EndRequest"),
+    ("get", "/sounds?installation_id={i}", None),
+    ("get", "/sounds/AAAAAAAAAAAAAAAAAAAAAA?installation_id={i}", None),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "schema"), NAMING_AN_INSTALLATION, ids=lambda v: str(v))
+async def test_another_users_installation_does_not_exist_for_them(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_user: User,
+    installation: Installation,
+    alarm_id: str,
+    manager: InstallationManager,
+    method: str,
+    path: str,
+    schema: str | None,
 ) -> None:
-    installation_id = (await register(api))["installation_id"]
+    """Another user's app gets 404 for every request on a device that isn't theirs, as if it didn't exist."""
     other = await app_client(hass, hass_client, hass_read_only_user)
-    for path in ("", "/key"):
-        response = await other.get(f"{BASE}/installations/{installation_id}{path}")
-        assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
+    body = dict(EXAMPLES[schema]) if schema else None
+    if body and "installation_id" in body:
+        body["installation_id"] = installation.installation_id
+
+    response = await other.request(method, BASE + path.format(i=installation.installation_id, a=alarm_id), json=body)
+
+    assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
+    assert manager.get(installation.installation_id) is installation
 
 
 async def test_signing_out_removes_the_device(
@@ -443,21 +493,6 @@ async def test_signing_out_removes_the_device(
     assert manager.get(installation.installation_id) is None
     assert subentry_id not in avertly_entry.subentries
     assert dr.async_get(hass).async_get(device_id) is None
-
-
-async def test_another_users_device_cannot_be_removed(
-    hass: HomeAssistant,
-    hass_client: ClientSessionGenerator,
-    hass_read_only_user: User,
-    installation: Installation,
-    manager: InstallationManager,
-) -> None:
-    other = await app_client(hass, hass_client, hass_read_only_user)
-
-    response = await other.delete(f"{BASE}/installations/{installation.installation_id}")
-
-    assert (response.status, await error(response)) == (HTTPStatus.NOT_FOUND, "not_found")
-    assert manager.get(installation.installation_id) is installation
 
 
 async def test_dev_app_gets_its_pushes(
@@ -506,6 +541,16 @@ async def test_unreadable_body(
     client = await app_client(hass, hass_client, hass_admin_user)
     response = await client.post(f"{BASE}/installations", data=data, headers={"Content-Type": "application/json"})
     assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_request")
+
+
+async def test_unknown_fields_are_dropped(api: Api, manager: InstallationManager) -> None:
+    """A newer app may send fields this version doesn't know: they are left out, not refused or stored."""
+    installation_id = (await register(api, routes=["web_push"]))["installation_id"]
+
+    assert "routes" not in manager.get(installation_id).to_store()
+    status = {"installation_id": installation_id, "status": "delivered", "ts": 1, "route": "web_push"}
+    # Not found, rather than refused as invalid: the body was read
+    assert (await api("post", "/alarms/unknown/status", status)).status == HTTPStatus.NOT_FOUND
 
 
 async def test_not_set_up(

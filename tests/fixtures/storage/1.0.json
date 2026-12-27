@@ -1,0 +1,89 @@
+{
+  "_comment": "Data as Avertly 1.0 stored it (version 1, minor version 1). Never edit: a change to the stored data needs a migration that reads this, see tests/test_storage.py.",
+  "avertly/alarms": {
+    "alarms": [
+      {
+        "content": {
+          "alarm_id": "1ZrTsqu7RSbSJqMlo2Xh8w",
+          "alarm_type": "01MATD0B6VH4CPXFDH5N3ZTM66",
+          "level": "emergency",
+          "title": "Smoke in the kitchen",
+          "started": 1798329871,
+          "text": "Leave the house",
+          "auto_end_after": 600,
+          "icon": "mdi:smoke-detector",
+          "color": "red",
+          "sound": "own:AAAAAAAAAAAAAAAAAAAAAA",
+          "ring_for": 120
+        },
+        "alarm_type_name": "Smoke",
+        "can_end": true,
+        "end_when_acknowledged": "first",
+        "progress": {
+          "Em1Ej11qOyg7PQJBP-tCMA": { "delivered": 1798329872, "displayed": 1798329873, "acknowledged": 1798329890 },
+          "Xq2Fk22rPzh8RQKCQ-uDNB": {}
+        },
+        "ended": 1798329890,
+        "end_reason": "acknowledged",
+        "ended_by": "Julian",
+        "delivery_checked": true,
+        "fallback": ["Xq2Fk22rPzh8RQKCQ-uDNB"]
+      },
+      {
+        "content": {
+          "alarm_id": "7YtUvqw8STcTKrNmp3Yi9x",
+          "alarm_type": "custom",
+          "level": "info",
+          "title": "Washing machine done",
+          "started": 1798330000
+        },
+        "alarm_type_name": null,
+        "can_end": false,
+        "end_when_acknowledged": "never",
+        "progress": { "Em1Ej11qOyg7PQJBP-tCMA": {} },
+        "ended": null,
+        "end_reason": null,
+        "ended_by": null,
+        "delivery_checked": false,
+        "fallback": []
+      }
+    ],
+    "counts": { "alarms": 2, "unacknowledged": 0, "by_type": { "custom": 1, "01MATD0B6VH4CPXFDH5N3ZTM66": 1 } }
+  },
+  "avertly/installations": {
+    "installations": [
+      {
+        "installation_id": "Em1Ej11qOyg7PQJBP-tCMA",
+        "user_id": "e504d764208b41268f4a59ece1b70257",
+        "name": "Pixel 9",
+        "created": 1798329871,
+        "kid": "0J_aqEbY_ww",
+        "key": "pf80HcF8khOAiiN2p1LZBiT1aqW5yQMgLhEdhpU0_Yo",
+        "app_package": "de.rimuru.avertly",
+        "app_version": "1.0.0",
+        "device_model": "Pixel 9",
+        "android_version": "16",
+        "sdk_int": 36,
+        "companion_device_id": "67530594ada37b0e16219a3867062b58",
+        "follow_acknowledgements": true,
+        "last_seen": 1798329871,
+        "subentry_id": "01MATD0B6VH4CPXFDH5N3ZTM65",
+        "failed_checks": ["notifications"],
+        "pending_kid": "1K_brFcZ_xx",
+        "pending_key": "qg91IdG9liPBjjO3q2MaCjU2brX6zRNhMiFeiqV1_Zo",
+        "key_created": 1798329871,
+        "renew_key": true,
+        "key_handouts": [1798329871, 1798329900],
+        "refresh_token_id": "c0ffee00c0ffee00c0ffee00c0ffee00",
+        "next_check": 1798426835,
+        "check_id": "sVq3bW8xT0e5Zr1aQm4Lkw",
+        "check_sent": 1798329950,
+        "check_contact": 1798329951,
+        "last_check": 1798329000,
+        "check_delay": 4,
+        "slow_checks": 1,
+        "check_failed": false
+      }
+    ]
+  }
+}

@@ -37,10 +37,8 @@ from custom_components.avertly.sounds import (
     sounds,
 )
 
-from .conftest import add_alarm_type, received
+from .conftest import SIREN, add_alarm_type, received
 from .test_api import BASE, app_client
-
-SIREN = "siren.fire"
 
 COMPONENT = Path(__file__).parents[1] / "custom_components" / "avertly"
 

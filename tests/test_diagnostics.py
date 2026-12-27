@@ -1,6 +1,7 @@
 """Diagnostics: useful for bug reports, safe to share."""
 
 import json
+from http import HTTPStatus
 
 import pytest
 from homeassistant.auth.models import User
@@ -19,23 +20,31 @@ from custom_components.avertly.const import DOMAIN
 from custom_components.avertly.crypto import b64encode
 from custom_components.avertly.installations import Installation
 
-from .conftest import add_alarm_type, register
+from .conftest import Api, add_alarm_type, register, trigger
 
 
-@pytest.mark.usefixtures("notify_calls")
+@pytest.fixture
+async def diagnostics(hass: HomeAssistant) -> None:
+    """Set up before the API client: once its server runs, no new views can be added."""
+    assert await async_setup_component(hass, "diagnostics", {})
+
+
+@pytest.mark.usefixtures("notify_calls", "diagnostics")
 async def test_diagnostics_are_safe_to_share(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     avertly_entry: MockConfigEntry,
     installation: Installation,
     device_registry: dr.DeviceRegistry,
+    api: Api,
 ) -> None:
-    assert await async_setup_component(hass, "diagnostics", {})
     # From Android's settings, often with the owner's name; HA's device is called "Pixel 9"
     installation.name = "Pixel 9 of Julian"
-    await hass.services.async_call(
-        DOMAIN, "trigger", {"title": "Burglary at the back door", "text": "Window open"}, blocking=True
-    )
+    hass.states.async_set("person.robin", "home", {"user_id": installation.user_id, "friendly_name": "Robin Private"})
+    alarm_id = await trigger(hass, title="Burglary at the back door", text="Window open")
+    # Ended in the app: the alarm keeps who ended it, by the person's name
+    ended = await api("post", f"/alarms/{alarm_id}/end", {"installation_id": installation.installation_id})
+    assert ended.status == HTTPStatus.NO_CONTENT
     avertly_entry.runtime_data.installations.async_new_key(installation.user_id, installation.installation_id)
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, installation.installation_id), avertly_entry.entry_id
@@ -48,7 +57,7 @@ async def test_diagnostics_are_safe_to_share(
         dumped = json.dumps(diagnostics)
         for secret in (installation.key.secret, installation.pending_key.secret):
             assert b64encode(secret) not in dumped
-        for private in ("Burglary", "Window open", installation.user_id, "Pixel 9 of Julian"):
+        for private in ("Burglary", "Window open", installation.user_id, "Pixel 9 of Julian", "Robin Private"):
             assert private not in dumped
         device = diagnostics["devices"][0] if "devices" in diagnostics else diagnostics["device"]
         # IDs stay, to match the app's debug screen

@@ -17,9 +17,7 @@ from custom_components.avertly.const import (
 )
 from custom_components.avertly.crypto import Key
 
-from .conftest import INTEGRATION_VERSION, add_alarm_type, alarm_type_form, received
-
-SIREN = "siren.fire"
+from .conftest import INTEGRATION_VERSION, SIREN, add_alarm_type, alarm_type_form, received
 
 
 async def test_no_recipients(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
@@ -46,8 +44,8 @@ async def test_blank_name(hass: HomeAssistant, avertly_entry: MockConfigEntry) -
     assert result["errors"] == {"name": "name_missing"}
 
 
-async def test_all_people_or_a_selection(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
-    """All people together with chosen people would leave unclear who gets the alarm."""
+async def test_all_devices_or_a_selection(hass: HomeAssistant, avertly_entry: MockConfigEntry) -> None:
+    """All devices together with chosen people would leave unclear who gets the alarm."""
     result = await hass.config_entries.subentries.async_init(
         (avertly_entry.entry_id, SUBENTRY_ALARM_TYPE), context={"source": SOURCE_USER}
     )

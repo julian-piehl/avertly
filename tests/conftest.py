@@ -5,13 +5,14 @@ import shutil
 from collections.abc import Awaitable, Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from aiohttp import ClientResponse
 from aiohttp.test_utils import TestClient
 from homeassistant.auth.models import User
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import STORAGE_DIR
@@ -148,6 +149,19 @@ def received(call: ServiceCall, key: Key, package: str = APP_PACKAGE) -> dict:
         assert type_ == "String"
         extras[name] = value
     return json.loads(decrypt(extras, {key.kid: key.secret}))
+
+
+# The siren of the alarm type "Fire", which tests add with add_alarm_type
+SIREN = "siren.fire"
+
+
+async def trigger(hass: HomeAssistant, context: Context | None = None, **data: Any) -> str:
+    """Triggers an alarm through the action; returns its ID once everything it started is done."""
+    response = await hass.services.async_call(
+        DOMAIN, "trigger", data, blocking=True, return_response=True, context=context
+    )
+    await hass.async_block_till_done()
+    return response["alarm_id"]
 
 
 def alarm_type_form(data: dict) -> dict:

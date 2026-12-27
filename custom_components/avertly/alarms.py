@@ -93,7 +93,7 @@ class Recipients:
 
     @property
     def ambiguous(self) -> bool:
-        """All people together with chosen people or devices: whether the choice should narrow it is unclear."""
+        """All devices together with chosen people or devices: whether the choice should narrow it is unclear."""
         return self.all_devices and bool(self.people or self.devices)
 
     @classmethod

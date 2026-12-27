@@ -122,7 +122,7 @@ Avertly's own endpoint, `/api/avertly/websocket`, in the message format of [HA's
 ### Integration
 
 - **`Installation.routes`** holds each route's data and its silent test. `companion_device_id` moves into the `companion` route, the check fields (`check_id`, `check_sent`, `check_delay` and the rest) into each route; the envelope version and the version 2 keys sit on the installation.
-- **Storage version 2** with a migration from version 1 and a test that upgrades version 1 data ([principles](../../principles.md#an-alarm-may-save-a-life)).
+- **Storage version 2** with a migration from version 1 and a test that upgrades version 1 data (`tests/fixtures/storage/1.0.json`, through `tests/test_storage.py`) ([principles](../../principles.md#an-alarm-may-save-a-life)).
 - **`paired`** keeps meaning "has a Companion device": pairing still needs it in this feature.
 - **One adapter per route type** in `routes/`, each with the same three functions: send a message, remove the route, and its health. A table from type to adapter is the only place that knows them all. **Why** an interface here: it is a real extension point, not a layer to save lines ([principles](../../principles.md#way-of-working)).
 - **One place sends:** `Installations.async_send` encrypts once and sends to all active routes with `asyncio.gather`, failing only if every route failed; each failure goes into the device's history with its route.

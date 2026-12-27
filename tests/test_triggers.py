@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.avertly.const import DOMAIN, Status
 from custom_components.avertly.installations import Installation
 
-from .conftest import add_alarm_type, received
+from .conftest import add_alarm_type, received, trigger
 
 
 async def automation_with(hass: HomeAssistant, *triggers: dict) -> list[ServiceCall]:
@@ -34,12 +34,6 @@ async def automation_with(hass: HomeAssistant, *triggers: dict) -> list[ServiceC
         },
     )
     return calls
-
-
-async def trigger(hass: HomeAssistant, **data) -> str:
-    response = await hass.services.async_call(DOMAIN, "trigger", data, blocking=True, return_response=True)
-    await hass.async_block_till_done()
-    return response["alarm_id"]
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")

@@ -14,7 +14,7 @@ from custom_components.avertly.const import DOMAIN, EVENT_TRIGGERED, KEY_MAX_AGE
 from custom_components.avertly.installations import Installation, InstallationManager
 from custom_components.avertly.sensor import LastContactSensor, LastKeyRenewalSensor, NextKeyRenewalSensor
 
-from .conftest import add_alarm_type
+from .conftest import add_alarm_type, trigger
 
 ACTIVE = "sensor.avertly_active_alarms"
 ALARMS = "sensor.avertly_alarms"
@@ -22,11 +22,6 @@ UNACKNOWLEDGED = "sensor.avertly_unacknowledged_alarms"
 EVENT = "event.avertly_alarm"
 FIRE_EVENT = "event.fire_alarm"
 FIRE_ALARMS = "sensor.fire_alarms"
-
-
-async def trigger(hass: HomeAssistant, **data) -> str:
-    response = await hass.services.async_call(DOMAIN, "trigger", data, blocking=True, return_response=True)
-    return response["alarm_id"]
 
 
 async def end(hass: HomeAssistant, alarm_id: str) -> None:

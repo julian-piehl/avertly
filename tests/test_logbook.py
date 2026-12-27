@@ -9,9 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.avertly.const import DOMAIN, Status
 from custom_components.avertly.installations import Installation
 
-from .conftest import add_alarm_type, pair
-
-SIREN = "siren.fire"
+from .conftest import SIREN, add_alarm_type, pair
 
 
 @pytest.fixture

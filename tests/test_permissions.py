@@ -12,9 +12,8 @@ from custom_components.avertly.const import DOMAIN
 from custom_components.avertly.installations import Installation
 from custom_components.avertly.permissions import TRIGGER_LIMIT, TRIGGER_WINDOW
 
-from .conftest import add_alarm_type
+from .conftest import SIREN, add_alarm_type, trigger
 
-SIREN = "siren.fire"
 RENEW_KEY = "button.pixel_9_renew_key"
 FOLLOW = "switch.pixel_9_sync_acknowledgements"
 
@@ -29,13 +28,6 @@ def by(user: User) -> Context:
     return Context(user_id=user.id)
 
 
-async def trigger(hass: HomeAssistant, context: Context | None = None, **data) -> str:
-    response = await hass.services.async_call(
-        DOMAIN, "trigger", {"title": "Fire"} | data, blocking=True, return_response=True, context=context
-    )
-    return response["alarm_id"]
-
-
 async def end(hass: HomeAssistant, alarm_id: str, context: Context | None = None) -> None:
     await hass.services.async_call(DOMAIN, "end", {"alarm_id": alarm_id}, blocking=True, context=context)
 
@@ -46,9 +38,9 @@ def active(entry: MockConfigEntry, alarm_id: str) -> bool:
 
 @pytest.mark.usefixtures("installation", "notify_calls")
 async def test_read_only_users_cannot_trigger_or_end(hass: HomeAssistant, hass_read_only_user: User) -> None:
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     with pytest.raises(Unauthorized):
-        await trigger(hass, by(hass_read_only_user))
+        await trigger(hass, by(hass_read_only_user), title="Fire")
     with pytest.raises(Unauthorized):
         await end(hass, alarm_id, by(hass_read_only_user))
 
@@ -58,7 +50,7 @@ async def test_who_may_end_an_alarm_not_for_everyone(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, household_user: User, hass_admin_user: User
 ) -> None:
     """The alarm type decides for users; administrators and automations may always."""
-    protected = await trigger(hass, can_end=False)
+    protected = await trigger(hass, title="Fire", can_end=False)
     with pytest.raises(ServiceValidationError) as err:
         await end(hass, protected, by(household_user))
     assert err.value.translation_key == "may_not_end"
@@ -66,7 +58,7 @@ async def test_who_may_end_an_alarm_not_for_everyone(
     await end(hass, protected, by(hass_admin_user))
     assert not active(avertly_entry, protected)
 
-    by_automation = await trigger(hass, can_end=False)
+    by_automation = await trigger(hass, title="Fire", can_end=False)
     await end(hass, by_automation)
     assert not active(avertly_entry, by_automation)
 
@@ -75,9 +67,24 @@ async def test_who_may_end_an_alarm_not_for_everyone(
 async def test_users_may_end_what_anyone_may_end(
     hass: HomeAssistant, avertly_entry: MockConfigEntry, household_user: User
 ) -> None:
-    alarm_id = await trigger(hass)
+    alarm_id = await trigger(hass, title="Fire")
     await end(hass, alarm_id, by(household_user))
     assert not active(avertly_entry, alarm_id)
+
+
+@pytest.mark.usefixtures("installation", "notify_calls")
+async def test_ending_several_ends_all_or_none(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, household_user: User
+) -> None:
+    """One alarm the user may not end keeps all others active too, so no half-done ending is left."""
+    free = await trigger(hass, title="Doorbell")
+    protected = await trigger(hass, title="Fire", can_end=False)
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "end", {"all_alarms": True}, blocking=True, context=by(household_user))
+
+    assert active(avertly_entry, free)
+    assert active(avertly_entry, protected)
 
 
 @pytest.mark.usefixtures("installation", "notify_calls")
@@ -98,15 +105,15 @@ async def test_floods_are_limited_for_users(
     hass: HomeAssistant, household_user: User, hass_admin_user: User, freezer: FrozenDateTimeFactory
 ) -> None:
     for _ in range(TRIGGER_LIMIT):
-        await trigger(hass, by(household_user))
+        await trigger(hass, by(household_user), title="Fire")
     with pytest.raises(HomeAssistantError) as err:
-        await trigger(hass, by(household_user))
+        await trigger(hass, by(household_user), title="Fire")
     assert err.value.translation_key == "too_many_alarms"
     # Administrators and automations are not limited, and the window moves on
-    await trigger(hass, by(hass_admin_user))
-    await trigger(hass)
+    await trigger(hass, by(hass_admin_user), title="Fire")
+    await trigger(hass, title="Fire")
     freezer.tick(TRIGGER_WINDOW + 1)
-    await trigger(hass, by(household_user))
+    await trigger(hass, by(household_user), title="Fire")
 
 
 async def test_a_device_s_settings_are_its_user_s(
