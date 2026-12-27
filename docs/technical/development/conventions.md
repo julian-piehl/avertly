@@ -35,7 +35,7 @@ Conventional Commits with a fixed list of scopes, enforced by `conventional-pre-
 | `dev`         | Local environment, tooling, formatting |
 
 - Several scopes are allowed, comma-separated: `fix(app,integration): …`.
-- `feat`, `fix`, `perf` and commits with a `Changelog:` trailer go into the [changelog](releases.md#changelog) by scope, so they must name every area they change: `android/` needs `app`, `custom_components/` `integration`, `spec/` `protocol`. A commit-msg hook (`dev/commit_changelog.py`) checks the staged files and the trailer's value; other types may leave the scope out.
+- `feat`, `fix`, `perf` and commits with a `Changelog:` trailer go into the [changelog](releases.md#changelog) by scope, so they must name every area they change: `android/` needs `app`, `custom_components/` `integration`, `spec/` `protocol`. A commit-msg hook (`dev/commit_changelog.py`) checks the staged files and the trailer's value; other types may leave the scope out. CI runs the commit-msg hooks again for every commit of a pull request (job `commits`), so a commit made without them can't reach the changelog.
 - The trailer sets the changelog type where the commit type does not tell it: a last paragraph `Changelog: security` (or `changed`, `removed`, `deprecated`).
 - Docs are a type, not a scope: `docs(app): …` or `docs: …`.
 

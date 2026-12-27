@@ -78,14 +78,14 @@ flowchart LR
 
 Development and all CI run on a private Gitea instance with its own runner (act_runner, `ubuntu-latest`). GitHub only runs the Marketplace's checks: `.github/workflows/validate.yaml` runs its HACS check and hassfest on pushes to `main` and by hand, since the pull request to the Marketplace's default list links passing runs of both. Gitea reads only `.gitea/workflows`, so it never runs that file.
 
-- **Four check workflows** in `.gitea/workflows/`, on pull requests only, each only when its part changed, and by hand on any branch regardless of paths. A new commit cancels the run of the one before.
+- **Four check workflows** in `.gitea/workflows/`, on pull requests only, two of them only when their part changed, and by hand on any branch regardless of paths. A new commit cancels the run of the one before.
 
-  | Workflow           | Runs                                                                             | When these change                                      |
-  | ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
-  | `lint.yaml`        | pre-commit                                                                       | anything                                               |
-  | `integration.yaml` | the Python tests, and hassfest through `dev/dev.py hassfest` (needs Docker)      | the integration, its tests, the spec, the Python setup |
-  | `site-check.yaml`  | the documentation site's build, which fails on broken links and diagrams         | `site/`, `docs/`                                       |
-  | `android.yaml`     | Android lint and unit tests, with one worker and tight JVM limits (about 3.3 GB) | `android/`, `spec/`                                    |
+  | Workflow           | Runs                                                                             | When these change                                                                         |
+  | ------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+  | `lint.yaml`        | pre-commit, and its commit-msg hooks for every commit of the pull request        | anything                                                                                  |
+  | `integration.yaml` | the Python tests, and hassfest through `dev/dev.py hassfest` (needs Docker)      | anything: the tests also check the blueprints and the links from every file into the docs |
+  | `site-check.yaml`  | the documentation site's build, which fails on broken links and diagrams         | `site/`, `docs/`                                                                          |
+  | `android.yaml`     | Android lint and unit tests, with one worker and tight JVM limits (about 3.3 GB) | `android/`, `spec/`                                                                       |
 
 - **A check, not a build,** for Android, to spare the runner: APKs are built by the release workflow, and `dev/dev.py check` builds both locally. JDK and SDK are installed per job.
 - **Android lint fails on warnings too;** intentional ones are suppressed in place with the reason.
