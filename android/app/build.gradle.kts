@@ -110,8 +110,8 @@ android {
         buildConfigField("String", "SOURCE_URL", "\"https://github.com/julian-piehl/avertly\"")
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         // Device tests: the app with Hilt's test application, each test in its own process with
         // cleared data, as the app's stores are files that would outlive a test
