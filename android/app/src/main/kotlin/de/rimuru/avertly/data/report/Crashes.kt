@@ -87,7 +87,7 @@ object CrashRecorder {
 class Crashes
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     private val repository: AlarmRepository,
 ) {
     private val folder = CrashRecorder.folder(context)

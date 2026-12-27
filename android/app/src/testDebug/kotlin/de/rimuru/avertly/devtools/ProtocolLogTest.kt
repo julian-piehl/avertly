@@ -87,11 +87,13 @@ class ProtocolLogTest {
                 .build()
         )
         // Recorded as received, whether the app can use it or not
-        runCatching { api.newKey("i1") }
+        try {
+            api.newKey("i1")
+        } catch (_: Exception) {}
         val step = log.traces.value.single().steps.single()
         assertTrue(step.label.startsWith("POST installations/i1/key → 200"))
         assertTrue("\"k2\"" in step.body!!)
-        assertFalse("secret-key" in step.body!!)
+        assertFalse("secret-key" in step.body)
     }
 
     @Test
@@ -100,7 +102,10 @@ class ProtocolLogTest {
         server.enqueue(MockResponse.Builder().code(204).build())
         api.reportStatus("a1", StatusReport("i1", AlarmStatus.DISPLAYED, 0))
         server.enqueue(MockResponse.Builder().code(400).build())
-        runCatching { api.confirmPairing("i1", PairingConfirmation("123456")) }
+        // Refused, which is recorded too
+        try {
+            api.confirmPairing("i1", PairingConfirmation("123456"))
+        } catch (_: Exception) {}
 
         val (pairing, alarm) = log.traces.value
         assertEquals(2, alarm.steps.size)

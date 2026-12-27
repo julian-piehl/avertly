@@ -1,10 +1,10 @@
 package de.rimuru.avertly.testing
 
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.aead.PredefinedAeadParameters
 
 /**
  * A Tink AEAD without the Keystore, whose keyset can get lost, as the Keystore loses keys after
@@ -26,7 +26,7 @@ class TestAead : Aead {
     private companion object {
         fun newKeyset(): Aead {
             AeadConfig.register()
-            return KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
+            return KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
                 .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
         }
     }

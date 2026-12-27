@@ -28,7 +28,7 @@ import kotlinx.serialization.builtins.ListSerializer
 class SoundStore
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     private val repository: AlarmRepository,
     private val alarms: ActiveAlarms,
 ) {

@@ -60,8 +60,11 @@ class StorageEncryption(val aead: Aead, keystore: Boolean) {
         private fun startOver(context: Context): AndroidKeysetManager {
             AppLog.w(TAG, "Stored keyset unusable; starting over, stored secrets count as missing")
             context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit { remove(KEYSET) }
-            runCatching {
+            try {
                 KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(MASTER_KEY)
+            } catch (e: Exception) {
+                // A new keyset under the old master key still works; only the old one is lost
+                AppLog.w(TAG, "Old master key not deleted: ${e.javaClass.simpleName}")
             }
             return manager(context)
         }

@@ -93,7 +93,7 @@ internal fun Server(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (missing && !ui.busy) IntegrationGuide(base!!)
+        if (missing && !ui.busy) IntegrationGuide(base)
         if (ui.busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(

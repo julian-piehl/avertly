@@ -24,7 +24,7 @@ data class LogEntry(val time: Long, val kind: String, val detail: String)
 class ReportLog
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private val file = File(context.filesDir, "report/history.txt")

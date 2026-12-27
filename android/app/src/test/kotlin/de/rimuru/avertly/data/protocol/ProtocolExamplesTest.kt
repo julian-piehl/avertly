@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +34,7 @@ class ProtocolExamplesTest(
     fun roundTrip() {
         val serializer = checkNotNull(serializers[schema]) { "No model for schema $schema ($name)" }
         if (old) {
-            ProtocolJson.decodeFromJsonElement(serializer, value)
+            assertNotNull(ProtocolJson.decodeFromJsonElement(serializer, value))
             return
         }
         val decoded = strict.decodeFromJsonElement(serializer, value)

@@ -24,6 +24,7 @@ import de.rimuru.avertly.data.protocol.PushMessage
 import java.time.Duration
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -118,6 +119,7 @@ abstract class AppTest {
     }
 
     /** Lets [seconds] pass for the app: its clock, its timers and its coroutines. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun TestScope.passTime(seconds: Long) {
         clock.now += seconds
         testScheduler.advanceTimeBy(seconds * 1000)

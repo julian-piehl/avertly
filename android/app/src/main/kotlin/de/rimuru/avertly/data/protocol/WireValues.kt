@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.protocol
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -34,6 +35,8 @@ object EndReasonSerializer : KSerializer<EndReason?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("de.rimuru.avertly.EndReason", PrimitiveKind.STRING)
 
+    // encodeNull is experimental, but the only way to write null from a nullable serializer
+    @OptIn(ExperimentalSerializationApi::class)
     override fun serialize(encoder: Encoder, value: EndReason?) =
         if (value == null) encoder.encodeNull() else encoder.encodeString(value.wire)
 

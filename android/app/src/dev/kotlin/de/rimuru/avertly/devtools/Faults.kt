@@ -26,7 +26,7 @@ enum class Fault(@param:StringRes val title: Int, @param:StringRes val detail: I
  * many are on, so none is forgotten.
  */
 @Singleton
-class Faults @Inject constructor(@param:ApplicationContext context: Context) {
+class Faults @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = context.getSharedPreferences(DEV_TOOLS_PREFS, Context.MODE_PRIVATE)
     private val state =
         MutableStateFlow(

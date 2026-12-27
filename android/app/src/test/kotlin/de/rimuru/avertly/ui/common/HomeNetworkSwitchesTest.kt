@@ -2,7 +2,7 @@ package de.rimuru.avertly.ui.common
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4

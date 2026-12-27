@@ -292,8 +292,8 @@ internal fun AddressRow(
         val originText =
             when {
                 !canFollowHa -> originLabel(origin, setting, haAlternative)
-                url == null -> stringResource(R.string.address_unused_ha_has, haAlternative!!)
-                else -> stringResource(R.string.address_entered_ha_has, haAlternative!!)
+                url == null -> stringResource(R.string.address_unused_ha_has, haAlternative)
+                else -> stringResource(R.string.address_entered_ha_has, haAlternative)
             }
         originText?.let {
             Text(

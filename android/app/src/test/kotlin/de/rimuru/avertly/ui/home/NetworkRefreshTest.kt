@@ -3,6 +3,7 @@ package de.rimuru.avertly.ui.home
 import app.cash.turbine.test
 import de.rimuru.avertly.data.server.DefaultNetwork
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
@@ -11,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** When the home screen asks HA again by itself: docs/technical/app/screens.md#home-screen. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NetworkRefreshTest {
     private val wifi = DefaultNetwork("wifi", internet = true)
     private val mobile = DefaultNetwork("mobile", internet = true)

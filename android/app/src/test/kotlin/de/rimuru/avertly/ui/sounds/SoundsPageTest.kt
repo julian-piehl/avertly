@@ -4,11 +4,12 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasProgressBarRangeInfo
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +25,7 @@ import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.testing.AppTest
 import java.time.Duration
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +58,14 @@ class SoundsPageTest : AppTest() {
         compose.waitForIdle()
     }
 
+    /** A progress indicator at [value], give or take the frames the test clock moved on. */
+    private fun progressNear(value: Float) =
+        SemanticsMatcher("progress near $value") { node ->
+            node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.let {
+                abs(it.current - value) < 0.01f
+            } == true
+        }
+
     /**
      * Starts [name]. The ring around the button then redraws every frame, so Compose is never idle:
      * from here the test moves its clock itself.
@@ -86,8 +96,9 @@ class SoundsPageTest : AppTest() {
         play(glass)
         // Every sound lasts 60 seconds in these tests
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(15))
-        compose.mainClock.advanceTimeByFrame()
-        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
+        // One frame reads the position, the next draws it
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNode(progressNear(0.25f)).assertExists()
         compose.onNodeWithContentDescription(text(R.string.sounds_stop, glass)).assertExists()
     }
 
@@ -97,8 +108,9 @@ class SoundsPageTest : AppTest() {
         play(text(R.string.sound_glass))
         // The first pass ends; the player taking over reports no usable position yet
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(75))
-        compose.mainClock.advanceTimeByFrame()
-        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
+        // One frame reads the position, the next draws it
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNode(progressNear(0.25f)).assertExists()
     }
 
     @Test
