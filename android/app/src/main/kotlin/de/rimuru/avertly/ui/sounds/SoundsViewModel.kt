@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.attempt
 import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.sounds.SoundPlayer
@@ -56,9 +57,11 @@ constructor(
         viewModelScope.launch {
             _loading.value = Loading.WORKING
             _loading.value =
-                when (store.sync()) {
+                when (attempt { store.sync() }.getOrNull()) {
                     is AlarmCall.Done -> Loading.IDLE
-                    AlarmCall.Retry -> Loading.FAILED.also { soundWork.sync() }
+                    // Unreachable, or a file that could not be saved: the background sync retries
+                    AlarmCall.Retry,
+                    null -> Loading.FAILED.also { soundWork.sync() }
                     // Refused or signed out: the status card says what is wrong
                     else -> Loading.FAILED
                 }
