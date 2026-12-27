@@ -172,6 +172,30 @@ class AlarmScreenTest {
     }
 
     @Test
+    fun `the shown alarm stays shown when another ends`() {
+        show(alarm("Fire"), alarm("Water"), alarm("Smoke"), alarm("Gas"))
+        compose.onNodeWithText(text(R.string.alarm_next)).performClick()
+        compose.onNodeWithText(text(R.string.alarm_next)).performClick()
+
+        compose.onNodeWithText(text(R.string.alarm_position, 3, 4)).assertExists()
+
+        pages = listOf(alarm("Fire"), alarm("Smoke"), alarm("Gas"))
+
+        compose.onNodeWithText(text(R.string.alarm_position, 2, 3)).assertExists()
+        slide(R.string.alarm_acknowledge)
+        assertEquals(listOf("Smoke"), acknowledged)
+    }
+
+    @Test
+    fun `an alarm first again because the one before ended is not new`() {
+        show(alarm("Fire"), alarm("Water"))
+
+        pages = listOf(alarm("Water"))
+
+        compose.onNodeWithText(text(R.string.alarm_new)).assertDoesNotExist()
+    }
+
+    @Test
     fun `the level line names the alarm type once it is known`() {
         show(alarm("Smoke", typeName = "Fire"))
 

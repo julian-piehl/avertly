@@ -179,7 +179,7 @@ private fun HistoryItem(entry: HistoryEntry, expanded: Boolean, onClick: () -> U
                     )
                     Text(
                         stringResource(
-                            if (entry.acknowledgedAt != null) R.string.alarm_acknowledged_by_you
+                            if (entry.acknowledged) R.string.alarm_acknowledged_by_you
                             else R.string.history_not_acknowledged
                         ),
                         style = MaterialTheme.typography.bodyMedium,

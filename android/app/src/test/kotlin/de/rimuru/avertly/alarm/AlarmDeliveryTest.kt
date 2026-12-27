@@ -57,6 +57,34 @@ class AlarmDeliveryTest : AppTest() {
     }
 
     @Test
+    fun `an info alarm still active is not shown again by a sync`() = test {
+        val push = ha.alarm("Washing machine done", Level.INFO)
+        receive(push)
+        notifications.cancel(push.data.alarmId)
+        clock.now += 2 * 24 * 60 * 60
+
+        work.sync()
+        settle()
+
+        assertNull(notification(push.data.alarmId))
+    }
+
+    @Test
+    fun `an info alarm missed while unreachable is shown once`() = test {
+        // The push never arrived
+        val missed = ha.alarm("Washing machine done", Level.INFO)
+        work.sync()
+        settle()
+        assertNotNull(notification(missed.data.alarmId))
+        notifications.cancel(missed.data.alarmId)
+
+        work.sync()
+        settle()
+
+        assertNull(notification(missed.data.alarmId))
+    }
+
+    @Test
     fun `acknowledging from the notification is reported and silences the alarm`() = test {
         receive(ha.alarm("Fire"))
         val push = ha.alarm("Water")

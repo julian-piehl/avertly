@@ -53,7 +53,9 @@ constructor(
         when (decision) {
             is PushDecision.Ring -> receive(decision.alarm, decision.delaySeconds)
             is PushDecision.Notify -> {
-                notifications.showInfo(decision.alarm, decision.delaySeconds)
+                if (pushState.markShown(decision.alarm.alarmId)) {
+                    notifications.showInfo(decision.alarm, decision.delaySeconds)
+                }
                 work.report(decision.alarm.alarmId, AlarmStatus.DELIVERED, clock.now())
             }
             is PushDecision.End -> ended(decision.alarmId)
@@ -267,6 +269,7 @@ constructor(
                 AlarmCall.SignedOut -> return AlarmCall.SignedOut
             }
         val active = call.value.associateBy { it.alarmId }
+        pushState.keepShown(active.keys)
         alarms.entries.value
             .filter { !it.local && it.alarmId !in active }
             .forEach { ended(it.alarmId) }
@@ -283,8 +286,8 @@ constructor(
         val delay = maxOf(0, now - alarm.started)
         when {
             alarm.level == Level.INFO || delay > PushHandler.MAX_AGE -> {
-                // Shown once, like a late push
-                if (pushState.markSeen("sync:${alarm.alarmId}", now)) {
+                // Shown once, also when the push brought it
+                if (pushState.markShown(alarm.alarmId)) {
                     notifications.showInfo(content, delay)
                 }
             }

@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -165,19 +166,27 @@ fun AlarmScreen(
 ) {
     if (pages.isEmpty()) return
     val initial = pages.indexOfFirst { it.alarmId == request?.alarmId }.coerceAtLeast(0)
-    val pager = rememberPagerState(initialPage = initial) { pages.size }
+    // The page count and the keys read the same state, so the pager never sees one newer than the
+    // other
+    val latest by rememberUpdatedState(pages)
+    val pager = rememberPagerState(initialPage = initial) { latest.size }
     val snackbar = remember { SnackbarHostState() }
     val newAlarm = stringResource(R.string.alarm_new)
     var confirmEnd by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // A new alarm of the same or a higher level comes to the front
-    var front by remember { mutableStateOf(pages.first().alarmId) }
-    LaunchedEffect(pages.first().alarmId) {
+    // A new alarm of the same or a higher level comes to the front; one that was there before
+    // and is first again because another ended does not
+    val scope = rememberCoroutineScope()
+    val ids = pages.map { it.alarmId }
+    var known by remember { mutableStateOf(ids.toSet()) }
+    LaunchedEffect(ids) {
         val first = pages.first()
-        if (first.alarmId != front && !first.acknowledged) {
-            front = first.alarmId
+        val isNew = first.alarmId !in known
+        known = known + ids
+        if (isNew && !first.acknowledged) {
+            // Not cancelled by the next change of the list
+            scope.launch { snackbar.showSnackbar(newAlarm) }
             pager.animateScrollToPage(0)
-            snackbar.showSnackbar(newAlarm)
         }
     }
     // A notification tap while the screen is open: its alarm, and the question to end it
@@ -228,7 +237,7 @@ fun AlarmScreen(
                 val layout = alarmLayout(maxWidth, maxHeight)
                 val lowIcon = layout == AlarmLayout.COLUMN && maxHeight < LOW
                 val page: @Composable (Int) -> Unit = { index ->
-                    val entry = pages[index]
+                    val entry = latest[index]
                     AlarmPage(entry, layout, lowIcon, motion.takeUnless { entry.acknowledged }) {
                         anchors[entry.alarmId] = it
                     }
@@ -276,6 +285,7 @@ fun AlarmScreen(
                                 HorizontalPager(
                                     pager,
                                     Modifier.weight(1f).bleed(start = edge, end = SIDE_GAP / 2),
+                                    key = { latest[it].alarmId },
                                 ) {
                                     Box(
                                         Modifier.fillMaxSize()
@@ -303,7 +313,12 @@ fun AlarmScreen(
                             Box(column.padding(horizontal = margin)) { position() }
                             // As wide as the screen, so the pages slide in from its edges; each
                             // keeps the margin inside, less the scrollbar's room
-                            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) {
+                            // Keyed, so the shown alarm stays shown when others end or arrive
+                            HorizontalPager(
+                                pager,
+                                Modifier.weight(1f).fillMaxWidth(),
+                                key = { latest[it].alarmId },
+                            ) {
                                 Box(
                                     Modifier.fillMaxSize(),
                                     contentAlignment = Alignment.TopCenter,

@@ -30,6 +30,10 @@ data class HistoryEntry(
     val alarmId: String
         get() = content.alarmId
 
+    /** Acknowledged on this device; when only HA knows it, [acknowledgedAt] stays empty. */
+    val acknowledged: Boolean
+        get() = acknowledgedAt != null || details?.acknowledged == true
+
     /** Completed with what HA knows; HA has the final word on how it ended. */
     fun with(alarm: Alarm): HistoryEntry =
         copy(
@@ -37,7 +41,6 @@ data class HistoryEntry(
             endedAt = alarm.ended ?: endedAt,
             endReason = alarm.endReason ?: endReason,
             endedBy = alarm.endedBy ?: endedBy,
-            acknowledgedAt = acknowledgedAt ?: if (alarm.acknowledged) alarm.ended else null,
         )
 
     companion object {

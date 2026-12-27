@@ -78,6 +78,7 @@ Seen IDs outlive the oldest accepted message, so a replayed message is always ei
 ### Late and stale alarms
 
 - **Maximum age:** an `alarm` older than 1 hour is not rung; it is shown as a normal notification only. `ended` is always accepted.
+- **Notified once:** the notification of an info alarm, or of one too old to ring, is shown once while the alarm is active, whether the push or a sync brought it.
 - **Delayed:** an `alarm` between 30 seconds and 1 hour old rings and shows the delay. Normal pushes arrive within seconds; with an alarm, even a short delay is worth knowing.
 - **Already ended:** the app remembers ended `alarm_id`s for at least the maximum age. An `alarm` arriving after its `ended` (push order is not guaranteed) stays silent.
 - **Sync after a late alarm:** an `alarm` 30 seconds or more late rings at once and makes the app sync the active alarms; one that ended meanwhile stops then. Ringing never waits for the network.

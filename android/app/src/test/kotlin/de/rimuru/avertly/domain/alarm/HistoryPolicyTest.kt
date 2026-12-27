@@ -5,6 +5,8 @@ import de.rimuru.avertly.data.protocol.AlarmContent
 import de.rimuru.avertly.data.protocol.EndReason
 import de.rimuru.avertly.data.protocol.Level
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HistoryPolicyTest {
@@ -65,6 +67,14 @@ class HistoryPolicyTest {
         assertEquals(known.acknowledgedAt, merged[0].acknowledgedAt)
         assertEquals("Anna", merged[0].endedBy)
         assertEquals(null, merged[1].receivedAt)
+    }
+
+    @Test
+    fun `acknowledged as only HA knows it has no made-up time`() {
+        val missed = HistoryEntry.of(fromHa("missed", now - day).copy(acknowledged = true))
+
+        assertTrue(missed.acknowledged)
+        assertNull(missed.acknowledgedAt)
     }
 
     @Test

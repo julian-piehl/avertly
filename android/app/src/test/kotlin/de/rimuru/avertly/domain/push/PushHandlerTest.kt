@@ -169,4 +169,8 @@ private class MemoryPushState : PushState {
     override suspend fun markEnded(alarmId: String, now: Long) {
         ended += alarmId
     }
+
+    override suspend fun markShown(alarmId: String) = error("not used by PushHandler")
+
+    override suspend fun keepShown(active: Set<String>) = error("not used by PushHandler")
 }

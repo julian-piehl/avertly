@@ -13,7 +13,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 
 /**
- * Persists seen message IDs and ended alarm IDs as `id@seconds`, pruned after [RETENTION] seconds.
+ * Persists seen message IDs and ended alarm IDs as `id@seconds`, pruned after [RETENTION] seconds,
+ * and shown info alarms while they are active.
  */
 @Singleton
 class PushStateStore
@@ -35,6 +36,20 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
 
     override suspend fun markEnded(alarmId: String, now: Long) {
         store.edit { prefs -> prefs[ENDED] = prune(prefs[ENDED].orEmpty(), now) + "$alarmId@$now" }
+    }
+
+    override suspend fun markShown(alarmId: String): Boolean {
+        var fresh = false
+        store.edit { prefs ->
+            val shown = prefs[SHOWN].orEmpty()
+            fresh = alarmId !in shown
+            if (fresh) prefs[SHOWN] = shown + alarmId
+        }
+        return fresh
+    }
+
+    override suspend fun keepShown(active: Set<String>) {
+        store.edit { prefs -> prefs[SHOWN] = prefs[SHOWN].orEmpty() intersect active }
     }
 
     /**
@@ -69,5 +84,6 @@ constructor(@param:PushStore private val store: DataStore<Preferences>) : PushSt
         val SEEN = stringSetPreferencesKey("seen_message_ids")
         val LAST_KEY_CHECK = longPreferencesKey("last_unknown_key_check")
         val ENDED = stringSetPreferencesKey("ended_alarm_ids")
+        val SHOWN = stringSetPreferencesKey("shown_info_alarm_ids")
     }
 }
