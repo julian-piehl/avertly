@@ -180,6 +180,29 @@ async def test_acknowledged_by_names_each_person_once(
 
 
 @pytest.mark.usefixtures("notify_calls")
+async def test_acknowledged_after_the_end(
+    hass: HomeAssistant,
+    alarms: AlarmManager,
+    manager: InstallationManager,
+    installation: Installation,
+    hass_admin_user: User,
+) -> None:
+    """A device that was offline acknowledges late: it counts, but the others already know it is over."""
+    tablet = await pair(hass, manager, hass_admin_user, "Tablet")
+    tablet_calls = async_mock_service(hass, "notify", "mobile_app_tablet")
+    alarm = await alarms.async_trigger(content(), [installation, tablet], alarm_type_name=None, can_end=True)
+    await alarms.async_end(alarm, EndReason.ACTION)
+    tablet_calls.clear()
+    events = async_capture_events(hass, EVENT_STATUS)
+
+    alarms.async_report(hass_admin_user.id, installation.installation_id, alarm.alarm_id, Status.ACKNOWLEDGED, 0)
+    await hass.async_block_till_done()
+
+    assert tablet_calls == []
+    assert [e.data["status"] for e in events] == ["delivered", "displayed", "acknowledged"]
+
+
+@pytest.mark.usefixtures("notify_calls")
 async def test_events_say_who_acknowledged_and_how_long_it_lasted(
     hass: HomeAssistant,
     alarms: AlarmManager,

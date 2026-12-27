@@ -26,7 +26,7 @@ Then select **Preview** and **Import blueprint**. Without the button: go to **Se
 
 ## How it behaves
 
-- **It stops** as soon as anyone acknowledges an alarm of the alarm type or the alarm ends, at any step.
+- **It stops** as soon as anyone acknowledges one of its alarms or one of them ends, at any step. Other alarms of the same alarm type, e.g. an older one still ringing, don't stop it.
 - **Each step sends an alarm of its own**, with the same alarm type. The first alarm keeps ringing for the family; the neighbours' alarm rings for them until they acknowledge or end it.
 - **One at a time:** a second smoke detector going off while the escalation runs doesn't start it again; the alarm is already ringing.
 - **A restart of Home Assistant** stops a running escalation. The alarms already sent keep ringing.

@@ -120,3 +120,26 @@ async def test_stops_once_someone_acknowledges(
     )
     await minutes_later(hass, freezer, 15)
     assert (len(sent), last) == (1, [])
+
+
+@pytest.mark.usefixtures("escalation", "notify_calls", "sam")
+async def test_other_alarms_of_the_type_stop_nothing(
+    hass: HomeAssistant, avertly_entry: MockConfigEntry, installation: Installation, freezer: FrozenDateTimeFactory
+) -> None:
+    """An older alarm of the same type acknowledged or ended is not this escalation's."""
+    await set_up_escalation(hass, avertly_entry)
+    sent = async_capture_events(hass, EVENT_TRIGGERED)
+    await hass.services.async_call("avertly", "trigger", {"alarm_type": "siren.fire"}, blocking=True)
+    older = sent[0].data["alarm_id"]
+    hass.bus.async_fire("smoke")
+    await settle()
+    await minutes_later(hass, freezer, 3)
+
+    avertly_entry.runtime_data.alarms.async_report(
+        installation.user_id, installation.installation_id, older, Status.ACKNOWLEDGED, 0
+    )
+    await settle()
+    # Still 5 minutes from the start, not from the other alarm's acknowledgement
+    await minutes_later(hass, freezer, 2)
+
+    assert [e.data["people"] for e in sent][2:] == [["person.sam"]]

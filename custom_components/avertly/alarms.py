@@ -442,7 +442,8 @@ class AlarmManager:
             self.entry.async_create_background_task(
                 self.hass, self._async_clear_fallback(alarm, [installation_id]), f"{DOMAIN} clear fallback"
             )
-        if Status.ACKNOWLEDGED not in new:
+        # After the end the devices know it is over; nothing more to tell them
+        if Status.ACKNOWLEDGED not in new or not alarm.active:
             return
         if self._ends_on_acknowledgement(alarm):
             self.entry.async_create_background_task(

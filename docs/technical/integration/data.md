@@ -37,7 +37,7 @@ An installation is the app on one device, as HA knows it: registered by the app,
 
 ## Sync acknowledgements
 
-- **What it does:** when a user acknowledges on one device, HA sends an `acknowledged` push to the user's other devices that still ring, so a person with two devices doesn't acknowledge twice.
+- **What it does:** when a user acknowledges on one device, HA sends an `acknowledged` push to the user's other devices that still ring, so a person with two devices doesn't acknowledge twice. An acknowledgement that arrives after the alarm ended is recorded and fires its events, but sends nothing: the devices already got `ended`.
 - **On by default.** Turned off, e.g. for a tablet several people share or a child's device, that device rings until acknowledged there.
 - **"All acknowledged"** counts a device stopped this way as acknowledged.
 - **"By you":** the API lists the asking device's own user in `acknowledged_on` (the other devices by name) instead of `acknowledged_by`, so the app says "acknowledged by you on Pixel 9" rather than naming the user as someone else.

@@ -98,7 +98,11 @@ actions:
   - action: avertly.trigger
     data:
       alarm_type: !input alarm_type
-  - wait_for_trigger:
+    response_variable: first
+  - variables:
+      # Only these alarms count: another alarm of the same type acknowledged or ended stops nothing
+      alarm_ids: "{{ [first.alarm_id] }}"
+  - wait_for_trigger: &acknowledged_or_ended
       - trigger: avertly.alarm_acknowledged
         options:
           alarm_types:
@@ -109,23 +113,27 @@ actions:
             - !input alarm_type
     timeout: !input first_wait
     continue_on_timeout: true
+  - &until_own_alarm
+    repeat:
+      while: "{{ wait.trigger is not none and wait.trigger.alarm_id not in alarm_ids }}"
+      sequence:
+        - wait_for_trigger: *acknowledged_or_ended
+          timeout:
+            seconds: "{{ wait.remaining }}"
+          continue_on_timeout: true
   - condition: template
     value_template: "{{ wait.trigger is none }}"
   - action: avertly.trigger
     data:
       alarm_type: !input alarm_type
       people: !input second_people
-  - wait_for_trigger:
-      - trigger: avertly.alarm_acknowledged
-        options:
-          alarm_types:
-            - !input alarm_type
-      - trigger: avertly.alarm_ended
-        options:
-          alarm_types:
-            - !input alarm_type
+    response_variable: second
+  - variables:
+      alarm_ids: "{{ alarm_ids + [second.alarm_id] }}"
+  - wait_for_trigger: *acknowledged_or_ended
     timeout: !input second_wait
     continue_on_timeout: true
+  - *until_own_alarm
   - condition: template
     value_template: "{{ wait.trigger is none }}"
   - if:
