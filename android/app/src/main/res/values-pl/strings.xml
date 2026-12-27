@@ -385,6 +385,8 @@
     <string name="sounds_own_none">Jeszcze brak.</string>
     <string name="sounds_own_hint">Skonfiguruj je w Home Assistant w Avertly › Konfiguruj › Dźwięki.</string>
     <string name="sounds_not_loaded">Jeszcze niezaładowany</string>
+    <string name="sounds_load">Załaduj z Home Assistant</string>
+    <string name="sounds_load_failed">Home Assistant nieosiągalny. Dźwięki zostaną załadowane, gdy tylko będzie osiągalny.</string>
     <string name="sounds_play">Odtwórz %1$s</string>
     <string name="sounds_stop">Zatrzymaj %1$s</string>
     <string name="sound_falling_tone">Ton opadający (DIN 33404)</string>

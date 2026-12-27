@@ -377,6 +377,8 @@
     <string name="sounds_own_none">Noch keine.</string>
     <string name="sounds_own_hint">Konfiguriere sie in Home Assistant unter Avertly › Konfigurieren › Töne.</string>
     <string name="sounds_not_loaded">Noch nicht geladen</string>
+    <string name="sounds_load">Aus Home Assistant laden</string>
+    <string name="sounds_load_failed">Home Assistant nicht erreichbar. Die Töne werden geladen, sobald es erreichbar ist.</string>
     <string name="sounds_play">%1$s abspielen</string>
     <string name="sounds_stop">%1$s stoppen</string>
     <string name="sound_falling_tone">Fallender Ton (DIN 33404)</string>

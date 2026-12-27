@@ -14,7 +14,6 @@ import de.rimuru.avertly.data.report.Crashes
 import de.rimuru.avertly.data.report.ReportLog
 import de.rimuru.avertly.data.server.DefaultNetwork
 import de.rimuru.avertly.data.server.NetworkMonitor
-import de.rimuru.avertly.data.sounds.SoundWork
 import de.rimuru.avertly.di.ApplicationScope
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +30,6 @@ class AvertlyApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
     @Inject lateinit var selfTest: SelfTestWork
-    @Inject lateinit var soundWork: SoundWork
     @Inject lateinit var reportLog: ReportLog
     @Inject lateinit var crashes: Crashes
     @Inject lateinit var network: NetworkMonitor
@@ -51,8 +49,6 @@ class AvertlyApp : Application(), Configuration.Provider {
         // Active alarms survive the process; ringing and notifications come back with it
         scope.launch { controller.restore() }
         selfTest.schedule()
-        // Own sounds that changed while no push came through
-        soundWork.sync()
         retryOnNewNetwork()
     }
 

@@ -39,7 +39,7 @@ Added by an administrator under **Avertly › Configure › Sounds** with a name
 
 Own sounds are loaded in advance, never at alarm time, so an alarm never waits for the network.
 
-- **When it syncs** (`SoundWork`, WorkManager with a network constraint and retries): right after pairing, in the background while setup goes on, which neither waits for nor shows them; on a `sounds_changed` push; at app start; with the daily self-test, before its checks; when the Sounds page opens; and when an alarm names one that isn't loaded, which then plays the level's sound. The self-test reports a missing one as `sounds`.
+- **When it syncs** (`SoundWork`, WorkManager with a network constraint and retries): right after pairing, in the background while setup goes on, which neither waits for nor shows them; on a `sounds_changed` push; with the daily self-test, before its checks; when the Sounds page opens, and by hand there; and when an alarm names one that isn't loaded, which then plays the level's sound. The self-test reports a missing one as `sounds`. **Why** not at app start: the process also starts for every push and background job, and while HA can't be reached each start would begin the retries anew.
 - **Checked before it is kept** (`SoundStore`, `filesDir/sounds/<id>.ogg` with the last list): the ID must match the integration's format, so no ID names another file; a download stops reading past the announced size; the file is kept only if its SHA-256 matches and it is a single mono Ogg Opus stream of at most 60 seconds (every page walked, nothing before, between or after). It is written as `.part` and renamed, so a killed process never leaves half a sound.
 - **Never changes under its ID:** a new upload gets a new ID. A sound HA removed is deleted only once no active alarm names it, so it never disappears while it plays or before a waiting alarm rings.
 - **Logs** name sounds by ID, never by name.
@@ -48,6 +48,6 @@ Own sounds are loaded in advance, never at alarm time, so an alarm never waits f
 
 **Settings › Sounds** in the app lists every built-in sound with the level it is the default for, the own sounds, and the device's alarm sound and ringtone (alarm types can choose them, and the alarm sound is the last fallback), each with a play button.
 
-- An own sound that isn't loaded yet says so, and becomes playable as soon as a sync loads it, even while the page is open. A hint in small grey text always says where in HA sounds are configured, not only while there are none.
+- An own sound that isn't loaded yet says so, and becomes playable as soon as a sync loads it, even while the page is open. **Load from Home Assistant** syncs at once and shows its progress; if HA can't be reached it says so, and the sync waits for the network in the background. A hint in small grey text always says where in HA sounds are configured, not only while there are none.
 - Previews loop until stopped, as an alarm rings, so a short sound is heard repeating. A ring around the stop button fills during each pass, counted from the start in passes of the sound's length, since a player started by `setNextMediaPlayer` reports its position late.
 - They play on the media stream, so the volume buttons set them there; leaving the page or the app stops them. The player is the alarm's own (`SoundPlayer`), so a preview sounds like the alarm.

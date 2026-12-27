@@ -50,7 +50,7 @@ The sound then shows up by its name wherever you choose a sound.
 
 ### On the devices
 
-Each device downloads new sounds soon after they are added, and checks again regularly. Until it has a sound, an alarm with that sound plays the level's default sound instead; the app shows "Own alarm sounds not loaded yet" meanwhile. **Settings › Sounds** in the app marks each sound of your own that the device hasn't loaded yet.
+Each device downloads new sounds soon after they are added, and checks again regularly. Until it has a sound, an alarm with that sound plays the level's default sound instead; the app shows "Own alarm sounds not loaded yet" meanwhile. **Settings › Sounds** in the app marks each sound of your own that the device hasn't loaded yet; **Load from Home Assistant** there loads them right away.
 
 ### Rename or remove
 

@@ -3,8 +3,10 @@ package de.rimuru.avertly.ui.sounds
 import android.content.Context
 import android.media.AudioAttributes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.rimuru.avertly.data.alarms.AlarmCall
 import de.rimuru.avertly.data.protocol.Sound
 import de.rimuru.avertly.data.sounds.SoundPlayer
 import de.rimuru.avertly.data.sounds.SoundStore
@@ -15,6 +17,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** Every sound an alarm can play, to listen to one at a time. */
 @HiltViewModel
@@ -24,7 +27,7 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val store: SoundStore,
     private val uris: SoundUris,
-    soundWork: SoundWork,
+    private val soundWork: SoundWork,
 ) : ViewModel() {
     private var player: SoundPlayer? = null
     private val _playing = MutableStateFlow<AlarmSound?>(null)
@@ -37,9 +40,29 @@ constructor(
     /** The sound playing right now, if any. */
     val playing: StateFlow<AlarmSound?> = _playing.asStateFlow()
 
+    private val _loading = MutableStateFlow(Loading.IDLE)
+
+    /** How loading by hand went, see [load]. */
+    val loading: StateFlow<Loading> = _loading.asStateFlow()
+
     init {
         // What the page shows should be current, e.g. a sound added in HA a moment ago
         soundWork.sync()
+    }
+
+    /** Loads the own sounds from HA now, showing how it went; if HA can't be reached, later. */
+    fun load() {
+        if (_loading.value == Loading.WORKING) return
+        viewModelScope.launch {
+            _loading.value = Loading.WORKING
+            _loading.value =
+                when (store.sync()) {
+                    is AlarmCall.Done -> Loading.IDLE
+                    AlarmCall.Retry -> Loading.FAILED.also { soundWork.sync() }
+                    // Refused or signed out: the status card says what is wrong
+                    else -> Loading.FAILED
+                }
+        }
     }
 
     /**
@@ -73,4 +96,10 @@ constructor(
     }
 
     override fun onCleared() = stop()
+
+    enum class Loading {
+        IDLE,
+        WORKING,
+        FAILED,
+    }
 }

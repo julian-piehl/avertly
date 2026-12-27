@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -26,6 +27,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -176,5 +178,37 @@ class SoundsPageTest : AppTest() {
         compose
             .onNodeWithContentDescription(text(R.string.sounds_play, "Doorbell"))
             .assertIsEnabled()
+    }
+
+    @Test
+    fun `a sound added in HA meanwhile loads by hand`() = test {
+        open()
+        ha.addSound("Doorbell", context.resources.openRawResource(R.raw.sound_glass).readBytes())
+        compose.onNodeWithText(text(R.string.sounds_load)).performScrollTo().performClick()
+        settle()
+        compose.waitForIdle()
+        compose
+            .onNodeWithContentDescription(text(R.string.sounds_play, "Doorbell"))
+            .assertIsEnabled()
+        compose.onNodeWithText(text(R.string.sounds_load_failed)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `loading by hand without HA says so, and loads once HA answers`() = test {
+        open()
+        val sound =
+            ha.addSound(
+                "Doorbell",
+                context.resources.openRawResource(R.raw.sound_glass).readBytes(),
+            )
+        ha.reachable = false
+        compose.onNodeWithText(text(R.string.sounds_load)).performScrollTo().performClick()
+        settle()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.sounds_load_failed)).assertExists()
+
+        ha.reachable = true
+        retryWork()
+        assertTrue(store.loaded(sound.removePrefix("own:")))
     }
 }
