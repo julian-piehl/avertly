@@ -48,9 +48,11 @@ How Avertly is designed and built, and why: for contributors and AI assistants. 
 | [Dev commands](development/dev-commands.md)      | use `dev/dev.py`: which command for which task, what it needs and changes      |
 | [Development build](development/dev-app.md)      | work on the app: the development build and its dev tools                       |
 | [Conventions](development/conventions.md)        | write code, commits or UI texts: language, formatting, commits, comments, logo |
-| [Documentation](development/documentation.md)    | write docs or work on the site: where docs live, how to write and check them   |
-| [Releases and versions](development/releases.md) | release, change CI, or touch compatibility between app and integration         |
+| [Documentation](development/documentation.md)    | write docs: where docs live, how to write and check them                       |
+| [Documentation site](development/site.md)        | work on the site: navigation, look, home page, deployment                      |
+| [Releases and versions](development/releases.md) | release, or touch compatibility between app and integration                    |
+| [CI and dependencies](development/ci.md)         | change CI or update dependencies                                               |
 
 ## Planning
 
-[Roadmap](planning/README.md): what is left before 1.0, what waits for others, the open checks, larger features for later and the template for designing one. [Ideas](planning/ideas.md) collects smaller ideas. Planning pages are not listed on the site.
+[Roadmap](planning/README.md): what waits for others, the open checks, larger features for later and the template for designing one. [Ideas](planning/ideas.md) collects smaller ideas. Planning pages are not listed on the site.

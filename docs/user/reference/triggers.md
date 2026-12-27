@@ -40,8 +40,8 @@ The actions read what happened as `trigger.` and the name, e.g. `{{ trigger.titl
 | Name              | What it is                                                           |
 | ----------------- | -------------------------------------------------------------------- |
 | `alarm_id`        | the alarm                                                            |
-| `alarm_type`      | the alarm type's ID, empty without alarm type                        |
-| `alarm_type_name` | the alarm type's name                                                |
+| `alarm_type`      | the alarm type's ID, `custom` without alarm type                     |
+| `alarm_type_name` | the alarm type's name; empty without alarm type                      |
 | `entity_id`       | the alarm type's siren, e.g. `siren.smoke`; empty without alarm type |
 | `level`           | `emergency`, `alert` or `info`                                       |
 | `title`, `text`   | as the alarm was sent                                                |

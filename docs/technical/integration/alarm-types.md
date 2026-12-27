@@ -28,5 +28,5 @@ The siren is the alarm type in HA's own terms: dashboards, voice assistants and 
 
 - **Turning on** triggers the alarm type as configured. `duration` becomes `auto_end_after`; `tone` picks the sound for this alarm, a built-in sound by key or English name (HA can't translate tones) or an own sound by name or `own:<id>`, only for `emergency` and `alert` types.
 - **Turning off** ends every active alarm of the type for everyone.
-- **On** while an alarm of its type is active, also one sent with `avertly.trigger`. Its attributes show the newest active alarm (ID, title, text, level, start, who acknowledged) and how many alarms of the type are active.
+- **On** while an alarm of its type is active, also one sent with `avertly.trigger`. Its attributes show the newest active alarm (ID, title, text, level, color, start, who acknowledged) and how many alarms of the type are active.
 - **Icon:** the alarm type's, or the siren's own without one.

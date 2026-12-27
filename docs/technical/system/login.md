@@ -4,7 +4,7 @@ How the app gets to Home Assistant: the setup flow, the OAuth login, which addre
 
 ## Setup flow
 
-After the Companion app's own onboarding: welcome, address with a connection test, home network, login, addresses from HA, pairing, the way back (only while HA has no Internet address), permission checklist, test alarm.
+After the Companion app's own onboarding: welcome (which sends to the Play Store first while the Companion app is missing), address with a connection test, home network, login, addresses from HA, pairing, the way back (only while HA has no Internet address), permission checklist, test alarm.
 
 - **The home network comes before the login** and is optional. Only an http Internet address goes on without one by allowing http everywhere after its warning.
 - **No home network needed:** during setup, the network on which the connection test just reached HA counts as home (`HomeMonitor.trustForSetup`), until setup ends or the device changes networks. **Why** that is safe: the login is the user's own act at an address they just tested; the app never tries the local address away from home by itself. A resumed setup or a new login tests the local address again first.

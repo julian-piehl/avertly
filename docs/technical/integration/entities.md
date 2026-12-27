@@ -11,7 +11,7 @@ How Avertly's devices and entities are laid out and why each behaves as it does.
 
 ## Events and counters
 
-- **Event entities** fire `triggered`, `acknowledged` (once per person, like the logbook) and `ended`. Their state is the time of the last one; the attributes are the alarm ID, title, level, alarm type and its name, with `acknowledged` who, with `ended` the reason and who ended it.
+- **Event entities** fire `triggered`, `acknowledged` (once per person, like the logbook) and `ended`. Their state is the time of the last one; the attributes are the alarm ID, title, level, icon, color, alarm type and its name, with `acknowledged` who, with `ended` the reason and who ended it.
 - **Counters** (`state_class: total`) count from the moment they exist and survive restarts in the alarm store. Long-term numbers come from their statistics, not from stored alarms, which are cleaned up ([Data](data.md#alarms)).
 - **Unacknowledged** counts alarms nobody reacted to: ended without any acknowledgement and not by a person. Ending in the app or by a user in HA (the siren on a dashboard, a manual action; the context carries the user) is a reaction; an automation or the auto end is not. Only this counter treats ending as a reaction; "acknowledged by" lists acknowledgements only.
 - **Active alarms** lists the newest 20 in its attribute `alarms`, which is not recorded.

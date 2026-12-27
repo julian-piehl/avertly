@@ -13,8 +13,8 @@ Alarms travel like your Home Assistant notifications: through Google's push serv
 
 ## What is stored where
 
-- **In Home Assistant:** the alarms of the last 7 days with who acknowledged them, and each device's key. A Home Assistant backup contains them, like everything else of your Home Assistant; keep backups encrypted, as Home Assistant does by default.
-- **On the device:** the active alarms and those of the last 7 days, encrypted with a key that Android keeps in its secure storage, and the login, also encrypted. Signing out in the app deletes all of it.
+- **In Home Assistant:** the alarms of the last 7 days (at most 100) with who acknowledged them, and each device's key. A Home Assistant backup contains them, like everything else of your Home Assistant; keep backups encrypted, as Home Assistant does by default.
+- **On the device:** the active alarms and those of the last 7 days (at most 100), encrypted with a key that Android keeps in its secure storage, and the login, also encrypted. Signing out in the app deletes all of it.
 
 ## Keys
 

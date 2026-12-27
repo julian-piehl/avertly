@@ -105,7 +105,7 @@ android {
 
     defaultConfig {
         applicationId = "de.rimuru.avertly"
-        // Public mirror; the source code the GPL notice on the About page points to
+        // Public copy on GitHub; the source code the GPL notice on the About page points to
         buildConfigField("String", "LANGUAGES", "\"${appLanguages.joinToString(",")}\"")
         buildConfigField("String", "SOURCE_URL", "\"https://github.com/julian-piehl/avertly\"")
         minSdk = 26

@@ -4,7 +4,7 @@ How to get started developing Avertly: what to install, how to set up the enviro
 
 ## Before you start
 
-- **No outside contributions yet:** this is for the maintainer and future helpers. The GitHub repository is a mirror: issues are welcome, pull requests are not merged.
+- **No outside contributions yet:** this is for the maintainer and future helpers. The GitHub repository is the public copy: issues are welcome, pull requests are not merged.
 - **Binding:** the [core principles](docs/technical/principles.md) and the [security rules](docs/technical/security.md).
 - **How Avertly is built and why:** [docs/technical/](docs/technical/README.md), whose start page says which pages to read for a task. AI assistants start with [AGENTS.md](AGENTS.md).
 
@@ -76,13 +76,13 @@ uv run --group screenshots playwright install --with-deps chromium-headless-shel
 
 Settings in `dev/.env`:
 
-| Variable                                 | For                                                                                                                                                                               |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AVERTLY_HA_URL`                         | `trigger`, `end`, `api`, `push`; defaults to `http://localhost:8123`                                                                                                              |
-| `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `trigger`, `end`, `api`, `push`; the user the device signed in as, by default the `admin` / `admin` of the instances `ha-reset` sets up; users with a second factor can't be used |
-| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's bug report (About › Report a problem, `installation_id`)                                                                               |
-| `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                              |
-| `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                                      |
+| Variable                                 | For                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AVERTLY_HA_URL`                         | `trigger`, `end`, `api`; defaults to `http://localhost:8123`                                                                                                              |
+| `AVERTLY_HA_USER`, `AVERTLY_HA_PASSWORD` | `trigger`, `end`, `api`; the user the device signed in as, by default the `admin` / `admin` of the instances `ha-reset` sets up; users with a second factor can't be used |
+| `AVERTLY_INSTALLATION`                   | `push`; the installation ID from the app's bug report (About › Report a problem, `installation_id`)                                                                       |
+| `AVERTLY_ADB`                            | Optional adb binary, e.g. Windows' `adb.exe` to reach an emulator running on Windows                                                                                      |
+| `AVERTLY_DEVICE`                         | Optional default for `-d`: `phone`, `emulator`, or part of a serial or model                                                                                              |
 
 ## Testing on a device
 

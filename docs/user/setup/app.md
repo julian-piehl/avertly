@@ -13,7 +13,7 @@ Once set up, the app waits for alarms: its home screen shows whether it is ready
 - **Open Home Assistant:** opens it in the Companion app.
 - **Updates:** a card when Home Assistant runs a newer Avertly, with a link to the release page.
 
-If Home Assistant can't be reached, the status says so, but stays **Ready for alarms**: alarms still arrive, unless Home Assistant itself is down.
+If Home Assistant can't be reached, the status says so, but stays **Ready for alarms**: alarms still arrive, unless Home Assistant itself is down. After 48 hours without an answer it counts as a problem.
 
 ## Settings
 

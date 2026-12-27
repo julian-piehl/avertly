@@ -32,7 +32,7 @@ How the integration (domain `avertly`) maps Avertly onto Home Assistant's buildi
 - **Added by pairing, not by a flow:** the app registers itself; once paired, the integration adds a "Device" subentry (`async_add_subentry`) named like its Companion device. Each device is then its own section on the integration page. "Add device" only explains that devices are added in the app (`add_in_app`).
 - **Deleting** the subentry removes the device, the installation and its key; the device can't be deleted on its own. Signing out in the app does the same through `DELETE /installations/{id}`, so HA stops sending alarms to a device that can no longer show them.
 - **Unpaired installations** have no subentry and no device.
-- **No reload:** device subentries change without reloading the entry; only alarm type changes reload it.
+- **No reload:** device subentries change without reloading the entry; only changes to alarm types or own sounds reload it.
 
 ## Sending
 

@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // The documentation site: only static files, no Worker code, so every request is a free static
-  // asset request (docs/technical/development/releases.md#documentation-site)
+  // asset request (docs/technical/development/site.md#deployment)
   "name": "avertly-docs",
   "compatibility_date": "2026-12-20",
   "assets": {

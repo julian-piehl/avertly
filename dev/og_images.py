@@ -5,7 +5,7 @@ Run `dev/og_images.py` after `npm ci` in `site/` (it uses the site's fonts); the
 colors are the red alarm screen's (dev/alarm_colors.py), darkened as when acknowledged, so a preview reads as Avertly
 without shouting like an emergency. Docs pages are built by astro-og-canvas (`site/src/pages/og/[...route].ts`) on
 the background and with the logo and name written here; the home page's image is written whole: the logo and name
-large and centered, one line below. See docs/technical/development/documentation.md#the-site.
+large and centered, one line below. See docs/technical/development/site.md#previews-and-ai-tools.
 """
 
 from pathlib import Path

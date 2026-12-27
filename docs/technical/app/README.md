@@ -37,7 +37,7 @@ Kotlin with Jetpack Compose, one Gradle module, MVVM with the packages `ui`, `do
 
 ## Licenses of bundled libraries
 
-About shows the GPL notice (copyright, no warranty, link to the license), the source code on the public GitHub mirror (`SOURCE_URL` in `app/build.gradle.kts`) and every bundled library with its version and license. A tap on a license opens its full text in a sheet, readable offline.
+About shows the GPL notice (copyright, no warranty, link to the license), the source code on the public GitHub copy (`SOURCE_URL` in `app/build.gradle.kts`) and every bundled library with its version and license. A tap on a license opens its full text in a sheet, readable offline.
 
 - **Generated at build time** by AboutLibraries from the Gradle dependencies, in offline mode, so builds need no network and come out the same every time. License texts therefore come from the repository:
   - `android/app/config/licenses/`: one JSON file per license, named after its SPDX ID in lower case, with `hash` (the SPDX ID), `name`, `url` and `content`; the content has one paragraph per line, so it flows on a device;

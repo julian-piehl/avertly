@@ -6,7 +6,7 @@ Avertly shows the hint for your device under **Settings › Alarm reliability**,
 
 ## For every device
 
-Set the battery usage of **both** Avertly and the Home Assistant Companion app to **Unrestricted**: alarms come through the Companion app, so Avertly alone isn't enough. Avertly's settings show a problem while either one is restricted, with a button to fix it.
+Set the battery usage of both Avertly and the Home Assistant Companion app to **Unrestricted**: alarms come through the Companion app, so Avertly alone isn't enough. Avertly's settings show a problem while either one is restricted, with a button to fix it.
 
 ## By manufacturer
 

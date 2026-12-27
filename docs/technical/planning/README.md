@@ -1,16 +1,10 @@
 # Roadmap
 
-What is left before version 1.0, what waits for others, the checks still open, what may come later, and how a planned feature is designed before it is built. What is built is described on the other pages; this page holds only what is not.
-
-## Before 1.0
-
-**Done when** version 1.0.0 is released on GitHub and installable through the Marketplace.
-
-Nothing left but the release itself.
+What waits for others, the checks still open, what may come later, and how a planned feature is designed before it is built. What is built is described on the other pages; this page holds only what is not.
 
 ## Waiting for others
 
-Not needed for 1.0; each waits for a release elsewhere, and says what holds until then.
+Each waits for a release elsewhere, and says what holds until then.
 
 - [ ] Tests on Home Assistant 2026.11+: `pytest-homeassistant-custom-component` has no release for it yet (newest 0.13.375 pins 2026.10.4), so the tests run one version below the minimum; update once it does (the weekly upstream watch reports it).
 - [ ] Protect `v*` tags once Gitea 29 lets the Actions user create protected tags (go-gitea/gitea#40038); until then only merges into the protected `main` start a release.
@@ -37,7 +31,7 @@ Larger features after 1.0. Each gets a [feature page](#planned-features) once it
   - Wear OS: the alarm on the watch, vibrating, acknowledged there.
   - Android TV: the alarm full screen on the TV; it has no touch screen, so it needs a way to acknowledge that can't be pressed by accident ([ideas](ideas.md)).
   - Possibly desktops (Windows, macOS, Linux): a separate app without Android, so without the Companion app's push; it would receive alarms through [delivery routes](features/delivery-routes.md), the WebSocket. A big step, not soon.
-- **Elsewhere:** HA discovery; several HA instances in one app.
+- **Elsewhere:** HA discovery; several HA instances in one app ([ideas](ideas.md)).
 - **A device key instead of the HA login,** with adding devices from HA: a signing key in the Android Keystore, which never leaves the device, logs the app in with a challenge-response after setup; the app then revokes its HA login, so a stolen device gives access to Avertly only, not to the HA account (for an admin: all of HA). The same key lets devices without an HA login join, added with a code or QR code through "Add device" (devices are already subentries for it), receiving alarms through [delivery routes](features/delivery-routes.md) other than the Companion app. The HA login in the app is then deprecated like envelope version 1; the WebSocket's `auth` already carries a scheme for it.
 - **More stores:**
   - Google Play: the release workflow also builds the AAB, signed with the same key (Play App Signing with the existing key, so all sources share one signature), and uploads it. At first to a test track, since a new developer account needs a closed test with 12 testers for 14 days before production; the full screen intent and the battery exemption need declarations in the Play Console.

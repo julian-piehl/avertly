@@ -38,6 +38,6 @@ Own triggers and conditions for the automation editor, like the purpose-specific
 
 The triggers are built on events on HA's bus (`avertly_alarm_*`), which stay for YAML users.
 
-- **For automations, not installations:** recipients are named as `devices` and `people`, since installation IDs mean nothing in automations. Installation IDs appear in no event.
+- **For automations, not installations:** recipients are named as `devices` and `people`, since installation IDs mean nothing in automations. Installation IDs appear in no event (`_who`).
 - **People** in `people` and `acknowledged_people` are person entities, each once, oldest acknowledgement first. A device whose user has no person is left out of them.
 - **Test alarms send no events,** so triggers never react to them ([entities](entities.md#test-alarms)).

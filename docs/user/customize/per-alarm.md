@@ -85,4 +85,4 @@ actions:
       level: "{{ 'emergency' if states('zone.home') | int(0) == 0 else 'alert' }}"
 ```
 
-A template's result must be a value the field takes: a title of 1 to 100 characters, a color from [Alarm colors](colors.md), an icon starting with `mdi:`. Otherwise the action fails with an error and **no alarm is sent**. Try a template under **Settings › Tools › Template** before relying on it; templates that use `trigger` only work when the automation is triggered, not when you run its actions by hand.
+A template's result must be a value the field takes: a title of 1 to 100 characters, a color from [Alarm colors](colors.md), an icon starting with `mdi:`. Otherwise the action fails with an error and no alarm is sent. Try a template under **Settings › Tools › Template** before relying on it; templates that use `trigger` only work when the automation is triggered, not when you run its actions by hand.

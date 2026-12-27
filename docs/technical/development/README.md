@@ -20,16 +20,18 @@ avertly/
 │  └─ technical/                # how Avertly is built and why; README.md says what to read for a task
 │     ├─ system/                # behavior across app and integration: alarms, sounds, reliability, login, protocol
 │     ├─ integration/, app/     # each part on its own
-│     ├─ development/           # tooling, conventions, docs, releases
+│     ├─ development/           # tooling, conventions, docs, site, releases, CI
 │     └─ planning/              # roadmap and ideas, not listed on the site
 ├─ dev/                         # local dev env (HA test instance, Scalar, Prism), generators
 │  ├─ dev.py                    # entry point of the dev commands
 │  ├─ ha_screenshots.py         # Home Assistant's screens for the docs, with Playwright
 │  └─ devtools/                 # their code, one module per area, each registering its commands
-├─ .gitea/workflows/           # CI
+├─ .gitea/workflows/            # CI
+├─ .github/                     # the public copy: HACS and hassfest checks, issue templates
 ├─ .agents/skills/              # workflows for AI assistants; .claude/skills links here for Claude Code
-├─ AGENTS.md, CONTRIBUTING.md, README.md, LICENSE
-└─ pyproject.toml, uv.lock, .editorconfig hacs.json
+├─ AGENTS.md, CONTRIBUTING.md, README.md, CHANGELOG.md, LICENSE
+├─ cliff.toml, renovate.json    # changelog generator, dependency updates
+└─ pyproject.toml, uv.lock, tombi.toml, .editorconfig, hacs.json
 ```
 
 ## Build

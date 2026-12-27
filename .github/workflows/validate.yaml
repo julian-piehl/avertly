@@ -1,7 +1,7 @@
 name: Validate
 
 # The checks the HA Marketplace asks for, on the public GitHub copy only: Gitea reads only
-# .gitea/workflows (docs/technical/development/releases.md#ci)
+# .gitea/workflows (docs/technical/development/ci.md#workflows)
 on:
   push:
     branches: [main]

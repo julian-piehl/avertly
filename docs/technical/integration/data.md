@@ -15,7 +15,7 @@ What the integration keeps about alarms and devices, where it keeps it, and what
 ## Alarms
 
 - **Kept per alarm:** its content and recipients, per device when it was delivered, displayed and acknowledged, and when and by whom it ended. Active alarms and auto-end timers survive restarts.
-- **Cleanup:** ended alarms are removed after 7 days (`ALARM_RETENTION`), and at most 100 are kept (`MAX_STORED_ALARMS`). It runs at startup and daily.
+- **Cleanup:** ended alarms are removed after 7 days (`ALARM_RETENTION`), and at most 100 are kept (`MAX_STORED_ALARMS`). It runs at startup, hourly (`CLEANUP_INTERVAL`) and after every new alarm.
 - **Sending** goes to all devices at once, so a slow or failing device holds up none of the others. A device that can't be reached is left out and logged; the alarm fails only if it reaches none.
 - **Ending** is sent to every device that received the alarm, on a best-effort basis too: a device that misses it stops at its maximum ring time. Who may end and how: [acknowledge and end](../system/alarms.md#acknowledge-and-end).
 - **API access:** a device sees, reports and ends only alarms addressed to it; ending also needs the alarm type to allow it.

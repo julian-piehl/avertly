@@ -1,7 +1,7 @@
 name: Site deploy
 
 # Builds the documentation site and publishes it on Cloudflare
-# (docs/technical/development/releases.md#documentation-site). Started by the release workflow for
+# (docs/technical/development/site.md#deployment). Started by the release workflow for
 # each final release, and by hand.
 on:
   workflow_dispatch:

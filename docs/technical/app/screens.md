@@ -5,7 +5,7 @@ How the app's screens are laid out and behave after setup: the home screen with 
 ## Structure
 
 - **Main page:** the status card (green, or the problems with their fixes, with the test alarm), the Home Assistant button, the active alarms and the recent ones.
-- **Settings** sit behind the gear icon in the top bar, since they are only needed for setup or when something is wrong: Connection, Alarm reliability, Account, About (with Report a problem).
+- **Settings** sit behind the gear icon in the top bar, since they are only needed for setup or when something is wrong: Connection, Alarm reliability, Sounds, Account, About (with Report a problem), and Language.
 - **Back** returns to the page something was opened from; the few pages use a small back stack of their own.
 
 ## Home screen

@@ -10,12 +10,12 @@ Avertly adds devices and entities to Home Assistant, for dashboards, statistics 
 
 The device **Avertly** stands for all alarms of the house:
 
-| Entity                    | Example ID                             | What it shows                                                                                                                                                                                                                             |
-| ------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Active alarms**         | `sensor.avertly_active_alarms`         | how many alarms are active right now; the newest 20 as attribute `alarms`, each with `alarm_id`, `title`, `text`, `level`, `icon`, `color`, `entity_id`, `alarm_type_name`, `started`, `acknowledged_by`, `devices` and `devices_reached` |
-| **Alarm**                 | `event.avertly_alarm`                  | every alarm, also those without alarm type: triggered, acknowledged, ended                                                                                                                                                                |
-| **Alarms**                | `sensor.avertly_alarms`                | how many alarms were sent, counting from when Avertly was set up                                                                                                                                                                          |
-| **Unacknowledged alarms** | `sensor.avertly_unacknowledged_alarms` | how many alarms ended without anyone reacting: nobody acknowledged and no person ended it in the app or in Home Assistant                                                                                                                 |
+| Entity                    | Example ID                             | What it shows                                                                                                                                                                                                                                           |
+| ------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Active alarms**         | `sensor.avertly_active_alarms`         | how many alarms are active right now; the newest 20 as attribute `alarms`, each with `alarm_id`, `title`, `text`, `level`, `icon`, `color`, `alarm_type`, `alarm_type_name`, `entity_id`, `started`, `acknowledged_by`, `devices` and `devices_reached` |
+| **Alarm**                 | `event.avertly_alarm`                  | every alarm, also those without alarm type: triggered, acknowledged, ended                                                                                                                                                                              |
+| **Alarms**                | `sensor.avertly_alarms`                | how many alarms were sent, counting from when Avertly was set up                                                                                                                                                                                        |
+| **Unacknowledged alarms** | `sensor.avertly_unacknowledged_alarms` | how many alarms ended without anyone reacting: nobody acknowledged and no person ended it in the app or in Home Assistant                                                                                                                               |
 
 ## Each alarm type
 
@@ -25,7 +25,7 @@ The device **Avertly** stands for all alarms of the house:
 | **Alarm**  | `event.smoke_alarm`   | the type's alarms: triggered, acknowledged, ended                                                    |
 | **Alarms** | `sensor.smoke_alarms` | how many alarms of the type were sent                                                                |
 
-The **Alarm** events carry as attributes the alarm ID, title, level and alarm type; **acknowledged** also who, **ended** the reason and who ended it. An event entity shows the time of the last one.
+The **Alarm** events carry as attributes the alarm ID, title, level, icon, color and alarm type; **acknowledged** also who, **ended** the reason and who ended it. An event entity shows the time of the last one.
 
 Test alarms from a device page don't count anywhere here: they test a device, they aren't alarms of the house.
 
@@ -46,7 +46,7 @@ Test alarms from a device page don't count anywhere here: they test a device, th
 | **Last key renewal**          | when the device got its current key                                                                                                                                     | no               |
 | **Next key renewal**          | when it renews by itself                                                                                                                                                | no               |
 
-Only the device's own user and administrators may press its buttons and change **Sync acknowledgements**; anyone else gets "Only the device's own user or an administrator may change this setting."
+**Test alarm** and **Send silent test** may be pressed by every user who isn't read-only. Only the device's own user and administrators may press **Renew key** and change **Sync acknowledgements**; anyone else gets "Only the device's own user or an administrator may change this setting."
 
 To show one that's hidden by default, open it on the device page and turn on **Enabled** in its settings.
 

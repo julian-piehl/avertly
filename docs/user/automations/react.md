@@ -15,7 +15,7 @@ In the automation editor, select **Add trigger**, then **By type** and, at the e
 | **Alarm ended**            | an alarm ends; **Reason** narrows it down to how                                                               |
 | **Alarm status changed**   | a device reports that an alarm was delivered or displayed                                                      |
 
-Each one can be limited to some **Alarm types**; not set, it triggers for every alarm, also those without alarm type. **People** limits it to these people's devices.
+Each one can be limited to some **Alarm types**; not set, it triggers for every alarm, also those without alarm type. Some also have **People**, which limits them to these people; for **Alarm not acknowledged** it means none of them acknowledged ([all options](../reference/triggers.md)).
 
 **Alarm not delivered** comes with a notification of its own: the device that wasn't reached gets one through the Home Assistant Companion app, which opens Avertly. The trigger is for anything beyond that, e.g. a call or a speaker announcement.
 

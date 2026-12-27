@@ -44,7 +44,7 @@ Only for emergency and alert; info alarms play their notification sound once.
 
 ## Ending
 
-- **Auto end after:** ends the alarm for everyone after this time if nobody ended it. Empty: never by itself.
+- **Auto end after:** ends the alarm for everyone after this time if nobody ended it, up to 24 hours (86400 seconds). Empty: never by itself.
 - **Ends when acknowledged:** **Never** (the default), **On the first acknowledgement**, e.g. for the doorbell, or **When everyone acknowledged**.
 - **Anyone may end it for everyone:** on by default. Turned off, only administrators and automations may end it, not the recipients in the app.
 
