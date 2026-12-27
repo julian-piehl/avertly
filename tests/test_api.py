@@ -499,6 +499,15 @@ async def test_invalid_registration(api: Api, body: dict) -> None:
     assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_request")
 
 
+@pytest.mark.parametrize("data", [b"\xff\xfe{}", b"{not json"], ids=["not_utf8", "not_json"])
+async def test_unreadable_body(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry, data: bytes
+) -> None:
+    client = await app_client(hass, hass_client, hass_admin_user)
+    response = await client.post(f"{BASE}/installations", data=data, headers={"Content-Type": "application/json"})
+    assert (response.status, await error(response)) == (HTTPStatus.BAD_REQUEST, "invalid_request")
+
+
 async def test_not_set_up(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user: User, avertly_entry
 ) -> None:

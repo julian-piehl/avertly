@@ -213,6 +213,8 @@ def _validate(user_input: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str
         if key in data:
             data[key] = int(data[key])
     errors = {}
+    if not user_input[CONF_NAME].strip():
+        errors[CONF_NAME] = "name_missing"
     if ATTR_ICON in data and not re.fullmatch(ICON_PATTERN, data[ATTR_ICON]):
         # Fields inside a section report under its name, as in HA's own flows
         errors[SECTION_LOOK] = "icon_not_mdi"
@@ -232,7 +234,6 @@ class AvertlyConfigFlow(ConfigFlow, domain=DOMAIN):
     """A single entry; installations register through the API after signing in."""
 
     VERSION = 2
-    # 2: recipients and sounds name devices, not devices (all_devices, devices, device_alarm, device_ringtone)
     MINOR_VERSION = 2
 
     @classmethod

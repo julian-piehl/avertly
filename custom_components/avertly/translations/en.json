@@ -159,6 +159,7 @@
         }
       },
       "error": {
+        "name_missing": "Enter a name.",
         "all_devices_or_selection": "Choose either all devices, or people and devices.",
         "no_recipients": "Choose who receives the alarm: all devices, or at least one person or device.",
         "icon_not_mdi": "Only Material Design Icons (mdi:…) are shown in the app.",
