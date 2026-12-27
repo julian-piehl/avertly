@@ -69,7 +69,7 @@ constructor(
             kind,
             key,
             "push: ${decision.logLine()}",
-            message?.let { ProtocolLog.redacted(it) ?: it },
+            message?.let(ProtocolLog::redacted),
         )
     }
 

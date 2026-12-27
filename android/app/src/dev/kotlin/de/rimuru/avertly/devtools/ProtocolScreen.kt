@@ -3,6 +3,7 @@ package de.rimuru.avertly.devtools
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -187,8 +188,12 @@ private fun text(trace: Trace) =
             })
         .joinToString("\n")
 
+/** Marked sensitive: the protocol shows addresses and IDs, so Android hides it in its preview. */
 private fun copy(context: Context, text: String) {
-    context
-        .getSystemService(ClipboardManager::class.java)
-        .setPrimaryClip(ClipData.newPlainText("Avertly protocol", text))
+    val clip = ClipData.newPlainText("Avertly protocol", text)
+    clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
+
+// ClipDescription.EXTRA_IS_SENSITIVE from Android 13; the plain key works on every version
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"

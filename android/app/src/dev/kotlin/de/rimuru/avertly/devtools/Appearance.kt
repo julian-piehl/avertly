@@ -27,7 +27,7 @@ enum class ThemeChoice(@param:StringRes val title: Int, val nightMode: Int) {
  */
 @Singleton
 class Appearance @Inject constructor(@param:ApplicationContext private val context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(DEV_TOOLS_PREFS, Context.MODE_PRIVATE)
 
     val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -51,7 +51,6 @@ class Appearance @Inject constructor(@param:ApplicationContext private val conte
     }
 
     private companion object {
-        const val PREFS = "dev_tools"
         const val THEME = "theme"
     }
 }

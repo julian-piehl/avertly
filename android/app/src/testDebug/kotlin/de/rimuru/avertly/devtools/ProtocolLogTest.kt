@@ -39,10 +39,17 @@ class ProtocolLogTest {
         val shown =
             ProtocolLog.redacted(
                 """{"kid":"k1","key":"secret-key","data":{"code":"123456","list":[{"key":"x"}]}}"""
-            )!!
+            )
         assertFalse("secret-key" in shown || "123456" in shown || "\"x\"" in shown)
         assertTrue("\"k1\"" in shown)
         assertEquals(3, Regex(ProtocolLog.HIDDEN).findAll(shown).count())
+    }
+
+    @Test
+    fun `a body that is not JSON, like one cut off, is not shown`() {
+        val shown = ProtocolLog.redacted("""{"kid":"k1","key":"secret-ke""")
+
+        assertFalse("secret" in shown)
     }
 
     @Test

@@ -31,7 +31,7 @@ class ProtocolInterceptor @Inject constructor(private val log: ProtocolLog) : In
             val took = SystemClock.elapsedRealtime() - started
             val body =
                 listOfNotNull(
-                        sent?.let { "Sent:\n" + (ProtocolLog.redacted(it) ?: it) },
+                        sent?.let { "Sent:\n" + ProtocolLog.redacted(it) },
                         received?.let { "Received:\n$it" },
                     )
                     .joinToString("\n\n")
@@ -54,8 +54,7 @@ class ProtocolInterceptor @Inject constructor(private val log: ProtocolLog) : In
         val type = response.body.contentType()
         val received =
             if (type.isJson()) {
-                val text = response.peekBody(MAX_BODY).string()
-                ProtocolLog.redacted(text) ?: text
+                ProtocolLog.redacted(response.peekBody(MAX_BODY).string())
             } else if (response.body.contentLength() != 0L) {
                 "$type, ${response.body.contentLength()} bytes"
             } else null

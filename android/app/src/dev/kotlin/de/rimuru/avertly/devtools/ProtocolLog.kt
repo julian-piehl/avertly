@@ -113,12 +113,15 @@ class ProtocolLog @Inject constructor() {
 
         private val pretty = Json { prettyPrint = true }
 
-        /** [text] pretty-printed with every secret field hidden, or null if it is not JSON. */
-        fun redacted(text: String): String? =
+        /**
+         * [text] pretty-printed with every secret field hidden. Text that is not JSON, e.g. cut off
+         * at its size limit, is not shown at all, as a secret in it could not be found.
+         */
+        fun redacted(text: String): String =
             try {
                 pretty.encodeToString(JsonElement.serializer(), hide(Json.parseToJsonElement(text)))
             } catch (_: IllegalArgumentException) {
-                null
+                "<not readable as JSON, ${text.length} characters>"
             }
 
         private fun hide(element: JsonElement): JsonElement =

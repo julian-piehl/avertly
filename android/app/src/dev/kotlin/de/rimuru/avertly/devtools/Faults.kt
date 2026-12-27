@@ -27,7 +27,7 @@ enum class Fault(@param:StringRes val title: Int, @param:StringRes val detail: I
  */
 @Singleton
 class Faults @Inject constructor(@param:ApplicationContext context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(DEV_TOOLS_PREFS, Context.MODE_PRIVATE)
     private val state =
         MutableStateFlow(
             prefs
@@ -57,7 +57,9 @@ class Faults @Inject constructor(@param:ApplicationContext context: Context) {
     }
 
     private companion object {
-        const val PREFS = "dev_tools"
         const val ON = "faults_on"
     }
 }
+
+/** The dev tools' settings, shared by faults and appearance, each with its own keys. */
+internal const val DEV_TOOLS_PREFS = "dev_tools"
