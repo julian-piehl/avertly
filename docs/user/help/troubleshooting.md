@@ -21,9 +21,9 @@ Usually battery saving held the message back. Set both apps to **Unrestricted** 
 ## It arrives, but doesn't ring
 
 - **Check the level:** only emergencies ring on silent and in Do Not Disturb; alerts follow the device's sound profile, info alarms are normal notifications ([Alarm levels](../how-it-works/levels.md)).
-- **Do Not Disturb set to block alarms**, or Total silence, mutes even emergencies. Avertly warns while one is on.
+- Do Not Disturb set to block alarms, or Total silence, mutes even emergencies. Avertly warns while one is on.
 - **Test the device on its own:** **Test alarm on this device** under **Settings › Alarm reliability** in Avertly rings without Home Assistant, to check sound and screen. **Settings › Sounds** plays every sound an alarm can use.
-- **An own sound** that the device couldn't load yet plays the level's sound instead.
+- An own sound that the device couldn't load yet plays the level's sound instead.
 
 ## It shows only a notification, not full screen
 

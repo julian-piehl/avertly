@@ -50,10 +50,10 @@ Two checks catch what can be caught automatically:
 
 - **[Diátaxis](https://diataxis.fr/):** a page is one of a tutorial (Getting started), a how-to (Automations, Blueprints, Help), an explanation (How Avertly works) or reference, and doesn't mix them; how-tos link the explanation instead of repeating it.
 - **Home Assistant's [style guide](https://contributors.home-assistant.io/writing/reference/style/),** since readers know it:
-  - UI names in bold, exactly as shown, with paths (**Settings › Devices & services**); "select", not "click"; bold only for UI names, never for emphasis.
+  - UI names in bold, exactly as shown, with paths (**Settings › Devices & services**); "select", not "click"; bold for UI names, and as a list lead when it names what the bullet is about (a safeguard, a step, a question to check), never for emphasis or for a sentence's first words.
   - A button that shows its name only on hover is named by its icon (the cog icon, the three-dot menu), with the hover text after it.
   - A path into Home Assistant starts with a [My link](https://my.home-assistant.io/) where one exists, so readers land on the page without searching.
-  - Steps in order are a numbered list, the UI way first, YAML after it; two-column tables become lists.
+  - Steps in order are a numbered list, the UI way first, YAML after it; two columns are a table whenever readers look something up by the first column, and a list only when an entry needs more than one paragraph, steps or points of its own.
 - **YAML** where it helps: what only YAML can do stays open; YAML for what the UI already showed goes in a collapsed `<details>` with the summary "In YAML".
 - **Facts** come from the code and its texts, not from memory.
 - **Actions, not the siren:** alarms are triggered and ended with Avertly's actions, from automations, scripts and buttons, or in the app. The alarm type's siren is for compatibility with what works with sirens and is mentioned only in passing.
