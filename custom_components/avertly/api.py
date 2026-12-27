@@ -216,7 +216,8 @@ class AuthCallbackView(HomeAssistantView):
     package = APP_PACKAGE
 
     async def get(self, request: web.Request) -> web.Response:
-        location = f"{self.package}{APP_CALLBACK_PATH}?{request.query_string}"
+        # As sent, still encoded: decoded, an encoded "&" in a value would split it
+        location = f"{self.package}{APP_CALLBACK_PATH}?{request.rel_url.raw_query_string}"
         return web.Response(status=HTTPStatus.FOUND, headers={"Location": location})
 
 

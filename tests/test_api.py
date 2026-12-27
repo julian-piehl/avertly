@@ -98,6 +98,15 @@ async def test_auth_callback_forwards_to_app(hass_client_no_auth: ClientSessionG
     assert response.headers["Location"] == "de.rimuru.avertly:/auth-callback?code=abc&state=xyz"
 
 
+async def test_auth_callback_forwards_the_query_as_sent(
+    hass_client_no_auth: ClientSessionGenerator, avertly_entry
+) -> None:
+    client = await hass_client_no_auth()
+    response = await client.get(f"{BASE}/auth-callback?code=a%26b%20c&state=xyz", allow_redirects=False)
+    assert response.status == HTTPStatus.FOUND
+    assert response.headers["Location"] == "de.rimuru.avertly:/auth-callback?code=a%26b%20c&state=xyz"
+
+
 async def test_dev_auth_callback_forwards_to_dev_app(
     hass_client_no_auth: ClientSessionGenerator, avertly_entry
 ) -> None:
