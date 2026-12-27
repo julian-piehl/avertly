@@ -5,7 +5,7 @@ exclude: ^android/(gradlew|gradlew\.bat|gradle/wrapper/.*)$
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
       - id: check-merge-conflict
       - id: check-added-large-files
@@ -14,37 +14,37 @@ repos:
         args: [--fix=lf]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.8
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339 # frozen: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
 
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.3
+    rev: 95bfc3e4fe1aaeb838617a6f0c949684b2b84e91 # frozen: v3.10.3
     hooks:
       - id: prettier
         types_or: [yaml, markdown, json]
 
   - repo: https://github.com/tombi-toml/tombi-pre-commit
-    rev: v1.12.0
+    rev: da554525c80511263760baeff0285b8c4b0810a3 # frozen: v1.12.0
     hooks:
       - id: tombi-format
       - id: tombi-lint
 
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.15.0-1
+    rev: f610ff2b04f2e83e576ee003a985cff981e338fe # frozen: v3.15.0-1
     hooks:
       - id: shfmt
 
   - repo: https://github.com/python-openapi/openapi-spec-validator
-    rev: 0.9.0
+    rev: 2121137e4832871202b96a276b225b90f3aece50 # frozen: 0.9.0
     hooks:
       - id: openapi-spec-validator
 
   # ktfmt needs Java 17+ on PATH
   - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-    rev: v2.17.0
+    rev: 1148088ed042353f712bbad97d844d3ccf5b73d9 # frozen: v2.17.0
     hooks:
       - id: pretty-format-kotlin
         name: ktfmt
@@ -56,7 +56,7 @@ repos:
           - --formatter-jar-checksum=5b3d5286fd2defcc7dc8e28c21ddf156cc6b2d8682bdcd929ce4333e7a6201f2
 
   - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v4.5.0
+    rev: 33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8 # frozen: v4.5.0
     hooks:
       - id: conventional-pre-commit
         stages: [commit-msg]

@@ -21,6 +21,8 @@ env:
 
 jobs:
   version:
+    # Also by hand: a run on another branch would publish that branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -39,7 +41,7 @@ jobs:
           GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         run: |
           version=$(python3 -c 'import json; print(json.load(open("custom_components/avertly/manifest.json"))["version"])')
-          status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_RELEASE_TOKEN" \
+          status=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_RELEASE_TOKEN" \
             "https://api.github.com/repos/$PUBLIC_REPO/releases/tags/v$version")
           if [ "$status" != 200 ] && [ "$status" != 404 ]; then
             echo "::error::GitHub answered $status for the release of $version; check GH_RELEASE_TOKEN and PUBLIC_REPO"
@@ -86,7 +88,8 @@ jobs:
       - name: Keystore
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-        run: printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+        # Readable by the runner's user only
+        run: umask 077 && printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
       # Same memory limits as android.yaml
       - name: APK
         working-directory: android
@@ -178,4 +181,7 @@ jobs:
     uses: ./.gitea/workflows/site-deploy.yaml
     with:
       ref: v${{ needs.version.outputs.version }}
-    secrets: inherit
+    # Only what it needs, not the signing key
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
