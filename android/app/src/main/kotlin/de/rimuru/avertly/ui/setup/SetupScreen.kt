@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,16 +39,27 @@ fun SetupScreen(
     repair: Step? = null,
     viewModel: SetupViewModel = hiltViewModel(key = repair?.let { "repair_$it" } ?: "setup"),
 ) {
-    LaunchedEffect(repair) { viewModel.start(repair) }
+    // Once per opening, not again when the activity is recreated and the view model stays; after
+    // the process was killed the view model is new and starts again
+    var started by rememberSaveable(repair) { mutableStateOf(false) }
+    LaunchedEffect(repair) {
+        if (!started || viewModel.ui.value.step == null) viewModel.start(repair)
+        started = true
+    }
     LaunchedEffect(viewModel) { viewModel.receiveLogins() }
+    // Setup's network stops counting as home once the screen is left
+    val leave = {
+        viewModel.leave()
+        onDone()
+    }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(ui.finished) { if (ui.finished) onDone() }
+    LaunchedEffect(ui.finished) { if (ui.finished) leave() }
     val step = ui.step ?: return
     val context = LocalContext.current
     // Back only within the steps before the login; afterwards the state lives in HA
     val back: (() -> Unit)? =
         when {
-            repair != null -> onDone
+            repair != null -> leave
             step == Step.COMPANION -> {
                 { viewModel.go(Step.WELCOME) }
             }
@@ -66,7 +80,7 @@ fun SetupScreen(
         Step.WELCOME -> Welcome(viewModel)
         Step.COMPANION -> Companion(viewModel, back)
         Step.SERVER -> Server(ui, viewModel, progress, back)
-        Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back, repair != null, onDone)
+        Step.HOME_NETWORK -> HomeNetwork(viewModel, progress, back, repair != null, leave)
         Step.LOGIN -> Login(ui, viewModel, progress, back)
         Step.ADDRESSES -> Addresses(viewModel, progress)
         Step.WAY_BACK -> WayBack(viewModel)
@@ -94,7 +108,7 @@ fun SetupScreen(
                 stringResource(R.string.finish),
                 {
                     viewModel.finish()
-                    onDone()
+                    leave()
                 },
                 progress = progress,
             ) {

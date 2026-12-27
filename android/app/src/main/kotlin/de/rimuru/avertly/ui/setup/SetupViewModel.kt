@@ -45,7 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The steps after the Companion app's onboarding (docs/technical/planning/README.md, phase 3). */
+/** The setup's steps: docs/technical/system/login.md#setup-flow. */
 enum class Step {
     WELCOME,
     /** Only shown while the Companion app is missing; not counted as a step. */
@@ -202,6 +202,9 @@ constructor(
         if (home.isHome(config)) return
         if (connectionTest.check(local) == ConnectionResult.OK) home.trustForSetup()
     }
+
+    /** The screen is left: setup's network no longer counts as home. */
+    fun leave() = home.endSetup()
 
     override fun onCleared() = home.endSetup()
 
