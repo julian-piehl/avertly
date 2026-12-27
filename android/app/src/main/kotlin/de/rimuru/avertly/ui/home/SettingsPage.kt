@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.BuildConfig
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.ui.common.ChoiceRow
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.NavigationRow
@@ -31,7 +32,7 @@ internal fun SettingsPage(viewModel: HomeViewModel, onBack: () -> Unit, open: (S
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val remote by viewModel.remote.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
-    val missing = rememberPermissions().missing
+    val missing = rememberPermissions(AddressPolicy.needsLocalNetwork(config)).missing
     Page(stringResource(R.string.settings), onBack) {
         InfoCard {
             NavigationRow(

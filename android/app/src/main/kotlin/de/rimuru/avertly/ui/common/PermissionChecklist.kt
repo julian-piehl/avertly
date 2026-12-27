@@ -19,32 +19,44 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
 
 /** [Permissions] as last read; [refresh] after a request answered inside the app. */
 @Stable
-class PermissionsState(private val context: Context) {
-    var current by mutableStateOf(Permissions.read(context))
+class PermissionsState(private val context: Context, private val localNetworkNeeded: Boolean) {
+    var current by mutableStateOf(Permissions.read(context, localNetworkNeeded))
         private set
 
     /** How many of them alarms are missing. */
     val missing: Int
         get() =
             with(current) {
-                    listOf(notifications, fullScreen, batteryExempt, alarmChannels, alarmSound)
+                    listOf(
+                        notifications,
+                        fullScreen,
+                        batteryExempt,
+                        alarmChannels,
+                        alarmSound,
+                        localNetwork,
+                    )
                 }
                 .count { !it }
 
     fun refresh() {
-        current = Permissions.read(context)
+        current = Permissions.read(context, localNetworkNeeded)
     }
 }
 
-/** What alarms need from Android, read again whenever the screen comes back. */
+/**
+ * What alarms need from Android, read again whenever the screen comes back. [localNetworkNeeded]:
+ * see [AddressPolicy.needsLocalNetwork].
+ */
 @Composable
-fun rememberPermissions(): PermissionsState {
+fun rememberPermissions(localNetworkNeeded: Boolean): PermissionsState {
     val context = LocalContext.current
-    val state = remember(context) { PermissionsState(context) }
+    val state =
+        remember(context, localNetworkNeeded) { PermissionsState(context, localNetworkNeeded) }
     LifecycleResumeEffect(state) {
         state.refresh()
         onPauseOrDispose {}
@@ -52,11 +64,11 @@ fun rememberPermissions(): PermissionsState {
     return state
 }
 
-/** Everything alarms need from Android, each with its fix. */
+/** Everything alarms need from Android, each with its fix; local network access only if needed. */
 @Composable
-fun PermissionChecklist() {
+fun PermissionChecklist(localNetworkNeeded: Boolean) {
     val context = LocalContext.current
-    val state = rememberPermissions()
+    val state = rememberPermissions(localNetworkNeeded)
     val permissions = state.current
     val fixIt = rememberPermissionFix(state)
     val fix = stringResource(R.string.fix)
@@ -100,6 +112,16 @@ fun PermissionChecklist() {
             fix.takeUnless { permissions.batteryExempt },
         ) {
             fixIt(PermissionFix.BATTERY)
+        }
+        if (localNetworkNeeded && LocalNetworkAccess.PERMISSIONS.isNotEmpty()) {
+            CheckRow(
+                check(permissions.localNetwork),
+                stringResource(R.string.permission_local_network),
+                stringResource(R.string.permission_local_network_detail),
+                fix.takeUnless { permissions.localNetwork },
+            ) {
+                fixIt(PermissionFix.LOCAL_NETWORK)
+            }
         }
         // Alarms come through the Companion app: listed only while it needs something, as it is
         // another app

@@ -22,6 +22,7 @@ Checks what the alarm path needs, the same as setup and the app's status card sh
 | `alarm_sound`          | Do Not Disturb mutes alarms right now: Total silence, or a mode without the alarms exception                                                   |
 | `full_screen_intent`   | full-screen intents are not allowed (Android 14+)                                                                                              |
 | `battery_optimization` | the app is not exempt from battery optimization                                                                                                |
+| `local_network`        | an address is local and Android 17+ keeps the app from the local network ([login](login.md#local-network-access))                              |
 | `companion_app`        | the Companion app is not installed                                                                                                             |
 | `companion_running`    | the Companion app is force-stopped (`FLAG_STOPPED`)                                                                                            |
 | `companion_battery`    | the Companion app is not exempt from battery optimization                                                                                      |

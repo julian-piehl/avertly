@@ -349,6 +349,35 @@ class AddressPolicyTest {
     }
 
     @Test
+    fun `local hosts as far as the address tells`() {
+        listOf(
+                "https://homeassistant.local:8123",
+                "http://homeassistant:8123",
+                "https://10.0.0.2",
+                "https://172.16.0.5",
+                "https://192.168.1.2:8123",
+                "https://169.254.10.1",
+                "https://[fe80::1]:8123",
+                "https://[fd00::2]",
+            )
+            .forEach { assertTrue(it, AddressPolicy.isLocalHost(it)) }
+        listOf("https://ha.example.org", "https://172.32.0.5", "https://[2001:db8::1]:8123")
+            .forEach { assertFalse(it, AddressPolicy.isLocalHost(it)) }
+    }
+
+    @Test
+    fun `local network access is needed for a local address only`() {
+        val local = AddressSetting(ha = "http://192.168.1.2:8123")
+        val cloud = AddressSetting(ha = "https://ha.example.org")
+        assertTrue(AddressPolicy.needsLocalNetwork(ServerConfig(internal = local)))
+        assertTrue(AddressPolicy.needsLocalNetwork(ServerConfig(external = local)))
+        assertFalse(AddressPolicy.needsLocalNetwork(ServerConfig(external = cloud)))
+        assertFalse(
+            AddressPolicy.needsLocalNetwork(ServerConfig(linkUrl = "https://x.ui.nabu.casa"))
+        )
+    }
+
+    @Test
     fun `only bare base URLs are accepted`() {
         assertEquals(
             "https://ha.example:8123",

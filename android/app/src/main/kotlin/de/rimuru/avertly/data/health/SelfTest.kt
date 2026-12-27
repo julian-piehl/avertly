@@ -12,7 +12,9 @@ import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.SelfTestReport
 import de.rimuru.avertly.data.report.AppLog
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
+import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.data.sounds.SoundStore
 import de.rimuru.avertly.domain.push.Clock
 import de.rimuru.avertly.ui.common.Permissions
@@ -36,15 +38,18 @@ constructor(
     private val sounds: SoundStore,
     private val encryption: StorageEncryption,
     private val versions: VersionCheck,
+    private val settings: ServerSettings,
 ) {
-    fun checks(): List<SelfTestCheck> {
-        val permissions = Permissions.read(context)
+    suspend fun checks(): List<SelfTestCheck> {
+        val local = AddressPolicy.needsLocalNetwork(settings.config.first())
+        val permissions = Permissions.read(context, local)
         return listOf(
             SelfTestCheck(NOTIFICATIONS, permissions.notifications),
             SelfTestCheck(ALARM_CHANNELS, permissions.alarmChannels),
             SelfTestCheck(ALARM_SOUND, permissions.alarmSound),
             SelfTestCheck(FULL_SCREEN_INTENT, permissions.fullScreen),
             SelfTestCheck(BATTERY_OPTIMIZATION, permissions.batteryExempt),
+            SelfTestCheck(LOCAL_NETWORK, permissions.localNetwork),
             SelfTestCheck(COMPANION_APP, CompanionApp.installedPackage(context) != null),
             SelfTestCheck(COMPANION_RUNNING, !CompanionApp.stopped(context)),
             SelfTestCheck(COMPANION_BATTERY, CompanionApp.batteryExempt(context)),
@@ -114,6 +119,8 @@ constructor(
         const val ALARM_SOUND = "alarm_sound"
         const val FULL_SCREEN_INTENT = "full_screen_intent"
         const val BATTERY_OPTIMIZATION = "battery_optimization"
+        /** Android 17+: local network access, while an address is local. */
+        const val LOCAL_NETWORK = "local_network"
         const val COMPANION_APP = "companion_app"
         const val COMPANION_RUNNING = "companion_running"
         const val COMPANION_BATTERY = "companion_battery"

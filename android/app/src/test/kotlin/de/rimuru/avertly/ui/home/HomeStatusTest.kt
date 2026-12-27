@@ -67,6 +67,15 @@ class HomeStatusTest {
     }
 
     @Test
+    fun `blocked local network access is the problem, not HA out of reach`() {
+        val blocked = ready.permissions.copy(localNetwork = false)
+        assertEquals(
+            HomeStatus(listOf(Problem.LOCAL_NETWORK), null),
+            status(ready.copy(remote = offline, longUnreachable = true, permissions = blocked)),
+        )
+    }
+
+    @Test
     fun `without internet that is the note, not HA`() {
         assertEquals(
             HomeStatus(emptyList(), StatusNote.NO_INTERNET),

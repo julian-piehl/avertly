@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.ui.alarms.TestAlarmControl
 import de.rimuru.avertly.ui.common.InfoCard
@@ -70,7 +71,8 @@ fun SetupScreen(
         Step.ADDRESSES -> Addresses(viewModel, progress)
         Step.WAY_BACK -> WayBack(viewModel)
         Step.PAIRING -> Pairing(ui.pairing, viewModel, progress, back)
-        Step.PERMISSIONS ->
+        Step.PERMISSIONS -> {
+            val config by viewModel.config.collectAsStateWithLifecycle()
             StepLayout(
                 R.drawable.ic_shield_with_heart,
                 stringResource(R.string.setup_permissions_title),
@@ -79,8 +81,9 @@ fun SetupScreen(
                 { viewModel.go(Step.TEST) },
                 progress = progress,
             ) {
-                InfoCard { PermissionChecklist() }
+                InfoCard { PermissionChecklist(AddressPolicy.needsLocalNetwork(config)) }
             }
+        }
         Step.TEST -> {
             val title = stringResource(R.string.test_alarm_title)
             val text = stringResource(R.string.test_alarm_text)

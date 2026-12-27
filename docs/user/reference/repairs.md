@@ -17,6 +17,7 @@ The device's **Alarm readiness** sensor is on while it has any of these issues e
 | Do Not Disturb blocks alarms<br>`alarm_sound`          | Do Not Disturb is set to mute alarms too, e.g. Total silence; emergencies stay silent while it is on.                                                                             |
 | full-screen alarms not allowed<br>`full_screen_intent` | A locked device only shows a notification instead of the alarm screen.                                                                                                            |
 | battery optimization is on<br>`battery_optimization`   | Android may hold Avertly back to save battery, which can delay or block alarms.                                                                                                   |
+| local network blocked<br>`local_network`               | Since Android 17, Avertly needs access to the local network to reach Home Assistant at its local address. Without it, acknowledgements wait. Alarms still arrive.                 |
 | own sounds not loaded<br>`sounds`                      | An alarm with a missing [own sound](../customize/sounds.md) plays its level's sound. The device tries again by itself; if it stays, check that the device reaches Home Assistant. |
 
 ## The Companion app

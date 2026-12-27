@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.rimuru.avertly.testing.DeviceTest
 import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,7 +15,9 @@ import org.junit.runner.RunWith
 class DoNotDisturbTest : DeviceTest() {
     @Inject lateinit var selfTest: SelfTest
 
-    private fun alarmSound() = selfTest.checks().single { it.name == SelfTest.ALARM_SOUND }.ok
+    private fun alarmSound() = runBlocking {
+        selfTest.checks().single { it.name == SelfTest.ALARM_SOUND }.ok
+    }
 
     @After
     fun doNotDisturbOff() {

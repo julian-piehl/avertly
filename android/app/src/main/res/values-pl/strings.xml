@@ -96,6 +96,8 @@
     <string name="setup_server_testing">Sprawdzanie połączenia…</string>
     <string name="setup_server_invalid">Wpisz adres taki jak http://192.168.1.2:8123 albo https://ha.example.com, bez ścieżki.</string>
     <string name="setup_server_unreachable">Pod tym adresem nie można połączyć się z Home Assistant. Sprawdź adres i sieć.</string>
+    <string name="setup_server_local_network">Android zapyta zaraz, czy Avertly może korzystać z Twojej sieci lokalnej. Zezwól: tam jest Home Assistant.</string>
+    <string name="setup_server_local_blocked">Android blokuje Avertly dostęp do Twojej sieci lokalnej. Zezwól na dostęp i spróbuj ponownie.</string>
     <string name="setup_server_certificate">Android nie ufa certyfikatowi tego adresu.</string>
     <string name="setup_server_no_integration">Home Assistant odpowiada, ale integracja Avertly nie jest tam skonfigurowana.</string>
     <string name="setup_integration_title">Avertly nie jest jeszcze skonfigurowany w Home Assistant</string>
@@ -170,6 +172,8 @@
     <string name="permission_full_screen_detail">Pokazuje alarm na ekranie blokady</string>
     <string name="permission_battery">Bez optymalizacji baterii</string>
     <string name="permission_battery_detail">Pozwala alarmom w każdej chwili wybudzić aplikację</string>
+    <string name="permission_local_network">Sieć lokalna</string>
+    <string name="permission_local_network_detail">Łączy się z Home Assistant pod jego adresem lokalnym</string>
     <string name="section_connection">Połączenie</string>
     <string name="section_addresses">Adresy</string>
     <string name="check_signed_in">Zalogowano w Home Assistant</string>
@@ -372,6 +376,8 @@
     <string name="do_not_disturb_steps">Tryb Nie przeszkadzać jest włączony tak, że wycisza alarmy wszystkich aplikacji. W ustawieniach otwórz włączony tryb i przepuść alarmy albo wyłącz Całkowitą ciszę. Zwykły tryb Nie przeszkadzać sam przepuszcza alarmy.</string>
     <string name="permission_full_screen_off">Alarmy pełnoekranowe niedozwolone</string>
     <string name="permission_battery_off">Optymalizacja baterii jest włączona</string>
+    <string name="permission_local_network_off">Sieć lokalna zablokowana</string>
+    <string name="permission_local_network_off_detail">Avertly nie może połączyć się z Home Assistant pod jego adresem lokalnym. Zezwól na dostęp do sieci lokalnej.</string>
     <string name="section_sounds">Dźwięki</string>
     <string name="sounds_summary">Posłuchaj, co odtwarzają alarmy</string>
     <string name="sounds_built_in">Wbudowane</string>

@@ -933,7 +933,9 @@ components:
           description: |
             What the alarm path needs: `notifications` allowed, `alarm_channels` (the alarm notification
             channels neither off nor muted), `alarm_sound` (Do Not Disturb does not mute alarms),
-            `full_screen_intent` allowed, `battery_optimization` (exempt), `companion_app` installed,
+            `full_screen_intent` allowed, `battery_optimization` (exempt),
+            `local_network` (Android 17+ lets the app reach the local network; only checked while an
+            address is local), `companion_app` installed,
             `companion_running` (the Companion app is not force-stopped, which drops every push to it),
             `companion_battery` (the Companion app is exempt from battery optimization),
             `play_services` (the Companion app's push service, Google Play services, is installed and exempt
@@ -948,6 +950,7 @@ components:
               alarm_sound,
               full_screen_intent,
               battery_optimization,
+              local_network,
               companion_app,
               companion_running,
               companion_battery,

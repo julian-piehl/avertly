@@ -768,6 +768,10 @@
       "title": "{device}: battery optimization is on",
       "description": "Android may hold Avertly back on {device} to save battery, which can delay or block alarms. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
     },
+    "local_network": {
+      "title": "{device}: local network blocked",
+      "description": "Avertly may not access the local network on {device} (Android 17 and later), so it can't reach Home Assistant at its local address there; acknowledgements wait until it can. Open the Avertly app on {device}: its settings show what is missing, with a button to fix it."
+    },
     "companion_app": {
       "title": "{device}: Companion app missing",
       "description": "Alarms reach Avertly on {device} through the Home Assistant Companion app, which is no longer installed. Install it again and sign in."

@@ -768,6 +768,10 @@
       "title": "{device}: Akkuoptimierung ist an",
       "description": "Android darf Avertly auf {device} zum Akkusparen bremsen, was Alarme verzögern oder verhindern kann. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
     },
+    "local_network": {
+      "title": "{device}: lokales Netzwerk blockiert",
+      "description": "Avertly darf auf {device} nicht auf das lokale Netzwerk zugreifen (ab Android 17) und erreicht Home Assistant dort nicht unter seiner lokalen Adresse; Bestätigungen warten, bis es geht. Öffne die Avertly-App auf {device}: Ihre Einstellungen zeigen, was fehlt, mit einem Knopf zum Beheben."
+    },
     "companion_app": {
       "title": "{device}: Companion-App fehlt",
       "description": "Alarme erreichen Avertly auf {device} über die Home Assistant Companion-App, die nicht mehr installiert ist. Installiere sie wieder und melde dich an."

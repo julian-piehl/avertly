@@ -44,6 +44,14 @@ Like the Companion app (`HomeNetworks`): Wi-Fi networks by name, or one access p
 - **In setup** the current Wi-Fi is suggested; several networks can be entered, with the Ethernet and VPN switches below.
 - **In the settings,** Connection shows the two addresses, then a "Home network" row opening its own page like the Companion app: the Wi-Fi list with a `BSSID:` hint; above it, only while something is missing, a "Location access" card that says why Wi-Fi names need it; without location access the Wi-Fi field says the current Wi-Fi would be suggested with it; then "VPN connected" and "Ethernet connected", and a warning to add only your own networks.
 
+## Local network access
+
+Since Android 17, an app targeting it reaches the local network only with the runtime permission `ACCESS_LOCAL_NETWORK` (group "Nearby devices"); without it, connections there time out. Apps targeting an older Android keep access, which is why other apps ask only now.
+
+- **Needed while an address is local** (`AddressPolicy.needsLocalNetwork`): the "Local network" address is set, or the Internet address has a local host (private or link-local IP, `.local`, a name without a dot). **Why** not always: with only an Internet address or Home Assistant Link the app never talks to the local network, so it does not ask. Android does not say which addresses count; an address routed to another subnet was seen to work without it.
+- **In setup** the address step says that Android asks next, then asks before testing a local address and tests whatever the answer. If the test fails without the permission, it says Android blocks the local network, with **Allow** (the app settings after a second denial).
+- **Afterwards** the permission checklist, the status card ("Local network blocked", which then stands in for "not reachable") and the self-test (`local_network`) flag it while needed.
+
 ## Plain http
 
 Like the Companion app, a choice between "Only on the home network (recommended)" and "Everywhere (not recommended)", each with what it means; the latter only after its warning is confirmed. It sits in Connection right below the addresses, and only while the Internet address uses http, as it is about where that address may be used away from home. The local address stays on the home network either way.

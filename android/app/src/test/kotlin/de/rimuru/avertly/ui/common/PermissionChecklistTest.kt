@@ -1,5 +1,6 @@
 package de.rimuru.avertly.ui.common
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.media.AudioManager
@@ -7,6 +8,9 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -50,7 +54,7 @@ class PermissionChecklistTest {
                     NotificationManager.IMPORTANCE_LOW,
                 )
             )
-        compose.setContent { PermissionChecklist() }
+        compose.setContent { PermissionChecklist(localNetworkNeeded = false) }
 
         compose.onNodeWithText(text(R.string.permission_alarm_categories)).assertExists()
         compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
@@ -68,7 +72,7 @@ class PermissionChecklistTest {
     fun `Do Not Disturb that mutes alarms is listed with its settings`() {
         shadowOf(compose.activity.getSystemService(AudioManager::class.java))
             .setIsStreamMute(AudioManager.STREAM_ALARM, true)
-        compose.setContent { PermissionChecklist() }
+        compose.setContent { PermissionChecklist(localNetworkNeeded = false) }
 
         compose.onNodeWithText(text(R.string.permission_alarm_sound)).assertExists()
         compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
@@ -81,5 +85,34 @@ class PermissionChecklistTest {
         compose.waitForIdle()
         val opened = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, opened.action)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.CINNAMON_BUN])
+    fun `local network access is listed while an address is local, and asked for`() {
+        compose.setContent { PermissionChecklist(localNetworkNeeded = true) }
+
+        compose.onNodeWithText(text(R.string.permission_local_network)).assertExists()
+        // The other fix is full-screen alarms, never granted by Robolectric
+        compose.onAllNodesWithText(text(R.string.fix))[1].performClick()
+        val asked = shadowOf(compose.activity).lastRequestedPermission
+        assertEquals(
+            listOf(Manifest.permission.ACCESS_LOCAL_NETWORK),
+            asked.requestedPermissions.toList(),
+        )
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.CINNAMON_BUN])
+    fun `local network access is not listed without a local address or once granted`() {
+        var needed by mutableStateOf(false)
+        compose.setContent { PermissionChecklist(localNetworkNeeded = needed) }
+        compose.onNodeWithText(text(R.string.permission_local_network)).assertDoesNotExist()
+
+        shadowOf(compose.activity.application)
+            .grantPermissions(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        needed = true
+        compose.onNodeWithText(text(R.string.permission_local_network)).assertExists()
+        compose.onAllNodesWithText(text(R.string.fix)).assertCountEquals(1)
     }
 }

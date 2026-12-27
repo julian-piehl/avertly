@@ -56,7 +56,7 @@ A card below the status card while HA runs a newer Avertly, with the release pag
 ## Problems and fixes
 
 - **Defined once:** fixes for what alarms need from Android (`rememberPermissionFix`) serve the setup checklist, the status card and Alarm reliability alike. Each opens Avertly's own page for it; a turned-off alarm channel opens that channel itself. Do Not Disturb first explains in a sheet what to change, because Android's page doesn't say.
-- **One tap** for notifications, alarm channels, full screen and battery, right on the status card; Alarm reliability lists the same four.
+- **One tap** for notifications, alarm channels, full screen, battery and local network access, right on the status card; Alarm reliability lists the same.
 - **Repair mode** for problems that need explaining: the matching setup step opens on its own, without progress, and back or success return to the main page. That covers login and pairing.
 - **Addresses and home network:** a missing home network opens the Home network page, also when there is no address because the only ones use http or are local and no home network is set; the text names that cause. Missing location access opens a sheet with only the location rows, which closes once home can be recognized. A missing address opens Connection scrolled to the addresses.
 

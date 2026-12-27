@@ -52,6 +52,7 @@ import de.rimuru.avertly.data.report.Report
 import de.rimuru.avertly.data.report.ReportLog
 import de.rimuru.avertly.data.report.SystemInfo
 import de.rimuru.avertly.data.report.issueUrl
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
@@ -222,7 +223,7 @@ fun ReportScreen(viewModel: HomeViewModel, report: ReportViewModel, onBack: () -
     val parts by report.parts.collectAsStateWithLifecycle()
     val haHistory by report.ha.collectAsStateWithLifecycle()
     // Both read again whenever the screen comes back, e.g. from Android's settings
-    val permissions = rememberPermissions().current
+    val permissions = rememberPermissions(AddressPolicy.needsLocalNetwork(config)).current
     val location = rememberLocationRequest()
     LaunchedEffect(Unit) { report.load() }
 
@@ -281,6 +282,7 @@ fun ReportScreen(viewModel: HomeViewModel, report: ReportViewModel, onBack: () -
         add("alarm_sound" to "${permissions.alarmSound}")
         add("full_screen" to "${permissions.fullScreen}")
         add("battery_exempt" to "${permissions.batteryExempt}")
+        add("local_network" to "${permissions.localNetwork}")
     }
     val built =
         remember(parts, haHistory, state) {

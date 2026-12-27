@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.rimuru.avertly.R
 import de.rimuru.avertly.data.installation.Releases
+import de.rimuru.avertly.data.server.AddressPolicy
 import de.rimuru.avertly.data.server.CompanionApp
 import de.rimuru.avertly.data.server.NoAddress
 import de.rimuru.avertly.ui.common.CHECK_ROW_INDENT
@@ -71,7 +72,7 @@ internal fun status(
     val internet by viewModel.internet.collectAsStateWithLifecycle()
     val compatibility by viewModel.compatibility.collectAsStateWithLifecycle()
     val haVersion = remote.installation?.integrationVersion
-    val permissions = rememberPermissions()
+    val permissions = rememberPermissions(AddressPolicy.needsLocalNetwork(config))
     val location = rememberLocationRequest(onChange = viewModel::wifiPermissionGranted)
     val fixIt = rememberPermissionFix(permissions)
     var locationSheet by rememberSaveable { mutableStateOf(false) }
@@ -252,6 +253,14 @@ internal fun status(
                         fix,
                     ) {
                         fixIt(PermissionFix.BATTERY)
+                    }
+                Problem.LOCAL_NETWORK ->
+                    Issue(
+                        stringResource(R.string.permission_local_network_off),
+                        stringResource(R.string.permission_local_network_off_detail),
+                        fix,
+                    ) {
+                        fixIt(PermissionFix.LOCAL_NETWORK)
                     }
             }
         }

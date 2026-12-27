@@ -27,6 +27,7 @@ enum class Problem {
     ALARM_SOUND,
     FULL_SCREEN,
     BATTERY,
+    LOCAL_NETWORK,
 }
 
 /**
@@ -118,9 +119,11 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                         val away = none?.reason is NoAddress.AwayFromHome && config.hasHomeNetwork
                         if (none != null && !(needsHome && homeNotRecognized) && !away)
                             add(Problem.NO_ADDRESS)
-                        // No connection for a while is normal, e.g. on the go: pushes still arrive
+                        // No connection for a while is normal, e.g. on the go: pushes still arrive.
+                        // Without local network access, that is the cause
                         if (
-                            remote.error != null &&
+                            permissions.localNetwork &&
+                                remote.error != null &&
                                 choice is AddressChoice.Using &&
                                 remote.error !is SetupError.NoAddress &&
                                 !(remote.offline && !longUnreachable)
@@ -140,6 +143,7 @@ data class HomeStatus(val problems: List<Problem>, val note: StatusNote?) {
                     if (!permissions.alarmSound) add(Problem.ALARM_SOUND)
                     if (!permissions.fullScreen) add(Problem.FULL_SCREEN)
                     if (!permissions.batteryExempt) add(Problem.BATTERY)
+                    if (!permissions.localNetwork) add(Problem.LOCAL_NETWORK)
                 }
             }
 

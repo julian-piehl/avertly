@@ -215,6 +215,7 @@ SELF_TEST_CHECKS = (
     "alarm_sound",
     "full_screen_intent",
     "battery_optimization",
+    "local_network",
     "companion_app",
     "companion_running",
     "companion_battery",

@@ -94,6 +94,8 @@
     <string name="setup_server_testing">Verbindung wird geprüft …</string>
     <string name="setup_server_invalid">Gib eine Adresse wie http://192.168.1.2:8123 oder https://ha.example.com ein, ohne Pfad.</string>
     <string name="setup_server_unreachable">Home Assistant ist unter dieser Adresse nicht erreichbar. Prüfe Adresse und Netzwerk.</string>
+    <string name="setup_server_local_network">Android fragt gleich, ob Avertly auf dein lokales Netzwerk zugreifen darf. Erlaube es: Home Assistant ist dort.</string>
+    <string name="setup_server_local_blocked">Android sperrt Avertly aus deinem lokalen Netzwerk aus. Erlaube den Zugriff und versuche es dann erneut.</string>
     <string name="setup_server_certificate">Das Zertifikat dieser Adresse wird von Android nicht als vertrauenswürdig eingestuft.</string>
     <string name="setup_server_no_integration">Home Assistant antwortet, aber die Avertly-Integration ist dort nicht eingerichtet.</string>
     <string name="setup_integration_title">Avertly ist in Home Assistant noch nicht eingerichtet</string>
@@ -168,6 +170,8 @@
     <string name="permission_full_screen_detail">Zeigt den Alarm über dem Sperrbildschirm</string>
     <string name="permission_battery">Keine Akku-Optimierung</string>
     <string name="permission_battery_detail">Erlaubt Alarmen, die App jederzeit zu wecken</string>
+    <string name="permission_local_network">Lokales Netzwerk</string>
+    <string name="permission_local_network_detail">Erreicht Home Assistant unter seiner lokalen Adresse</string>
     <string name="section_connection">Verbindung</string>
     <string name="section_addresses">Adressen</string>
     <string name="check_signed_in">Bei Home Assistant angemeldet</string>
@@ -364,6 +368,8 @@
     <string name="do_not_disturb_steps">„Bitte nicht stören“ ist so eingestellt, dass Alarme bei allen Apps stumm sind. Öffne in den Einstellungen den aktiven Modus und lass Alarme zu, oder schalte „Lautlos“ aus. Das normale „Bitte nicht stören“ lässt Alarme von selbst durch.</string>
     <string name="permission_full_screen_off">Vollbild-Alarme nicht erlaubt</string>
     <string name="permission_battery_off">Akku-Optimierung ist an</string>
+    <string name="permission_local_network_off">Lokales Netzwerk blockiert</string>
+    <string name="permission_local_network_off_detail">Avertly erreicht Home Assistant nicht unter seiner lokalen Adresse. Erlaube den Zugriff auf das lokale Netzwerk.</string>
     <string name="section_sounds">Töne</string>
     <string name="sounds_summary">Anhören, was Alarme spielen</string>
     <string name="sounds_built_in">Eingebaut</string>

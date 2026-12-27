@@ -111,3 +111,8 @@ fun rememberNotificationRequest(onResult: () -> Unit): () -> Unit {
         )
         .request
 }
+
+/** Android 17+ asks for local network access at runtime, as "Nearby devices". */
+@Composable
+fun rememberLocalNetworkRequest(onResult: () -> Unit): PermissionRequest =
+    rememberPermissionRequest(LocalNetworkAccess.PERMISSIONS, onResult = onResult)

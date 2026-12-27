@@ -1,17 +1,21 @@
 package de.rimuru.avertly.ui.common
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import de.rimuru.avertly.alarm.AlarmNotifications
+import de.rimuru.avertly.data.server.AddressPolicy
 
 /** What the alarm path needs from the system; see [rememberPermissions]. */
 data class Permissions(
@@ -25,9 +29,12 @@ data class Permissions(
      * alarm stream for every app, whatever its volume, and there is no way around it.
      */
     val alarmSound: Boolean = true,
+    /** Home Assistant's local address can be reached, see [LocalNetworkAccess]. */
+    val localNetwork: Boolean = true,
 ) {
     companion object {
-        fun read(context: Context) =
+        /** [localNetworkNeeded]: an address in use is local ([AddressPolicy.needsLocalNetwork]). */
+        fun read(context: Context, localNetworkNeeded: Boolean) =
             Permissions(
                 notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
                 fullScreen =
@@ -44,6 +51,7 @@ data class Permissions(
                     !context
                         .getSystemService(AudioManager::class.java)
                         .isStreamMute(AudioManager.STREAM_ALARM),
+                localNetwork = !localNetworkNeeded || LocalNetworkAccess.granted(context),
             )
 
         /** The first channel alarms need that the user turned off or down, if any. */
@@ -65,6 +73,21 @@ data class Permissions(
                 AlarmNotifications.CHANNEL_ALARM,
                 AlarmNotifications.CHANNEL_ALERT,
             ) + FALLBACK_CHANNELS
+    }
+}
+
+/**
+ * Android 17 blocks an app targeting it from the local network without this permission, shown as
+ * "Nearby devices"; connections there then time out. Before, every app may.
+ */
+object LocalNetworkAccess {
+    val PERMISSIONS =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN)
+            arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        else emptyArray()
+
+    fun granted(context: Context) = PERMISSIONS.all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
 }
 

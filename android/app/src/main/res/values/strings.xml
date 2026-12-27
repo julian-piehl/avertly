@@ -96,6 +96,8 @@
     <string name="setup_server_testing">Checking the connection…</string>
     <string name="setup_server_invalid">Enter an address like http://192.168.1.2:8123 or https://ha.example.com, without a path.</string>
     <string name="setup_server_unreachable">Home Assistant can\'t be reached at this address. Check the address and the network.</string>
+    <string name="setup_server_local_network">Android asks next whether Avertly may access your local network. Allow it: Home Assistant is there.</string>
+    <string name="setup_server_local_blocked">Android blocks Avertly from your local network. Allow access, then try again.</string>
     <string name="setup_server_certificate">The certificate of this address isn\'t trusted by Android.</string>
     <string name="setup_server_no_integration">Home Assistant answers, but the Avertly integration isn\'t set up there.</string>
     <string name="setup_integration_title">Avertly isn\'t set up in Home Assistant yet</string>
@@ -170,6 +172,8 @@
     <string name="permission_full_screen_detail">Shows the alarm over the lock screen</string>
     <string name="permission_battery">No battery optimization</string>
     <string name="permission_battery_detail">Lets alarms wake the app at any time</string>
+    <string name="permission_local_network">Local network</string>
+    <string name="permission_local_network_detail">Reaches Home Assistant at its local address</string>
     <string name="section_connection">Connection</string>
     <string name="section_addresses">Addresses</string>
     <string name="check_signed_in">Signed in to Home Assistant</string>
@@ -367,6 +371,8 @@
     <string name="do_not_disturb_steps">Do Not Disturb is on in a way that mutes alarms for every app. In the settings, open the mode that is on and let alarms through, or turn off Total silence. Normal Do Not Disturb lets alarms through by itself.</string>
     <string name="permission_full_screen_off">Full-screen alarms not allowed</string>
     <string name="permission_battery_off">Battery optimization is on</string>
+    <string name="permission_local_network_off">Local network blocked</string>
+    <string name="permission_local_network_off_detail">Avertly can\'t reach Home Assistant at its local address. Allow access to the local network.</string>
     <string name="section_sounds">Sounds</string>
     <string name="sounds_summary">Listen to what alarms play</string>
     <string name="sounds_built_in">Built in</string>

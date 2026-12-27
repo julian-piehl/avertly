@@ -283,14 +283,33 @@ object AddressPolicy {
     fun followHa(setting: AddressSetting) = setting.copy(manual = false)
 
     /** Where an address entered during setup belongs: http or a local host is internal. */
-    fun isInternal(base: String): Boolean {
-        val host = base.substringAfter("://").substringBefore(':')
-        return isHttp(base) ||
-            host.endsWith(".local") ||
+    fun isInternal(base: String): Boolean = isHttp(base) || isLocalHost(base)
+
+    /**
+     * The host is on the local network as far as the address tells: a private or link-local IP, a
+     * `.local` name or a name without a dot.
+     */
+    fun isLocalHost(base: String): Boolean {
+        val authority = base.substringAfter("://").substringBefore('/')
+        if (authority.startsWith('[')) {
+            val ip = authority.substring(1).substringBefore(']').lowercase()
+            return ip.startsWith("fe80:") || ip.startsWith("fc") || ip.startsWith("fd")
+        }
+        val host = authority.substringBefore(':').lowercase()
+        return host.endsWith(".local") ||
+            '.' !in host ||
             host.startsWith("10.") ||
             host.startsWith("192.168.") ||
+            host.startsWith("169.254.") ||
             Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").containsMatchIn(host)
     }
+
+    /**
+     * Android 17 lets an app reach the local network only with a permission: needed while the
+     * "Local network" address or another one with a local host is set.
+     */
+    fun needsLocalNetwork(config: ServerConfig): Boolean =
+        config.internalUrl != null || listOfNotNull(config.externalUrl).any(::isLocalHost)
 
     /** Accepts `http(s)://host[:port]` only: no path, query, user info or fragment. */
     fun normalize(input: String): String? {

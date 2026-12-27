@@ -1,5 +1,6 @@
 package de.rimuru.avertly.data.health
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
@@ -16,13 +17,17 @@ import de.rimuru.avertly.data.installation.ThisDevice
 import de.rimuru.avertly.data.installation.VersionCheck
 import de.rimuru.avertly.data.protocol.SelfTestCheck
 import de.rimuru.avertly.data.protocol.Versions
+import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.ServerSettings
 import de.rimuru.avertly.testing.AppTest
 import de.rimuru.avertly.testing.FakeHa
 import javax.inject.Inject
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +43,7 @@ class SelfTestTest : AppTest() {
     @Inject lateinit var work: SelfTestWork
     @Inject lateinit var encryption: StorageEncryption
     @Inject lateinit var versionCheck: VersionCheck
+    @Inject lateinit var settings: ServerSettings
 
     private val power
         get() = shadowOf(context.getSystemService(PowerManager::class.java))
@@ -88,6 +94,21 @@ class SelfTestTest : AppTest() {
         selfTest()
         assertEquals(emptyList<String>(), failed())
         assertNull(warning)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.CINNAMON_BUN])
+    fun `blocked local network access is reported while an address is local`() = test {
+        selfTest()
+        assertFalse(SelfTest.LOCAL_NETWORK in failed())
+
+        settings.update { AddressPolicy.entered("http://192.168.1.2:8123") }
+        selfTest()
+        assertTrue(SelfTest.LOCAL_NETWORK in failed())
+
+        shadowOf(context).grantPermissions(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        selfTest()
+        assertFalse(SelfTest.LOCAL_NETWORK in failed())
     }
 
     @Test

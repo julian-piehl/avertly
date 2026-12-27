@@ -21,7 +21,7 @@ flowchart TD
 
 ## Before an alarm is needed
 
-- **Daily self-test.** The app checks every day, and each time you open it, what an alarm needs: notifications and the alarm notification categories, full-screen alarms, no battery optimization, Do Not Disturb letting alarms through, your own sounds loaded. It also checks the Companion app, which every alarm passes through: installed, not force-stopped, not held back by battery optimization. A problem shows on the device as a notification that opens the app, where a button leads to the fix, and in Home Assistant.
+- **Daily self-test.** The app checks every day, and each time you open it, what an alarm needs: notifications and the alarm notification categories, full-screen alarms, no battery optimization, Do Not Disturb letting alarms through, access to the local network while Avertly uses a local address, your own sounds loaded. It also checks the Companion app, which every alarm passes through: installed, not force-stopped, not held back by battery optimization. A problem shows on the device as a notification that opens the app, where a button leads to the fix, and in Home Assistant.
 - **Weekly silent test.** Once a week, at a random time, Home Assistant sends each device a test through the real path. The device shows nothing and answers. If the answer doesn't come, or takes more than a minute twice in a row, Home Assistant reports it and tests daily until it works again.
 - **Sign of life.** A device that hasn't contacted Home Assistant for 48 hours is reported too.
 - **Versions.** App and integration check that they fit together, and say so when one of them needs an update.

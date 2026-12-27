@@ -16,6 +16,7 @@ enum class PermissionFix {
     ALARM_SOUND,
     FULL_SCREEN,
     BATTERY,
+    LOCAL_NETWORK,
 }
 
 /**
@@ -26,6 +27,7 @@ enum class PermissionFix {
 fun rememberPermissionFix(state: PermissionsState): (PermissionFix) -> Unit {
     val context = LocalContext.current
     val requestNotifications = rememberNotificationRequest(state::refresh)
+    val requestLocalNetwork = rememberLocalNetworkRequest(state::refresh)
     var doNotDisturb by rememberSaveable { mutableStateOf(false) }
     if (doNotDisturb) {
         ConfirmSheet(
@@ -47,6 +49,7 @@ fun rememberPermissionFix(state: PermissionsState): (PermissionFix) -> Unit {
             PermissionFix.FULL_SCREEN -> context.startActivity(SettingsIntents.fullScreen(context))
             PermissionFix.BATTERY ->
                 context.startActivity(SettingsIntents.batteryExemption(context))
+            PermissionFix.LOCAL_NETWORK -> requestLocalNetwork.request()
         }
     }
 }

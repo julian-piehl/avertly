@@ -768,6 +768,10 @@
       "title": "{device}: optymalizacja baterii jest włączona",
       "description": "Android może wstrzymywać Avertly na urządzeniu {device}, żeby oszczędzać baterię, co może opóźnić albo zablokować alarmy. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
     },
+    "local_network": {
+      "title": "{device}: sieć lokalna zablokowana",
+      "description": "Avertly nie ma dostępu do sieci lokalnej na urządzeniu {device} (Android 17 i nowsze), więc nie łączy się tam z Home Assistant pod jego adresem lokalnym; potwierdzenia czekają, aż będzie to możliwe. Otwórz aplikację Avertly na urządzeniu {device}: w jej ustawieniach widać, czego brakuje, i przycisk do naprawy."
+    },
     "companion_app": {
       "title": "{device}: brak aplikacji Companion",
       "description": "Alarmy docierają do Avertly na urządzeniu {device} przez aplikację Home Assistant Companion, która nie jest już zainstalowana. Zainstaluj ją ponownie i zaloguj się."
