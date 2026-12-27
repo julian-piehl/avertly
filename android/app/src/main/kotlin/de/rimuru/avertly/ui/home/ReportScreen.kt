@@ -53,6 +53,7 @@ import de.rimuru.avertly.data.report.ReportLog
 import de.rimuru.avertly.data.report.SystemInfo
 import de.rimuru.avertly.data.report.issueUrl
 import de.rimuru.avertly.data.server.AddressPolicy
+import de.rimuru.avertly.data.server.HomeNetworks
 import de.rimuru.avertly.ui.common.InfoCard
 import de.rimuru.avertly.ui.common.OpensElsewhere
 import de.rimuru.avertly.ui.common.Page
@@ -259,8 +260,10 @@ fun ReportScreen(viewModel: HomeViewModel, report: ReportViewModel, onBack: () -
         add("home_vpn" to "${config.homeVpn}")
         add(
             "wifi" to
-                (wifi?.ssid?.let { "${names.network(it)} (home: ${it in config.homeSsids})" }
-                    ?: "-")
+                (wifi?.ssid?.let {
+                    val home = config.homeSsids.any { entry -> HomeNetworks.matches(entry, wifi) }
+                    "${names.network(it)} (home: $home)"
+                } ?: "-")
         )
         add(
             "network" to

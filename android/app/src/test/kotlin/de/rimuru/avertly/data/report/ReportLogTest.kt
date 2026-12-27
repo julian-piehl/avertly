@@ -1,7 +1,9 @@
 package de.rimuru.avertly.data.report
 
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
@@ -31,16 +33,34 @@ class ReportLogTest {
         )
     }
 
+    private val week = ReportLog.MAX_AGE_DAYS * ReportLog.DAY
+
     @Test
-    fun `only the last entries of the last days`() = runBlocking {
+    fun `only the last entries`() = runBlocking {
         val log = log()
         repeat(ReportLog.MAX + ReportLog.SLACK + 5) { log.add("api", "$it") }
         val kept = log.entries()
         assertEquals(ReportLog.MAX, kept.size)
         assertEquals("${ReportLog.SLACK + 5}", kept.first().detail)
+    }
 
-        val week = ReportLog.MAX_AGE_DAYS * ReportLog.DAY
+    @Test
+    fun `only the entries of the last days`() = runBlocking {
+        log().apply { add("app", "started") }.entries()
         assertEquals(emptyList<LogEntry>(), log(now = week + 1).entries())
+    }
+
+    @Test
+    fun `older entries leave the file with the next one`() = runBlocking {
+        log().apply { add("app", "started") }.entries()
+        log(now = week + 1).apply { add("app", "started again") }.entries()
+
+        val file =
+            File(
+                ApplicationProvider.getApplicationContext<Context>().filesDir,
+                "report/history.txt",
+            )
+        assertEquals(listOf("started again"), file.readLines().map { it.substringAfterLast('\t') })
     }
 
     @Test

@@ -1,8 +1,8 @@
 package de.rimuru.avertly.data.server
 
-import android.util.Log
 import de.rimuru.avertly.data.api.readAtMost
 import de.rimuru.avertly.data.auth.PlainHttp
+import de.rimuru.avertly.data.report.AppLog
 import java.io.IOException
 import javax.inject.Inject
 import javax.net.ssl.SSLException
@@ -13,7 +13,7 @@ import okhttp3.Request
 
 // The request carries no credentials, so the error is safe to log
 private fun log(e: Exception) =
-    Log.i("ConnectionTest", "Connection test failed: ${e::class.simpleName}")
+    AppLog.i("ConnectionTest", "Connection test failed: ${e::class.simpleName}")
 
 enum class ConnectionResult {
     OK,

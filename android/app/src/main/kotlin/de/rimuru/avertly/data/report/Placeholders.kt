@@ -34,8 +34,7 @@ class Placeholders {
         when {
             host.endsWith(".ui.nabu.casa") -> "Nabu Casa"
             IPV4.matches(host) -> if (privateIpv4(host)) "local IP" else "public IP"
-            ':' in host ->
-                if (host.startsWith("fd") || host.startsWith("fe80")) "local IP" else "public IP"
+            ':' in host -> if (privateIpv6(host)) "local IP" else "public IP"
             '.' !in host || LOCAL_SUFFIXES.any { host.endsWith(it) } -> "local name"
             else -> "domain"
         }
@@ -46,11 +45,20 @@ class Placeholders {
             a == 127 ||
             (a == 172 && b in 16..31) ||
             (a == 192 && b == 168) ||
-            (a == 100 && b in 64..127)
+            (a == 100 && b in 64..127) ||
+            (a == 169 && b == 254)
     }
+
+    /** Loopback, unique local (fc00::/7) and link-local (fe80::/10). */
+    private fun privateIpv6(host: String) =
+        host == "::1" ||
+            host.startsWith("fc") ||
+            host.startsWith("fd") ||
+            LINK_LOCAL.containsMatchIn(host)
 
     private companion object {
         val IPV4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
+        val LINK_LOCAL = Regex("^fe[89ab]")
         val LOCAL_SUFFIXES =
             listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain")
     }

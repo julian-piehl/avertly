@@ -30,7 +30,7 @@ constructor(
     private val file = File(context.filesDir, "report/history.txt")
     // One at a time and in order
     private val io = Dispatchers.IO.limitedParallelism(1)
-    // Lines in the file, counted at the first write
+    // Lines in the file, known from the first write on
     private var lines = -1
 
     internal var now: () -> Long = System::currentTimeMillis
@@ -53,17 +53,20 @@ constructor(
     private fun append(entry: LogEntry) {
         try {
             file.parentFile?.mkdirs()
-            if (lines < 0) lines = if (file.exists()) file.readLines().size else 0
+            // Trimmed at the first entry of a process, so nothing older stays on disk, and now and
+            // then instead of on every entry
+            if (lines < 0) trim()
             file.appendText(encode(entry))
-            // Trimmed now and then instead of on every entry
-            if (++lines > MAX + SLACK) {
-                val kept = read()
-                file.writeText(kept.joinToString("") { encode(it) })
-                lines = kept.size
-            }
+            if (++lines > MAX + SLACK) trim()
         } catch (e: Exception) {
             Log.w(TAG, "Not written: ${e::class.simpleName}")
         }
+    }
+
+    private fun trim() {
+        val kept = read()
+        file.writeText(kept.joinToString("") { encode(it) })
+        lines = kept.size
     }
 
     private fun read(): List<LogEntry> {

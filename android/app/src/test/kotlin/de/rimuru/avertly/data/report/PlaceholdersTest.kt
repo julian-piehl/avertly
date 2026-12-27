@@ -21,6 +21,14 @@ class PlaceholdersTest {
     }
 
     @Test
+    fun `every kind of local IP counts as local`() {
+        for (host in listOf("169.254.1.2", "[::1]", "[fc00::1]", "[fe80::1]", "[febf::1]")) {
+            assertEquals("http://<local IP A>", Placeholders().url("http://$host"))
+        }
+        assertEquals("http://<public IP A>", Placeholders().url("http://[2001:db8::1]"))
+    }
+
+    @Test
     fun `wifi names are numbered`() {
         val names = Placeholders()
         assertEquals("<network 1>", names.network("Home"))

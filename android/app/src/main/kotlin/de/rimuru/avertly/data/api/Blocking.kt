@@ -1,6 +1,6 @@
 package de.rimuru.avertly.data.api
 
-import android.util.Log
+import de.rimuru.avertly.data.report.AppLog
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 
@@ -15,6 +15,6 @@ fun <T> blockingInInterceptor(block: suspend () -> T): T =
         throw e
     } catch (e: Exception) {
         // Only the type: messages may quote addresses or answers
-        Log.w("Http", "Request failed: ${e::class.qualifiedName}")
+        AppLog.w("Http", "Request failed: ${e::class.qualifiedName}")
         throw IOException("request failed: ${e::class.simpleName}")
     }
