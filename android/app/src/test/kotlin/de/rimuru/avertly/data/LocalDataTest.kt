@@ -68,4 +68,27 @@ class LocalDataTest : AppTest() {
         receive(ringing)
         assertTrue(active.load().isEmpty())
     }
+
+    @Test
+    fun `a shared bug report is deleted too`() = test {
+        val shared = File(context.cacheDir, "reports/avertly-report.txt")
+        shared.parentFile!!.mkdirs()
+        shared.writeText("installation_id: abc")
+
+        localData.forget()
+
+        assertFalse(shared.exists())
+    }
+
+    @Test
+    fun `reports still waiting for HA are dropped`() = test {
+        ha.reachable = false
+        receive(ha.alarm())
+        assertTrue(queuedWork().any { "alarm-delivery" in it.tags })
+
+        localData.forget()
+        settle()
+
+        assertTrue(queuedWork().none { "alarm-delivery" in it.tags })
+    }
 }

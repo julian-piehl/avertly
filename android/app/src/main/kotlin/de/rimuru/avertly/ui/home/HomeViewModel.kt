@@ -40,6 +40,7 @@ import de.rimuru.avertly.ui.setup.ringTest
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The address in use right now, or why there is none. */
 sealed interface AddressChoice {
@@ -323,12 +325,16 @@ constructor(
         if (_signOut.value == SignOutState.WORKING) return
         viewModelScope.launch {
             _signOut.value = SignOutState.WORKING
-            if (!anyway && !installation.removeInHa()) {
-                _signOut.value = SignOutState.NOT_REMOVED
-                return@launch
+            try {
+                if (!anyway && !installation.removeInHa()) {
+                    _signOut.value = SignOutState.NOT_REMOVED
+                    return@launch
+                }
+                // Not stopped halfway when the screen is left
+                withContext(NonCancellable) { localData.forget() }
+            } finally {
+                if (_signOut.value == SignOutState.WORKING) _signOut.value = SignOutState.IDLE
             }
-            localData.forget()
-            _signOut.value = SignOutState.IDLE
         }
     }
 
